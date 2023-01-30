@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.ReportServices.Interfaces
 {
     public interface IUserStatusReportServices
     {
-        List<EmployeeStatusReportResult> GetReport(EmployeeStatusReportFilter filter);
-        string GenerateExcel(EmployeeStatusReportFilter filter);
+        Task<IEnumerable<EmployeeStatusReportResult>> GetReport(EmployeeStatusReportFilter filter);
+        Task<string> GenerateExcel(EmployeeStatusReportFilter filter, string fileName);
     }
 }

@@ -8,13 +8,14 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -27,15 +28,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<AirExtractAndSupply>> Get()
+        public async Task<IEnumerable<AirExtractAndSupply>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<AirExtractAndSupply> Get(int id)
+        public async Task<ActionResult<AirExtractAndSupply>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -48,26 +49,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<AirExtractAndSupply> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<AirExtractAndSupply> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpGet]
         [Route("get_count/{equipment_Id}")]
-        public ActionResult<int> GetCount(int equipment_id)
+        public async Task<ActionResult<int>> GetCount(int equipment_id)
         {
-            var records = _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
-            return records.Count;
+            var records = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            return records.Count();
         }
 
         [HttpPost]
-        public ActionResult<AirExtractAndSupply> Post(AirExtractAndSupply obj)
+        public async Task<ActionResult<AirExtractAndSupply>> Post(AirExtractAndSupply obj)
         {
             if(obj.Qty != 0 && obj.Supplier_Id != null && obj.Supplier_Id != 0)
             {
-                var newObj = _dBRepository.Add(obj);
+                var newObj = await _dBRepository.Add(obj);
                 return newObj;
             }
             return null;
@@ -75,12 +78,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<AirExtractAndSupply> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<AirExtractAndSupply>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
                 return newObj;
             }
             else
@@ -91,7 +94,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public ActionResult<bool> BulkUpdate(int id, [FromBody] List<AirExtractAndSupply> list)
+        public async Task<ActionResult<bool>> BulkUpdate(int id, [FromBody] List<AirExtractAndSupply> list)
         {
             if (list != null)
             {
@@ -102,11 +105,11 @@ namespace Avalia.Urdal.API.Controllers
                         list[i].Equipment_Id = id;
                         if (list[i].Id != 0)
                         {
-                            _dBRepository.Update(list[i]);
+                            await _dBRepository.Update(list[i]);
                         }
                         else
                         {
-                            _dBRepository.Add(list[i]);
+                            await _dBRepository.Add(list[i]);
                         }
                     }
                     
@@ -116,12 +119,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -131,11 +134,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

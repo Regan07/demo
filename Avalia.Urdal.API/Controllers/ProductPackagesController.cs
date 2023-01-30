@@ -1,0 +1,332 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class ProductPackagesController : ControllerBase
+    {
+        private readonly IDBRepository<ProductPackage> _dBRepository;
+        private readonly IDBRepository<Product> _productsManipulation;
+        public ProductPackagesController(IDBRepository<ProductPackage> dBRepository,
+            IDBRepository<Product> productsManipulation)
+        {
+            _dBRepository = dBRepository;
+            _productsManipulation = productsManipulation;
+        }
+
+        [HttpGet]
+        public async Task<IEnumerable<ProductPackage>> Get()
+        {
+            return await _dBRepository.GetAll();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<ProductPackage>> Get(int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<ProductPackage> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<ProductPackage>> Post(ProductPackage obj)
+        {
+            var newObj = await _dBRepository.Add(obj);
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<ProductPackage>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet("get_contents_of_nested/{id}")]
+        public async Task<ActionResult<List<NestedPackageView>>> GetPackageProducts(int id,
+            [FromServices] IDBRepository<Customer> customerRepo)
+        {
+            List<NestedPackageView> listOfProducts = new List<NestedPackageView>();
+            var objs = await _dBRepository.GetAll();
+            var customers = await customerRepo.GetAll();
+            var products = await _productsManipulation.GetAll();
+            int paddingIndex = 1;
+            NestedPackaeges(listOfProducts, customers.ToList(), products.ToList(), objs.ToList(), id, paddingIndex, true);
+            return listOfProducts;
+        }
+
+        private void NestedPackaeges(List<NestedPackageView> listOfProducts, List<Customer> customers, List<Product> products,
+            List<ProductPackage> productPackage, int packageId, int paddingIndex, bool isMain)
+        {
+            var contents = productPackage.Where(x => x.PackageId == packageId).ToList();
+            var isSameContent = true;
+            for (int i = 0; i < contents.Count; i++)
+            {
+                NestedPackageView product = new NestedPackageView();
+                var getProduct = products.FirstOrDefault(x => x.Id == contents[i].ProductId);
+                if (getProduct != null)
+                {
+                    if (!isMain && i == 0 && isSameContent)
+                    {
+                        paddingIndex = paddingIndex + 2;
+                    } else
+                    {
+                        isSameContent = false;
+                    }
+
+                    product.ProductNumber = getProduct.Number;
+                    product.ProductName = getProduct.Name;
+                    product.ProductId = getProduct.Id;
+                    product.UnitCost = contents[i].UnitCost;
+                    product.SalesPrice = contents[i].SalesPrice;
+                    product.Qty = contents[i].Qty;
+                    product.Comments = contents[i].Comments;
+                    product.PaddingIndex = paddingIndex;
+                    var customerObj = customers.Find(x => x.Id == contents[i].SupplierId);
+                    if (customerObj != null)
+                    {
+                        product.SupplierName = customerObj.Name;
+                    }
+                    
+                    listOfProducts.Add(product);
+                    if (getProduct.IsPackage)
+                    {
+                        NestedPackaeges(listOfProducts, customers, products, productPackage, contents[i].ProductId, paddingIndex, false);
+                    }
+                }
+            }
+        }
+
+        [HttpGet("get_package_products/{id}/{supplierId}")]
+        public async Task<ActionResult<List<PackageProduct>>> GetPackageProducts(int id, int supplierId,
+            [FromServices] IDBRepository<ProductSupplier> productSuppliers,
+            [FromServices] IDBRepository<CurrencyList> currencyList)
+        {
+            List<PackageProduct> listOfProducts = new List<PackageProduct>();
+            var objsEnum = await _dBRepository.GetMultiple(x => x.PackageId == id);
+            var objs = objsEnum.ToList();
+            var products = await _productsManipulation.GetAll();
+            var productSuppliersObj = await productSuppliers.GetAll();
+            var currencyListsObj = await currencyList.GetAll();
+
+            for (int i = 0; i < objs.Count; i++)
+            {
+                PackageProduct product = new PackageProduct();
+                var getProduct = products.FirstOrDefault(x => x.Id == objs[i].ProductId);
+                
+                if (getProduct != null)
+                {
+                    product.Product = getProduct;
+                    var getSupplier = productSuppliersObj.FirstOrDefault(x => x.ProductId == getProduct.Id && x.SupplierId == supplierId);
+                    if (getSupplier != null)
+                    {
+                        product.SupplierId = getSupplier.SupplierId;
+                        product.IsMainSupplier = getSupplier.IsMain;
+                        product.SupplierDiscount = getSupplier.Discounted ?? 0;
+                        product.CostPriceNok = getSupplier.RealCostNOK ?? 0;
+                        var getSupplierCurrency = currencyListsObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
+                        if (getSupplierCurrency != null)
+                        {
+                            product.SupplierCurrency = getSupplierCurrency.Name;
+                        }
+
+                        listOfProducts.Add(product);
+                    }
+                }
+            }
+
+            return listOfProducts;
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                return await _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("bulk_save/{id}")]
+        public async Task<ActionResult<bool>> BulkUpdate(
+            [FromServices] IDBRepository<Product> productsRepository,
+            int id, [FromBody] List<ProductPackage> list)
+        {
+            if (list != null && list.Count > 0)
+            {
+                var allProducts = await productsRepository.GetAll();
+                var package = allProducts.FirstOrDefault(x => x.Id == id);
+                if (package != null && package.IsPackage)
+                {
+                    //float costPrice = 0;
+                    //float salePrice = 0;
+                    //float basePrice = 0;
+                    if (list != null && list.Count > 0)
+                    {
+                        for (int i = 0; i < list.Count; i++)
+                        {
+                            list[i].PackageId = id;
+                            //var productObj = allProducts.FirstOrDefault(x => x.Id == list[i].ProductId);
+                            //float qty = list[i].Qty ?? 0;
+                            //if (productObj != null)
+                            //{
+                            //    float basePerUnit = productObj.BasePrice ?? 0;
+                            //    basePrice = basePrice + (qty * basePerUnit);
+                            //}
+                            //float costPerUnit = list[i].UnitCost ?? 0;
+                            //float salePerUnit = list[i].SalesPrice ?? 0;
+                            //costPrice = costPrice + (qty * costPerUnit);
+                            //salePrice = salePrice + (qty * salePerUnit);
+                            if (list[i].Id != 0)
+                            {
+                                await _dBRepository.Update(list[i]);
+                            }
+                            else
+                            {
+                                await _dBRepository.Add(list[i]);
+                            }
+                        }
+                    }
+                    //package.CostPrice = costPrice;
+                    //package.SalesPrice = salePrice;
+                    //package.BasePrice = basePrice;
+                    //float grossMargin = 0;
+
+                    //if (package.CostPrice > 0)
+                    //{
+                    //    grossMargin = ((salePrice - costPrice) / costPrice) * 100;
+                    //}
+                    //if (!Double.IsNaN(grossMargin))
+                    //{
+                    //    package.GrosMargin = grossMargin;
+                    //}
+                    //var getVat = package.VATId;
+                    //package.SalesPriceIncVat = (package.SalesPrice * (getVat + 100) / 100);
+
+                    //productsRepository.Update(package);
+                }
+            }
+
+            return true;
+        }
+
+        [HttpGet]
+        [Route("get_supplierproducts_packages")]
+        public async Task<IEnumerable<SupplierProductPackage>> GetSupplierProductsAndPackages(int supplierid,
+            string search_term,
+            [FromServices] IDBProcedureRepository dBProcedureRepository
+            //[FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
+            //[FromServices] IDBRepository<CurrencyList> currencyListRepository
+            )
+        {
+            //List<SupplierProductPackage> supplierProductPackages = new List<SupplierProductPackage>();
+            //var getProducts = _productsManipulation.GetAll();
+            //var getSuppliers = productSuppliersRepository.GetAll();
+            //var getAllCurrencyList = currencyListRepository.GetAll();
+            //var getProductSuppliers = getSuppliers.Where(x => x.SupplierId == supplierid).Select(x => x.ProductId).ToList();
+            //search_term = search_term.ToLower();
+            //var getSupplierProducts = getProducts.Where(x => (getProductSuppliers.Contains(x.Id) &&
+            //    (x.Name != null && x.Name.ToLower().Contains(search_term) ||
+            //    (x.Number != null && x.Number.ToLower().Contains(search_term))
+            //    ) || (x.IsPackage && (x.Name != null && x.Name.ToLower().Contains(search_term)) ||
+            //    (x.Number != null && x.Number.ToLower().Contains(search_term)))))
+            //    .ToList();
+
+            //foreach (var item in getSupplierProducts)
+            //{
+            //    var getSupplierProductObj = getSuppliers.Find(x => x.ProductId == item.Id && x.SupplierId == supplierid);
+            //    var getCurrency = string.Empty;
+            //    if (getSupplierProductObj != null)
+            //    {
+            //        var getCurrencyObj = getAllCurrencyList.Find(x => x.Id == getSupplierProductObj.CurrencyId);
+            //        if (getCurrencyObj != null)
+            //        {
+            //            getCurrency = getCurrencyObj.Name;
+            //        }
+            //    }
+
+            //    SupplierProductPackage supplierProduct = new SupplierProductPackage();
+            //    supplierProduct.ProductId = item.Id;
+            //    supplierProduct.ProductNumber = item.Number;
+            //    supplierProduct.ProductName = item.Name;
+            //    supplierProduct.SupplierId = supplierid;
+            //    supplierProduct.IsPackage = item.IsPackage;
+            //    supplierProduct.MinStock = item.MinStock ?? 0;
+            //    supplierProduct.Available = item.Available ?? 0;
+            //    supplierProduct.BatchRequired = item.BatchRequired;
+            //    supplierProduct.Discounted = getSupplierProductObj != null ? getSupplierProductObj.Discounted ?? 0 : 0;
+            //    supplierProduct.CurrencyName = getCurrency;
+            //    supplierProductPackages.Add(supplierProduct);
+            //}
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@supplierid", supplierid);
+            parameters.Add("@search_term", search_term);
+            var supplierProductPackages = await dBProcedureRepository.GetSupplierProductpakage(parameters);
+            return supplierProductPackages;
+        }
+
+
+    }
+}

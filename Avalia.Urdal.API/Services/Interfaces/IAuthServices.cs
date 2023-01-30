@@ -13,5 +13,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Context GetContext();
         string GetFromPwa();
         bool IsAdmin();
+        bool IsSharePointUser();
+        bool IsSharePointUserFromAnotherDomain();
+        string GetDbName();
+        string GetDomain();
     }
 }

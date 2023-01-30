@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,10 +8,12 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.HoursReport;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +22,7 @@ using Shark.PdfConvert;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -28,40 +31,50 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _userManipulations;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
         public AbsenceTypeReportsController(IDBProcedureRepository dBProcedureRepository,
             IDBRepository<User> userManipulations,
-            IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration)
+            IConfiguration configuration)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _userManipulations = userManipulations;
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpPost]
         [Route("preview_per_employee")]
-        public ActionResult<List<AbsenceReportResult>> PreviewPerProject(OrderHourReportFilter filter)
+        public async Task<ActionResult<List<AbsenceReportResult>>> PreviewPerProject(OrderHourReportFilter filter)
         {
-            return GetReportResultPerEmployee(filter);
+            return await GetReportResultPerEmployee(filter);
         }
 
         [HttpPost]
         [Route("generate_xlsx")]
-        public ActionResult<string> GenerateXlsxReport(OrderHourReportFilter filter)
+        public async Task<ActionResult<string>> GenerateXlsxReport(OrderHourReportFilter filter)
         {
-            return Path.GetFileName(GenerateXlsxReportPerEmployee(filter));
+            return Path.GetFileName(await GenerateXlsxReportPerEmployee(filter));
         }
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(ShareReportModel shareReportModel)
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
+            string nameAppendDateString = string.Empty;
+            if (shareReportModel.From != null && shareReportModel.Till != null)
+            {
+                var fromDate = shareReportModel.From ?? DateTime.MinValue;
+                var tillDate = shareReportModel.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -69,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = GenerateXlsxReportPerEmployee(shareReportModel);
+                string xlsxFile = await GenerateXlsxReportPerEmployee(shareReportModel);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -77,42 +90,54 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = GenerateXlsxReportPerEmployee(shareReportModel);
+                string xlsxFile = await GenerateXlsxReportPerEmployee(shareReportModel);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 
-        private string GenerateXlsxReportPerEmployee(OrderHourReportFilter filter)
+        private async Task<string> GenerateXlsxReportPerEmployee(OrderHourReportFilter filter)
         {
             GenerateAbsenceReportPerEmployee generator = new GenerateAbsenceReportPerEmployee();
-            var records = GetReportResultPerEmployee(filter);
+            var records = await GetReportResultPerEmployee(filter);
             string reportFile = string.Empty;
+
+            string nameAppendDateString = string.Empty;
+            if (filter.From != null && filter.Till != null)
+            {
+                var fromDate = filter.From ?? DateTime.MinValue;
+                var tillDate = filter.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records);
+                reportFile = generator.GenerateWithOnlySum(records, fileName);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records);
+                reportFile = generator.GenerateWithDetails(records, fileName);
             }
 
             return reportFile;
         }
-        private List<AbsenceReportResult> GetReportResultPerEmployee(OrderHourReportFilter filter)
+        private async Task<List<AbsenceReportResult>> GetReportResultPerEmployee(OrderHourReportFilter filter)
         {
             List<AbsenceReportResult> report = new List<AbsenceReportResult>();
-            var hours = FilterHours(filter);
-            var users = _userManipulations.GetAll();
+            var hours = await FilterHours(filter);
+            var users = await _userManipulations.GetAll();
             var groupedByProject = hours.GroupBy(x => x.User_Id);
             foreach (var item in groupedByProject)
             {
@@ -128,9 +153,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             return report;
         }
-        private List<HoursInDetail> FilterHours(OrderHourReportFilter filter)
+        private async Task<List<HoursInDetail>> FilterHours(OrderHourReportFilter filter)
         {
-            List<HoursInDetail> hours = new List<HoursInDetail>();
+            IEnumerable<HoursInDetail> hours = new List<HoursInDetail>();
             var paramStart = filter.From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.From) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
             var paramEnd = filter.Till != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Till) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
             string orders = string.Empty;
@@ -152,7 +177,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@orders", orders);
             parameters.Add("@employees", employees);
 
-            hours = _dBProcedureRepository.GetHoursWithFiltersInDetails(parameters);
+            hours = await _dBProcedureRepository.GetHoursWithFiltersInDetails(parameters);
 
             if (filter.Status != null && filter.Status.Count > 0)
             {
@@ -165,12 +190,12 @@ namespace Avalia.Urdal.API.Controllers
             }
             hours = hours.OrderByDescending(x => x.Start_Date).ToList();
 
-            return hours;
+            return hours.ToList();
         }
-        private string GeneratePdfReport(string content)
+        private string GeneratePdfReport(string content, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + fileName + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings

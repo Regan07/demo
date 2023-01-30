@@ -1,0 +1,644 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Data.SqlClient;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Avalia.Urdal.API.HoursReport;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.TimeSheetReportServices;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Shark.PdfConvert;
+using System.Globalization;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class HoursReportsController : ControllerBase
+    {
+        private readonly IDBRepository<Order> _dBRepository;
+        private readonly IDBRepository<Project> _projectRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<HourAddition> _hourAdditionsRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IConfiguration _configuration;
+
+        // report header order must be same as web
+        private readonly List<string> _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "houradditions", "comments", "updatedbyinitial", "invoicesetbyinitial" };
+
+        public HoursReportsController(IDBRepository<Order> dBRepository,
+           IDBProcedureRepository dBProcedureRepository,
+           IDBRepository<Project> projectRepository,
+           IDBRepository<User> userRepository,
+           IDBRepository<HourAddition> hourAdditionsRepository,
+           IDBRepository<SystemConfiguration> systemConfigRepo,
+           IConfiguration configuration)
+        {
+            _systemConfigRepo = systemConfigRepo;
+            _hourAdditionsRepository = hourAdditionsRepository;
+            _projectRepository = projectRepository;
+            _dBRepository = dBRepository;
+            _dBProcedureRepository = dBProcedureRepository;
+            _userRepository = userRepository;
+            _configuration = configuration;
+        }
+
+
+        [HttpPost]
+        [Route("preview_per_project")]
+        public async Task<ActionResult<List<HourReportsByProject>>> PreviewPerProject(OrderHourReportFilter filter)
+        {
+            return await GetStandardReportResultPerProject(filter);
+        }
+
+        [HttpPost]
+        [Route("preview_per_order")]
+        public async Task<ActionResult<List<HourReportsByWorkType>>> PreviewPerOrder(OrderHourReportFilter filter)
+        {
+            return await GetStandardReportResultPerOrder(filter);
+        }
+
+        [HttpPost]
+        [Route("preview_per_employee")]
+        public async Task<ActionResult<List<HourReportsByEmployee>>> PreviewPerEmployee(OrderHourReportFilter filter)
+        {
+            return await GetStandardReportResultPerEmployee(filter);
+        }
+
+        [HttpPost]
+        [Route("preview_per_customer")]
+        public async Task<ActionResult<List<HourReportsByCustomer>>> PreviewPerCustomer(OrderHourReportFilter filter)
+        {
+            return await GetStandardReportResultPerCustomer(filter);
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(OrderHourReportFilter filter)
+        {
+            var hourAdditionsList = await _hourAdditionsRepository.GetAll();
+            var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+
+            return Path.GetFileName(await GenerateXlsxStandardReport(filter, hourAdditionsList.ToList(), havingProjectModule));
+        }
+
+        [HttpPost]
+        [Route("share")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareReportModel shareReportModel)
+        {
+            var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+
+            var hourAdditionsList = await _hourAdditionsRepository.GetAll();
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            string nameAppendDateString = string.Empty;
+            if (shareReportModel.From != null && shareReportModel.Till != null)
+            {
+                var fromDate = shareReportModel.From ?? DateTime.MinValue;
+                var tillDate = shareReportModel.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm");
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                string xlsxFile = await GenerateXlsxStandardReport(shareReportModel, hourAdditionsList.ToList(), havingProjectModule);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                string xlsxFile = await GenerateXlsxStandardReport(shareReportModel, hourAdditionsList.ToList(), havingProjectModule);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            return true;
+        }
+
+        private async Task<List<HourReportsByWorkType>> GetStandardReportResultPerOrder(OrderHourReportFilter filter)
+        {
+            List<HourReportsByWorkType> report = new List<HourReportsByWorkType>();
+
+            var orders = await _dBRepository.GetAll();
+
+            if (filter.Orders == null || filter.Orders.Count == 0)
+            {
+                filter.Orders = orders.Select(x => x.Id).ToList();
+            }
+            var hours = await FilterHours(filter);
+            var groupedByOrders = hours.GroupBy(x => x.Order_Id);
+            foreach (var item in groupedByOrders)
+            {
+                var orderObj = item.FirstOrDefault();
+                if (orderObj != null)
+                {
+                    HourReportsByWorkType singleRecord = new HourReportsByWorkType();
+                    singleRecord.OrderId = orderObj.Order_Id ?? 0;
+                    singleRecord.OrderNumber = orderObj.OrderNumber;
+                    singleRecord.OrderName = orderObj.OrderName;
+                    singleRecord.CustomerName = orderObj.CustomerName;
+                    singleRecord.WorkTypeName = orderObj.WorkTypeName;
+
+                    singleRecord.SharePoint_Id = orderObj.SharePoint_Id;
+                    singleRecord.Responsible_Id = orderObj.Responsible_Id;
+                    singleRecord.ProjectLead_Id = orderObj.ProjectLead_Id;
+                    singleRecord.Participant = orderObj.Participant;
+                    singleRecord.Status = orderObj.Status;
+
+                    singleRecord.Hours = item.ToList();
+                    report.Add(singleRecord);
+                }
+            }
+            return report;
+        }
+
+
+        private async Task<List<HourReportsByEmployee>> GetStandardReportResultPerEmployee(OrderHourReportFilter filter)
+        {
+            List<HourReportsByEmployee> report = new List<HourReportsByEmployee>();
+
+            var orders = await _dBRepository.GetAll();
+            var includeNonWorking = true;
+            if (filter.Orders == null || filter.Orders.Count == 0)
+            {
+                filter.Orders = orders.Select(x => x.Id).ToList();
+            }
+            else
+            {
+                includeNonWorking = false;
+            }
+            var hours = await FilterHours(filter, includeNonWorking);
+            var users = await _userRepository.GetAll();
+            var groupedByEmployeeList = hours.GroupBy(x => x.User_Id);
+            foreach (var groupedByEmployee in groupedByEmployeeList)
+            {
+                var userObj = users.FirstOrDefault(x => x.Id == groupedByEmployee.Key);
+                if (userObj != null)
+                {
+                    HourReportsByEmployee resultPerEmployee = new HourReportsByEmployee();
+                    resultPerEmployee.EmployeeId = userObj.Id;
+                    resultPerEmployee.EmployeeName = userObj.Name;
+                    resultPerEmployee.Orders = new List<HourReportsByWorkType>();
+
+                    {//prepare working records
+                        var recordsWithWorkType = groupedByEmployee.Where(x => x.Work_Id != null && x.Work_Id != 0).ToList();
+                        var groupedByOrderList = recordsWithWorkType.GroupBy(x => x.Work_Id);
+                        foreach (var item in groupedByOrderList)
+                        {
+                            HourReportsByWorkType hourRecord = new HourReportsByWorkType();
+                            var orderObj = item.FirstOrDefault();
+                            if (orderObj != null)
+                            {
+                                //hourRecord.WorkTypeId = orderObj.Work_Id;
+                                hourRecord.WorkTypeName = orderObj.WorkTypeName;
+                                if (orderObj.Order_Id != null)
+                                {
+                                    hourRecord.OrderId = orderObj.Order_Id ?? 0;
+                                    hourRecord.OrderNumber = orderObj.OrderNumber;
+                                    hourRecord.CustomerName = orderObj.CustomerName;
+
+                                    hourRecord.SharePoint_Id = orderObj.SharePoint_Id;
+                                    hourRecord.Responsible_Id = orderObj.Responsible_Id;
+                                    hourRecord.ProjectLead_Id = orderObj.ProjectLead_Id;
+                                    hourRecord.Participant = orderObj.Participant;
+                                    hourRecord.Status = orderObj.Status;
+
+                                }
+                                else
+                                {
+                                    //must be non-working
+                                    hourRecord.OrderNumber = "Ikke fakturerbar tid";
+                                    hourRecord.CustomerName = string.Empty;
+                                }
+
+                                hourRecord.Hours = item.ToList();
+                                resultPerEmployee.Orders.Add(hourRecord);
+
+                            }
+                        }
+                    }
+
+                    {//prepare non-working records
+                        var recordsWithAbcenseType = groupedByEmployee.Where(x => x.AbsenceType_Id != null && x.AbsenceType_Id != 0).ToList();
+                        var groupedByOrderList = recordsWithAbcenseType.GroupBy(x => x.AbsenceType_Id);
+                        foreach (var item in groupedByOrderList)
+                        {
+                            HourReportsByWorkType hourRecord = new HourReportsByWorkType();
+                            var orderObj = item.FirstOrDefault();
+                            if (orderObj != null)
+                            {
+                                hourRecord.WorkTypeName = orderObj.AbsenceTypeName;
+                                if (orderObj.Order_Id != null)
+                                {
+                                    hourRecord.OrderId = orderObj.Order_Id ?? 0;
+                                    hourRecord.OrderNumber = orderObj.OrderNumber;
+                                    hourRecord.CustomerName = orderObj.CustomerName;
+
+                                    hourRecord.SharePoint_Id = orderObj.SharePoint_Id;
+                                    hourRecord.Responsible_Id = orderObj.Responsible_Id;
+                                    hourRecord.ProjectLead_Id = orderObj.ProjectLead_Id;
+                                    hourRecord.Participant = orderObj.Participant;
+                                    hourRecord.Status = orderObj.Status;
+
+                                }
+                                else
+                                {
+                                    //must be non-working
+                                    hourRecord.OrderNumber = "Ikke fakturerbar tid";
+                                    hourRecord.CustomerName = string.Empty;
+                                }
+
+                                hourRecord.Hours = item.ToList();
+                                resultPerEmployee.Orders.Add(hourRecord);
+                            }
+                        }
+                    }
+
+                    report.Add(resultPerEmployee);
+                }
+            }
+            return report;
+        }
+
+
+        private async Task<List<HourReportsByProject>> GetStandardReportResultPerProject(OrderHourReportFilter filter)
+        {
+            List<HourReportsByProject> report = new List<HourReportsByProject>();
+
+            var orders = await _dBRepository.GetAll();
+            var projects = await _projectRepository.GetAll();
+
+            if (filter.Projects != null && filter.Projects.Count > 0)
+            {
+                projects = projects.Where(x => filter.Projects.Contains(x.Id)).ToList();
+                orders = orders.Where(x => filter.Projects.Contains(x.Project_Id ?? 0)).ToList();
+            }
+            
+            var projectOrderIds = orders.Select(x => x.Id).ToList();
+
+            if (filter.Orders != null && filter.Orders.Count > 0)
+            {
+                filter.Orders = filter.Orders.Intersect(projectOrderIds).ToList();
+            } else
+            {
+                filter.Orders = projectOrderIds;
+            }
+
+
+            var hours = await FilterHours(filter);
+
+            foreach (var project in projects)
+            {
+                var projectOrders = orders.Where(x => x.Project_Id != null && x.Project_Id == project.Id).ToList();
+                if (projectOrders != null && projectOrders.Count > 0)
+                {
+                    HourReportsByProject singleRecord = new HourReportsByProject();
+                    singleRecord.ProjectId = project.Id;
+                    singleRecord.ProjectName = project.Name;
+                    singleRecord.ProjectNumber = project.Number;
+                    singleRecord.Orders = new List<HourReportsByWorkType>();
+
+                    foreach (var projectOrder in projectOrders)
+                    {
+                        HourReportsByWorkType hourRecord = new HourReportsByWorkType();
+                        hourRecord.Hours = hours.Where(x => x.Order_Id == projectOrder.Id).ToList();
+
+                        if (hourRecord.Hours != null && hourRecord.Hours.Count > 0)
+                        {
+                            hourRecord.OrderId = projectOrder.Id;
+                            hourRecord.OrderNumber = projectOrder.Number.ToString();
+                            hourRecord.OrderName = projectOrder.Name;
+
+                            hourRecord.SharePoint_Id = projectOrder.SharePoint_Id;
+                            hourRecord.Responsible_Id = projectOrder.Responsible_Id;
+                            hourRecord.ProjectLead_Id = projectOrder.ProjectLead_Id;
+                            hourRecord.Participant = projectOrder.Participant;
+                            hourRecord.Status = projectOrder.Status;
+
+                            // hourRecord.WorkTypeName = orderObj.WorkTypeName;
+                            singleRecord.Orders.Add(hourRecord);
+                        }
+
+                    }
+
+                    if (singleRecord.Orders.Count > 0)
+                    {
+                        report.Add(singleRecord);
+                    }
+                }
+            }
+
+            return report;
+        }
+
+        private async Task<List<HourReportsByCustomer>> GetStandardReportResultPerCustomer(OrderHourReportFilter filter)
+        {
+            List<HourReportsByCustomer> report = new List<HourReportsByCustomer>();
+
+            var orders = await _dBRepository.GetAll();
+
+            if (filter.Orders == null || filter.Orders.Count == 0)
+            {
+                filter.Orders = orders.Select(x => x.Id).ToList();
+            }
+            var hours = await FilterHours(filter);
+
+            var groupedByOrder = hours.GroupBy(x => x.Work_Id);
+            foreach (var item in groupedByOrder)
+            {
+                var orderObj = item.FirstOrDefault();
+                if (orderObj != null && orderObj.CustomerId != null && orderObj.CustomerId != 0)
+                {
+                    if (report.Any(x => x.CustomerId == orderObj.CustomerId))
+                    {
+                        var singleRecord = report.FirstOrDefault(x => x.CustomerId == orderObj.CustomerId);
+                        if (singleRecord != null)
+                        {
+                            HourReportsByWorkType hourRecord = new HourReportsByWorkType();
+                            hourRecord.OrderId = orderObj.Id;
+                            hourRecord.OrderNumber = orderObj.OrderNumber;
+                            hourRecord.WorkTypeName = orderObj.WorkTypeName;
+
+                            hourRecord.SharePoint_Id = orderObj.SharePoint_Id;
+                            hourRecord.Responsible_Id = orderObj.Responsible_Id;
+                            hourRecord.ProjectLead_Id = orderObj.ProjectLead_Id;
+                            hourRecord.Participant = orderObj.Participant;
+                            hourRecord.Status = orderObj.Status;
+
+                            // hourRecord.OrderName = orderObj.Name;
+                            hourRecord.Hours = item.ToList();
+                            singleRecord.Orders.Add(hourRecord);
+                        }
+                    }
+                    else
+                    {
+                        HourReportsByCustomer singleRecord = new HourReportsByCustomer();
+                        singleRecord.CustomerId = orderObj.CustomerId != null ? (int)orderObj.CustomerId : 0;
+                        singleRecord.CustomerName = orderObj.CustomerName;
+                        singleRecord.Orders = new List<HourReportsByWorkType>();
+
+                        HourReportsByWorkType hourRecord = new HourReportsByWorkType();
+                        hourRecord.OrderId = orderObj.Id;
+                        hourRecord.OrderNumber = orderObj.OrderNumber;
+
+                        hourRecord.SharePoint_Id = orderObj.SharePoint_Id;
+                        hourRecord.Responsible_Id = orderObj.Responsible_Id;
+                        hourRecord.ProjectLead_Id = orderObj.ProjectLead_Id;
+                        hourRecord.Participant = orderObj.Participant;
+                        hourRecord.Status = orderObj.Status;
+
+                        hourRecord.WorkTypeName = orderObj.WorkTypeName;
+                        // hourRecord.OrderName = orderObj.Name;
+                        hourRecord.Hours = item.ToList();
+                        singleRecord.Orders.Add(hourRecord);
+                        report.Add(singleRecord);
+                    }
+                }
+            }
+            return report;
+        }
+        private async Task<string> GenerateXlsxStandardReport(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
+        {
+            string file = string.Empty;
+            if (filter.Type == 0)// Per Project
+            {
+                file = await GenerateReportPerProject(filter, hourAdditions);
+            }
+            else if (filter.Type == 1)// Per Order
+            {
+                file = await GenerateReportPerOrder(filter, hourAdditions, havingProjectModule);
+            }
+            else if (filter.Type == 2)// Per Employee
+            {
+                file = await GenerateReportPerEmployee(filter);
+            }
+            else if (filter.Type == 3)// Per Customer
+            {
+                file = await GenerateReportPerCustomer(filter);
+            }
+            return file;
+
+        }
+        private async Task<string> GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
+        {
+            GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
+            var records = await GetStandardReportResultPerOrder(filter);
+            string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
+            if (filter.ShowOnlySum)
+            {
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule, fileName);
+            }
+            else
+            {
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule, fileName);
+            }
+            return reportFile;
+        }
+        private async Task<string> GenerateReportPerEmployee(OrderHourReportFilter filter)
+        {
+            GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
+            var records = await GetStandardReportResultPerEmployee(filter);
+            string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
+            if (filter.ShowOnlySum)
+            {
+                if (filter.ShowOnlySumWithoutOrders)
+                {
+                    reportFile = generator.GenerateWithOnlySumWithoutOrders(records, fileName);
+                }
+                else
+                {
+                    reportFile = generator.GenerateWithOnlySum(records, fileName);
+                }
+            }
+            else if(filter.ShowOnlySumWithoutOrders)
+            {
+                reportFile = generator.GenerateWithOnlySumWithoutOrders(records, fileName);
+            }
+            else
+            {
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName);
+            }
+            return reportFile;
+        }
+        private async Task<string> GenerateReportPerCustomer(OrderHourReportFilter filter)
+        {
+            GenerateStandardReportPerCustomer generator = new GenerateStandardReportPerCustomer();
+            var records = await GetStandardReportResultPerCustomer(filter);
+            string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
+            if (filter.ShowOnlySum)
+            {
+                reportFile = generator.GenerateWithOnlySum(records, fileName);
+            }
+            else
+            {
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName);
+            }
+            return reportFile;
+        }
+
+        private async Task<string> GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
+        {
+            GenerateStandardReportPerProject generator = new GenerateStandardReportPerProject();
+            var records = await GetStandardReportResultPerProject(filter);
+            string reportFile = string.Empty;
+            string fileName = getReportFileName(filter);
+            if (filter.ShowOnlySum)
+            {
+                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, fileName);
+            }
+            else
+            {
+                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, fileName);
+            }
+            return reportFile;
+        }
+        private async Task<IEnumerable<HoursInDetail>> FilterHours(OrderHourReportFilter filter, bool includeNonWorking = false)
+        {
+            IEnumerable<HoursInDetail> hours = new List<HoursInDetail>();
+            var paramStart = filter.From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.From) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(-20));//take last 20 years if date is null
+            var paramEnd = filter.Till != null ? CommonHelper.GetSQLDateTime((DateTime)filter.Till) : CommonHelper.GetSQLDateTime(DateTime.Now.AddYears(1));//add 1 year if date is null
+            string orders = string.Empty;
+            if (filter.Orders != null && filter.Orders.Count > 0)
+            {
+                orders = string.Join(',', filter.Orders);
+            }
+            string employees = string.Empty;
+            if (filter.Employees != null && filter.Employees.Count > 0)
+            {
+                employees = string.Join(',', filter.Employees);
+            }
+
+            string customers = string.Empty;
+            if (filter.Customers != null && filter.Customers.Count > 0)
+            {
+                customers = string.Join(',', filter.Customers);
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            string type = Constants.HOUR_TYPE_WORKING;
+            if (includeNonWorking)
+            {
+                type = string.Empty;
+                orders = string.Empty;
+            }
+            parameters.Add("@type", type);
+            parameters.Add("@state", string.Empty);
+            parameters.Add("@fromdate", paramStart);
+            parameters.Add("@tilldate", paramEnd);
+            parameters.Add("@orders", orders);
+            parameters.Add("@employees", employees);
+            parameters.Add("@customers", customers);
+
+            hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
+
+            if (filter.Status != null && filter.Status.Count > 0)
+            {
+                hours = hours.Where(x => filter.Status.Contains(x.State)).ToList();
+            }
+
+            if (filter.WorkTypes != null && filter.WorkTypes.Count > 0)
+            {
+                hours = hours.Where(x => filter.WorkTypes.Contains(x.Work_Id ?? 0)).ToList();
+            }
+
+            if (includeNonWorking && filter.AbsenceTypes != null && filter.AbsenceTypes.Count > 0)
+            {
+                hours = hours.Where(x => filter.AbsenceTypes.Contains(x.AbsenceType_Id ?? 0)).ToList();
+            }
+
+            hours = hours.OrderByDescending(x => x.Start_Date).ToList();
+
+            if (filter.ShowInvoiceGreaterThanHours && filter.ShowInvoiceLessThanHours)
+            {
+                hours = hours.Where(x => (x.Amount != null && x.To_Invoice != null && x.To_Invoice > x.Amount)
+                                        || (x.Amount != null && x.To_Invoice != null && x.To_Invoice < x.Amount)).ToList();
+            }
+            else
+            {
+                if (filter.ShowInvoiceGreaterThanHours)
+                {
+                    hours = hours.Where(x => x.Amount != null && x.To_Invoice != null && x.To_Invoice > x.Amount).ToList();
+                }
+
+                if (filter.ShowInvoiceLessThanHours)
+                {
+                    hours = hours.Where(x => x.Amount != null && x.To_Invoice != null && x.To_Invoice < x.Amount).ToList();
+                }
+            }
+
+
+            return hours;
+        }
+        private string GeneratePdfReport(string content, string fileName)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + fileName + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+        private string getReportFileName(OrderHourReportFilter filter)
+        {
+            string nameAppendDateString = string.Empty;
+            if (filter.From != null && filter.Till != null)
+            {
+                var fromDate = filter.From ?? DateTime.MinValue;
+                var tillDate = filter.Till ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Timeføring_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+            return fileName;
+        }
+    }
+}

@@ -7,15 +7,19 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.ReportServices.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using System.Globalization;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -31,33 +35,35 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_employee_status_report")]
-        public ActionResult<List<EmployeeStatusReportResult>> GetEmployeeStatusReport(
+        public async Task<IEnumerable<EmployeeStatusReportResult>> GetEmployeeStatusReport(
             EmployeeStatusReportFilter filter)
         {
-            return _userStatusReportServices.GetReport(filter);
+            return await _userStatusReportServices.GetReport(filter);
         }
 
         [HttpPost]
         [Route("generate_xlsx_employee_status_report")]
-        public ActionResult<string> GetEmployeeStatusReportExcel(
+        public async Task<ActionResult<string>> GetEmployeeStatusReportExcel(
             EmployeeStatusReportFilter filter)
         {
-            return Path.GetFileName(_userStatusReportServices.GenerateExcel(filter));
+
+            string fileName = $"Rapport_Timeføring_{filter.StartDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{filter.TillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            return Path.GetFileName(await _userStatusReportServices.GenerateExcel(filter, fileName));
         }
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(
+        public async Task<bool> ShareReport(
             [FromServices] IConfiguration configuration,
-            [FromServices] ISmtpConfiguration _smtpConfiguration,
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
             EmployeeStatusReportShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
-            string fileName = string.IsNullOrEmpty(shareReportModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : shareReportModel.VisibleFileName;
+            string fileName = $"Rapport_Timeføring_{shareReportModel.StartDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.TillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -65,7 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                string xlsxFile = _userStatusReportServices.GenerateExcel(shareReportModel);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -73,20 +79,49 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                string pdfFile = await htmlToPdfConverter.GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                string xlsxFile = _userStatusReportServices.GenerateExcel(shareReportModel);
+                string xlsxFile = await _userStatusReportServices.GenerateExcel(shareReportModel, fileName);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
+
+        [HttpPost]
+        [Route("upload_report_to_dms/{order_id}")]
+        public async Task<ActionResult<bool>> UploadRepotToDMS(
+            [FromServices] IHtmlToPdfConverter htmlToPdfConverter,
+            [FromServices] IDBRepository<Order> ordersRepository,
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            int order_id, HtmlContentModel htmlContent)
+        {
+            var orderObj = await ordersRepository.GetById(order_id);
+            if(orderObj == null)
+            {
+                return null;
+            }
+            string pdfFile = await htmlToPdfConverter.GeneratePdfReport(htmlContent.Content, htmlContent.IsLandscape, htmlContent.FileName);
+            var pathOrSharePointId = orderObj.SharePoint_Id;
+            if(string.IsNullOrEmpty(pathOrSharePointId))
+            {
+                pathOrSharePointId = orderObj.AzureSharePath;
+            }
+            if(!string.IsNullOrEmpty(pathOrSharePointId))
+            {
+                await documentManagementServices.UploadFile(pathOrSharePointId, pdfFile, new Dictionary<string, object>());
+            }
+            
+            return true;
+        }
+
 
     }
 }

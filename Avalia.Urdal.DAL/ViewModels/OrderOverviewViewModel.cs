@@ -1,0 +1,24 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+
+namespace Avalia.Urdal.DAL.ViewModels
+{
+    public class OrderOverviewViewModel : OrderOverview
+    {
+        public string Invoiced { get; set; }
+        public string CreatedByInitial { get; set; }
+        public string ModifiedByInitial { get; set; }
+        public string UnitName { get; set; }
+        public string SupplierName { get; set; }
+        public string WarehouseName { get; set; }
+        public string WarehouseLocationName { get; set; }
+        public bool BatchRequired { get; set; }
+
+        public int? PackingListId { get; set; }
+        public DateTime? PackedOn { get; set; }
+
+        public int? CopiedToOrderNumber { get; set; }
+        public DateTime? SupplierInvoiceDate { get; set; }
+        public string ProductGroupName { get; set; }
+    }
+}

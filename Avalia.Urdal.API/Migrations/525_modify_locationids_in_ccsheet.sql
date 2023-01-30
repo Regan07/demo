@@ -1,0 +1,1 @@
+﻿ALTER TABLE CCSheet ALTER COLUMN LocationIds VARCHAR (max);

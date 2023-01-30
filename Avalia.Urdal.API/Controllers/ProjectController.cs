@@ -1,63 +1,79 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Project;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
+using Shark.PdfConvert;
+using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class ProjectsController : ControllerBase
     {
-        private readonly IDBRepository<Project> _project;
+        private readonly IDBRepository<Project> _dBRepository;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IOrderServices _orderServices;
+        private readonly IConfiguration _configuration;
 
-        IAuthServices _authServices;
+        private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private int userId = 0;
         public ProjectsController(IDBRepository<Project> project
             , IPowerOfficeServices powerOfficeServices, 
             IAuthServices authServices, IErrorTrackerService errorTrackerService
-            , ISharePointFolderServices sharePointFolderServices,
+            , IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations
-            , IDBRepository<User> usersRepository
+            , IDBRepository<User> usersRepository,
+            IOrderServices orderServices,
+            IConfiguration configuration
             )
         {
-            _project = project;
+            _dBRepository = project;
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
             _sharePointFolderServices = sharePointFolderServices;
             _usersRepository = usersRepository;
             _syncForIntegrations = syncForIntegrations;
+            _orderServices = orderServices;
             userId = _authServices.GetUserId();
+            _configuration = configuration;
         }
 
         [HttpGet]
-        public ActionResult<List<Project>> Get()
+        public async Task<IEnumerable<Project>> Get()
         {
-            return _project.GetAll().OrderBy(x => x.Name).ToList();
+            var list = await _dBRepository.GetAll();
+            return list.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Project> Get(int id)
+        public async Task<ActionResult<Project>> Get(int id)
         {
-            var obj = _project.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -70,15 +86,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<Project> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<Project> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<ProjectPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<ProjectPaginationModel>>> PaginateAndFilter(
          [FromServices] IDBProcedureRepository dBProcedureRepository,
          OrderPaginationRequest paginationRequest)
         {
@@ -113,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
-            var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            var userObj = await _usersRepository.GetById(userId);
             if (paginationRequest.CustomerId == 0 &&
                 (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
                 && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
@@ -122,9 +140,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     paginationRequest.Status = new List<int>();
                 }
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_COMPLETED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_ON_GOING);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_COMPLETED);
             }
 
             string status = string.Empty;
@@ -135,7 +153,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", status);
 
             PaginationResponse<ProjectPaginationModel> orderPaginationResult = new PaginationResponse<ProjectPaginationModel>();
-            orderPaginationResult.total = dBProcedureRepository.GetProjectsPaginationCount(parameters);
+            orderPaginationResult.total = await dBProcedureRepository.GetProjectsPaginationCount(parameters);
 
             if (length <= 0)
             {
@@ -159,16 +177,17 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            orderPaginationResult.items = dBProcedureRepository.PaginateProjects(parameters);
+            orderPaginationResult.items = await dBProcedureRepository.PaginateProjects(parameters);
             return orderPaginationResult;
         }
+
         [HttpPost]
-        public ActionResult<Project> Post(Project obj)
+        public async Task<ActionResult<Project>> Post(Project obj)
         {
             try
             {
-                var allExistingObjs = _project.GetAll();
-                if (allExistingObjs.Any(x => x.Number == obj.Number))
+                var allExistingObjs = await _dBRepository.GetAll();
+                if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
                 {
                     throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
                 }
@@ -176,14 +195,14 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Updated_On = DateTime.Now;
                 obj.Created_By = _authServices.GetUserId();
                 obj.Created_On = DateTime.Now;
-                obj.Number = getNumber();
+                obj.Number = await getNumber();
 
                 //sync for integrations
-                obj = _syncForIntegrations.On_ProjectCreate(obj);
+                obj = await _syncForIntegrations.On_ProjectCreate(obj);
 
-                var newObj = _project.Add(obj);
+                var newObj = await _dBRepository.Add(obj);
                 //SharePoint Folder
-                SyncProjectFolder(newObj);
+                await SyncProjectFolder(newObj);
                 return newObj;
             }
             catch (Exception ex)
@@ -193,12 +212,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private int getNumber()
+        private async Task<int> getNumber()
         {
             int numStarts = 1;
 
-            var allRecords = _project.GetAll();
-            if (allRecords != null && allRecords.Count > 0)
+            var allRecords = await _dBRepository.GetAll();
+            if (allRecords != null && allRecords.Count() > 0)
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
             }
@@ -209,26 +228,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Project> Put(int id, Project obj)
+        public async Task<ActionResult<Project>> Put(int id, Project obj)
         {
             try
             {
-                var allExistingObjs = _project.GetAll();
+                var allExistingObjs = await _dBRepository.GetAll();
                 if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
                 {
                     throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
                 }
-                var existingObj = _project.GetSingle(x => x.Id == id);
+                var existingObj = await _dBRepository.GetById(id);
                 if (obj != null)
                 {
                     obj.Updated_By = _authServices.GetUserId();
                     obj.Updated_On = DateTime.Now;
-                    var newObj = _project.Update(obj);
+                    var newObj = await _dBRepository.Update(obj);
                     //SharePoint Folder
-                    SyncProjectFolder(newObj);
+                    await SyncProjectFolder(newObj);
 
                     //sync for integrations
-                    newObj = _syncForIntegrations.On_ProjectUpdate(newObj);
+                    newObj = await _syncForIntegrations.On_ProjectUpdate(newObj);
 
                     return newObj;
                 }
@@ -243,23 +262,85 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        private Project SyncProjectFolder(Project request)
+        private async Task<Project> SyncProjectFolder(Project request)
         {
             if (string.IsNullOrEmpty(request.SharePoint_Id))
             {
-                request = _sharePointFolderServices.SyncProjectFolder(request);
-                _project.Update(request);
+                request = await _sharePointFolderServices.SyncProjectFolder(request);
+                await _dBRepository.Update(request);
             }
 
             return request;
         }
-        [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<ActionResult<string>> Export([FromServices] IProjectServices importExportServices, MultipleIntIds ids)
         {
-            var obj = _project.GetSingle(x => x.Id == id);
+            var projects = new List<Project>();
+            if (ids != null && ids.ids.Count > 0)
+            {
+                var multipleProjects = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                projects = multipleProjects.ToList();
+
+            } else
+            {
+                var allProjects = await _dBRepository.GetAll();
+                projects = allProjects.ToList();
+            }
+
+            var filePath = await importExportServices.ExportProjectsAsXlsx(projects);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_excel")]
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] IProjectServices importExportServices)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        await importExportServices.ImportProjectFromExcel(fullPath);
+                    }
+                }
+            }
+            return true;
+        }
+
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IBinServices binServices,
+            int id)
+        {
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _project.Delete(obj);
+                await _syncForIntegrations.On_ProjectDelete(obj);
+                var result = await _dBRepository.Delete(obj);
+
+                //add to bin
+                await binServices.AddToBin((int)ModuleIdConstants.PROJECT, obj);
+
+                return result;
             }
             else
             {
@@ -269,11 +350,22 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IBinServices binServices,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _project.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    await _syncForIntegrations.On_ProjectDelete(obj);
+                    await _dBRepository.Delete(obj);
+
+                    //add to bin
+                    await binServices.AddToBin((int)ModuleIdConstants.PROJECT, obj);
+                }
+                return true;
             }
             else
             {
@@ -283,14 +375,96 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_user_active_projects/{user_id}")]
-        public ActionResult<List<OrderPaginationModel>> GetUserActiveOrders(
+        public async Task<IEnumerable<OrderPaginationModel>> GetUserActiveOrders(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int user_id
             )
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@user_id", user_id);
-            return dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
+            return await dBProcedureRepository.GetMyProjectsWithGlobalState(parameters);
+        }
+
+        [HttpPost]
+        [Route("generate_report")]
+        public async Task<IEnumerable<OrderReportResult>> GetReports(OrderReportRequestModel request)
+        {
+            return await _orderServices.GetProjectReportResult(request);
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(OrderReportRequestModel filter)
+        {
+            var results = await _orderServices.GetProjectReportResult(filter);
+            return Path.GetFileName(_orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
+        }
+
+        [HttpPost]
+        [Route("share")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareOrderReportModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = await _orderServices.GetProjectReportResult(shareReportModel);
+                string xlsxFile = _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = await _orderServices.GetProjectReportResult(shareReportModel);
+                string xlsxFile = _orderServices.GenerateProjectReportExcel("Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Prosjektoversikt", string.Empty, attachments);
+            return true;
+        }
+
+        private string GeneratePdfReport(string content, bool isLandscape)
+        {
+            isLandscape = true;
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Prosjektoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+
+            var settings = new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            };
+            if (isLandscape)
+            {
+                settings.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(settings);
+
+            return filePath;
         }
     }
 }

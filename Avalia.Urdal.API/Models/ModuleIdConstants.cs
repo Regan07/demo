@@ -1,0 +1,21 @@
+﻿namespace Avalia.Urdal.API.Models
+{
+    public enum ModuleIdConstants
+    {
+        ORDER = 1,
+        CUSTOMER = 2,
+        EQUIPMENT = 3,
+        OFFER = 4,
+        PROJECT = 5,
+        EMPLOYEE = 6,
+        BUILDING = 7,
+        EVENT = 8,
+        CHEMICALLIST = 9,
+        EXPERTISE = 10,
+        HSE = 11,
+        TASK = 12,
+        PRODUCT = 13,
+        WARHOUSE_SUPPLIER_ORDER = 14,
+        INTERNAL_EQUIPMENT = 15
+    }
+}

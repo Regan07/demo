@@ -13,10 +13,14 @@ namespace Avalia.Urdal.API.HoursReport
 {
     public class GenerateAbsenceReportPerEmployee
     {
-        public string GenerateWithOnlySum(List<AbsenceReportResult> records)
+        public string GenerateWithOnlySum(List<AbsenceReportResult> records, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -33,7 +37,7 @@ namespace Avalia.Urdal.API.HoursReport
                 {
                     worksheet.Cells[$"A{row}"].Value = item.EmployeeName;
                     worksheet.Cells[$"A{row}"].AutoFitColumns();
-                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
+                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                     if (sumVal != 0)
                     {
                         worksheet.Cells[$"B{row}"].Value = sumVal;
@@ -48,10 +52,14 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public string GenerateWithDetails(List<AbsenceReportResult> records)
+        public string GenerateWithDetails(List<AbsenceReportResult> records, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -101,7 +109,7 @@ namespace Avalia.Urdal.API.HoursReport
                         worksheet.Cells[$"D{row}"].Value = hour.End_Date != null ? Convert.ToDateTime(hour.End_Date).ToString("dd.MM.yyyy HH:mm:ss") : string.Empty;
                         worksheet.Cells[$"D{row}"].AutoFitColumns();
                         {
-                            var value = Math.Round(hour.Amount ?? 0, 2);
+                            var value = Math.Round(hour.Amount ?? 0, 2, MidpointRounding.AwayFromZero);
                             worksheet.Cells[$"E{row}"].Value = value;
                             worksheet.Cells[$"E{row}"].AutoFitColumns();
                             worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
@@ -120,16 +128,14 @@ namespace Avalia.Urdal.API.HoursReport
                     Color colFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                     sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
-                    var sumTextCell = worksheet.Cells[$"A{row}:C{row}"];
+                    var sumTextCell = worksheet.Cells[$"A{row}:D{row}"];
                     sumTextCell.Merge = true;
                     sumTextCell.Value = "Sum";
-                    var sumValueCell = worksheet.Cells[$"D{row}:G{row}"];
-                    sumValueCell.Merge = true;
-                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2);
+                    var sumVal = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
                     if (sumVal != 0)
                     {
-                        sumValueCell.Value = sumVal;
-                        sumValueCell.Style.Numberformat.Format = "# ###.00";
+                        worksheet.Cells[$"E{row}"].Value = sumVal;
+                        worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
                     }
 
                 }

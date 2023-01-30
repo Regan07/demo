@@ -14,5 +14,15 @@ namespace Avalia.Urdal.API.Models
         public string FileName { get; set; }
         public string VisibleFileName { get; set; }
         public string Body { get; set; }
+
+        public string FromMailAddress { get; set; }
     }
+
+    public class OrderPriceRequestShare : ShareAttachment
+    {
+        public string HtmlContent { get; set; }
+        public List<int> SupplierIds { get; set; }
+        public List<int> SelectedOrderLineIds { get; set; }
+    }
+
 }

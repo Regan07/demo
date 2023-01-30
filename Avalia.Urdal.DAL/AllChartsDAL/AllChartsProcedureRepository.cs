@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DTO.Charts;
+﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -12,12 +13,18 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 {
     public class AllChartsProcedureRepository: IAllChartsProcedureRepository
     {
-        private IDbConnection _con;
+        private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
-        public AllChartsProcedureRepository(IConfiguration configuration)
+        private readonly ITenantProvider _tenantProvider;
+        public AllChartsProcedureRepository(IConfiguration configuration,
+            ITenantProvider tenantProvider)
         {
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+            _tenantProvider = tenantProvider;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
 
         public List<OrdersCost_Vs_Earning_Chart> GetOrdersCost_Vs_Earning_Chart(int orderId)
@@ -87,21 +94,29 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
         }
         public List<DashboardSaleModel> GetDashboardSaleData()
         {
+            string query = @"
 
-            //TODO : After test, following query will convert in proc
-            string query = @"SELECT    
-                       isnull(SUM(Grand_Total),0) as TotalValue, 1 as RecordType
-	  
-                  FROM  [Invoice] as inv
-                 where Year(inv.CreatedOn) =Year(getdate())
-                  union all
-                  SELECT    
-                      isnull(SUM(Grand_Total),0) as TotalValue, 2 as RecordType
-	  
-                  FROM  [Invoice] as inv
-                 where month(inv.CreatedOn) =month(getdate())and Year(inv.CreatedOn) =Year(getdate())
-                 union all
-                 select  0 as TotalValue, 3 as RecordType";
+                    SELECT 	ISNULL(SUM(Grand_Total), 0) AS TotalValue,
+	                    1 AS RecordType FROM  [Invoice] AS inv
+	                    WHERE 
+		                    YEAR(inv.CreatedOn) = Year(GETDATE()) UNION ALL
+                  
+                    SELECT ISNULL(SUM(Grand_Total), 0) AS TotalValue,		  
+	                    2 AS RecordType  FROM  [Invoice] AS inv
+                        WHERE 
+		                    MONTH(inv.CreatedOn) = MONTH(GETDATE()) AND YEAR(inv.CreatedOn) = Year(GETDATE()) UNION ALL
+                
+                    SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
+	                    3 AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status != 5) UNION ALL
+                    
+                    SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
+	                    4 AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4)";
 
             DynamicParameters parameters = new DynamicParameters();
 

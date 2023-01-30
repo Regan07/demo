@@ -1,22 +1,9 @@
-﻿using Avalia.Urdal.API.Services.CommonSettings;
-using Microsoft.Extensions.DependencyInjection;
-using Avalia.Urdal.API.ReportServices.Interfaces;
-using Avalia.Urdal.API.ReportServices;
-using Avalia.Urdal.API.Services.Interface;
-using Avalia.Urdal.API.Services.CoBuilder;
-using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
-using Avalia.Urdal.API.Services.UserAccess;
-using Avalia.Urdal.API.Services.Hours;
-using Avalia.Urdal.API.Services.Customers;
-using Avalia.Urdal.API.Services.NotificationServices;
-using Avalia.Urdal.API.Services.DashbaordCalender;
-using Avalia.Urdal.API.Services.Charts;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using ProcessDrive.Libs.PDOData;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
 {
@@ -24,17 +11,59 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void dbEntitiesServicesRegistration_AppServices(this IServiceCollection services)
         {
-           
+
+            //Admin DB entities
+            services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
+            services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
+            services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
+
+            //Tenant DB entities
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
+
+            services.AddScoped<IDBRepository<DAL.Models.Translation>, DBRepository<DAL.Models.Translation>>();
+            services.AddScoped<IPDOData<DAL.Models.Translation>, PDOData<DAL.Models.Translation>>();
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
 
+            services.AddScoped<IDBRepository<EventStatusList>, DBRepository<EventStatusList>>();
+            services.AddScoped<IPDOData<EventStatusList>, PDOData<EventStatusList>>();
+
+            services.AddScoped<IDBRepository<OfferImage>, DBRepository<OfferImage>>();
+            services.AddScoped<IPDOData<OfferImage>, PDOData<OfferImage>>();
+
+            services.AddScoped<IDBRepository<MeasureStatusList>, DBRepository<MeasureStatusList>>();
+            services.AddScoped<IPDOData<MeasureStatusList>, PDOData<MeasureStatusList>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrderTracking>, DBRepository<WarehouseOrderTracking>>();
+            services.AddScoped<IPDOData<WarehouseOrderTracking>, PDOData<WarehouseOrderTracking>>();
+
+            services.AddScoped<IDBRepository<TwentyFourSevenConfiguration>, DBRepository<TwentyFourSevenConfiguration>>();
+            services.AddScoped<IPDOData<TwentyFourSevenConfiguration>, PDOData<TwentyFourSevenConfiguration>>();
+
             services.AddScoped<IDBRepository<SharePointCredential>, DBRepository<SharePointCredential>>();
             services.AddScoped<IPDOData<SharePointCredential>, PDOData<SharePointCredential>>();
 
-            services.AddScoped<IDBRepository<DAL.Models.Contact>, DBRepository<DAL.Models.Contact>>();
-            services.AddScoped<IPDOData<DAL.Models.Contact>, PDOData<DAL.Models.Contact>>();
+            services.AddScoped<IDBRepository<InternalEquipment>, DBRepository<InternalEquipment>>();
+            services.AddScoped<IPDOData<InternalEquipment>, PDOData<InternalEquipment>>();
+
+            services.AddScoped<IDBRepository<EquipmentImage>, DBRepository<EquipmentImage>>();
+            services.AddScoped<IPDOData<EquipmentImage>, PDOData<EquipmentImage>>();
+
+            services.AddScoped<IDBRepository<EquipmentDetail>, DBRepository<EquipmentDetail>>();
+            services.AddScoped<IPDOData<EquipmentDetail>, PDOData<EquipmentDetail>>();
+
+            services.AddScoped<IDBRepository<EquipmentDetailType>, DBRepository<EquipmentDetailType>>();
+            services.AddScoped<IPDOData<EquipmentDetailType>, PDOData<EquipmentDetailType>>();
+
+            services.AddScoped<IDBRepository<AutoGenerateNumber>, DBRepository<AutoGenerateNumber>>();
+            services.AddScoped<IPDOData<AutoGenerateNumber>, PDOData<AutoGenerateNumber>>();
+
+            services.AddScoped<IDBRepository<InternalEquipmentChecklist>, DBRepository<InternalEquipmentChecklist>>();
+            services.AddScoped<IPDOData<InternalEquipmentChecklist>, PDOData<InternalEquipmentChecklist>>();
+
+            services.AddScoped<IDBRepository<Contact>, DBRepository<Contact>>();
+            services.AddScoped<IPDOData<Contact>, PDOData<Contact>>();
 
             services.AddScoped<IDBRepository<ContactAddress>, DBRepository<ContactAddress>>();
             services.AddScoped<IPDOData<ContactAddress>, PDOData<ContactAddress>>();
@@ -42,8 +71,29 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<CustomerAddress>, DBRepository<CustomerAddress>>();
             services.AddScoped<IPDOData<CustomerAddress>, PDOData<CustomerAddress>>();
 
+            services.AddScoped<IDBRepository<City>, DBRepository<City>>();
+            services.AddScoped<IPDOData<City>, PDOData<City>>();
+
+            services.AddScoped<IDBRepository<EquipmentCategory>, DBRepository<EquipmentCategory>>();
+            services.AddScoped<IPDOData<EquipmentCategory>, PDOData<EquipmentCategory>>();
+
+            services.AddScoped<IDBRepository<ListConfiguration>, DBRepository<ListConfiguration>>();
+            services.AddScoped<IPDOData<ListConfiguration>, PDOData<ListConfiguration>>();
+
+            services.AddScoped<IDBRepository<SmsSetting>, DBRepository<SmsSetting>>();
+            services.AddScoped<IPDOData<SmsSetting>, PDOData<SmsSetting>>();
+
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
+
+            services.AddScoped<IDBRepository<UniMicroConfiguration>, DBRepository<UniMicroConfiguration>>();
+            services.AddScoped<IPDOData<UniMicroConfiguration>, PDOData<UniMicroConfiguration>>();
+
+            services.AddScoped<IDBRepository<HourAddition>, DBRepository<HourAddition>>();
+            services.AddScoped<IPDOData<HourAddition>, PDOData<HourAddition>>();
+
+            services.AddScoped<IDBRepository<FikenConfiguration>, DBRepository<FikenConfiguration>>();
+            services.AddScoped<IPDOData<FikenConfiguration>, PDOData<FikenConfiguration>>();
 
             services.AddScoped<IDBRepository<Customer>, DBRepository<Customer>>();
             services.AddScoped<IPDOData<Customer>, PDOData<Customer>>();
@@ -117,6 +167,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ProductType>, DBRepository<ProductType>>();
             services.AddScoped<IPDOData<ProductType>, PDOData<ProductType>>();
 
+            services.AddScoped<IDBRepository<ProductEarningGroup>, DBRepository<ProductEarningGroup>>();
+            services.AddScoped<IPDOData<ProductEarningGroup>, PDOData<ProductEarningGroup>>();
+
             services.AddScoped<IDBRepository<ProductUnit>, DBRepository<ProductUnit>>();
             services.AddScoped<IPDOData<ProductUnit>, PDOData<ProductUnit>>();
 
@@ -131,6 +184,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OrderProduct>, DBRepository<OrderProduct>>();
             services.AddScoped<IPDOData<OrderProduct>, PDOData<OrderProduct>>();
+
+            services.AddScoped<IDBRepository<OrderStatusNotification>, DBRepository<OrderStatusNotification>>();
+            services.AddScoped<IPDOData<OrderStatusNotification>, PDOData<OrderStatusNotification>>();
 
             services.AddScoped<IDBRepository<ProductPriceList>, DBRepository<ProductPriceList>>();
             services.AddScoped<IPDOData<ProductPriceList>, PDOData<ProductPriceList>>();
@@ -152,6 +208,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<EquipmentType>, DBRepository<EquipmentType>>();
             services.AddScoped<IPDOData<EquipmentType>, PDOData<EquipmentType>>();
+
+            services.AddScoped<IDBRepository<EquipmentPart>, DBRepository<EquipmentPart>>();
+            services.AddScoped<IPDOData<EquipmentPart>, PDOData<EquipmentPart>>();
 
             services.AddScoped<IDBRepository<Refrigerant>, DBRepository<Refrigerant>>();
             services.AddScoped<IPDOData<Refrigerant>, PDOData<Refrigerant>>();
@@ -186,6 +245,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OrderBuilding>, DBRepository<OrderBuilding>>();
             services.AddScoped<IPDOData<OrderBuilding>, PDOData<OrderBuilding>>();
 
+            services.AddScoped<IDBRepository<ProductPriceHistory>, DBRepository<ProductPriceHistory>>();
+            services.AddScoped<IPDOData<ProductPriceHistory>, PDOData<ProductPriceHistory>>();
+
             services.AddScoped<IDBRepository<UniMicroReport>, DBRepository<UniMicroReport>>();
             services.AddScoped<IPDOData<UniMicroReport>, PDOData<UniMicroReport>>();
 
@@ -200,6 +262,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<EquipmentFabricate>, DBRepository<EquipmentFabricate>>();
             services.AddScoped<IPDOData<EquipmentFabricate>, PDOData<EquipmentFabricate>>();
+
+            services.AddScoped<IDBRepository<EquipmentStatusList>, DBRepository<EquipmentStatusList>>();
+            services.AddScoped<IPDOData<EquipmentStatusList>, PDOData<EquipmentStatusList>>();
 
             services.AddScoped<IDBRepository<CommonSetting>, DBRepository<CommonSetting>>();
             services.AddScoped<IPDOData<CommonSetting>, PDOData<CommonSetting>>();
@@ -268,6 +333,15 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<EventCategory>, DBRepository<EventCategory>>();
             services.AddScoped<IPDOData<EventCategory>, PDOData<EventCategory>>();
 
+            services.AddScoped<IDBRepository<ChemicalListCategory>, DBRepository<ChemicalListCategory>>();
+            services.AddScoped<IPDOData<ChemicalListCategory>, PDOData<ChemicalListCategory>>();
+
+            services.AddScoped<IDBRepository<ChemicalListRisk>, DBRepository<ChemicalListRisk>>();
+            services.AddScoped<IPDOData<ChemicalListRisk>, PDOData<ChemicalListRisk>>();
+
+            services.AddScoped<IDBRepository<ChemicalListDanger>, DBRepository<ChemicalListDanger>>();
+            services.AddScoped<IPDOData<ChemicalListDanger>, PDOData<ChemicalListDanger>>();
+
             services.AddScoped<IDBRepository<EventLocation>, DBRepository<EventLocation>>();
             services.AddScoped<IPDOData<EventLocation>, PDOData<EventLocation>>();
 
@@ -282,6 +356,22 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<TripletexSetting>, DBRepository<TripletexSetting>>();
             services.AddScoped<IPDOData<TripletexSetting>, PDOData<TripletexSetting>>();
+
+            services.AddScoped<IDBRepository<EnabledIntegration>, DBRepository<EnabledIntegration>>();
+            services.AddScoped<IPDOData<EnabledIntegration>, PDOData<EnabledIntegration>>();
+
+            services.AddScoped<IDBRepository<PowerOfficeConfiguration>, DBRepository<PowerOfficeConfiguration>>();
+            services.AddScoped<IPDOData<PowerOfficeConfiguration>, PDOData<PowerOfficeConfiguration>>();
+
+            services.AddScoped<IDBRepository<CoBuilderConfiguration>, DBRepository<CoBuilderConfiguration>>();
+            services.AddScoped<IPDOData<CoBuilderConfiguration>, PDOData<CoBuilderConfiguration>>();
+
+            services.AddScoped<IDBRepository<EhfConfiguration>, DBRepository<EhfConfiguration>>();
+            services.AddScoped<IPDOData<EhfConfiguration>, PDOData<EhfConfiguration>>();
+
+            services.AddScoped<IDBRepository<SystemConfiguration>, DBRepository<SystemConfiguration>>();
+            services.AddScoped<IPDOData<SystemConfiguration>, PDOData<SystemConfiguration>>();
+
             //NotificationsQueueEmail & HostedService services
             services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
             services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
@@ -300,6 +390,180 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OrderPlan>, DBRepository<OrderPlan>>();
             services.AddScoped<IPDOData<OrderPlan>, PDOData<OrderPlan>>();
+
+            services.AddScoped<IDBRepository<ChecklistDefault>, DBRepository<ChecklistDefault>>();
+            services.AddScoped<IPDOData<ChecklistDefault>, PDOData<ChecklistDefault>>();
+
+            services.AddScoped<IDBRepository<Permission>, DBRepository<Permission>>();
+            services.AddScoped<IPDOData<Permission>, PDOData<Permission>>();
+
+            services.AddScoped<IDBRepository<EquipmentProduct>, DBRepository<EquipmentProduct>>();
+            services.AddScoped<IPDOData<EquipmentProduct>, PDOData<EquipmentProduct>>();
+
+            services.AddScoped<IDBRepository<TripletexSupplierInvoice>, DBRepository<TripletexSupplierInvoice>>();
+            services.AddScoped<IPDOData<TripletexSupplierInvoice>, PDOData<TripletexSupplierInvoice>>();
+
+            services.AddScoped<IDBRepository<OrderStatusList>, DBRepository<OrderStatusList>>();
+            services.AddScoped<IPDOData<OrderStatusList>, PDOData<OrderStatusList>>();
+
+            services.AddScoped<IDBRepository<AzureFolderItem>, DBRepository<AzureFolderItem>>();
+            services.AddScoped<IPDOData<AzureFolderItem>, PDOData<AzureFolderItem>>();
+
+            services.AddScoped<IDBRepository<AzureStorageSetting>, DBRepository<AzureStorageSetting>>();
+            services.AddScoped<IPDOData<AzureStorageSetting>, PDOData<AzureStorageSetting>>();
+
+            services.AddScoped<IDBRepository<Wiki>, DBRepository<Wiki>>();
+            services.AddScoped<IPDOData<Wiki>, PDOData<Wiki>>();
+
+            services.AddScoped<IDBRepository<VismaConfiguration>, DBRepository<VismaConfiguration>>();
+            services.AddScoped<IPDOData<VismaConfiguration>, PDOData<VismaConfiguration>>();
+
+            services.AddScoped<IDBRepository<DuettConfiguration>, DBRepository<DuettConfiguration>>();
+            services.AddScoped<IPDOData<DuettConfiguration>, PDOData<DuettConfiguration>>();
+
+            services.AddScoped<IDBRepository<PackingList>, DBRepository<PackingList>>();
+            services.AddScoped<IPDOData<PackingList>, PDOData<PackingList>>();
+
+            services.AddScoped<IDBRepository<PackingListItem>, DBRepository<PackingListItem>>();
+            services.AddScoped<IPDOData<PackingListItem>, PDOData<PackingListItem>>();
+
+            services.AddScoped<IDBRepository<BuildingAddress>, DBRepository<BuildingAddress>>();
+            services.AddScoped<IPDOData<BuildingAddress>, PDOData<BuildingAddress>>();
+
+            services.AddScoped<IDBRepository<DeviationMeasure>, DBRepository<DeviationMeasure>>();
+            services.AddScoped<IPDOData<DeviationMeasure>, PDOData<DeviationMeasure>>();
+
+            services.AddScoped<IDBRepository<DocumentReport>, DBRepository<DocumentReport>>();
+            services.AddScoped<IPDOData<DocumentReport>, PDOData<DocumentReport>>();
+
+            services.AddScoped<IDBRepository<SensorData>, DBRepository<SensorData>>();
+            services.AddScoped<IPDOData<SensorData>, PDOData<SensorData>>();
+
+            services.AddScoped<IDBRepository<Bin>, DBRepository<Bin>>();
+            services.AddScoped<IPDOData<Bin>, PDOData<Bin>>();
+
+            services.AddScoped<IDBRepository<SmsSentTrack>, DBRepository<SmsSentTrack>>();
+            services.AddScoped<IPDOData<SmsSentTrack>, PDOData<SmsSentTrack>>();
+
+            services.AddScoped<IDBRepository<DefaultTermAndContent>, DBRepository<DefaultTermAndContent>>();
+            services.AddScoped<IPDOData<DefaultTermAndContent>, PDOData<DefaultTermAndContent>>();
+
+            services.AddScoped<IDBRepository<OrderHistory>, DBRepository<OrderHistory>>();
+            services.AddScoped<IPDOData<OrderHistory>, PDOData<OrderHistory>>();
+
+            services.AddScoped<IDBRepository<OfferHistory>, DBRepository<OfferHistory>>();
+            services.AddScoped<IPDOData<OfferHistory>, PDOData<OfferHistory>>();
+
+            services.AddScoped<IDBRepository<Notification>, DBRepository<Notification>>();
+            services.AddScoped<IPDOData<Notification>, PDOData<Notification>>();
+
+            services.AddScoped<IDBRepository<WarehouseLocationGroup>, DBRepository<WarehouseLocationGroup>>();
+            services.AddScoped<IPDOData<WarehouseLocationGroup>, PDOData<WarehouseLocationGroup>>();
+
+            services.AddScoped<IDBRepository<EquipmentHistory>, DBRepository<EquipmentHistory>>();
+            services.AddScoped<IPDOData<EquipmentHistory>, PDOData<EquipmentHistory>>();
+
+            services.AddScoped<IDBRepository<CustomerEearningAndDiscount>, DBRepository<CustomerEearningAndDiscount>>();
+            services.AddScoped<IPDOData<CustomerEearningAndDiscount>, PDOData<CustomerEearningAndDiscount>>();
+
+            services.AddScoped<IDBRepository<OrderEearningAndDiscount>, DBRepository<OrderEearningAndDiscount>>();
+            services.AddScoped<IPDOData<OrderEearningAndDiscount>, PDOData<OrderEearningAndDiscount>>();
+
+            services.AddScoped<IDBRepository<CustomerSaleType>, DBRepository<CustomerSaleType>>();
+            services.AddScoped<IPDOData<CustomerSaleType>, PDOData<CustomerSaleType>>();
+
+            #region warehouse_related
+
+            services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();
+            services.AddScoped<IPDOData<Stock>, PDOData<Stock>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrderSegment>, DBRepository<WarehouseOrderSegment>>();
+            services.AddScoped<IPDOData<WarehouseOrderSegment>, PDOData<WarehouseOrderSegment>>();
+
+            services.AddScoped<IDBRepository<Warehouse>, DBRepository<Warehouse>>();
+            services.AddScoped<IPDOData<Warehouse>, PDOData<Warehouse>>();
+
+            services.AddScoped<IDBRepository<WarehouseLocation>, DBRepository<WarehouseLocation>>();
+            services.AddScoped<IPDOData<WarehouseLocation>, PDOData<WarehouseLocation>>();
+
+            services.AddScoped<IDBRepository<WarehouseAdjustOrder>, DBRepository<WarehouseAdjustOrder>>();
+            services.AddScoped<IPDOData<WarehouseAdjustOrder>, PDOData<WarehouseAdjustOrder>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrder>, DBRepository<WarehouseOrder>>();
+            services.AddScoped<IPDOData<WarehouseOrder>, PDOData<WarehouseOrder>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrderAttachment>, DBRepository<WarehouseOrderAttachment>>();
+            services.AddScoped<IPDOData<WarehouseOrderAttachment>, PDOData<WarehouseOrderAttachment>>();
+
+            services.AddScoped<IDBRepository<WarehouseOrderItem>, DBRepository<WarehouseOrderItem>>();
+            services.AddScoped<IPDOData<WarehouseOrderItem>, PDOData<WarehouseOrderItem>>();
+
+            services.AddScoped<IDBRepository<WarehousePurchaseOrder>, DBRepository<WarehousePurchaseOrder>>();
+            services.AddScoped<IPDOData<WarehousePurchaseOrder>, PDOData<WarehousePurchaseOrder>>();
+
+            services.AddScoped<IDBRepository<WarehouseReceivedOrder>, DBRepository<WarehouseReceivedOrder>>();
+            services.AddScoped<IPDOData<WarehouseReceivedOrder>, PDOData<WarehouseReceivedOrder>>();
+
+            services.AddScoped<IDBRepository<WarehouseReceivedOrder>, DBRepository<WarehouseReceivedOrder>>();
+            services.AddScoped<IPDOData<WarehouseReceivedOrder>, PDOData<WarehouseReceivedOrder>>();
+
+            services.AddScoped<IDBRepository<CCSheet>, DBRepository<CCSheet>>();
+            services.AddScoped<IPDOData<CCSheet>, PDOData<CCSheet>>();
+
+            services.AddScoped<IDBRepository<CCSheetItem>, DBRepository<CCSheetItem>>();
+            services.AddScoped<IPDOData<CCSheetItem>, PDOData<CCSheetItem>>();
+
+            services.AddScoped<IDBRepository<UnitMatrix>, DBRepository<UnitMatrix>>();
+            services.AddScoped<IPDOData<UnitMatrix>, PDOData<UnitMatrix>>();
+
+            services.AddScoped<IDBRepository<ProductBatchNumber>, DBRepository<ProductBatchNumber>>();
+            services.AddScoped<IPDOData<ProductBatchNumber>, PDOData<ProductBatchNumber>>();
+
+            services.AddScoped<IDBRepository<ProductStockHistory>, DBRepository<ProductStockHistory>>();
+            services.AddScoped<IPDOData<ProductStockHistory>, PDOData<ProductStockHistory>>();
+
+            services.AddScoped<IDBRepository<ProductStockTracking>, DBRepository<ProductStockTracking>>();
+            services.AddScoped<IPDOData<ProductStockTracking>, PDOData<ProductStockTracking>>();
+
+            services.AddScoped<IDBRepository<ProductPriceImport>, DBRepository<ProductPriceImport>>();
+            services.AddScoped<IPDOData<ProductPriceImport>, PDOData<ProductPriceImport>>();
+
+            services.AddScoped<IDBRepository<ProductPackage>, DBRepository<ProductPackage>>();
+            services.AddScoped<IPDOData<ProductPackage>, PDOData<ProductPackage>>();
+
+            services.AddScoped<IDBRepository<Currency>, DBRepository<Currency>>();
+            services.AddScoped<IPDOData<Currency>, PDOData<Currency>>();
+
+            services.AddScoped<IDBRepository<CurrencyList>, DBRepository<CurrencyList>>();
+            services.AddScoped<IPDOData<CurrencyList>, PDOData<CurrencyList>>();
+
+            services.AddScoped<IDBRepository<CurrencyRateHistory>, DBRepository<CurrencyRateHistory>>();
+            services.AddScoped<IPDOData<CurrencyRateHistory>, PDOData<CurrencyRateHistory>>();
+
+            services.AddScoped<IDBRepository<CustomerNetPrice>, DBRepository<CustomerNetPrice>>();
+            services.AddScoped<IPDOData<CustomerNetPrice>, PDOData<CustomerNetPrice>>();
+
+            services.AddScoped<IDBRepository<DiscountGroup>, DBRepository<DiscountGroup>>();
+            services.AddScoped<IPDOData<DiscountGroup>, PDOData<DiscountGroup>>();
+
+            services.AddScoped<IDBRepository<GrossMargin>, DBRepository<GrossMargin>>();
+            services.AddScoped<IPDOData<GrossMargin>, PDOData<GrossMargin>>();
+
+            services.AddScoped<IDBRepository<ProductSupplier>, DBRepository<ProductSupplier>>();
+            services.AddScoped<IPDOData<ProductSupplier>, PDOData<ProductSupplier>>();
+
+            services.AddScoped<IDBRepository<SalesAccount>, DBRepository<SalesAccount>>();
+            services.AddScoped<IPDOData<SalesAccount>, PDOData<SalesAccount>>();
+
+            services.AddScoped<IDBRepository<TransportationCost>, DBRepository<TransportationCost>>();
+            services.AddScoped<IPDOData<TransportationCost>, PDOData<TransportationCost>>();
+
+            services.AddScoped<IDBRepository<OrderMaterialStockPickTrack>, DBRepository<OrderMaterialStockPickTrack>>();
+            services.AddScoped<IPDOData<OrderMaterialStockPickTrack>, PDOData<OrderMaterialStockPickTrack>>();
+
+            services.AddScoped<IDBRepository<ProductWarehouseLocation>, DBRepository<ProductWarehouseLocation>>();
+            services.AddScoped<IPDOData<ProductWarehouseLocation>, PDOData<ProductWarehouseLocation>>();
+            #endregion warehouse_related
         }
- }
+    }
 }

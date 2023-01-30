@@ -9,6 +9,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using System.Net.Http;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -26,7 +28,7 @@ namespace Avalia.Urdal.API.Services
             _graphAPIConfiguration = graphAPIConfiguration;
         }
 
-        public SharePointSiteModel GetSiteId(string accessToken, string baseUrl, string siteUrl)
+        public async Task<SharePointSiteModel> GetSiteId(string accessToken, string baseUrl, string siteUrl)
         {
             if (baseUrl.Contains("//"))
             {
@@ -34,11 +36,11 @@ namespace Avalia.Urdal.API.Services
             }
 
             string url = string.Format(_graphAPIConfiguration.GraphUrlToGetSite, baseUrl, siteUrl);
-            string response = MakeGETRequest(url, accessToken);
+            string response = await MakeGETRequest(url, accessToken);
             return JsonConvert.DeserializeObject<SharePointSiteModel>(response);
         }
 
-        public Microsoft.Graph.User GetCurrentUser(string accessToken)
+        public async Task<Microsoft.Graph.User> GetCurrentUser(string accessToken)
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -47,7 +49,7 @@ namespace Avalia.Urdal.API.Services
                 return Task.FromResult(0);
             });
             var _graphClient = new GraphServiceClient(authProvider);
-            var user = _graphClient.Me.Request().GetAsync().Result;
+            var user = await _graphClient.Me.Request().GetAsync();
 
             //        var directoryRoles = _graphClient.DirectoryRoles
             //.Request()
@@ -56,7 +58,30 @@ namespace Avalia.Urdal.API.Services
             return user;
         }
 
-        public void GetCurrentUserMemberOf(string accessToken)
+
+        public async Task<List<SharePointDomain>> GetDomains(string accessToken)
+        {
+            List<SharePointDomain> sharePointDomains = new List<SharePointDomain>();
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            var domains = await _graphClient.Domains.Request().GetAsync();
+            foreach (var item in domains)
+            {
+                SharePointDomain domain = new SharePointDomain();
+                domain.Id = item.Id;
+                domain.IsDefault = item.IsDefault ?? false;
+
+                sharePointDomains.Add(domain);
+            }
+            return sharePointDomains;
+        }
+
+        public async Task GetCurrentUserMemberOf(string accessToken)
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -65,11 +90,11 @@ namespace Avalia.Urdal.API.Services
                 return Task.FromResult(0);
             });
             var _graphClient = new GraphServiceClient(authProvider);
-            var memberOf = _graphClient.Me.MemberOf.Request().GetAsync().Result;
+            var memberOf = await _graphClient.Me.MemberOf.Request().GetAsync();
 
         }
 
-        public List<SharePointIdAndNameModel> GetLists(string accessToken, string _siteId)
+        public async Task<List<SharePointIdAndNameModel>> GetLists(string accessToken, string _siteId)
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -79,7 +104,7 @@ namespace Avalia.Urdal.API.Services
             });
             var _graphClient = new GraphServiceClient(authProvider);
             List<SharePointIdAndNameModel> listsResult = new List<SharePointIdAndNameModel>();
-            var lists = _graphClient.Sites[_siteId].Lists.Request().GetAsync().Result;
+            var lists = await _graphClient.Sites[_siteId].Lists.Request().GetAsync();
             if (lists != null)
             {
                 foreach (var item in lists)
@@ -93,7 +118,125 @@ namespace Avalia.Urdal.API.Services
             return listsResult;
         }
 
-        public List<SharePointFolder> GetRootFolders(string accessToken, string _siteId, string _listId)
+        public async Task<List<SharePointIdAndNameModel>> GetListsForUserList(string accessToken, string _siteId)
+        {
+            var queryOptions = new List<QueryOption>()
+            {
+                new QueryOption("expand", "fields")
+            };
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            List<SharePointIdAndNameModel> listsResult = new List<SharePointIdAndNameModel>();
+            var lists = await _graphClient.Sites[_siteId].Lists.Request(queryOptions).Select("id,name,system").GetAsync();
+            if (lists != null)
+            {
+                foreach (var item in lists)
+                {
+                    SharePointIdAndNameModel list = new SharePointIdAndNameModel();
+                    list.Id = item.Id;
+                    list.Name = item.Name;
+                    listsResult.Add(list);
+                }
+            }
+            return listsResult;
+        }
+
+        public async Task<List<SharePointItem>> GetFolderItems(string id, string accessToken, SharePointSetting sharePointSetting)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            List<SharePointItem> sharePointItems = new List<SharePointItem>();
+            if (string.IsNullOrEmpty(id) || id == "null")
+            {
+                return sharePointItems;
+            }
+            List<string> properties = new List<string>();
+            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
+            {
+                properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
+            }
+
+            var queryOptions = new List<QueryOption>()
+            {
+                new QueryOption("expand", "listItem")
+            };
+
+            var items = await _graphClient.Sites[sharePointSetting.SiteId].Lists[sharePointSetting.List_Name].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+                    SharePointItem sharePointItem = new SharePointItem();
+                    sharePointItem.Id = item.Id;
+                    sharePointItem.Name = item.Name;
+                    sharePointItem.WebUrl = item.WebUrl;
+
+                    if (item.Folder != null)
+                    {
+                        sharePointItem.Is_Document = false;
+
+                    }
+                    else if (item.File != null)
+                    {
+                        sharePointItem.Is_Document = true;
+                        sharePointItem.Mimetype = item.File.MimeType;
+
+                        if (item.AdditionalData != null && item.AdditionalData.ContainsKey("@microsoft.graph.downloadUrl"))
+                        {
+                            sharePointItem.DownloadUrl = item.AdditionalData["@microsoft.graph.downloadUrl"].ToString();
+                        }
+                    }
+
+                    if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
+                    {
+                        sharePointItem.Properties = new List<SharePointProperty>();
+                        foreach (var property in properties)
+                        {
+                            SharePointProperty sharePointProperty = new SharePointProperty();
+                            sharePointProperty.Name = property;
+                            if (item.ListItem.Fields.AdditionalData.ContainsKey(property))
+                            {
+                                sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property];
+                            }
+                            sharePointItem.Properties.Add(sharePointProperty);
+                        }
+                    }
+                    sharePointItems.Add(sharePointItem);
+                }
+            }
+            return sharePointItems;
+        }
+
+        public async Task<List<SharePointField>> GetSelectedFields(string accessToken, SharePointSetting sharePointSetting)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+            List<SharePointField> fields = new List<SharePointField>();
+            var allFields = await GetAllFields(accessToken, sharePointSetting.SiteId, sharePointSetting.List_Name, sharePointSetting.UserListId);
+            if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
+            {
+                List<string> properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
+                fields = allFields.Where(x => properties.Contains(x.Name)).ToList();
+            }
+            return fields;
+        }
+
+        public async Task<List<SharePointFolder>> GetRootFolders(string accessToken, string _siteId, string _listId)
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -103,7 +246,8 @@ namespace Avalia.Urdal.API.Services
             });
             var _graphClient = new GraphServiceClient(authProvider);
             List<SharePointFolder> sharePointFolders = new List<SharePointFolder>();
-            var rootItems = _graphClient.Sites[_siteId].Lists[_listId].Drive.Root.Children.Request().GetAsync().Result.Where(x => x.Folder != null);
+            var result = await _graphClient.Sites[_siteId].Lists[_listId].Drive.Root.Children.Request().GetAsync();
+            var rootItems = result.Where(x => x.Folder != null);
             if (rootItems != null)
             {
                 foreach (var item in rootItems)
@@ -117,7 +261,48 @@ namespace Avalia.Urdal.API.Services
             return sharePointFolders;
         }
 
-        public List<SharePointField> GetAllFields(string accessToken, string _siteId, string _listId)//incomplete
+        public async Task<List<SharePointUserLookup>> GetSiteUsers(string accessToken, string _siteId, string _userListId)
+        {
+            List<SharePointUserLookup> sharePointUsers = new List<SharePointUserLookup>();
+
+            if (!string.IsNullOrEmpty(_userListId))
+            {
+                var queryOptions = new List<QueryOption>()
+                {
+                    new QueryOption("expand", "fields")
+                };
+                var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+                var _graphClient = new GraphServiceClient(authProvider);
+                var users = await _graphClient.Sites[_siteId].Lists[_userListId].Items.Request(queryOptions).Select("id,name").GetAsync();
+                foreach (var item in users)
+                {
+                    if (item.Fields != null && item.Fields.AdditionalData != null && item.Fields.AdditionalData.Count > 0)
+                    {
+                        var fieldData = item.Fields.AdditionalData;
+                        if (fieldData.ContainsKey("ContentType") && fieldData["ContentType"] != null && fieldData["ContentType"].ToString() == "Person")
+                        {
+                            SharePointUserLookup sharePointUser = new SharePointUserLookup();
+                            sharePointUser.Id = item.Id;
+                            if (fieldData.ContainsKey("Title") && fieldData["Title"] != null)
+                            {
+                                sharePointUser.Name = fieldData["Title"].ToString();
+                            }
+                            sharePointUsers.Add(sharePointUser);
+                        }
+                    }
+
+                }
+            }
+
+            return sharePointUsers;
+        }
+
+        public async Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId, string _userListId)//incomplete
         {
             var authProvider = new DelegateAuthenticationProvider(
             (requestMessage) =>
@@ -127,7 +312,8 @@ namespace Avalia.Urdal.API.Services
             });
             var _graphClient = new GraphServiceClient(authProvider);
             List<SharePointField> fields = new List<SharePointField>();
-            var columns = _graphClient.Sites[_siteId].Lists[_listId].Columns.Request().GetAsync().Result;
+            List<SharePointUserLookup> users = new List<SharePointUserLookup>();
+            var columns = await _graphClient.Sites[_siteId].Lists[_listId].Columns.Request().GetAsync();
             if (columns != null)
             {
                 foreach (var item in columns)
@@ -158,7 +344,15 @@ namespace Avalia.Urdal.API.Services
                         }
                         else if (item.PersonOrGroup != null)
                         {
+                            field.Name = field.Name + "LookupId";//need to add this for user type fields
+
                             field.Type = (int)SharePointFieldType.User;
+
+                            //if (users.Count == 0)
+                            //{
+                            //    users = await GetSiteUsers(accessToken, _siteId, _userListId);
+                            //}
+                            //field.Users = users;
                         }
                         else if (item.Text != null)
                         {
@@ -196,21 +390,20 @@ namespace Avalia.Urdal.API.Services
             return sharePointFolder;
         }
 
-        private string MakeGETRequest(string url, string accessToken)
+        private async Task<string> MakeGETRequest(string url, string accessToken)
         {
             try
             {
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
+                HttpClient httpClient = new HttpClient();
+               
                 if (!string.IsNullOrEmpty(accessToken))
                 {
-                    request.Headers.Add("authorization", $"Bearer {accessToken}");
+                    httpClient.DefaultRequestHeaders.Add("authorization", $"Bearer {accessToken}");
                 }
-                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-                using (Stream stream = response.GetResponseStream())
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    return reader.ReadToEnd();
-                }
+                HttpResponseMessage response = await httpClient.GetAsync(url);
+                response.EnsureSuccessStatusCode();
+                string responseBody = await response.Content.ReadAsStringAsync();
+                return responseBody;
             }
             catch (WebException ex)
             {

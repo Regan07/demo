@@ -1,0 +1,239 @@
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using AutoMapper;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class TenantsController : ControllerBase
+    {
+
+        private readonly IAdminDBRepository<Tenant> _dBRepository;
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
+        private readonly IMapper _mapper;
+        public TenantsController(IAdminDBRepository<Tenant> dBRepository,
+            IConfiguration configuration,
+            IAuthServices authServices,
+            IMapper mapper)
+        {
+            _dBRepository = dBRepository;
+            _configuration = configuration;
+            _authServices = authServices;
+            _mapper = mapper;
+        }
+
+        private void makeSureSuperAdmin()
+        {
+            var userName = _authServices.GetUserName();
+            if (!Constants.SuperAdmins.Contains(userName))
+            {
+                throw new Exception("Unauthorized access!");
+            }
+        }
+
+        [HttpGet]
+        public async Task<IEnumerable<Tenant>> Get()
+        {
+            makeSureSuperAdmin();
+            var result = await _dBRepository.GetAll();
+            return result.OrderBy(x => x.Name); 
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<TenantViewModel>> Get(int id)
+        {
+            makeSureSuperAdmin();
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, obj.DBName);
+                List<string> integrations = new List<string>();
+                var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+                if (record != null && !string.IsNullOrEmpty(record.Integrations))
+                {
+                    integrations = JsonConvert.DeserializeObject<List<string>>(record.Integrations);
+                }
+                var result = _mapper.Map<TenantViewModel>(obj);
+                result.EnabledIntegrations = integrations;
+
+                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, obj.DBName);
+                var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
+                if(systemConfig == null)
+                {
+                    systemConfig = new SystemConfiguration();
+                }
+                result.SystemConfiguration = systemConfig;
+
+                return result;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
+        [HttpPost]
+        public async Task<Tenant> Post(
+            [FromServices]ITenantServices tenantServices,
+            TenantViewModel obj)
+        {
+            makeSureSuperAdmin();
+            var newObj = await tenantServices.CreateNew(obj);
+            await updateSystemConfigurationAndIntegrations(obj, newObj.DBName);
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<Tenant>> Put(int id, TenantViewModel model)
+        {
+            makeSureSuperAdmin();
+            var tenant = _mapper.Map<Tenant>(model);
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                obj.Name = tenant.Name;
+                obj.Comments = tenant.Comments;
+                obj.CustomerDomain = tenant.CustomerDomain;
+                obj.IsActive = tenant.IsActive;
+                obj.AllowAllUserUnderOrganizationToLogin = tenant.AllowAllUserUnderOrganizationToLogin;
+                obj.NotUsingSharePoint = tenant.NotUsingSharePoint;
+                var newObj = await _dBRepository.Update(obj);
+
+                await updateSystemConfigurationAndIntegrations(model, newObj.DBName);
+
+                //enable integrations
+                /*if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
+                IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, newObj.DBName);
+                var record = enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+                if (record == null)
+                {
+                    record = new EnabledIntegration();
+                    record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                    enabledIntegrationRepo.Add(record);
+                }
+                else
+                {
+                    record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                    enabledIntegrationRepo.Update(record);
+                }
+
+                if(model.SystemConfiguration != null)
+                {
+                    IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, obj.DBName);
+                    var existingObj = systemConfigRepo.GetSingle(x => x.Id != 0);
+                    if(existingObj == null)
+                    {
+                        systemConfigRepo.Add(model.SystemConfiguration);
+                    }
+                    else
+                    {
+                        model.SystemConfiguration.Id = existingObj.Id;
+                        systemConfigRepo.Update(model.SystemConfiguration);
+                    }
+                }*/
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("copy_all_checklists_to_another_tenant")]
+        public async Task<ActionResult<bool>> CopyAllChecklistsToAnotherTenant(
+            [FromServices]IChecklistApiServices checklistApiServices,
+            ChecklistCopyToTenantRequest model)
+        {
+           Task.Run(() => checklistApiServices.CopyChecklistsToAnotherTenant(model));
+            return true;
+        }
+
+        private async Task updateSystemConfigurationAndIntegrations(TenantViewModel model, string dbName)
+        {
+            //enable integrations
+            if (model.EnabledIntegrations == null) model.EnabledIntegrations = new List<string>();
+            IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, dbName);
+            var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);
+            if (record == null)
+            {
+                record = new EnabledIntegration();
+                record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                await enabledIntegrationRepo.Add(record);
+            }
+            else
+            {
+                record.Integrations = JsonConvert.SerializeObject(model.EnabledIntegrations);
+                await enabledIntegrationRepo.Update(record);
+            }
+
+            if (model.SystemConfiguration != null)
+            {
+                IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, dbName);
+                var existingObj = await systemConfigRepo.GetSingle(x => x.Id != 0);
+                if (existingObj == null)
+                {
+                    await systemConfigRepo.Add(model.SystemConfiguration);
+                }
+                else
+                {
+                    model.SystemConfiguration.Id = existingObj.Id;
+                    await systemConfigRepo.Update(model.SystemConfiguration);
+                }
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            makeSureSuperAdmin();
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                return await _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        {
+            makeSureSuperAdmin();
+            if (ids != null && ids.ids != null)
+            {
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
+    }
+}

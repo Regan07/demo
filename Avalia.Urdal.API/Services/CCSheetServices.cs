@@ -1,0 +1,576 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class CCSheetServices : ICCSheetServices
+    {
+        private readonly IDBRepository<CCSheet> _cCSheetManipulations;
+        private readonly IDBRepository<CCSheetItem> _cCSheetItemManipulations;
+        private readonly IDBRepository<Stock> _stockManipulations;
+        private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrdersManipulations;
+        private readonly IDBRepository<Warehouse> _warehouseManipulations;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationManipulations;
+        private readonly IDBRepository<Product> _productManipulations;
+        private readonly IDBRepository<ProductUnit> _productUnitManipulations;
+        private readonly IDBRepository<User> _userManipulations;
+        private readonly IDBRepository<ProductGroup> _productGroupRepo;
+        private readonly IAuthServices _authServices;
+
+        public CCSheetServices(IDBRepository<CCSheet> cCSheetManipulations,
+            IDBRepository<CCSheetItem> cCSheetItemManipulations,
+            IDBRepository<Stock> stockManipulations,
+            IDBRepository<Warehouse> warehouseManipulations,
+            IDBRepository<WarehouseLocation> warehouseLocationManipulations,
+            IDBRepository<Product> productManipulations,
+            IDBRepository<ProductUnit> productUnitManipulations,
+            IDBRepository<User> userManipulations,
+            IDBRepository<ProductGroup> productGroupRepo,
+            IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations,
+            IAuthServices authServices)
+        {
+            _cCSheetManipulations = cCSheetManipulations;
+            _cCSheetItemManipulations = cCSheetItemManipulations;
+            _stockManipulations = stockManipulations;
+            _warehouseManipulations = warehouseManipulations;
+            _warehouseLocationManipulations = warehouseLocationManipulations;
+            _productManipulations = productManipulations;
+            _productUnitManipulations = productUnitManipulations;
+            _userManipulations = userManipulations;
+            _productGroupRepo = productGroupRepo;
+            _receivedOrdersManipulations = receivedOrdersManipulations;
+            _authServices = authServices;
+        }
+
+        public async Task<CCSheet> CreateCCSheet(CCSheet sheet)
+        {
+            sheet.CreatedOn = DateTime.Now;
+            sheet.ModifiedOn = DateTime.Now;
+            sheet.ModifiedBy = _authServices.GetUserId();
+            sheet.Status = Constants.CCSHEET_STATE_ON_GOING;
+
+            if(!string.IsNullOrEmpty(sheet.GroupIds) && string.IsNullOrEmpty(sheet.LocationIds))
+            {
+                var locationGroups = JsonConvert.DeserializeObject<List<int>>(sheet.GroupIds);
+                if(locationGroups != null && locationGroups.Count > 0)
+                {
+                    var locations = await _warehouseLocationManipulations.GetMultiple(x => x.GroupId != null && locationGroups.Contains((int)x.GroupId) && x.WarehouseId == sheet.WarehouseId);
+                    if(locations != null && locations.Count() > 0)
+                    {
+                        var allLocationIds = locations.Select(x => x.Id).ToList();
+                        sheet.LocationIds = JsonConvert.SerializeObject(allLocationIds);
+                    }
+                }
+            }
+
+            var newObj = await _cCSheetManipulations.Add(sheet);
+            if (newObj.IsQuickCount == null || (newObj.IsQuickCount != null && !(bool)newObj.IsQuickCount))
+            {
+                //copy all stock items
+                await CreateAllCCItems(newObj);
+            }
+            return newObj;
+        }
+
+        public async Task<List<CCSheetListModel>> GetCCSheetsList()
+        {
+            List<CCSheetListModel> result = new List<CCSheetListModel>();
+
+            var allSheets = await _cCSheetManipulations.GetAll();
+            var allSheetItems = await _cCSheetItemManipulations.GetAll();
+            var warehouses = await _warehouseManipulations.GetAll();
+            foreach (var item in allSheets)
+            {
+                CCSheetListModel listModel = new CCSheetListModel();
+                listModel.Id = item.Id;
+                listModel.Comments = item.Comments;
+                listModel.CreatedOn = item.CreatedOn;
+                listModel.EditCount = item.EditCount;
+                listModel.HavingConflict = item.HavingConflict;
+                listModel.ModifiedOn = item.ModifiedOn;
+                listModel.Status = item.Status;
+                listModel.WarehouseId = item.WarehouseId;
+                var currentSheetItems = allSheetItems.Where(x => x.CCSheetId == item.Id);
+                if (currentSheetItems != null)
+                {
+                    var totalOfStock = currentSheetItems.Sum(x => (x.SalesPrice ?? 0) * x.OnStock);
+                    listModel.Total = Math.Round(totalOfStock, 2, MidpointRounding.AwayFromZero);
+                    var totalOfCounted = currentSheetItems.Sum(x => x.SalesPrice * x.Counted ?? 0);
+                    listModel.Difference = Math.Round(totalOfCounted - totalOfStock, 2, MidpointRounding.AwayFromZero);
+                    listModel.Total_Counted = totalOfCounted;
+                }
+
+                // CCSheet type => partial/full/quick
+                listModel.Type = Constants.CCSHEET_TYPE_FULL;
+                if (item.ProductGroupIds != null)
+                {
+                    var groups = JsonConvert.DeserializeObject<List<int>>(item.ProductGroupIds);
+                    if (groups.Count > 0)
+                    {
+                        listModel.Type = Constants.CCSHEET_TYPE_PARTIAL;
+                    }
+                }
+                if (item.IsQuickCount != null && (bool)item.IsQuickCount)
+                {
+                    listModel.Type = Constants.CCSHEET_TYPE_QUICK;
+                }
+
+                //warehouse
+                var warehouseObj = warehouses.FirstOrDefault(x => x.Id == item.WarehouseId);
+                if (warehouseObj != null)
+                {
+                    listModel.WarehouseName = warehouseObj.Name;
+                }
+                result.Add(listModel);
+            }
+            return result;
+        }
+
+        public async Task<CCSheetWrapper> GetSheetStocks(int sheetId)
+        {
+            CCSheetWrapper wrapper = new CCSheetWrapper();
+            var allProductGroups = await _productGroupRepo.GetAll();
+            var allLocations = await _warehouseLocationManipulations.GetAll();
+            var sheetObj = await _cCSheetManipulations.GetById(sheetId);
+            if (sheetObj != null)
+            {
+                wrapper.Id = sheetObj.Id;
+                wrapper.Date = sheetObj.CreatedOn;
+                wrapper.EditCount = sheetObj.EditCount;
+                wrapper.Status = sheetObj.Status;
+                wrapper.WarehouseId = sheetObj.WarehouseId;
+                wrapper.HavingConflict = sheetObj.HavingConflict ?? false;
+                wrapper.Comments = sheetObj.Comments;
+
+                if (sheetObj.ModifiedBy != null)
+                {
+                    wrapper.ModifiedBy = await _userManipulations.GetById(sheetObj.ModifiedBy ?? 0);
+                }
+
+                var warehouseObj = await _warehouseManipulations.GetById(sheetObj.WarehouseId);
+                if (warehouseObj != null)
+                {
+                    wrapper.WarehouseName = warehouseObj.Name;
+                }
+
+                wrapper.ProductGroupNames = new List<string>();
+                if (sheetObj.ProductGroupIds != null)
+                {
+                    wrapper.ProductGroupIds = sheetObj.ProductGroupIds;
+                    List<string> groupNames = new List<string>();
+                    var groups = JsonConvert.DeserializeObject<List<int>>(sheetObj.ProductGroupIds);
+                    foreach (var group in groups)
+                    {
+                        var groupItem = allProductGroups.FirstOrDefault(x => x.Id == group);
+                        if (groupItem != null)
+                        {
+                            groupNames.Add(groupItem.Name);
+                        }
+                    }
+                    wrapper.ProductGroupNames = groupNames;
+                }
+                if(!string.IsNullOrEmpty(sheetObj.LocationIds))
+                {
+                    wrapper.LocationIds = sheetObj.LocationIds;
+                    List<string> locationNames = new List<string>();
+                    var locations = JsonConvert.DeserializeObject<List<int>>(sheetObj.LocationIds);
+                    foreach (var location in locations)
+                    {
+                        var locationObj = allLocations.FirstOrDefault(x => x.Id == location);
+                        if (locationObj != null)
+                        {
+                            locationNames.Add(locationObj.Name);
+                        }
+                    }
+                    wrapper.LocationNames = locationNames;
+                }
+                // CCSheet type => partial/full/quick
+                wrapper.Type = Constants.CCSHEET_TYPE_FULL;
+                if (sheetObj.ProductGroupIds != null)
+                {
+                    var groups = JsonConvert.DeserializeObject<List<int>>(sheetObj.ProductGroupIds);
+                    if (groups.Count > 0)
+                    {
+                        wrapper.Type = Constants.CCSHEET_TYPE_PARTIAL;
+                    }
+                }
+                if (sheetObj.IsQuickCount != null && (bool)sheetObj.IsQuickCount)
+                {
+                    wrapper.Type = Constants.CCSHEET_TYPE_QUICK;
+                }
+
+                wrapper.Stocks = new List<CCSheetItemModel>();
+
+                var allStocks = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheetObj.Id);
+                var allProducts = await _productManipulations.GetAll();
+                var allProductUnits = await _productUnitManipulations.GetAll();
+
+                bool havingConflict = false;
+                foreach (var item in allStocks)
+                {
+                    if (item.OnStock != item.Counted)
+                    {
+                        havingConflict = true;
+                        //break;
+                    }
+                    CCSheetItemModel stock = new CCSheetItemModel();
+                    stock.Id = item.Id;
+                    stock.LocationId = item.LocationId;
+                    var locationObj = allLocations.FirstOrDefault(x => x.Id == item.LocationId);
+                    if (locationObj != null)
+                    {
+                        stock.LocationName = locationObj.Name;
+                    }
+
+                    stock.BatchNumber = item.BatchNumber;
+                    stock.OnStock = item.OnStock;
+                    stock.Counted = item.Counted;
+
+
+
+                    stock.ProductId = item.ProductId;
+                    stock.SalesPrice = item.SalesPrice;
+
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                    if (productObj != null)
+                    {
+                        // stock.BarCode = productObj.BarCode;
+                        stock.ProductName = productObj.Name;
+                        stock.ProductNumber = productObj.Number;
+                        stock.ProductHasBatch = productObj.BatchRequired;
+
+                        var productUnitObj = allProductUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
+                        if (productUnitObj != null)
+                        {
+                            stock.ProductUnit = productUnitObj.Name;
+                        }
+                    }
+                    wrapper.Stocks.Add(stock);
+                }
+
+                //check for having conflict
+                if (havingConflict && !wrapper.HavingConflict)
+                {
+                    sheetObj.HavingConflict = true;
+                    await _cCSheetManipulations.Update(sheetObj);
+
+                    wrapper.HavingConflict = true;
+                }
+                wrapper.Stocks = wrapper.Stocks.OrderBy(x => x.LocationName).ThenBy(x => x.ProductNumber).ToList();
+            }
+            return wrapper;
+        }
+
+        public async Task<bool> CheckIfWeHaveAnOpenCCSheet(int productId, int warehouseId)
+        {
+            {
+                var openSheets = await _cCSheetManipulations.GetMultiple(x => x.WarehouseId == warehouseId && x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
+                if (openSheets != null && openSheets.Count() > 0)
+                {
+                    bool checkIfValueTrue = false;
+                    foreach (var ccsheet in openSheets)
+                    {
+                        if (!checkIfValueTrue)
+                        {
+                            var productObj = await _productManipulations.GetById(productId);
+                            if (productObj != null)
+                            {
+                                if (!string.IsNullOrEmpty(ccsheet.ProductGroupIds))
+                                {
+                                    var groupIds = JsonConvert.DeserializeObject<List<int>>(ccsheet.ProductGroupIds);
+                                    var isUsedGroup = groupIds.Contains(productObj.Group_Id ?? 0);
+                                    checkIfValueTrue = isUsedGroup;
+                                }
+                                else
+                                {
+                                    checkIfValueTrue = true;
+                                }
+                            }
+                            else
+                            {
+                                checkIfValueTrue = true;
+                            }
+                        }
+                    }
+                    return checkIfValueTrue;
+                }
+                else return false;
+            }
+        }
+
+        public async Task<bool> SaveCCSheet(CCSheetSaveModel model, string status, bool increaseEditCount)
+        {
+            var sheetObj = await _cCSheetManipulations.GetById(model.SheetId);
+            if (sheetObj != null && model != null && model.Stocks != null)
+            {
+                sheetObj.Status = status;
+                sheetObj.HavingConflict = false;
+                var allProducts = await _productManipulations.GetAll();
+                foreach (var item in model.Stocks)
+                {
+                    if (item.OnStock.Equals(null)) item.OnStock = 0;
+                    bool condition = (status == Constants.CCSHEET_STATE_ON_GOING) ? true : item.LocationId != 0;
+                    if (item.ProductId != 0 && condition)
+                    {
+                        item.CCSheetId = sheetObj.Id;
+                        if (item.OnStock != item.Counted)
+                        {
+                            sheetObj.HavingConflict = true;
+                        }
+                        if (item.Id == 0)
+                        {
+                            var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                            if (productObj != null)
+                            {
+                                item.SalesPrice = productObj.CostPrice;
+                            }
+
+                            await _cCSheetItemManipulations.Add(item);
+                        }
+                        else
+                        {
+                            await _cCSheetItemManipulations.Update(item, new Dictionary<string, object>());
+                        }
+                    }
+                }
+
+                if (increaseEditCount)
+                {
+                    sheetObj.EditCount++;
+                }
+                if (increaseEditCount && sheetObj.IsQuickCount != null && (bool)sheetObj.IsQuickCount)
+                {
+                    sheetObj.EditCount = 2;
+                    sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
+                }
+                else
+                {
+                    if (sheetObj.EditCount == 1)
+                    {
+                        sheetObj.Status = Constants.CCSHEET_STATE_COUNTED;
+                    }
+                    else if (sheetObj.EditCount == 2)
+                    {
+                        sheetObj.Status = Constants.CCSHEET_STATE_COMPLETED;
+                    }
+                }
+
+                sheetObj.ModifiedOn = DateTime.Now;
+                await _cCSheetManipulations.Update(sheetObj, new Dictionary<string, object>());
+            }
+            return true;
+        }
+
+        public async Task<CCSheetItem> AddNew(CCSheetItem item)
+        {
+            var sheetObj = await _cCSheetManipulations.GetById(item.CCSheetId);
+            if (sheetObj != null && item.ProductId != 0 && item.LocationId != 0)
+            {
+                var productObj = await _productManipulations.GetById(item.ProductId);
+                if (productObj != null)
+                {
+                    item.SalesPrice = productObj.CostPrice;
+                }
+                var newItem = await _cCSheetItemManipulations.Add(item);
+                return newItem;
+            }
+
+            return null;
+        }
+        public async Task<List<CCSheetListModel>> GetAvailableSheetForPWA()
+        {
+            List<CCSheetListModel> result = new List<CCSheetListModel>();
+            var getCCSheetsResult = await _cCSheetManipulations.GetAll();
+            var getAllSheetItems = await _cCSheetItemManipulations.GetAll();
+            var getWarehouses = await _warehouseManipulations.GetAll();
+            if (getCCSheetsResult != null)
+            {
+                var getCCSheets = getCCSheetsResult.ToList();
+                for (int i = 0; i < getCCSheets.Count(); i++)
+                {
+                    decimal getAllCountedCount = 0;
+                    decimal getAllCountOnWarehouse = 0;
+                    CCSheetListModel listModel = new CCSheetListModel();
+                    var sheetItems = getAllSheetItems.Where(x => x.CCSheetId == getCCSheets[i].Id);
+                    getAllCountedCount = sheetItems.Where(x => x.Counted != null).Count();
+
+                    if (sheetItems != null)
+                    {
+                        getAllCountOnWarehouse = sheetItems.Where(x => x.OnStock > 0).Count();
+                    }
+
+                    // get warehouse name
+                    var warehouseObj = getWarehouses.FirstOrDefault(x => x.Id == getCCSheets[i].WarehouseId);
+                    if (warehouseObj != null)
+                    {
+                        listModel.WarehouseName = warehouseObj.Name;
+                    }
+                    listModel.CreatedOn = getCCSheets[i].CreatedOn;
+                    if (getAllCountOnWarehouse != 0)
+                    {
+                        listModel.Counted = Math.Round((getAllCountedCount / getAllCountOnWarehouse) * 100, MidpointRounding.AwayFromZero);
+                    }
+                    else
+                    {
+                        listModel.Counted = 0;
+                    }
+
+                    listModel.Id = getCCSheets[i].Id;
+                    listModel.WarehouseId = getCCSheets[i].WarehouseId;
+                    listModel.Comments = getCCSheets[i].Comments;
+                    listModel.EditCount = getCCSheets[i].EditCount;
+                    listModel.HavingConflict = getCCSheets[i].HavingConflict;
+                    listModel.ModifiedOn = getCCSheets[i].ModifiedOn;
+                    listModel.Status = getCCSheets[i].Status;
+                    result.Add(listModel);
+                }
+            }
+            return result;
+        }
+
+        #region Private_Methods
+
+        private async Task CreateAllCCItems(CCSheet sheet)
+        {
+            var allProducts = await _productManipulations.GetAll();
+            var checkProductGroupCondition = false;
+            var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
+            var allProductsByGroup = new List<Product>();
+            if (sheet != null && sheet.ProductGroupIds != null)
+            {
+                var productGroups = JsonConvert.DeserializeObject<List<int>>(sheet.ProductGroupIds);
+                if (productGroups != null && productGroups.Count > 0)
+                {
+                    var allProductsByGroupResult = await _productManipulations.GetMultiple(x => productGroups.Contains(x.Group_Id ?? 0));
+                    allProductsByGroup = allProductsByGroupResult.ToList();
+                    checkProductGroupCondition = true;
+                }
+            }
+            var allCCSheetItemsResult = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheet.Id);
+            var allCCSheetItems = allCCSheetItemsResult.ToList();
+
+            if (allStocks != null && allStocks.Any(x => x.BatchNumber == string.Empty))
+            {
+                var stocksWithEmptyBatchNumber = allStocks.Where(x => x.BatchNumber == string.Empty);
+                foreach (var item in stocksWithEmptyBatchNumber)
+                {
+                    item.BatchNumber = null;
+                }
+            }
+
+            //filter by location
+            if (sheet != null && !string.IsNullOrEmpty(sheet.LocationIds))
+            {
+                var locations = JsonConvert.DeserializeObject<List<int>>(sheet.LocationIds);
+                if(locations != null && locations.Count > 0)
+                {
+                    allStocks = allStocks.Where(x => locations.Contains(x.LocationId));
+                }
+            }
+
+            var groupedList = allStocks.GroupBy(x => new { x.ProductId, x.LocationId, x.BatchNumber });
+            foreach (var item in groupedList)
+            {
+                var getProductObj = allProducts.FirstOrDefault(x => x.Id == item.Key.ProductId);
+                if (getProductObj != null)
+                {
+                    float costValue = 0;
+                    float productStock = 0;
+                    foreach (var currentReceivedItem in item)
+                    {
+                        float receivedQties = currentReceivedItem.ReceivedQty;
+                        float adjustedQties = currentReceivedItem.AdjustedQty != null ? (float)currentReceivedItem.AdjustedQty : 0;
+                        var stock = receivedQties + adjustedQties;
+                        if (stock != 0)
+                        {
+                            float costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                            costValue = costValue + (stock * costPrice);
+                            productStock = productStock + stock;
+                        }
+                    }
+                    if (productStock != 0)
+                    {
+                        CCSheetItem sheetItem = new CCSheetItem();
+                        sheetItem.CCSheetId = sheet.Id;
+                        sheetItem.LocationId = item.Key.LocationId;
+                        sheetItem.OnStock = productStock;
+                        sheetItem.ProductId = item.Key.ProductId;
+                        sheetItem.BatchNumber = item.Key.BatchNumber;
+                        sheetItem.Counted = null;
+
+                        sheetItem.SalesPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
+
+                        if (checkProductGroupCondition)
+                        {
+                            var productObj = allProductsByGroup.Find(x => x.Id == item.Key.ProductId);
+                            if (productObj != null)
+                            {
+                                var newItem = await _cCSheetItemManipulations.Add(sheetItem);
+                                allCCSheetItems.Add(newItem);
+                            }
+                        }
+                        else
+                        {
+                            var newItem = await _cCSheetItemManipulations.Add(sheetItem);
+                            allCCSheetItems.Add(newItem);
+                        }
+                    }
+                }
+            }
+
+            //for (int i = 0; i < allStocks.Count; i++)
+            //{
+            //    var getProduct = allProducts.Find(x => x.Id == allStocks[i].ProductId);
+            //    if(getProduct != null)
+            //    {
+            //        var getByLocation = new CCSheetItem();
+            //        if (getProduct.BatchRequired)
+            //        {
+            //            getByLocation = allCCSheetItems.FirstOrDefault(x => x.ProductId == allStocks[i].ProductId && x.BatchNumber == allStocks[i].BatchNumber && x.LocationId == allStocks[i].LocationId);
+            //        }
+            //        else
+            //        {
+            //            getByLocation = allCCSheetItems.FirstOrDefault(x => x.ProductId == allStocks[i].ProductId && x.LocationId == allStocks[i].LocationId);
+            //        }
+            //        var onStock = (allStocks[i].ReceivedQty + allStocks[i].AdjustedQty ?? 0);
+            //        if (getByLocation != null)
+            //        {
+            //            getByLocation.OnStock += onStock;
+            //            var exsItem = _cCSheetItemManipulations.Update(getByLocation);
+            //            var getIndex = allCCSheetItems.FindIndex(x => x.Id == exsItem.Id);
+            //            if (getIndex != -1)
+            //            {
+            //                allCCSheetItems[getIndex] = exsItem;
+            //            }
+            //        }
+            //        else if (onStock != 0)
+            //        {
+            //            CCSheetItem sheetItem = new CCSheetItem();
+            //            sheetItem.CCSheetId = sheet.Id;
+            //            sheetItem.LocationId = allStocks[i].LocationId;
+            //            sheetItem.OnStock = onStock;
+            //            sheetItem.ProductId = allStocks[i].ProductId;
+            //            sheetItem.BatchNumber = allStocks[i].BatchNumber;
+            //            sheetItem.Counted = null;
+
+            //            var productObj = allProducts.FirstOrDefault(x => x.Id == sheetItem.ProductId);
+            //            if (productObj != null)
+            //            {
+            //                sheetItem.SalesPrice = productObj.CostPrice ?? 0;
+            //            }
+            //            var newItem = _cCSheetItemManipulations.Add(sheetItem);
+            //            allCCSheetItems.Add(newItem);
+            //        }
+            //    }
+            //}
+        }
+        #endregion
+    }
+}

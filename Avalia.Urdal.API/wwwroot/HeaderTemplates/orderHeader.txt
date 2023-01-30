@@ -1,0 +1,42 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+        <script>
+        function setHeader() {
+          var vars={};
+          var x=document.location.search.substring(1).split('&');
+          for (var i in x) {var z=x[i].split('=',2);vars[z[0]] = unescape(z[1]);}
+          var x=['frompage','topage','page','webpage','section','subsection','subsubsection'];
+          for (var i in x) {
+            var y = document.getElementsByClassName(x[i]);
+            for (var j=0; j<y.length; ++j) y[j].textContent = vars[x[i]];
+            if(vars['page'] == 1){ 
+               document.getElementById("otherPage").style.display = 'none';
+            }
+          }
+        }
+        </script>
+    </head>
+    <body onload="setHeader()">
+        <div class="container-fluid" id="otherPage">
+            <div class="col-xs-4">
+                <div class="col-xs-12">
+                <label>Kunde : </label>
+                {{customer_name}}
+                </div>
+                <div class="col-xs-12">
+                <label>{{number_label}} : </label>
+                {{order_offer_number}}
+                </div>
+            </div>
+            <div class="col-xs-4"></div>
+            <div class="col-xs-4" style="margin-top: 1%;">
+                <div style="margin-left: -2%;">
+                    <img class="img-responsive pull-right" width="125" height="65" src="{{Report_Logo}}">
+                </div>
+            </div>
+        </div>
+    </body>
+</html>

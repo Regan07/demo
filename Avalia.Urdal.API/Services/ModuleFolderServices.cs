@@ -1,0 +1,934 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class ModuleFolderServices : IModuleFolderServices
+    {
+        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IAzureFolderServices _azureFolderServices;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
+        private readonly IDBRepository<Building> _buildingsRepository;
+        private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
+        private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepo;
+        private readonly IDBRepository<ChemicalList> _chemicalListRepo;
+        private readonly IDBRepository<Expertise> _expertiseRepo;
+        private readonly IDBRepository<ToDo> _todoRepo;
+        private readonly IDBRepository<User> _usersRepo;
+        private readonly IDBRepository<Offer> _offersRepo;
+        private readonly IDBRepository<Project> _projectsRepo;
+        private readonly IDBRepository<Event> _eventsRepo;
+        private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
+
+        private int userId = 0;
+
+        public ModuleFolderServices(ISharePointFolderServices sharePointFolderServices,
+            IAzureFolderServices azureFolderServices,
+            IAuthServices authServices,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
+            IDBRepository<Contact> contactRepository,
+            IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<InternalEquipment> internalEquipmentRepository,
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<OrderEquipment> orderEquipmentRepository,
+            IDBRepository<Building> buildingsRepository,
+            IDBRepository<Order> ordersRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<Equipment> equipmentRepo,
+            IDBRepository<ChemicalList> chemicalListRepo,
+            IDBRepository<Expertise> expertiseRepo,
+            IDBRepository<User> usersRepo,
+            IDBRepository<Offer> offersRepo,
+            IDBRepository<Project> projectsRepo,
+            IDBRepository<ToDo> todoRepo,
+            IDBRepository<Event> eventsRepo,
+            IDBRepository<Product> productsRepository,
+            IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            IDBRepository<DAL.Models.Translation> translationRepo,
+            IAdminDBRepository<Tenant> tenantsRepository
+            )
+        {
+            _sharePointFolderServices = sharePointFolderServices;
+            _azureFolderServices = azureFolderServices;
+            _authServices = authServices;
+
+            _customerRepository = customerRepository;
+            _customerAddressRepository = customerAddressRepository;
+            _internalEquipmentRepository = internalEquipmentRepository;
+            _contactRepository = contactRepository;
+            _equipmentModelRepository = equipmentModelRepository;
+            _equipmentFabricateRepository = equipmentFabricateRepository;
+            _orderEquipmentRepository = orderEquipmentRepository;
+            _buildingsRepository = buildingsRepository;
+            _ordersRepository = ordersRepository;
+            _orderStatusListRepository = orderStatusListRepository;
+            _equipmentRepo = equipmentRepo;
+            _chemicalListRepo = chemicalListRepo;
+            _expertiseRepo = expertiseRepo;
+            _usersRepo = usersRepo;
+            _offersRepo = offersRepo;
+            _projectsRepo = projectsRepo;
+            _eventsRepo = eventsRepo;
+            _todoRepo = todoRepo;
+            _productsRepository = productsRepository;
+            _warehouseOrderRepository = warehouseOrderRepository;
+            _tenantsRepository = tenantsRepository;
+            _translationRepo = translationRepo;
+            userId = _authServices.GetUserId();
+        }
+
+        public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
+        {
+            string folderId = null;
+            switch (module)
+            {
+                case (int)ModuleIdConstants.ORDER: //Order
+                    {
+                        var obj = await _ordersRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncOrderFolder(obj);
+                            await _ordersRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.CUSTOMER: //Customer
+                    {
+                        var obj = await _customerRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncCustomerFolder(obj);
+                            await _customerRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.EQUIPMENT: //Equipment
+                    {
+                        var obj = await _equipmentRepo.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncEquipmentFolder(obj);
+                            await _equipmentRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.OFFER://Offer
+                    {
+                        var obj = await _offersRepo.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncOfferFolder(obj);
+                            await _offersRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.PROJECT://Project
+                    {
+                        var obj = await _projectsRepo.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncProjectFolder(obj);
+                            await _projectsRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.EMPLOYEE: //Employee
+                    {
+                        var obj = await _usersRepo.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncEmployeeFolder(obj);
+                            await _usersRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.BUILDING: //Building
+                    {
+                        var obj = await _buildingsRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncBuildingFolder(obj);
+                            await _buildingsRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.EVENT: //Event
+                    {
+                        var obj = await _eventsRepo.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncEventsFolder(obj);
+                            await _eventsRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
+                    {
+                        var obj = await _chemicalListRepo.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncChemicalListFolder(obj);
+                            await _chemicalListRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.EXPERTISE: //Expertise
+                    {
+                        var obj = await _expertiseRepo.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncExpertiseFolder(obj);
+                            await _expertiseRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.HSE: // HSE
+                    {
+                        folderId = await FindHseBaseFolderId();
+                    }
+                    break;
+                case (int)ModuleIdConstants.TASK: //Task
+                    {
+                        var obj = await _todoRepo.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncTodoFolder(obj);
+                            await _todoRepo.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.PRODUCT: //Product
+                    {
+                        var obj = await _productsRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncProductFolder(obj);
+                            await _productsRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //Warehouse
+                    {
+                        var obj = await _warehouseOrderRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncSupplierOrderFolder(obj);
+                            await _warehouseOrderRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 15: //Internal Equipment
+                    {
+                        var obj = await _internalEquipmentRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncInternalEquipmentFolder(obj);
+                            await _internalEquipmentRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+
+            }
+            return folderId;
+        }
+
+        public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
+        {
+            var moduleFieldValues = new Dictionary<string, object>();
+            switch (module)
+            {
+                case (int)ModuleIdConstants.ORDER: //Order
+                    {
+                        var obj = await _ordersRepository.GetById(recordId);
+
+                        if (obj != null)
+                        {
+
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+
+                            // status
+                            moduleFieldValues["status"] = await getOrderStatusTextById(obj.Status ?? 0);
+                            var allUsers = await _usersRepo.GetAll();
+
+                            // cusotmer
+                            string customerName = string.Empty;
+                            if (obj.CustomerId > 0)
+                            {
+                                var customerObj = await _customerRepository.GetById(obj.CustomerId);
+                                if (customerObj != null)
+                                {
+                                    customerName = customerObj.Name;
+                                    if (string.IsNullOrEmpty(customerObj.City))
+                                    {
+                                        var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                        if (customerAddresses != null && customerAddresses.Count() > 0)
+                                        {
+                                            var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                            if (defaultAddress == null)
+                                            {
+                                                defaultAddress = customerAddresses.FirstOrDefault();
+                                            }
+                                            if (defaultAddress != null)
+                                            {
+                                                moduleFieldValues["customerzipcode"] = defaultAddress.PostCode;
+                                                moduleFieldValues["customerpostalplace"] = defaultAddress.City;
+                                                moduleFieldValues["customerzipandpostal"] = $"{defaultAddress.PostCode}, {defaultAddress.City}";
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        moduleFieldValues["customerzipcode"] = customerObj.PostCode;
+                                        moduleFieldValues["customerpostalplace"] = customerObj.City;
+                                        moduleFieldValues["customerzipandpostal"] = $"{customerObj.PostCode}, {customerObj.City}";
+                                    }
+                                }
+                            }
+                            moduleFieldValues["customer"] = customerName;
+
+                            // contact
+                            string contactName = string.Empty;
+                            if (obj.Contact_Id != null && obj.Contact_Id > 0)
+                            {
+                                var contactObj = await _contactRepository.GetById(obj.Contact_Id ?? 0);
+                                if (contactObj != null)
+                                {
+                                    contactName = $"{contactObj.FirstName} {contactObj.LastName}";
+                                }
+                            }
+                            moduleFieldValues["contact"] = contactName;
+
+                            // responsible
+                            string responsibleName = string.Empty;
+                            if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
+                            {
+                                var responsibleObj = allUsers.FirstOrDefault(x => x.Id == obj.Responsible_Id);
+                                if (responsibleObj != null)
+                                {
+                                    responsibleName = responsibleObj.Name;
+                                }
+                            }
+                            moduleFieldValues["responsible"] = responsibleName;
+
+                            // participants
+                            var orderParticipants = new List<int>();
+                            string participantNamesString = string.Empty;
+                            if (!string.IsNullOrEmpty(obj.Participant))
+                            {
+                                try
+                                {
+                                    orderParticipants = JsonConvert.DeserializeObject<List<int>>(obj.Participant);
+                                }
+                                catch
+                                {
+                                    orderParticipants = new List<int>();
+                                }
+                                if (orderParticipants != null && orderParticipants.Count > 0)
+                                {
+                                    var participantList = allUsers.Where(x => orderParticipants.Contains(x.Id));
+                                    if (participantList.Count() > 0)
+                                    {
+                                        var participantNamesList = new List<string>();
+                                        foreach (var participant in participantList)
+                                        {
+                                            participantNamesList.Add(participant.Name);
+                                        }
+                                        participantNamesString = String.Join(", ", participantNamesList.ToArray());
+                                    }
+                                }
+                            }
+                            moduleFieldValues["participants"] = participantNamesString;
+
+                            if (obj.Project_Id != null && obj.Project_Id > 0)
+                            {
+                                var projectObj = await _projectsRepo.GetById(obj.Project_Id ?? 0);
+                                if (projectObj != null)
+                                {
+                                    // Project Number 
+                                    moduleFieldValues["projectnumber"] = projectObj.Number;
+
+                                    // Project Responsible
+                                    string projectResponsibleName = string.Empty;
+                                    if (projectObj.Responsible_Id != null && projectObj.Responsible_Id > 0)
+                                    {
+                                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == projectObj.Responsible_Id);
+                                        if (responsibleObj != null)
+                                        {
+                                            projectResponsibleName = responsibleObj.Name;
+                                        }
+                                    }
+                                    moduleFieldValues["projectresponsible"] = projectResponsibleName;
+
+                                    // Project Leader
+                                    string projectLeaderName = string.Empty;
+                                    if (projectObj.ProjectLead_Id != null && projectObj.ProjectLead_Id > 0)
+                                    {
+                                        var leadObj = allUsers.FirstOrDefault(x => x.Id == projectObj.ProjectLead_Id);
+                                        if (leadObj != null)
+                                        {
+                                            projectLeaderName = leadObj.Name;
+                                        }
+                                    }
+                                    moduleFieldValues["projectleader"] = projectLeaderName;
+                                }
+                            }
+
+                            var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
+                            if (orderEquipmentObj != null)
+                            {
+                                var equipmentObj = await _equipmentRepo.GetById(orderEquipmentObj.Equipment_Id);
+                                if (equipmentObj != null)
+                                {
+                                    // Equipment Number 
+                                    moduleFieldValues["equipmentnumber"] = equipmentObj.Number;
+
+                                    // Equipment Name 
+                                    moduleFieldValues["equipmentname"] = equipmentObj.Machine;
+
+                                    // Equipment Model
+                                    string fabricateName = string.Empty;
+                                    if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id > 0)
+                                    {
+                                        var fabriicateObj = await _equipmentFabricateRepository.GetById(equipmentObj.Fabricate_Id ?? 0);
+                                        if (fabriicateObj != null)
+                                        {
+                                            fabricateName = fabriicateObj.Name;
+                                        }
+                                    }
+                                    moduleFieldValues["equipmentfabricate"] = fabricateName;
+
+                                    // Equipment Model
+                                    string modelName = string.Empty;
+                                    if (equipmentObj.Model_Id != null && equipmentObj.Model_Id > 0)
+                                    {
+                                        var modelObj = await _equipmentModelRepository.GetById(equipmentObj.Model_Id ?? 0);
+                                        if (modelObj != null)
+                                        {
+                                            modelName = modelObj.Name;
+                                        }
+                                    }
+                                    moduleFieldValues["equipmentmodel"] = modelName;
+
+                                    // Equipment Serial Number 
+                                    moduleFieldValues["equipmentserialnumber"] = equipmentObj.Serial_Number;
+
+                                    // Equipment Year 
+                                    moduleFieldValues["equipmentyear"] = equipmentObj.Year;
+                                }
+                            }
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.CUSTOMER: //Customer
+                    {
+                        var obj = await _customerRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.EQUIPMENT: //Equipment
+                    {
+                        var obj = await _equipmentRepo.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.OFFER://Offer
+                    {
+                        var obj = await _offersRepo.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.PROJECT://Project
+                    {
+                        var obj = await _projectsRepo.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.EMPLOYEE: //Employee
+                    {
+                        var obj = await _usersRepo.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.BUILDING: //Building
+                    {
+                        var obj = await _buildingsRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.EVENT: //Event
+                    {
+                        var obj = await _eventsRepo.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
+                    {
+                        var obj = await _chemicalListRepo.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.EXPERTISE: //Expertise
+                    {
+                        var obj = await _expertiseRepo.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.HSE: // HSE
+                    {
+                    }
+                    break;
+                case (int)ModuleIdConstants.TASK: //Task
+                    {
+                        var obj = await _todoRepo.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.PRODUCT: //Product
+                    {
+                        var obj = await _productsRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //SupplierOrder
+                    {
+                        var obj = await _warehouseOrderRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case 15: //Internal Equipment
+                    {
+                        var obj = await _internalEquipmentRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+            }
+
+            // do the template filling action here
+            foreach (var item in properties)
+            {
+                if (!moduleFieldValues.ContainsKey(item.Key))
+                {
+                    moduleFieldValues[item.Key] = item.Value;
+                }
+            }
+            return moduleFieldValues;
+        }
+
+        private async Task<string> getOrderStatusTextById(int status)
+        {
+            var statusText = "";
+            if (status > 0)
+            {
+                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == status);
+                if (statusObj != null)
+                {
+                    statusText = statusObj.Name;
+                    if (statusObj.Status < 8)
+                    {
+                        var translationObj = await _translationRepo.GetSingle(x => x.SectionKey == "orderStatus" && x.Key == statusObj.Name);
+                        if (translationObj != null)
+                        {
+                            statusText = translationObj.No_Value;
+                        }
+                    }
+                }
+            }
+            return statusText;
+        }
+
+        private async Task<int> getDMSType()
+        {
+            var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+            if (tenantObj == null)
+            {
+                throw new Exception("No such tenant found!");
+            }
+
+            int type = Constants.DMS_TYPE_SHAREPOINT;
+            if (tenantObj.NotUsingSharePoint != null && (bool)tenantObj.NotUsingSharePoint)
+            {
+                type = Constants.DMS_TYPE_AZURE_SHARE;
+            }
+            return type;
+        }
+
+        public async Task<Order> SyncOrderFolder(Order obj)
+        {
+            int dmsType = await getDMSType();
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncOrderFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncOrderFolder(obj);
+            }
+            return obj;
+        }
+
+        public async Task<Offer> SyncOfferFolder(Offer obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncOfferFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncOfferFolder(obj);
+            }
+
+
+            return obj;
+        }
+
+        public async Task<Order> SyncOrderCoBuilderFolder(Order obj)
+        {
+
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncOrderCoBuilderFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                var order = await _azureFolderServices.SyncOrderFolder(obj);
+                await _azureFolderServices.SyncOrderCoBuilderFolder(order.AzureSharePath);
+            }
+
+
+            return obj;
+        }
+
+        //public async Task<Order> SyncOrderImagesFolder(Order obj)
+        //{
+        //    int dmsType = await getDMSType();
+
+        //    if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+        //    {
+        //        obj = await _sharePointFolderServices.SyncOrderImagesFolder(obj);
+        //    }
+        //    else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+        //    {
+        //        await _azureFolderServices.SyncOrderImagesFolder(obj);
+        //    }
+        //    return obj;
+        //}
+
+
+        public async Task<Customer> SyncCustomerFolder(Customer obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncCustomerFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncCustomerFolder(obj);
+            }
+
+            return obj;
+        }
+
+
+        public async Task<User> SyncEmployeeFolder(User obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncEmployeeFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncEmployeeFolder(obj);
+            }
+
+            return obj;
+        }
+
+
+
+        public async Task<Project> SyncProjectFolder(Project obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncProjectFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncProjectFolder(obj);
+            }
+
+            return obj;
+        }
+
+        public async Task<string> FindHseBaseFolderId()
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                return await _sharePointFolderServices.FindHseBaseFolderId();
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                return await _azureFolderServices.FindHseBaseFolderId();
+            }
+            return null;
+        }
+
+        public async Task<string> SyncDocumentTemplateFolder()
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                return await _sharePointFolderServices.FindDocumentTemplateFolderId();
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                return await _azureFolderServices.FindDocumentTemplateFolderId();
+            }
+
+            return null;
+        }
+
+        public async Task<Event> SyncEventsFolder(Event obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncEventsFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncEventsFolder(obj);
+            }
+
+            return obj;
+        }
+
+
+        public async Task<ChemicalList> SyncChemicalListFolder(ChemicalList obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncChemicalListFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncChemicalListFolder(obj);
+            }
+            return obj;
+        }
+
+
+        public async Task<Expertise> SyncExpertiseFolder(Expertise obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncExpertiseFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncExpertiseFolder(obj);
+            }
+            return obj;
+        }
+
+
+
+        public async Task<ToDo> SyncTodoFolder(ToDo obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncTodoFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncTodoFolder(obj);
+            }
+            return obj;
+        }
+
+
+        public async Task<Product> SyncProductFolder(Product obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncProductFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncProductFolder(obj);
+            }
+            return obj;
+        }
+
+
+
+        public async Task<Equipment> SyncEquipmentFolder(Equipment obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncEquipmentFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncEquipmentFolder(obj);
+            }
+
+            return obj;
+        }
+
+        public async Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncInternalEquipmentFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncInternalEquipmentFolder(obj);
+            }
+            return obj;
+        }
+
+
+
+        public async Task<Building> SyncBuildingFolder(Building obj)
+        {
+            int dmsType = await getDMSType();
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncBuildingFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncBuildingFolder(obj);
+            }
+            return obj;
+        }
+
+        public async Task BulkSyncBuildingFolders(List<Building> objs)
+        {
+            if (objs != null && objs.Count > 0)
+            {
+
+                int dmsType = await getDMSType();
+
+                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                {
+                    await _sharePointFolderServices.BulkSyncBuildingFolders(objs);
+                }
+                else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                {
+                    await _azureFolderServices.BulkSyncBuildingFolders(objs);
+                }
+            }
+        }
+
+        public async Task BulkSyncProjectFolders(List<Project> objs)
+        {
+            if (objs != null && objs.Count > 0)
+            {
+                int dmsType = await getDMSType();
+
+                if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+                {
+                    await _sharePointFolderServices.BulkSyncProjectFolders(objs);
+                }
+                else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+                {
+                    await _azureFolderServices.BulkSyncProjectFolders(objs);
+                }
+            }
+        }
+
+        public async Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncSupplierOrderFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncSupplierOrderFolder(obj);
+            }
+
+            return obj;
+        }
+    }
+}

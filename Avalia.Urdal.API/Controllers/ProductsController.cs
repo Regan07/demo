@@ -8,6 +8,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Helpers;
@@ -19,39 +20,67 @@ using Avalia.Urdal.DTO;
 using System.Diagnostics;
 using Avalia.Urdal.API.Filters;
 using Microsoft.Extensions.Configuration;
+using Microsoft.AspNetCore.Authorization;
+using System.Net;
+using System.Text;
+using Microsoft.AspNetCore.Hosting;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]
     [ApiController]
     public class ProductsController : ControllerBase
     {
         private readonly IDBRepository<Product> _dBRepository;
         private readonly IDBRepository<ProductAttachment> _productAttachmentRepository;
+        private readonly IDBRepository<Stock> _stocksRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IDBRepository<WarehouseOrderItem> _warehouseOrderItemsRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
+            IDBRepository<Stock> stocksRepository,
+            IDBRepository<WarehouseOrderItem> warehouseOrderItemsRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<UnitMatrix> unitMatrixRepository,
+            IDBRepository<ProductSupplier> productSupplierRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
+            _stocksRepository = stocksRepository;
             _configuration = configuration;
             _productAttachmentRepository = productAttachmentRepository;
             _dBRepository = dBRepository;
+            _warehouseOrderItemsRepository = warehouseOrderItemsRepository;
+            _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
+            _orderOverviewRepository = orderOverviewRepository;
+            _productSupplierRepository = productSupplierRepository;
+            _currencyListRepository = currencyListRepository;
+            _unitMatrixRepository = unitMatrixRepository;
             _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
-        public ActionResult<List<Product>> Get()
+        public async Task<IEnumerable<Product>> Get()
         {
-            return _dBRepository.GetAll().OrderBy(x => x.Name).ToList();
+            var list = await _dBRepository.GetAll();
+            return list.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Product> Get(int id)
+        public async Task<ActionResult<Product>> Get(int id)
         {
-            var obj = _dBRepository.GetById(id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -64,14 +93,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("check_is_product_number_available")]
-        public bool checkProductNumberIsUsed(
+        public async Task<bool> checkProductNumberIsUsed(
             [FromServices] IPowerOfficeServices powerOfficeServices,
             string productnumber)
         {
             var _enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
             if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var result = powerOfficeServices.checkProductNumberExist(productnumber);
+                var result = await powerOfficeServices.checkProductNumberExist(productnumber);
                 return result;
             }
             else
@@ -82,27 +111,29 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_gastype_products")]
-        public ActionResult<List<Product>> GetGasTypeProducts(
+        public async Task<IEnumerable<Product>> GetGasTypeProducts(
             [FromServices]IDBRepository<ProductType> productTypesRepository
             )
         {
-            var productTypes = productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
+            var productTypes = await productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
             var typeIds = productTypes.Select(x => x.Id).ToList();
-            var products = _dBRepository.GetMultiple(x => x.TypeId != null && typeIds.Contains((int)x.TypeId)).ToList();
+            var products = await _dBRepository.GetMultiple(x => x.TypeId != null && typeIds.Contains((int)x.TypeId));
             return products;
         }
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<Product> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<Product> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<ProductPaginationModel>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<ProductPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ProductPaginationRequest paginationRequest)
         {
@@ -125,22 +156,29 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@typeid", paginationRequest.TypeId);
-            parameters.Add("@groupid", paginationRequest.GroupId);
-            parameters.Add("@supplierid", paginationRequest.SupplierId);
+            parameters.Add("@groupId", paginationRequest.GroupId);
+            parameters.Add("@whatToShow", paginationRequest.WhatToShow);
+            int isMailSupplier = 0;
+            int supplierId = 0;
+            if (paginationRequest.MainSupplier != 0)
+            {
+                isMailSupplier = 1;
+                supplierId = paginationRequest.MainSupplier;
+            }
+            else
+            {
+                supplierId = paginationRequest.SubSupplier;
+            }
+            parameters.Add("@supplierId", supplierId);
+            parameters.Add("@isMainSupplier", isMailSupplier);
+            parameters.Add("@status", paginationRequest.Status);
+
             parameters.Add("@search", searchTerm);
-            PaginationResponse<ProductPaginationModel> productsPaginationResult = new PaginationResponse<ProductPaginationModel>();
-            productsPaginationResult.total = dBProcedureRepository.GetProductsPaginationCount(parameters);
 
-            if (length < 0)
-            {
-                length = productsPaginationResult.total;
-            }
+            PaginationResponse<ProductPaginationModel> paginationResult = new PaginationResponse<ProductPaginationModel>();
+            if (length < 0) length = Int32.MaxValue;
 
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length == 0) length = 1;//for safety
 
             int offset = (start * length) - length;
             if (offset < 0)
@@ -154,28 +192,121 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            productsPaginationResult.items = dBProcedureRepository.PaginateProducts(parameters);
-            return productsPaginationResult;
+            paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            return paginationResult;
         }
 
         [HttpPost]
-        public ActionResult<Product> Post(Product obj)
+        public async Task<ActionResult<Product>> Post([FromServices] IAuthServices authServices, 
+                [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
+                                        Product obj)
         {
+            if (obj != null)
+            {
+                obj.CreatedAt = DateTime.Now;
+                obj.CreatedBy = authServices.GetUserId();
+                obj.UpdatedAt = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
+            }
             // sync to integrations
-            obj = _syncForIntegrations.On_ProductCreate(obj);
-            var newObj = _dBRepository.Add(obj);
+            obj = await _syncForIntegrations.On_ProductCreate(obj);
+            var newObj = await _dBRepository.Add(obj);
+
+            ////check if it is simplified view and update unitmatrix and productsupplier
+            //var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            //if(systemConfig != null && systemConfig.ProductViewType != null && systemConfig.ProductViewType == Constants.PRODUCT_VIEW_TYPE_SIMPLIFIED)
+            //{
+            //    //add unit matrix
+            //    UnitMatrix unitMatrix = new UnitMatrix();
+            //    unitMatrix.ProductId = newObj.Id;
+            //    unitMatrix.UnitId = newObj.UnitId;
+            //    unitMatrix.IsSaleUnit = true;
+            //    unitMatrix.IsSupplier = true;
+            //    unitMatrix.Qty = 1;
+            //    unitMatrix.OrderQty = 1;
+            //    unitMatrix.MinQty = 1;
+            //    unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
+
+            //    await addProductSupplier(newObj, unitMatrix.Id);
+            //}
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Product> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Product>> Put([FromServices] IProductServices productServices,
+            [FromServices] IAuthServices authServices,
+           // [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
+            int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetById(id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var oldObj = CommonHelper.Clone(obj);
+                string oldName = obj.Name;
+                obj.UpdatedAt = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
+                var newObj = await _dBRepository.Update(obj, parameters);
+                // updating price history
+                await productServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObj, newObj, null);
                 //sync for integrations
-                newObj = _syncForIntegrations.On_ProductUpdate(newObj);
+                newObj = await _syncForIntegrations.On_ProductUpdate(newObj);
+
+                //var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                //if (systemConfig != null && systemConfig.ProductViewType != null && systemConfig.ProductViewType == Constants.PRODUCT_VIEW_TYPE_SIMPLIFIED)
+                //{
+                //    int unitMatrixId = 0;
+                //    if(oldObj.UnitId != newObj.UnitId)
+                //    {
+                //        var unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == oldObj.UnitId);
+                //        if(unitMatrixObj != null)
+                //        {
+                //            unitMatrixObj.UnitId = newObj.UnitId;
+                //            await _unitMatrixRepository.Update(unitMatrixObj);
+                //            unitMatrixId = unitMatrixObj.Id;
+                //        }
+                //        else
+                //        {
+                //            unitMatrixObj = await _unitMatrixRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.UnitId != null && x.UnitId == newObj.UnitId);
+                //            if(unitMatrixObj != null)
+                //            {
+                //                unitMatrixId = unitMatrixObj.Id;
+                //            }
+                //            else
+                //            {
+                //                UnitMatrix unitMatrix = new UnitMatrix();
+                //                unitMatrix.ProductId = newObj.Id;
+                //                unitMatrix.UnitId = newObj.UnitId;
+                //                unitMatrix.IsSaleUnit = true;
+                //                unitMatrix.IsSupplier = true;
+                //                unitMatrix.Qty = 1;
+                //                unitMatrix.OrderQty = 1;
+                //                unitMatrix.MinQty = 1;
+                //                unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
+                //                unitMatrixId = unitMatrix.Id;
+                //            }
+                //        }
+                //    }
+
+                //    if(newObj.Supplier_Id != null && oldObj.Supplier_Id != newObj.Supplier_Id)
+                //    {
+                //        var productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.SupplierId == oldObj.Supplier_Id);
+                //        if(productSupplier != null)
+                //        {
+                //            productSupplier.SupplierId = (int)newObj.Supplier_Id;
+                //            await _productSupplierRepository.Update(productSupplier);
+                //        }
+                //        else
+                //        {
+                //            productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == newObj.Id && x.SupplierId == newObj.Supplier_Id);
+                //            if(productSupplier == null)
+                //            {
+                //                await addProductSupplier(newObj, unitMatrixId);
+                //            }
+                //        }
+                //    }
+                //}
+
                 return newObj;
             }
             else
@@ -184,14 +315,174 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        private async Task addProductSupplier(Product newObj, int unitMatrixId)
         {
-            var obj = _dBRepository.GetById(id);
+            //add product supplier
+            if (newObj.Supplier_Id != null && newObj.Supplier_Id != 0)
+            {
+                ProductSupplier supplier = new ProductSupplier();
+                supplier.ProductId = newObj.Id;
+
+                supplier.SupplierId = newObj.Supplier_Id ?? 0;
+                supplier.ArticleNumber = newObj.Number;
+                supplier.ArticleName = newObj.Name;
+
+                var currencyObj = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                if (currencyObj != null)
+                {
+                    supplier.CurrencyId = currencyObj.Id;
+                }
+
+                supplier.UnitId = unitMatrixId;
+
+                float? costPrice = newObj.CostPrice;
+                supplier.SupplierPrice = costPrice;
+
+                supplier.SupplierDiscount = 0;
+
+                supplier.RealCost = costPrice;
+                supplier.IsMain = true;
+                supplier.Discounted = supplier.RealCost;
+                supplier.ShipmentAddon = 0;
+                supplier.Other = 0;
+                supplier.RealCost = supplier.Discounted;
+                supplier.RealCostNOK = costPrice;
+                supplier = await _productSupplierRepository.Add(supplier);
+            }
+        }
+
+        [HttpPost]
+        [Route("mass_adjust_prices")]
+        public async Task<ActionResult<bool>> MassAdjustPrices(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
+            [FromServices] IDBRepository<Currency> currencyRepository,
+            [FromServices] IDBRepository<GrossMargin> _grossMarginRepository,
+            [FromServices] IDBRepository<ProductPriceHistory> productsPriceHistoryRepository,
+            ProductPriceMassUpdate model)
+        {
+            var suppliers = await productSuppliersRepository.GetMultiple(x => x.SupplierId == model.SupplierId);
+            if (suppliers != null && suppliers.Count() > 0)
+            {
+                bool canDoTheUpdateNow = false;
+                if (model.Date.Date <= DateTime.Now.Date)
+                { //Update prices
+                    canDoTheUpdateNow = true;
+                }
+
+                var allCurrencies = await currencyRepository.GetAll();
+                var allProducts = await _dBRepository.GetAll();
+                var allGrossMargins = await _grossMarginRepository.GetAll();
+                foreach (var supplier in suppliers)
+                {
+                    var product = allProducts.FirstOrDefault(x => x.Id == supplier.ProductId && x.Group_Id != null && model.ProductGroups.Contains(x.Group_Id ?? 0));
+                    if (product != null)
+                    {
+                        ProductPriceHistory productPriceHistory = new ProductPriceHistory();
+                        productPriceHistory.ProductId = product.Id;
+                        productPriceHistory.PriceValidFrom = model.Date.Date;
+                        productPriceHistory.WayOfUpdate = Constants.PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT;
+                        productPriceHistory.SupplierId = supplier.SupplierId;
+
+                        var currency = allCurrencies.Where(x => x.CurrencyId == supplier.CurrencyId).OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= model.Date.Date);
+                        float exchangeRate = 0;
+                        if (currency != null)
+                        {
+                            exchangeRate = currency.ExchangeRate;
+                        }
+
+                        float supplierPrice = supplier.SupplierPrice ?? 0;
+                        supplierPrice = supplierPrice + (supplierPrice * model.AdjustByVal / 100);
+                        supplier.SupplierPrice = supplierPrice;
+                        float discount = supplier.SupplierDiscount ?? 0;
+                        supplier.Discounted = supplierPrice * (100 - discount) / 100;
+                        float discounted = supplier.Discounted ?? 0;
+                        float shipmentAddon = supplier.ShipmentAddon ?? 0;
+                        float other = supplier.Other ?? 0;
+                        var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
+                        supplier.RealCost = total;
+                        supplier.RealCostNOK = total * exchangeRate;
+
+                        if (canDoTheUpdateNow)
+                        {
+                            await productSuppliersRepository.Update(supplier);
+                        }
+
+                        productPriceHistory.SupplierPrice = supplier.SupplierPrice;
+                        productPriceHistory.Discounted = supplier.Discounted;
+                        productPriceHistory.RealCost = supplier.RealCost;
+                        productPriceHistory.RealCostNOK = supplier.RealCostNOK;
+
+                        if (supplier.IsMain)//then need to update product cost and sale prices as well
+                        {
+                            product.CostPrice = supplier.RealCostNOK;
+                            float? grossMargin = product.GrosMargin;
+                            if (product.GrosMargin == null || product.GrosMargin == 0)
+                            {
+                                var grossMarginObj = allGrossMargins.FirstOrDefault(x => x.Group_Id == product.Group_Id
+                                        && x.Supplier_Id == supplier.SupplierId);
+                                if (grossMarginObj != null)
+                                {
+                                    product.GrosMargin = grossMarginObj.Gross_Margin;
+                                    grossMargin = grossMarginObj.Gross_Margin;
+                                }
+                            }
+
+                            var salesPrice = supplier.RealCostNOK;
+
+                            if (product.GrosMargin != null)
+                            {
+                                product.SalesPrice = (supplier.RealCostNOK * (product.GrosMargin / 100)) + (supplier.RealCostNOK ?? 0);
+                            }
+                            else
+                            {
+                                product.SalesPrice = salesPrice;
+                            }
+                            //calculate the price inc.vat
+                            float finalSalePrice = product.SalesPrice ?? 0;
+                            float productVat = product.VATId ?? 0;
+                            product.SalesPriceIncVat = (float)Math.Round((finalSalePrice * (productVat + 100) / 100), 2, MidpointRounding.AwayFromZero);
+
+                            product.PriceValidFrom = model.Date;
+
+                            if (canDoTheUpdateNow)
+                            {
+                                //Update prices
+                                await _dBRepository.Update(product);
+                            }
+
+                            productPriceHistory.CostPrice = product.CostPrice;
+                            productPriceHistory.GrosMargin = product.GrosMargin;
+                            productPriceHistory.SalePrice = product.SalesPrice;
+                            productPriceHistory.UpdatedBy = authServices.GetUserId();
+                        }
+                        //add product price history
+                        productPriceHistory.IsUpdated = canDoTheUpdateNow;
+                        productPriceHistory.CreatedAt = DateTime.Now;
+                        await productsPriceHistoryRepository.Add(productPriceHistory);
+                    }
+                }
+            }
+            return true;
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IBinServices binServices,
+            int id)
+        {
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                _syncForIntegrations.On_ProductDelete(obj);
-                return _dBRepository.Delete(obj);
+                bool canDelete = await canDeleteProduct(obj);
+
+                await _syncForIntegrations.On_ProductDelete(obj);
+                var result = await _dBRepository.Delete(obj);
+
+                //add to bin
+                await binServices.AddToBin((int)ModuleIdConstants.PRODUCT, obj);
+
+                return result;
             }
             else
             {
@@ -201,17 +492,34 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IBinServices binServices,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var products = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-                if (products != null && products.Count > 0)
+                var products = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (products != null && products.Count() > 0)
                 {
-                    _syncForIntegrations.On_ProductDelete(products);
+                    foreach (var item in products)
+                    {
+                       await canDeleteProduct(item);
+                    }
 
-                    _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
-                    _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                    await _syncForIntegrations.On_ProductDelete(products.ToList());
+
+                    await _productAttachmentRepository.GetMultiple(x => ids.ids.Contains(x.ProductId));
+
+                    foreach (var item in products)
+                    {
+                        await _dBRepository.Delete(item);
+
+                        //add to bin
+                        await binServices.AddToBin((int)ModuleIdConstants.PRODUCT, item);
+
+                    }
+
+
                     return true;
                 }
                 else
@@ -226,44 +534,165 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("export")]
-        public ActionResult<string> Export([FromServices]IProductServices productServices,
-            int? type_id, int? group_id)
+        [Route("search_for_products")]
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProduct(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int productId,
+            string term, int orderid, bool excludeopenstructure = false)
         {
-            var filePath = productServices.ExportProductsAsXlsx(type_id, group_id);
-            return Path.GetFileName(filePath);
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", productId);
+            if (productId > 0) term = term ?? string.Empty;
+            parameters.Add("@term", term);
+            IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
+            productSearchModels = await dBProcedureRepository.SearchForProduct(parameters);
+            if (excludeopenstructure)
+            {
+                productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
+            }
+
+            productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, productSearchModels);
+
+            return productSearchModels;
         }
 
-      /*  [HttpPost]
-        [Route("export_csv")]
-        public ActionResult<string> ExportCSV([FromServices]IProductServices productServices,
-            int? manufacturer_id, int? category_id)
+        [HttpPost]
+        [Route("search_product_with_supplier")]
+        public async Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ProductWithSupplierModelFilter filter)
         {
-            var filePath = productServices.ExportProductsAsCsv(manufacturer_id, category_id);
-            return Path.GetFileName(filePath);
-        }*/
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", filter.SearchTerm);
+            IEnumerable<ProductWithSupplierModel> productSearchModels = new List<ProductWithSupplierModel>();
+            productSearchModels = await dBProcedureRepository.SearchProductWithSupplier(parameters);
+
+            if(filter.Group_Ids != null && filter.Group_Ids.Count > 0)
+            {
+                productSearchModels = productSearchModels.Where(x => x.Group_Id != null && filter.Group_Ids.Contains((int)x.Group_Id));
+            }
+
+            return productSearchModels;
+        }
+
+        [HttpGet]
+        [Route("search_for_products_by_supplier")]
+        public async Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(
+           [FromServices] IDBProcedureRepository dBProcedureRepository,
+           int supplierId,
+           string term, int product_id, int orderid, bool excludeopenstructure = false)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@supplierId", supplierId);
+            parameters.Add("@term", term);
+            parameters.Add("@productId", product_id);
+            IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
+            productSearchModels = await dBProcedureRepository.SearchForProductBySupplier(parameters);
+            if (excludeopenstructure)
+            {
+                productSearchModels = productSearchModels.Where(x => x.OpenStructure == null || !(bool)x.OpenStructure).ToList();
+            }
+
+            productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, productSearchModels);
+
+            return productSearchModels;
+        }
+
+        private async Task<IEnumerable<ProductSearchModel>> setOrderEarningAndDiscountsForProducts(int orderid, IEnumerable<ProductSearchModel> productSearchModels)
+        {
+            if (orderid > 0 && productSearchModels.Count() > 0)
+            {
+                var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderid
+                                                                                                            && x.ModuleType == Constants.PRODUCT
+                                                                                                            && !string.IsNullOrEmpty(x.GroupIds));
+
+                if (orderEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                    var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
+
+                    foreach (var prodcut in productSearchModels)
+                    {
+                        prodcut.EarningPercentageValue = 0;
+                        prodcut.DiscountPercentageValue = 0;
+                        try
+                        {
+                            var productEarnGroups = string.IsNullOrEmpty(prodcut.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(prodcut.EarningGroups);
+
+                            if (productEarnGroups.Count > 0)
+                            {
+                                var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                if (earningPercentageObj != null)
+                                {
+                                    prodcut.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                }
+
+                                var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                if (discountPercentageObj != null)
+                                {
+                                    prodcut.DiscountPercentageValue = discountPercentageObj.PercentageValue;
+                                }
+
+                            }
+                        }
+                        catch
+                        {
+                            //
+                        }
+                    }
+                }
+            }
+
+            return productSearchModels;
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<ProductExportResultModel> ExportProducts([FromServices] IProductServices productServices,
+            bool? is_package, int? group_id, int? main_supplier)
+        {
+            return await productServices.ExportProductsAsXlsx(is_package, group_id, main_supplier);
+        }
 
         [HttpPost]
         [Route("export_selected")]
-        public ActionResult<string> Export([FromServices]IProductServices productServices,
+        public async Task<ProductExportResultModel> Export([FromServices] IProductServices productServices,
             [FromBody] List<int> ids)
         {
-            var filePath = productServices.ExportProductsAsXlsx(ids);
+            return await productServices.ExportProductsAsXlsx(ids);
+        }
+
+        [HttpPost]
+        [Route("export_suppliers")]
+        public async Task<string> ExportSuppliers([FromServices] IProductServices productServices,
+            int productId)
+        {
+            var filePath = await productServices.ExportProductSuppliersAsXlsx(productId);
             return Path.GetFileName(filePath);
         }
 
-        //[HttpPost]
-        //[Route("export_selected_csv")]
-        //public ActionResult<string> ExportCSV([FromServices]IProductServices productServices,
-        //    [FromBody] List<int> ids)
-        //{
-        //    var filePath = productServices.ExportProductsAsCsv(ids);
-        //    return Path.GetFileName(filePath);
-        //}
+        [HttpPost]
+        [Route("export_for_customer/{customer_id}")]
+        public async Task<string> ExportForCustomer(
+            [FromServices] IProductServices productServices,
+            int customer_id)
+        {
+            var filePath = await productServices.ExportForCustomer(customer_id);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
+        [Route("export_selected_supplier_prices/{supplierId}")]
+        public async Task<string> ExportSuppliersPrices([FromServices] IProductServices productServices,
+            int supplierId)
+        {
+            var filePath = await productServices.ExportProductSupplierPricesAsXlsx(supplierId);
+            return Path.GetFileName(filePath);
+        }
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<bool>> ImportExcel([FromServices] IProductServices productServices)
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] IProductServices productServices, int type, int supplierId)
         {
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
@@ -285,11 +714,163 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             await file.CopyToAsync(stream);
                         }
-
-                        productServices.ImportProducts(fullPath);
+                        if (type == 1)
+                        {
+                            await productServices.ImportProducts(fullPath); // Products import
+                        }
+                        else if (type == 2)
+                        {
+                            await productServices.ImportProductSuppliers(fullPath); // Suppliers import
+                        }
+                        else if (type == 3)
+                        {
+                            if (supplierId > 0) await productServices.ImportSuppliersPrices(fullPath, supplierId); // Suppliers price import
+                        }
                     }
                 }
             }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("get_product_info/{barcode}")]
+        public async Task<ProductWrapper> GetProductInformation([FromServices] IOrderServices orderServices,
+            string barcode)
+        {
+            var result = orderServices.GetProductDetails(barcode);
+            if (result == null) return new ProductWrapper();
+            else return await result;
+        }
+
+        [HttpGet]
+        [Route("get_product/{barcode}")]
+        public async Task<ActionResult<Product>> GetProduct(string barcode)
+        {
+            var allProducts = await _dBRepository.GetAll();
+            if (!string.IsNullOrEmpty(barcode))
+            {
+                var getProduct = allProducts.ToList().Find(x => x.Barcode == barcode || x.Number == barcode);
+                return getProduct;
+            }
+            else return null;
+        }
+
+        [HttpPost]
+        [Route("generate_label_pdf")]
+        public async Task<ActionResult<string>> GenerateLabelPdf(
+            [FromServices] IWebHostEnvironment hostingEnvironment,
+            ProductPrintLabelModel model)
+        {
+            if (model != null && model.ids != null && model.ids.Count > 0)
+            {
+                var products = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                string cmds = "^XA";
+                cmds += "^CI28^CF0,25";
+                cmds += "^FO25,30,2^TBN,450,85^LS12^BCN,80,N,N^FD{barcode}^FS";
+                cmds += "^CF0,40";
+                cmds += "^FO23,120^TBN,450,85^LS12^FD{number}^FS";
+                cmds += "^CF0,32";
+                cmds += "^FO23,160^TBN,450,85^LS12^FD{name}^FS";
+                cmds += "^XZ";
+                if (model.width > 2.24409)
+                {
+                    cmds = "^XA";
+                    cmds += "^CI28^CF0,25";
+                    cmds += "^FO25,30,2^TBN,450,85^LS12^BCN,80,N,N^FD{barcode}^FS";
+                    cmds += "^CF0,43";
+                    cmds += "^FO23,120^TBN,450,85^LS12^FD{number}^FS";
+                    cmds += "^CF0,35";
+                    cmds += "^FO23,160^TBN,450,85^LS12^FD{name}^FS";
+                    cmds += "^XZ";
+                }
+                StringBuilder pdfText = new StringBuilder();
+                foreach (var item in products)
+                {
+                    string currentRecord = cmds;
+                    var name = item.Name;
+                    currentRecord = currentRecord.Replace("{name}", name);
+                    currentRecord = currentRecord.Replace("{barcode}", item.Number);
+                    currentRecord = currentRecord.Replace("{number}", item.Number);
+                    pdfText.AppendLine(currentRecord);
+                }
+                //  pdfText.Append("^XZ");
+
+                var rootPath = Path.Combine(hostingEnvironment.WebRootPath, "pdf_files");
+                if (!Directory.Exists(rootPath))
+                {
+                    Directory.CreateDirectory(rootPath);
+                }
+                //delete the older files
+                CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
+
+                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
+
+                byte[] zpl = Encoding.UTF8.GetBytes(pdfText.ToString());
+
+                // adjust print density (8dpmm), label width (4 inches), label height (6 inches), and label index (0) as necessary
+                string width = model.width.ToString();
+                if (width.Contains(","))
+                {
+                    width = width.Replace(",", ".");
+                }
+                string height = model.height.ToString();
+                if (height.Contains(","))
+                {
+                    height = height.Replace(",", ".");
+                }
+                var url = $"http://api.labelary.com/v1/printers/8dpmm/labels/{width}x{height}/";
+                var request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "POST";
+                request.Accept = "application/pdf"; // omit this line to get PNG images back
+                request.ContentType = "application/x-www-form-urlencoded";
+                request.ContentLength = zpl.Length;
+
+                var requestStream = request.GetRequestStream();
+                requestStream.Write(zpl, 0, zpl.Length);
+                requestStream.Close();
+
+                try
+                {
+                    var response = (HttpWebResponse)request.GetResponse();
+                    var responseStream = response.GetResponseStream();
+                    var fileStream = System.IO.File.Create(filePath); // change file name for PNG images
+                    responseStream.CopyTo(fileStream);
+                    responseStream.Close();
+                    fileStream.Close();
+                }
+                catch (Exception e)
+                {
+                    throw e;
+                }
+
+                return Path.GetFileName(filePath);
+            }
+            else
+            {
+                throw new Exception("No ids found!");
+            }
+        }
+
+        private async Task<bool> canDeleteProduct(Product obj)
+        {
+            var stocks = await _stocksRepository.GetMultiple(x => x.ProductId == obj.Id);
+            if(stocks != null && stocks.Count() > 0 && stocks.Any(x => x.OnStock > 0))
+            {
+                throw new Exception("Product is in stock!");
+            }
+
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Product_Id != null && x.Product_Id == obj.Id);
+            if(orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                throw new Exception("Product is in use!");
+            }
+
+            var warehouseItems = await _warehouseOrderItemsRepository.GetMultiple(x => x.ProductId == obj.Id);
+            if(orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                throw new Exception("Product is in use!");
+            }
+
             return true;
         }
 

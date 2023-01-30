@@ -1,21 +1,33 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface ISharePointFolderServices
     {
-        Order SyncOrderFolder(Order obj);
-        Order SyncOrderImagesFolder(Order obj);
-        Order SyncOrderCoBuilderFolder(Order obj);
-        Customer SyncCustomerFolder(Customer obj);
-        Equipment SyncEquipmentFolder(Equipment obj);
-        Building SyncBuildingFolder(Building obj);
-        ChemicalList SyncChemicalListFolder(ChemicalList obj);
-        Expertise SyncExpertiseFolder(Expertise obj);
-        Event SyncEventsFolder(Event obj);
-        User SyncEmployeeFolder(User obj);
-        Project SyncProjectFolder(Project obj);
-        Offer SyncOfferFolder(Offer obj);
-        string findHseBaseFolderId();
+        Task<string> GetRecordsSharePoinFoldertId(int module, int recordId);
+        Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties);
+        Task<Order> SyncOrderFolder(Order obj);
+        Task<Order> SyncOrderImagesFolder(Order obj);
+        Task<Order> SyncOrderCoBuilderFolder(Order obj);
+        Task<Customer> SyncCustomerFolder(Customer obj);
+        Task<Equipment> SyncEquipmentFolder(Equipment obj);
+        Task<ToDo> SyncTodoFolder(ToDo obj);
+        Task<Building> SyncBuildingFolder(Building obj);
+        Task BulkSyncBuildingFolders(List<Building> objs);
+        Task BulkSyncProjectFolders(List<Project> objs);
+        Task<ChemicalList> SyncChemicalListFolder(ChemicalList obj);
+        Task<Expertise> SyncExpertiseFolder(Expertise obj);
+        Task<Event> SyncEventsFolder(Event obj);
+        Task<User> SyncEmployeeFolder(User obj);
+        Task<Project> SyncProjectFolder(Project obj);
+        Task<Offer> SyncOfferFolder(Offer obj);
+        Task<Product> SyncProductFolder(Product obj);
+        Task<string> FindHseBaseFolderId();
+        Task<string> FindDocumentTemplateFolderId();
+
+        Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj);
+        Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj);
     }
 }

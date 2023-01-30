@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int OrderId { get; set; }
         public string OrderNumber { get; set; }
+        public string OrderName { get; set; }
         public string CustomerName { get; set; }
         public string WorkTypeName { get; set; }
         public string SharePoint_Id { get; set; }
@@ -22,7 +23,7 @@ namespace Avalia.Urdal.API.Models
         public string Participant { get; set; }
         public int? ProjectLead_Id { get; set; }
         public int? Status { get; set; }
-        // public string OrderName { get; set; }
+        
         public List<HoursInDetail> Hours { get; set; }
     }
 
@@ -54,6 +55,14 @@ namespace Avalia.Urdal.API.Models
         public List<HourReportsByWorkType> Orders { get; set; }
     }
 
+    public class HourReportsByProject
+    {
+        public int ProjectId { get; set; }
+        public string ProjectName { get; set; }
+        public int ProjectNumber { get; set; }
+        public List<HourReportsByWorkType> Orders { get; set; }
+    }
+
     public class OrderReportRequestModel
     {
         public List<int> Customers { get; set; }
@@ -64,7 +73,11 @@ namespace Avalia.Urdal.API.Models
         public int? Type_Id { get; set; }
         public int? CreatedBy { get; set; }
         public int? Project_Id { get; set; }
-        public bool Include_Sub_Project { get; set; }
+        public int? Order_Id { get; set; }
+        public List<int> Projects { get; set; }
+        public bool? Include_Sub_Project { get; set; }
+
+        public int? ProjectLeadId { get; set; }
     }
 
     public class OrderReportResult
@@ -77,6 +90,7 @@ namespace Avalia.Urdal.API.Models
         public int? Responsible_Id { get; set; }
         public string Participant { get; set; }
         public int? ProjectLead_Id { get; set; }
+        public string ProjectLeadName { get; set; }
         public int? Status { get; set; }
 
         public string Customer_Name { get; set; }
@@ -89,8 +103,9 @@ namespace Avalia.Urdal.API.Models
         public decimal Invoiced_Incl_Vat { get; set; }
         public decimal Total_Uninvoiced_Cost { get; set; }
         public decimal Total_Cost { get; set; }
+        public decimal TotalCostOnlySupplierInvoiceAndHours { get; set; }
         public decimal Total_Db { get; set; }
-        public List<ProductView> Products { get; set; }
+        //public List<ProductView> Products { get; set; }
 
         public int? CreatedBy { get; set; }
         public string CreatedByName { get; set; }

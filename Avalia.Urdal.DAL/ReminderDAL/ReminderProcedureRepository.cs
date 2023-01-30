@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
 using Dapper;
@@ -14,13 +15,17 @@ namespace Avalia.Urdal.DAL.ReminderDAL
 {
     public class ReminderProcedureRepository: IReminderProcedureRepository
     {
-        private IDbConnection _con;
+        private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
-        public ReminderProcedureRepository(IConfiguration configuration)
+       // private readonly ITenantProvider _tenantProvider;
+        public ReminderProcedureRepository(IConfiguration configuration, string dbName)
         {
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
+
         #region Notifications
         public int SetNotificationsInQueue()
         {
@@ -95,7 +100,7 @@ namespace Avalia.Urdal.DAL.ReminderDAL
                            inner join
                            [User] as usr on usr.Id= toDo.AssignedTo and toDo.Id=@id
                            and  toDo.DueDate is not null 
-                          and toDo.DueDate=CAST ((getdate()) AS DATE)";
+                          and toDo.DueDate <= CAST ((getdate()) AS DATE)";
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", id);

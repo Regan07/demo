@@ -1,19 +1,20 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Threading.Tasks;
+using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -34,32 +35,32 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<CustomerAddress>> Get()
+        public async Task<IEnumerable<CustomerAddress>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet]
         [Route("get_first_or_default/{customer_id}")]
-        public ActionResult<CustomerAddress> GetFirstOrDefault(int customer_id)
+        public async Task<ActionResult<CustomerAddress>> GetFirstOrDefault(int customer_id)
         {
             //read the postal address
-            var address = _dBRepository.GetSingle(x => x.Customer_Id == customer_id && x.IsDefault != null && (bool)x.IsDefault);
+            var address = await _dBRepository.GetSingle(x => x.Customer_Id == customer_id && x.IsDefault != null && (bool)x.IsDefault);
             if(address == null)
             {
-                address = _dBRepository.GetSingle(x => x.Type == 1 && x.Customer_Id == customer_id);
+                address = await _dBRepository.GetSingle(x => x.Type == 1 && x.Customer_Id == customer_id);
             }
             if(address == null)
             {
-                address = _dBRepository.GetSingle(x => x.Customer_Id == customer_id);
+                address = await _dBRepository.GetSingle(x => x.Customer_Id == customer_id);
             }
             return address;
         }
 
         [HttpGet("{id}")]
-        public ActionResult<CustomerAddress> Get(int id)
+        public async Task<ActionResult<CustomerAddress>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -72,36 +73,66 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<CustomerAddress> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<CustomerAddress> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<CustomerAddress> Post(CustomerAddress obj)
+        public async Task<ActionResult<CustomerAddress>> Post(CustomerAddress obj)
         {
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
 
-            UpdateDefaultListItem(newObj);
+            if (newObj.IsDefault == true)
+            {
+                var customerObj = await _customersRepository.GetById(newObj.Customer_Id);
 
-            newObj = syncAddressForIntegrations(newObj);
+                if (customerObj != null)
+                {
+                    customerObj.Address = newObj.Address1;
+                    customerObj.PostCode = newObj.PostCode;
+                    customerObj.City = newObj.City;
+
+                    await _customersRepository.Update(customerObj);
+                }
+            }
+
+            await UpdateDefaultListItem(newObj);
+
+            newObj = await syncAddressForIntegrations(newObj);
 
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<CustomerAddress> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<CustomerAddress>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                
-                var newObj = _dBRepository.Update(obj, parameters);
+                bool? isDefaultOnExist = obj.IsDefault;
+                var newObj = await _dBRepository.Update(obj, parameters);
 
-                UpdateDefaultListItem(newObj);
+                if (isDefaultOnExist != true && newObj.IsDefault == true)
+                {
+                    var customerObj = await _customersRepository.GetById(newObj.Customer_Id);
 
-                newObj = syncAddressForIntegrations(newObj);
+                    if (customerObj != null)
+                    {
+                        customerObj.Address = newObj.Address1;
+                        customerObj.PostCode = newObj.PostCode;
+                        customerObj.City = newObj.City;
+
+                        await _customersRepository.Update(customerObj);
+                    }
+                }
+
+                await UpdateDefaultListItem(newObj);
+
+                newObj = await syncAddressForIntegrations(newObj);
                 return newObj;
             }
             else
@@ -111,12 +142,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
+                return true;
             }
             else
             {
@@ -126,11 +158,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var addresses = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                if (addresses != null && addresses.Count() > 0)
+                {
+                    foreach(var address in addresses)
+                    {
+                        await _dBRepository.Delete(address);
+                        await _syncForIntegrations.On_CustomerAddressDelete(address);
+                    }
+                }
+                return true;
             }
             else
             {
@@ -138,28 +179,28 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private CustomerAddress syncAddressForIntegrations(CustomerAddress customerAddress)
+        private async Task<CustomerAddress> syncAddressForIntegrations(CustomerAddress customerAddress)
         {
-            var customerObj = _customersRepository.GetById(customerAddress.Customer_Id);
+            var customerObj = await _customersRepository.GetById(customerAddress.Customer_Id);
             if (customerObj != null)
             {
-                customerAddress = _syncForIntegrations.On_CustomerAddressUpdate(customerObj, customerAddress);
+                customerAddress = await _syncForIntegrations.On_CustomerAddressUpdate(customerObj, customerAddress);
             }
             return customerAddress;
         }
 
-        private void UpdateDefaultListItem(CustomerAddress obj)
+        private async Task UpdateDefaultListItem(CustomerAddress obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
-                var allRecords = _dBRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allRecords = await _dBRepository.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault && x.Customer_Id == obj.Customer_Id);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsDefault).ToLower(), false);
-                        _dBRepository.Update(item, param);
+                        await _dBRepository.Update(item, param);
                     }
                 }
             }

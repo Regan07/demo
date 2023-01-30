@@ -13,19 +13,22 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
-        string _domain = string.Empty;
-        public ErrorTrackerService(ISmtpConfiguration smtpConfiguration, IConfiguration configuration)
+        private readonly IAuthServices _authServices;
+        public ErrorTrackerService(ISmtpConfiguration smtpConfiguration, IConfiguration configuration,
+            IAuthServices authServices)
         {
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
-              _domain = Convert.ToString(_configuration["SystemName"]);
+            _authServices = authServices;
         }
+
         public void LogError(string mesage, string errorTitle, ErrorPriority LogType)
         {
             try
             {
                 //if log type is  High and Severe then send an email to dev team, otherwise save log in the db
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null, _domain+": "+errorTitle, mesage, null);
+                var domain = $"{_configuration["SystemName"]} ";//- {_authServices.GetDomain()}
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null, domain+": "+errorTitle, mesage, null);
             }
             catch (Exception)
             {
@@ -38,7 +41,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 //if log type is  High and Severe then send an email to dev team, otherwise save log in the db
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null,"Error On "+ errorTitle, ex.ToString(), null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null,"Error On "+ errorTitle, ex.ToString(), null);
             }
             catch (Exception)
             {

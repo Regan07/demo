@@ -15,6 +15,19 @@ namespace Avalia.Urdal.API.Models
         public static string IS_ADMIN = "is_admin";
         public static string USER_ROLE = "user_role";
         public static string FROM_PWA = "from_pwa";
+        public const string DBNAME = "dbname";
+        public const string DOMAIN = "domain";
+        public const string IS_SHAREPOINT_USER = "is_sharepoint_user";
+        public const string AVAILABLE_TENANTS = "available_tenants";
+        public const string IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN = "is_sharepoint_user_from_another_domain";
+
+        // images
+        public const string EQUIPMENT_LOCATION = "equipments";
+        public const string OFFER_LOCATION = "offers";
+        public const string ORDER_LOCATION = "orders";
+
+        // checklist
+        public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";
 
         //HOURS elements
         public static string HOUR_TYPE_WORKING = "working";
@@ -31,25 +44,6 @@ namespace Avalia.Urdal.API.Models
         public static int OFFER_STATE_SENT = 3;
         public static int OFFER_STATE_ACCEPTED = 4;
         public static int OFFER_STATE_DECLINED = 5;
-
-        //Order elements
-        public static string ORDER_STATE_DRAFT = "draft";
-        public static string ORDER_STATE_ORDERED = "ordered";
-        public static string ORDER_STATE_IN_PROGRESS = "inprogress";
-        public static string ORDER_STATE_PARTIALLY_RECEIVED = "partiallyreceived";
-        public static string ORDER_STATE_RECEIVED = "received";
-        public static string ORDER_STATE_ARCHIVED = "archived";
-
-        public static string ORDER_TYPE_SUPPLIER = "supplier";
-        public static string ORDER_TYPE_ADJUSTMENT = "adjustment";
-
-        public static string ORDER_PRIORITY_MEDIUM = "medium";
-        public static string ORDER_PRIORITY_LOW = "low";
-        public static string ORDER_PRIORITY_HIGH = "high";
-
-        //CCSheet elements
-        public static string CCSHEET_STATE_ON_GOING = "ongoing";
-        public static string CCSHEET_STATE_COMPLETED = "completed";
 
         //Project Sales Volume stages
         public static string PROJECT_SALE_STAGE_BASIS = "basis";
@@ -109,12 +103,8 @@ namespace Avalia.Urdal.API.Models
         public static int INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD = 2;
         public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EHF = 3;
         public static int INVOICE_COMPLETION_TYPE_SAVE_AND_SEND = 4;
-
-        public const int CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED = 1;
-        public const int CUSTOMER_ORDER_STATE_ONGOING = 2;
-        public const int CUSTOMER_ORDER_STATE_COMPLETED = 3;
-        public const int CUSTOMER_ORDER_STATE_CONTROLLED = 4;
-        public const int CUSTOMER_ORDER_STATE_INVOICED = 5;
+        public static int INVOICE_COMPLETION_TYPE_REMINDER_SENT = 5;
+        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
 
         public static int CHECKLIST_STATUS_NOT_COMPLETED = 1;
         public static int CHECKLIST_STATUS_COMPLETED = 2;
@@ -124,6 +114,7 @@ namespace Avalia.Urdal.API.Models
         public static int ORDER_OVERVIEW_ENTRY_TYPE_HOUR = 2;
         public static int ORDER_OVERVIEW_ENTRY_TYPE_INVOICE = 3;
         public static int ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL = 4;
+        public static int ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON = 5;
 
         public static int DRAINFILL_TYPE_REUSE = 1;
         public static int DRAINFILL_TYPE_RETURN = 2;
@@ -135,9 +126,17 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_TYPE_PRIVATE = 1;
         public static int CUSTOMER_TYPE_BUSINESS = 2;
 
+        // customer sale type
+        public static string CUSTOMER_CREDIT_SALE_TYPE = "credit_sale";
+        public static string CUSTOMER_CASH_SALE_TYPE = "cash_sale";
+        public static string CUSTOMER_NORMAL_SALE_TYPE = "normal_sale";
+
         // customer address type
         public static int CUSTOMER_POSTAL_ADDRESS = 1;
         public static int CUSTOMER_VISITING_ADDRESS = 2;
+        public static int CUSTOMER_PROJECT_ADDRESS = 3;
+        public static int CUSTOMER_DISTRICT_ADDRESS = 4;
+        public static int CUSTOMER_INVOICE_ADDRESS = 5;
 
         // customer order status
         public static int CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED = 1;
@@ -145,9 +144,127 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_ORDER_STATUS_COMPLETED = 3;
         public static int CUSTOMER_ORDER_STATUS_CONTROLLED = 4;
         public static int CUSTOMER_ORDER_STATUS_INVOICED = 5;
+        public static int CUSTOMER_ORDER_STATUS_ON_SERVICE = 6;
+        public static int CUSTOMER_ORDER_STATUS_PAUSED = 7;
+
+        public static List<string> DEFAULT_STATUS_TRANSLATION_KEYS = new List<string>() { "toBeAssigned", "onGoing", "completed", "controlled", "invoiced", "onService", "paused" };
+
+        public static string TENANT_LOGOS_PATH = "system_logos";
 
 
-        //offer status
+        public static List<string> SuperAdmins = new List<string>() {
+                                                            "ruban@processdrive.com",
+                                                            "subash@processdrive.com",
+                                                            "moses@processdrive.com",
+                                                            "kent@avalia.no",
+                                                            "ruban@avalia.no",
+                                                            "avalia@malermesterurdal.no",
+                                                            "vitali@avalia.no",
+                                                            "timothy@avalia.no",
+                                                            "sumaiya@processdrive.com"
+                                                };
 
+        public static int INVALID_TOKEN_STATUS_CODE = 410;
+
+
+        public const string ATTACHMENT_SUPPLIER = "SUPPLIER";
+        public const string ATTACHMENT_SALE = "SALE";
+        public const string ATTACHMENT_SHAREPOINT = "_SHAREPOINT";
+
+        /*************** Warehouse part ***************/
+
+        public static string WAREHOUSE = "warehouse";
+        public static string CUSTOMER = "customer";
+
+        //CCSheet elements
+        public static string CCSHEET_STATE_ON_GOING = "ongoing";
+        public static string CCSHEET_STATE_COMPLETED = "completed";
+        public static string CCSHEET_STATE_COUNTED = "counted";
+        public static string CCSHEET_STATE_RECOUNT = "recount";
+        public static string CCSHEET_STATE_COMPLETED_AND_ADJUSTED = "completed_and_adjusted";
+
+        //CCSheet type
+        public static string CCSHEET_TYPE_PARTIAL = "partial";
+        public static string CCSHEET_TYPE_FULL = "full";
+        public static string CCSHEET_TYPE_QUICK = "quick";
+
+        public static string CURRENCY_NOK = "NOK";
+
+        public static string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
+        public static string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
+        public static string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
+
+        public const string ORDER_STATE_DRAFT = "draft";
+        public const string ORDER_STATE_ORDERED = "ordered";
+        public const string ORDER_STATE_READY = "ready";
+        public const string ORDER_STATE_IN_PROGRESS = "inprogress";
+        public const string ORDER_STATE_PARTIALLY_RECEIVED = "partiallyreceived";
+        public const string ORDER_STATE_REQUEST = "request";
+        public const string ORDER_STATE_PARTIALLY_PICKED = "partiallypicked";
+        public const string ORDER_STATE_PICKED = "picked";
+        public const string ORDER_STATE_RECEIVED = "received";
+        public const string ORDER_STATE_ARCHIVED = "archived";
+
+        public const string ORDER_TYPE_SUPPLIER = "supplier";
+        public const string ORDER_TYPE_ADJUSTMENT = "adjustment";
+        public const string ORDER_TYPE_RETURN = "return";
+        public const string ORDER_TYPE_TRANSFER = "transfer";
+
+        public const string ORDER_PRIORITY_MEDIUM = "medium";
+        public const string ORDER_PRIORITY_LOW = "low";
+        public const string ORDER_PRIORITY_HIGH = "high";
+
+        public static string CUSTOMER_ORDER_TYPE_OFFER = "offer";
+        public static string CUSTOMER_ORDER_TYPE_ORDER = "order";
+
+
+        public static string PRODUCT_TYPE_PRODUCT = "product";
+        public static string PRODUCT_TYPE_WORK = "work";
+
+        //public static string CUSTOMER_ORDER_TYPE_REST_ORDER = "rest_order";
+
+        /************** Warehouse part ends ***********/
+
+        public static int AUTH_METHOD_SHAREPOINT_LOGIN = 1;
+        public static int AUTH_METHOD_PASSWORD = 2;
+        public static int AUTH_METHOD_TWO_FACTOR = 3;
+
+        public static int DMS_TYPE_SHAREPOINT = 1;
+        public static int DMS_TYPE_AZURE_SHARE = 2;
+
+        public static string WIKI_STATUS_DRAFT = "draft";
+        public static string WIKI_STATUS_PUBLISHED = "published";
+
+        // TWENTY_FOUR_SEVEN Integration 
+        //public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY = "delivery";
+        //public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_VISIT = "visit";
+        //public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_INVOICE = "invoice";
+        //public const string TWENTY_FOUR_SEVEN_ADDRESS_TYPE_POST = "post";
+        //Invoice type
+        public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_INVOICE = 1;
+        public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_CREDITNOTE = 2;
+
+        //Supplier Invoice Clarification Staus
+        public static int SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION = 1;
+        public static int SUPPLIER_INVOICE_STATUS_CLARIFIED = 2;
+
+        //custom headers
+        public static string OPEN_API_HEADER = "x-digitool-open-api";
+
+        public static int EVENT_TYPE_DEVIATION = 1;
+
+        public static string EARNING = "earning";
+        public static string DISCOUNT = "discount";
+        public static string PRODUCT = "product";
+        public static string HOUR = "hour";
+
+        public static string PRODUCT_VIEW_TYPE_SIMPLIFIED = "simplified_form";
+        public static string PRODUCT_VIEW_TYPE_ADVANCED = "advanced_form";
+
+        public static string ORDER_INVOICE_FOLDER = "Fakturaer";
+
+        //kid templates
+        public static int KID_TEMPLATE_DEFAULT = 0;
+        public static int KID_TEMPLATE_TRUCKTECH = 1;
     }
 }

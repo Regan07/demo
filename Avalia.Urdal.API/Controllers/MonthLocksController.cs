@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -14,7 +15,7 @@ using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -27,15 +28,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<MonthLock>> Get()
+        public async Task<IEnumerable<MonthLock>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<MonthLock> Get(int id)
+        public async Task<ActionResult<MonthLock>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -48,66 +49,60 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_month")]
-        public ActionResult<List<MonthLock>> Get(int year, int month)
+        public async Task<IEnumerable<MonthLock>> Get(int year, int month)
         {
-            var obj = _dBRepository.GetMultiple(x => x.Year == year && x.Month == month);
-            if (obj != null)
-            {
-                return obj;
-            }
-            else
-            {
-                return NotFound();
-            }
+            return await _dBRepository.GetMultiple(x => x.Year == year && x.Month == month);
         }
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<MonthLock> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<MonthLock> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<MonthLock> Post(MonthLock obj)
+        public async Task<ActionResult<MonthLock>> Post(MonthLock obj)
         {
-            var userLocks = _dBRepository.GetMultiple(x => x.Year == obj.Year && x.Month == obj.Month && obj.User_Id != null && obj.User_Id != 0);
+            var userLocks = await _dBRepository.GetMultiple(x => x.Year == obj.Year && x.Month == obj.Month && obj.User_Id != null && obj.User_Id != 0);
             foreach (var item in userLocks)
             {
-                _dBRepository.Delete(item);
+                await _dBRepository.Delete(item);
             }
 
-            var newObj = _dBRepository.GetSingle(x =>x.Year == obj.Year && x.Month == obj.Month);
+            var newObj = await _dBRepository.GetSingle(x =>x.Year == obj.Year && x.Month == obj.Month);
             if(newObj == null)
             {
                 newObj = obj;
-                newObj = _dBRepository.Add(obj);
+                newObj = await _dBRepository.Add(obj);
             }
             else
             {
                 newObj.For_All = obj.For_All;
                 newObj.User_Id = obj.User_Id;
-                newObj = _dBRepository.Update(newObj);
+                newObj = await _dBRepository.Update(newObj);
             }
             return newObj;
         }
 
         [HttpPost]
         [Route("lock_for_users")]
-        public ActionResult<List<MonthLock>> LockForUsers(int year, int month, [FromBody] List<int> users)
+        public async Task<IEnumerable<MonthLock>> LockForUsers(int year, int month, [FromBody] List<int> users)
         {
-            var allUserObjs = _dBRepository.GetMultiple(x => x.Year == year && x.Month == month && x.For_All);
+            var allUserObjs = await _dBRepository.GetMultiple(x => x.Year == year && x.Month == month && x.For_All);
             foreach (var item in allUserObjs)
             {
-                _dBRepository.Delete(item);
+                await _dBRepository.Delete(item);
             }
-            var existingObjs = _dBRepository.GetMultiple(x => x.Year == year && x.Month == month && x.User_Id != null && x.User_Id != 0);
+            var existingObjs = await _dBRepository.GetMultiple(x => x.Year == year && x.Month == month && x.User_Id != null && x.User_Id != 0);
             foreach (var item in existingObjs)
             {
                 if(!users.Contains((int)item.User_Id))
                 {
-                    _dBRepository.Delete(item);
+                    await _dBRepository.Delete(item);
                 }
             }
             foreach (var item in users)
@@ -119,19 +114,19 @@ namespace Avalia.Urdal.API.Controllers
                     monthLock.Month = month;
                     monthLock.Year = year;
                     monthLock.User_Id = item;
-                    _dBRepository.Add(monthLock);
+                    await _dBRepository.Add(monthLock);
                 }
             }
-            return _dBRepository.GetMultiple(x => x.Year == year && x.Month == month);
+            return await _dBRepository.GetMultiple(x => x.Year == year && x.Month == month);
         }
 
         [HttpDelete]
-        public ActionResult<bool> Delete(int year, int month)
+        public async Task<ActionResult<bool>> Delete(int year, int month)
         {
-            var obj = _dBRepository.GetSingle(x => x.Year == year && x.Month == month);
+            var obj = await _dBRepository.GetSingle(x => x.Year == year && x.Month == month);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -141,11 +136,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

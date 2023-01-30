@@ -26,6 +26,8 @@ namespace Avalia.Urdal.DTO
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
         public string OrderAddress{ get; set; }
+        public virtual int Order_CustomerId { get; set; }
+        public virtual int? Order_Status { get; set; }
         public int? ProjectLead_Id { get; set; }
         public string OrderDescription { get; set; }
         public string WorkTypeName { get; set; }
@@ -52,6 +54,13 @@ namespace Avalia.Urdal.DTO
         public string ApprovedByName { get; set; }
         public DateTime? Approved_At { get; set; }
         public string Salary_Hours_State { get; set; }
+        public bool? IsAddedToOverview { get; set; }
+        public string HourAdditions { get; set; }
+
+        // Order Project
+        public string  OrderProjectNumber { get; set; }
+        public string OrderProjectName { get; set; }
+        public int? OrderProjectId { get; set; }
 
     }
 }

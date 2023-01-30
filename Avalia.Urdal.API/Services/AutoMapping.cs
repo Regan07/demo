@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using System;
@@ -29,10 +30,26 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Event, EventViewModel>();
             CreateMap<TripletexOrderLine, TripletexOrderLineForUpdate>();
             CreateMap<TripletexOrder, TripletexOrderWithOrderLines>();
+            CreateMap<Tenant, TenantViewModel>();
+            CreateMap<TenantViewModel, Tenant>();
             CreateMap<ResourcePlanning, ResourcePlanningViewModel>();
+            CreateMap<ResourcePlanningViewModel, ResourcePlanning>();
             CreateMap<OrderPlan, ResourcePlanningViewModel>();
+            CreateMap<OrderPlan, OrderPlanViewModel>();
             CreateMap<OfferProduct, OrderProduct>();
             CreateMap<OfferOrderOverview, OrderOverview>();
+            CreateMap<OrderProduct, OfferProduct>();
+            CreateMap<OrderOverview, OfferOrderOverview>();
+            CreateMap<Project, ProjectSimplifiedModel>();
+            CreateMap<ProductSupplier, ProductSupplierViewModel>();
+            CreateMap<WarehouseReceivedOrder, WarehouseReceivedOrderViewModel>();
+            CreateMap<WarehouseAdjustOrder, WarehouseAdjustOrderViewModel>();
+            CreateMap<StockPaginationResult, StockWrapper>();
+            CreateMap<SystemConfiguration, SystemConfigViewModel>();
+            CreateMap<AzureStorageSetting, AzureStorageSettingViewModel>();
+            CreateMap<PackingList, PackingListViewModel>();
+            CreateMap<OrderImage, OfferImage>();
+            CreateMap<OfferImage, OrderImage>();
         }
     }
 }

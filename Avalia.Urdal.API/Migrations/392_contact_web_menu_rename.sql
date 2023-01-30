@@ -1,0 +1,1 @@
+﻿Update WebPage Set Name_NO = 'Kontakter' where Path = '/contacts'

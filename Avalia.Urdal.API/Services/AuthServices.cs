@@ -38,6 +38,27 @@ namespace Avalia.Urdal.API.Services
             }
             return false;
         }
+
+        public bool IsSharePointUser()
+        {
+            var value = _httpContextAccessor.HttpContext.User.FindFirst(Constants.IS_SHAREPOINT_USER)?.Value;
+            if (!string.IsNullOrEmpty(value))
+            {
+                return Convert.ToBoolean(value);
+            }
+            return false;
+        }
+
+        public bool IsSharePointUserFromAnotherDomain()
+        {
+            var value = _httpContextAccessor.HttpContext.User.FindFirst(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN)?.Value;
+            if (!string.IsNullOrEmpty(value))
+            {
+                return Convert.ToBoolean(value);
+            }
+            return false;
+        }
+
         public int GetUserId()
         {
             int userId = 0;
@@ -47,6 +68,17 @@ namespace Avalia.Urdal.API.Services
                 userId = Int32.Parse(strVal);
             }
             return userId;
+        }
+
+        public string GetDbName()
+        {
+            var dbName = _httpContextAccessor.HttpContext.User.FindFirst(Constants.DBNAME)?.Value;
+            return dbName;
+        }
+
+        public string GetDomain()
+        {
+            return _httpContextAccessor.HttpContext.User.FindFirst(Constants.DOMAIN)?.Value;
         }
 
         public Context GetContext()

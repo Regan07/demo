@@ -32,7 +32,7 @@ namespace Avalia.Urdal.DTO
         public string Participant { get; set; }
         public int? ProjectLead_Id { get; set; }
         public int? Status { get; set; }
-        //  public string OrderName { get; set; }
+        public string OrderName { get; set; }
         public string WorkTypeName { get; set; }
         public string WorkTypeNumber { get; set; }
         public bool? IsOvertime { get; set; }
@@ -51,5 +51,6 @@ namespace Avalia.Urdal.DTO
         public string UpdatedByInitial { get; set; }
         public int? CreatedBy { get; set; }
         public int? Updated_By { get; set; }
+        public string HourAdditions { get; set; }
     }
 }

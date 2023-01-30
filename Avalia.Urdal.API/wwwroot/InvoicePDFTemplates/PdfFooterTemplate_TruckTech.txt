@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+        <script>
+            function setFooter() {
+              var vars={};
+              var x=document.location.search.substring(1).split('&');
+              for (var i in x) {var z=x[i].split('=',2);vars[z[0]] = unescape(z[1]);}
+              var x=['topage','page'];
+              for (var i in x) {
+                var y = document.getElementsByClassName(x[i]);
+                for (var j=0; j<y.length; ++j) y[j].textContent = vars[x[i]];
+              }
+            }
+        </script>
+        <style>
+        	html {
+              font-family: 'Roboto', sans-serif;
+    		  font-size: 14px;
+    		}
+            p {
+                word-break: break-word;
+            }
+            .borderbottom {
+              border-bottom: 1px solid !important;
+            }
+            .bordertop {
+              border-top: 1px solid !important;
+            }
+            .bottom_border {
+              border-bottom: 0.5px solid black;
+            }
+            .hide-element { display: none !important; }
+            .fw-light {
+                font-weight: 300 !important;
+            }
+            .fw-lighter {
+                font-weight: lighter !important;
+            }
+            .fw-normal {
+                font-weight: 400 !important;
+            }
+            .fw-bold {
+                font-weight: 700 !important;
+            }
+            .fw-semibold {
+                font-weight: 600 !important;
+            }
+            .fw-bolder {
+                font-weight: bolder !important;
+            }
+            .mb-0 {
+                margin: 0;
+            }
+            .mb-1 {
+                margin-bottom: 4px;
+            }
+            .row {
+                width: 100%;
+            }
+            .col-3 {
+                width: 30%;
+                float: left;
+            }
+            .col-9 {
+                width: 70%;
+                float: left;
+            }
+            .col-6 {
+                width: 49.75%;
+                float: left;
+            }
+            .text-right {
+                text-align: right;
+            }
+            .align-top-vertically {
+                vertical-align: top;
+            }
+        </style>
+    </head>
+    <body onload="setFooter()">
+        <form id="firstPage">
+            <table align="center" border="0" cellpadding="4" cellspacing="0" class="{{bordertop}} table table-hover custom-table rep-style border-none" height="10px" width="100%">
+                <tr class="border-none">
+                    <td align="left" class="border-none" valign="top" width="100%">
+                        <span>{{standard_invoice_text}}</span>
+                    </td>
+                </tr>
+            </table>
+            <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" width="100%">
+                <tbody class="align-top-vertically">
+                    <tr width="100%" >
+                    <td width="25%">
+                        <div>
+                            <p class="fw-bold mb-0">Avsender</p>
+                            <p class="fw-bold mb-0">{{company_name}}</p>
+                            <p class="fw-bold mb-0">{{post_address}}</p>
+                        </div>            
+                    </td>
+                    <td width="25%">
+                        <div>
+                            <div class="mb-1">
+                            <p class="fw-bold mb-0">Telefon</p>
+                            <p class="fw-bold mb-0">{{phone}}</p>
+                            </div>
+                            <div class="mb-1">
+                            <p class="fw-bold mb-0">E-post</p>
+                            <p class="fw-bold mb-0">{{email}}</p>
+                            </div>
+                            <div class="mb-1">
+                            <p class="fw-bold mb-0">Web</p>
+                            <p class="fw-bold mb-0">{{website}}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td width="25%">
+                        <div>
+                            <div class="mb-1">
+                            <p class="fw-bold mb-0">Orgnr</p>
+                            <p class="fw-bold mb-0">{{organization_number}}MVA</p>
+                            </div>
+                            <div class="mb-1">
+                            <p class="fw-bold mb-0">Foretaksregisteret</p>
+                            <p class="fw-bold mb-0"></p>
+                            </div>
+                        </div>
+                    </td>
+                    <td width="25%">
+                        <div class="row">
+                            <div class="col-3">
+                                <p class="mb-0 fw-bold">Kontonr</p>
+                                <p class="mb-0 fw-bold">KID</p>
+                                <p class="mb-0 fw-bold">IBAN</p>
+                                <p class="mb-0 fw-bold">SWIFT</p>
+                            </div>
+                            <div class="col-9">
+                                <p class="mb-0 text-right">{{account_number}}</p>
+                                <p class="mb-0 text-right">{{kidNumber}}</p>
+                                <p class="mb-0 text-right">{{IBAN}}</p>
+                                <p class="mb-0 text-right">{{SWIFT}}</p>
+                            </div>
+                        </div>
+                    </td>
+                    </tr
+                </tbody>
+            </table>
+        </form>
+	</body>
+</html>

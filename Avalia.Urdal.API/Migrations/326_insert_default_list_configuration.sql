@@ -1,0 +1,1 @@
+﻿INSERT [dbo].[ListConfiguration] ([VisibleColumns], [Module]) VALUES ('["number","name","status_name","customername","description_value","startdate","projectlead_name","responsiblename","participant_name","standard","type"]', 'order_list')

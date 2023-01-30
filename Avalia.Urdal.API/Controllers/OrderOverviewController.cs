@@ -8,6 +8,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -17,10 +18,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -29,11 +31,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IDBRepository<OrderOverview> _dBRepository;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
+        private readonly IDBRepository<Event> _deviationsRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
             IDBRepository<OrderOverview> dBRepository,
             IDBRepository<Order> ordersRepository,
+            IDBRepository<Hour> hoursRepository,
+            IDBRepository<Event> deviationsRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices)
         {
@@ -41,46 +47,64 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _authServices = authServices;
             _ordersRepository = ordersRepository;
+            _hoursRepository = hoursRepository;
+            _deviationsRepository = deviationsRepository;
             _syncForIntegrations = syncForIntegrations;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
         }
 
-        [HttpGet]
-        [Route("get_view/{order_id}/{invoicedFilter}")]
-        public ActionResult<List<OrderOverviewViewModel>> GetView(
+        [HttpPost]
+        [Route("get_view/{order_id}")]
+        public async Task<IEnumerable<OrderOverviewViewModel>> GetView(
             [FromServices]IDBProcedureRepository dBProcedureRepository,
-            int order_id,int invoicedFilter)
+            int order_id, OrderOverviewGetViewFilter filter)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@order_id", order_id);
-            var _list = dBProcedureRepository.GetOrderOverviewView(parameters);
+            var _list = await dBProcedureRepository.GetOrderOverviewView(parameters);
             if (_list != null)
             {
-                if (invoicedFilter == 1)//Invoiced
+                if(filter != null)
                 {
-                    return _list.Where(x=>x.Invoiced!=null).ToList();
-                }
-                else if (invoicedFilter == 2)//Not Invoiced
-                {
-                    return _list.Where(x => x.Invoiced == null).ToList();
+                    if (filter.InvoicedFilter == 1)//Invoiced
+                    {
+                        _list = _list.Where(x => x.Invoiced != null).ToList();
+                    }
+                    if (filter.InvoicedFilter  == 2)//Not Invoiced
+                    {
+                        _list = _list.Where(x => x.Invoiced == null).ToList();
+                    }
+                    if (filter.ProductHourFilter == 1)
+                    {
+                        _list = _list.Where(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    }
+                    if (filter.ProductHourFilter == 2)
+                    {
+                        _list = _list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                    }
+                    if(filter.ProductGroups != null && filter.ProductGroups.Count > 0)
+                    {
+                        _list = _list.Where(x => x.ProductGroupId != null && filter.ProductGroups.Contains((int)x.ProductGroupId));
+                    }
                 }
             }
             return _list;//ALL
-            //return _orderOverviewServices.GetOverView(order_id);
         }
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<OrderOverview> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<OrderOverview> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<OrderOverview> Post(OrderOverview obj)
+        public async Task<ActionResult<OrderOverview>> Post(OrderOverview obj)
         {
             int userId = _authServices.GetUserId();
             obj.Created_By = userId;
@@ -88,23 +112,145 @@ namespace Avalia.Urdal.API.Controllers
             obj.Modified_By = userId;
             obj.Modified_On = DateTime.Now;
             obj.Order_Index = Int32.MaxValue;
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
 
-            _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
+            await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
 
-            _orderOverviewServices.SetOrderIndexForNewRows(newObj);
+            await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
             return newObj;
         }
 
         [HttpPost]
+        [Route("copy_overviews")]
+        public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var userId = _authServices.GetUserId();
+                var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                if (orderOverViews != null && orderOverViews.Count() > 0)
+                {
+                    var newOrderOverViews = new List<OrderOverview>();
+                     foreach(var orderOverview in orderOverViews)
+                     {
+                        var orderOverViewClone = CommonHelper.Clone(orderOverview);
+                        orderOverViewClone.Id = 0;
+                        orderOverViewClone.Entry_Id = 0;
+                        orderOverViewClone.Invoice_Id = 0;
+                        orderOverViewClone.Invoice_Item_Id = 0;
+                        orderOverViewClone.Created_By = userId;
+                        orderOverViewClone.Created_On = DateTime.Now;
+                        orderOverViewClone.Modified_By = userId;
+                        orderOverViewClone.Modified_On = DateTime.Now;
+                        orderOverViewClone.IsPacked = null;
+                        orderOverViewClone.CopiedToOrderId = null;
+                        orderOverViewClone.CopiedToOrderId = null;
+                        orderOverViewClone.SupplierOrderId = null;
+                        orderOverViewClone.SupplierOrderItemId = null;
+                        orderOverViewClone.SupplierOrderItemIdRef = null;
+                        orderOverViewClone.Supplier_InvoiceNumber = null;
+                        orderOverViewClone.IsSentForPriceRequest = null;
+
+                        newOrderOverViews.Add(orderOverViewClone);
+
+                     }
+
+                    await _dBRepository.AddMultiple(newOrderOverViews);
+                }
+            }
+            return true;
+        }
+
+
+        [HttpPost]
+        [Route("move_overviews/{order_id}")]
+        public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds, int order_id)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var targetOrderObj = await _ordersRepository.GetById(order_id);
+                if (targetOrderObj == null)
+                {
+                    throw new Exception("Order not found !");
+                }
+                var userId = _authServices.GetUserId();
+                var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                if (orderOverViews != null && orderOverViews.Count() > 0)
+                {
+                    var newOrderOverViews = new List<OrderOverview>();
+                    foreach (var orderOverview in orderOverViews)
+                    {
+                        orderOverview.Order_Id = targetOrderObj.Id;
+                        orderOverview.Modified_By = userId;
+                        orderOverview.Modified_On = DateTime.Now;
+                        await _dBRepository.Update(orderOverview);
+                    }
+                }
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("copy_overviews_to_another_order/{order_id}")]
+        public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int order_id, [FromBody] List<int> orderOverViewIds)
+        {
+            if (orderOverViewIds != null && orderOverViewIds.Count > 0)
+            {
+                var targetOrderObj = await _ordersRepository.GetById(order_id);
+                if (targetOrderObj == null)
+                {
+                    throw new Exception("Order not found !");
+                }
+                var userId = _authServices.GetUserId();
+                var orderOverViews = await _dBRepository.GetMultiple(x => orderOverViewIds.Contains(x.Id));
+
+                if (orderOverViews != null && orderOverViews.Count() > 0)
+                {
+                    foreach (var orderOverview in orderOverViews)
+                    {
+                        var newOrderlineObj = CommonHelper.Clone(orderOverview);
+                        newOrderlineObj.Order_Id = targetOrderObj.Id;
+                        newOrderlineObj.Modified_By = userId;
+                        newOrderlineObj.Modified_On = DateTime.Now;
+                        newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
+
+                        newOrderlineObj.Invoice_Id = null;
+                        newOrderlineObj.Invoice_Item_Id = null;
+                        newOrderlineObj.IsPacked = null;
+                        newOrderlineObj.SupplierOrderId = null;
+                        newOrderlineObj.SupplierOrderItemId = null;
+                        newOrderlineObj.Supplier_InvoiceId = null;
+                        newOrderlineObj.Supplier_InvoiceNumber = null;
+                        newOrderlineObj.Tripletex_Id = null;
+                        newOrderlineObj.Tripletex_Url = null;
+                        newOrderlineObj.Entry_Id = 0;
+                        newOrderlineObj.CopiedToOrderId = 0;
+                        newOrderlineObj.IsSentForPriceRequest = null;
+
+                        await _dBRepository.Add(newOrderlineObj);
+
+                        orderOverview.CopiedToOrderId = targetOrderObj.Id;
+                        orderOverview.Is_Excluded_From_Invoice = true;
+                        await _dBRepository.Update(orderOverview);
+                    }
+                }
+
+
+            }
+            return true;
+        }
+
+        [HttpPost]
         [Route("bulk_save/{order_id}")]
-        public ActionResult<List<OrderOverview>> BulkSave(int order_id,
+        public async Task<ActionResult<List<OrderOverview>>> BulkSave(int order_id,
             [FromBody] List<OrderOverview> items)
         {
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
-            var existingItems = _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+            var existingItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
             if (items != null && items.Count > 0)
             {
                 int orderIndex = 0;
@@ -120,7 +266,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.Created_On = DateTime.Now;
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
-                        var newObj = _dBRepository.Add(item);
+                        var newObj = await _dBRepository.Add(item);
                         result.Add(newObj);
                     }
                     else
@@ -135,27 +281,151 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         item.Modified_On = DateTime.Now;
                         item.Modified_By = userId;
-                        var newObj = _dBRepository.Update(item);
+                        var newObj = await _dBRepository.Update(item);
                         result.Add(newObj);
                     }
                 }
             }
-            _syncForIntegrations.SyncOrderProducts(order_id, items);
-            //_orderOverviewServices.SetOrderIndex(result);
+
+            await _syncForIntegrations.SyncOrderProducts(order_id, items);
+            await syncHourEntries(result);
+            await syncDeviationEntries(result);
+            await _orderOverviewServices.MakeSureTheProductExistsInStock(result);
             return result;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<OrderOverview>> Put(int id, OrderOverview item)
+        {
+            int userId = _authServices.GetUserId();
+            var obj = await _dBRepository.GetById(id);
+            if(obj != null)
+            {
+                item.Created_By = obj.Created_By;
+                item.Created_On = obj.Created_On;
+                item.Modified_On = DateTime.Now;
+                item.Modified_By = userId;
+                item = _orderOverviewServices.DoAllSummingForOrderOverview(item);
+                var newObj = await _dBRepository.Update(item);
+
+                await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
+                await syncHourEntries(new List<OrderOverview> { newObj });
+                await syncDeviationEntries(new List<OrderOverview> { newObj });
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private async Task syncHourEntries(List<OrderOverview> items)
+        {
+            if (items != null && items.Count > 0)
+            {
+                var hourItems = items.FindAll(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                if (hourItems.Count > 0)
+                {
+                    int userId = _authServices.GetUserId();
+                    var hourEntryIds = hourItems.Select(x => x.Entry_Id).ToList();
+                    var hours = await _hoursRepository.GetMultiple(x => hourEntryIds.Contains(x.Id));
+                    foreach (var item in hourItems)
+                    {
+                        var hourObj = hours.FirstOrDefault(x => x.Id == item.Entry_Id);
+                        if (hourObj != null)
+                        {
+                            bool needtoUpdate = false;
+                            if(hourObj.Comments != item.Comments)
+                            {
+                                hourObj.Comments = item.Comments;
+                                needtoUpdate = true;
+                            }
+                            if(hourObj.InternalComments != item.InternalComments)
+                            {
+                                hourObj.InternalComments = item.InternalComments;
+                                needtoUpdate = true;
+                            }
+                            if(item.Qty == null)
+                            {
+                                item.Qty = 0;
+                            }
+                            if(item.To_Invoice == null)
+                            {
+                                item.To_Invoice = 0;
+                            }
+                            var totalHours = (float)item.Qty + (hourObj.Break_Hr != null ? (float)hourObj.Break_Hr : 0);
+                            if (hourObj.Amount != (float)totalHours)
+                            {
+                                hourObj.Amount = totalHours;
+
+                                if(hourObj.Start_Date != null && hourObj.End_Date != null)
+                                {
+                                    hourObj.End_Date = hourObj.Start_Date.Value.AddHours((double)hourObj.Amount);
+                                }
+
+                                needtoUpdate = true;
+                            }
+                            if(hourObj.To_Invoice != (float)item.To_Invoice)
+                            {
+                                hourObj.To_Invoice = (float)(item.To_Invoice ?? 0);
+                                needtoUpdate = true;
+                            }
+                            if(needtoUpdate)
+                            {
+                                hourObj.Updated_By = userId;
+                                hourObj.Updated_At = DateTime.Now;
+                                await _hoursRepository.Update(hourObj);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        private async Task syncDeviationEntries(List<OrderOverview> items)
+        {
+            if (items != null && items.Count > 0)
+            {
+                var deviationItems = items.FindAll(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON);
+                if (deviationItems.Count > 0)
+                {
+                    var deviationIds = deviationItems.Select(x => x.Entry_Id).ToList();
+                    var deviations = await _deviationsRepository.GetMultiple(x => deviationIds.Contains(x.Id));
+                    foreach (var item in deviationItems)
+                    {
+                        var deviationObj = deviations.FirstOrDefault(x => x.Id == item.Entry_Id);
+                        if (deviationObj != null)
+                        {
+                            deviationObj.Title = item.Description;
+                            deviationObj.Description = item.Comments;
+                            deviationObj.InternalCost = item.Net_Price;
+                            deviationObj.CustomerCost = item.Base_Price;
+                            await _deviationsRepository.Update(deviationObj);
+                        }
+                    }
+                }
+            }
         }
 
         [HttpPost]
         [Route("exclude_rows")]
-        public ActionResult<bool> ExcludeRows([FromBody] List<int> ids)
+        public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids, string property)
         {
-            if (ids != null && ids.Count > 0)
+            if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
             {
-                var records = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                var records = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var item in records)
                 {
-                    item.Is_Excluded = true;
-                    _dBRepository.Update(item);
+                    if (property == "is_excluded")
+                    {
+                        item.Is_Excluded = true;
+                    }
+                    else if (property == "is_excluded_from_invoice")
+                    {
+                        item.Is_Excluded_From_Invoice = true;
+                    }
+                    await _dBRepository.Update(item);
                 }
             }
             return true;
@@ -163,28 +433,35 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("include_rows")]
-        public ActionResult<bool> IncludeRows([FromBody] List<int> ids)
+        public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids, string property)
         {
-            if (ids != null && ids.Count > 0)
+            if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
             {
-                var records = _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                var records = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var item in records)
                 {
-                    item.Is_Excluded = null;
-                    _dBRepository.Update(item);
+                    if (property == "is_excluded")
+                    {
+                        item.Is_Excluded = false;
+                    }
+                    else if (property == "is_excluded_from_invoice")
+                    {
+                        item.Is_Excluded_From_Invoice = false;
+                    }
+                    await _dBRepository.Update(item);
                 }
             }
             return true;
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetById(id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                _dBRepository.Delete(obj);
-                deleteRelatedTaxRow(obj);
+                await _dBRepository.Delete(obj);
+                await deleteRelatedTaxRow(obj);
                 return true;
             }
             else
@@ -195,22 +472,32 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(InvoiceItemDeleteModel model)
         {
-            if (ids != null && ids.ids != null)
+            var ids = model.ids;
+            if (ids != null && ids.Count > 0)
             {
-                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
-                    _dBRepository.Delete(obj);
-                    deleteRelatedTaxRow(obj);
+                    await _dBRepository.Delete(obj);
+                    await deleteRelatedTaxRow(obj);
+
+                    if(!model.delete_only_parent_row)
+                    {
+                        //then need to delete its children as well
+                        var allChildren = await _dBRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
+                        if(allChildren != null && allChildren.Count() > 0)
+                        {
+                            foreach (var item in allChildren)
+                            {
+                                await _dBRepository.Delete(item);
+                            }
+                        }
+                    }
                 }
-                return true;
             }
-            else
-            {
-                return NotFound();
-            }
+            return true;
         }
 
         [HttpPost, DisableRequestSizeLimit]
@@ -242,7 +529,7 @@ namespace Avalia.Urdal.API.Controllers
             if (Request.Form.ContainsKey("order_id"))
             {
                 int orderId = Convert.ToInt32(Request.Form["order_id"]);
-                _orderOverviewServices.ImportFromEHFXml(orderId, fullPath, _authServices.GetUserId());
+                await _orderOverviewServices.ImportFromEHFXml(orderId, fullPath, _authServices.GetUserId());
             }
             else
             {
@@ -251,12 +538,12 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private void deleteRelatedTaxRow(OrderOverview obj)
+        private async Task deleteRelatedTaxRow(OrderOverview obj)
         {
-            var taxObj = _dBRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
+            var taxObj = await _dBRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
             if (taxObj != null)
             {
-                _dBRepository.Delete(taxObj);
+               await _dBRepository.Delete(taxObj);
             }
         }
 

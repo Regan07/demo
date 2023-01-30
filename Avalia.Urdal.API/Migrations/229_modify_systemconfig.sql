@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	TotalRequestMadeFor1881 int

@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (N'Tasks', N'Oppgaver', 1, N'/tasks', N'tasks', NULL, N'mdi-view-list-outline', 20, 1, 0, 0)
+GO

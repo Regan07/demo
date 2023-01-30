@@ -1,0 +1,989 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Newtonsoft.Json;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Helpers;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System.IO;
+using Microsoft.AspNetCore.Authorization;
+using System.Net.Http.Headers;
+using Shark.PdfConvert;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class WarehouseOrdersController : ControllerBase
+    {
+        private readonly IDBRepository<WarehouseOrder> _commonManipulations;
+        private readonly IDBRepository<WarehouseOrderItem> _orderItemsManipulations;
+        private readonly IDBRepository<WarehouseOrderTracking> _warehouseOrderTrackingRepo;
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IWarehouseServices _warehouseServices;
+        public WarehouseOrdersController(IDBRepository<WarehouseOrder> commonManipulations,
+            IDBRepository<WarehouseOrderItem> orderItemsManipulations,
+            IDBRepository<WarehouseOrderTracking> warehouseOrderTrackingRepo,
+            IConfiguration configuration, IAuthServices authServices,
+            IDocumentManagementServices documentManagementServices,
+            IWarehouseServices warehouseServices)
+        {
+            _authServices = authServices;
+            _commonManipulations = commonManipulations;
+            _orderItemsManipulations = orderItemsManipulations;
+            _warehouseOrderTrackingRepo = warehouseOrderTrackingRepo;
+            _configuration = configuration;
+            _warehouseServices = warehouseServices;
+            _documentManagementServices = documentManagementServices;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<List<WarehouseOrder>>> Get()
+        {
+            var result = await _commonManipulations.GetAll();
+            return result.OrderByDescending(x => x.OrderDate).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<WarehouseOrder>> Get(int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WarehouseOrder> pDOData, PDOQuery query)
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<WarehouseOrderPaginationResponse>> PaginateAndFilter([FromServices] IDBProcedureRepository procedureRepo,
+            WarehouseOrderPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+            string municipality = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@status", paginationRequest.status);
+            parameters.Add("@type", paginationRequest.type);
+
+            string ids = string.Empty;
+            if (paginationRequest.ids != null && paginationRequest.ids.Count > 0)
+            {
+                ids = string.Join(",", paginationRequest.ids.Select(x => x.ToString()));
+            }
+
+            parameters.Add("@ids", ids);
+
+            if (length < 0) length = Int32.MaxValue;
+
+            if (length == 0) length = 1;//for safety
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            var results = await procedureRepo.PaginateWarehouseOrders(parameters);
+            var finalResult = new WarehouseOrderPaginationResponse
+            {
+                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
+                Items = results
+            };
+            return finalResult;
+        }
+
+
+        [HttpPost]
+        [Route("export_orders")]
+        public async Task<ActionResult<string>> ExportOrders([FromServices] IDBProcedureRepository procedureRepo,
+            WarehouseOrderPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+            string municipality = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@status", paginationRequest.status);
+            parameters.Add("@type", paginationRequest.type);
+
+            string ids = string.Empty;
+            if (paginationRequest.ids != null && paginationRequest.ids.Count > 0)
+            {
+                ids = string.Join(",", paginationRequest.ids.Select(x => x.ToString()));
+            }
+
+            parameters.Add("@ids", ids);
+
+            length = Int32.MaxValue;
+
+            int offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            var results = await procedureRepo.PaginateWarehouseOrders(parameters);
+            var finalResult = new WarehouseOrderPaginationResponse
+            {
+                Total = results == null || results.Count() == 0 ? 0 : results.FirstOrDefault().Total,
+                Items = results
+            };
+
+            string filePath = await Task.Run(() => _warehouseServices.GenerateXlsx(results.ToList()));
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
+        [Route("get_supplierorder_with_qty")]
+        public async Task<ActionResult<PaginationResponse<SupplierOrderModel>>> GetSupplierWithQty([FromServices] IDBProcedureRepository dBProcedureRepository,
+            PaginationRequest pagination)//, Query query
+        {
+            PaginationResponse<SupplierOrderModel> paginationResponse = new PaginationResponse<SupplierOrderModel>();
+            int start = 0;
+            int length = 6;
+
+            start = pagination.page;
+            length = pagination.rowsPerPage;
+
+            // var recordsCount = await dBProcedureRepository.GetSupplierOrderCount();
+
+            if (length < 0) length = Int32.MaxValue;
+
+            if (length == 0) length = 1;//for safety
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            paginationResponse.items = await dBProcedureRepository.GetSupplierOrderWithQty(parameters);
+            paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
+            return paginationResponse;
+        }
+
+        [HttpPost]
+        [Route("get_transfer_orders")]
+        public async Task<ActionResult<PaginationResponse<TransferOrderModel>>> GetTransferOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+            PaginationRequest pagination)
+        {
+            PaginationResponse<TransferOrderModel> paginationResponse = new PaginationResponse<TransferOrderModel>();
+            int start = 0;
+            int length = 6;
+
+            start = pagination.page;
+            length = pagination.rowsPerPage;
+
+            // var recordsCount = await dBProcedureRepository.GetTransferOrderCount();
+
+            if (length < 0) length = Int32.MaxValue;
+
+            if (length == 0) length = 1;//for safety
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            paginationResponse.items = await dBProcedureRepository.GetTransferOrderForPWA(parameters);
+            paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
+            return paginationResponse;
+        }
+
+        [HttpPost]
+        [Route("get_adjustment_orders")]
+        public async Task<ActionResult<PaginationResponse<AdjustmentOrderModel>>> GetAdjustmentOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+            PaginationRequest pagination)
+        {
+            PaginationResponse<AdjustmentOrderModel> paginationResponse = new PaginationResponse<AdjustmentOrderModel>();
+            int start = 0;
+            int length = 6;
+
+            start = pagination.page;
+            length = pagination.rowsPerPage;
+
+            // var recordsCount = await dBProcedureRepository.GetAdjustmentOrderCount();
+
+            if (length < 0) length = Int32.MaxValue;
+
+            if (length == 0) length = 1;//for safety
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            var parameters = new DynamicParameters();
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            paginationResponse.items = await dBProcedureRepository.GetAdjustmentOrderForPWA(parameters);
+            paginationResponse.total = paginationResponse.items == null || paginationResponse.items.Count() == 0 ? 0 : paginationResponse.items.FirstOrDefault().Total;
+            return paginationResponse;
+        }
+
+        [HttpGet]
+        [Route("get_products_by_order/{order_id}")]
+        public async Task<ActionResult<List<ProductByOrder>>> GetProductByOrder([FromServices] IDBProcedureRepository dBProcedureRepository,
+            int order_id)
+        {
+            if (order_id > 0)
+            {
+                var parameters = new DynamicParameters();
+                parameters.Add("@order_id", order_id);
+                var result = await dBProcedureRepository.GetProductByOrderWithQty(parameters);
+                return result.ToList();
+            }
+            else
+            {
+                return new List<ProductByOrder>();
+            }
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<WarehouseOrder>> Post(WarehouseOrder obj,
+            [FromServices] IWarehouseServices warehouseServices)
+        {
+            obj.UpdatedBy = _authServices.GetUserId();
+            obj.UpdatedOn = DateTime.Now;
+            obj.Number = await warehouseServices.GetOrderNumber();
+            var newObj = await _commonManipulations.Add(obj);
+            return newObj;
+        }
+
+        [HttpPost]
+        [Route("create_bulk_supplier_orders")]
+        public async Task<ActionResult<bool>> CreateBulkSupplierOrders(
+            [FromServices] IStockServices stockServices,
+            [FromServices] IWarehouseServices warehouseServices,
+            WarehouseSupplierOrderBulkSaveModel model)
+        {
+            if (model != null && model.Items != null && model.Items.Count > 0)
+            {
+                List<WarehouseOrder> warehouseOrders = new List<WarehouseOrder>();
+                List<WarehouseOrderItem> orderItemsResult = new List<WarehouseOrderItem>();
+
+                var groupedBySupplierList = model.Items.OrderBy(x => x.ProductNumber).ThenBy(x => x.ProductText).GroupBy(x => x.SupplierId);
+                foreach (var groupedBySupplier in groupedBySupplierList)
+                {
+                    WarehouseOrder obj = new WarehouseOrder();
+                    obj = CommonHelper.Clone<WarehouseOrder>(model.WarehouseOrder);//just clone this to avoid reference
+                    obj.Type = Constants.ORDER_TYPE_SUPPLIER;
+                    obj.SupplierId = groupedBySupplier.Key;
+                    obj.UpdatedBy = _authServices.GetUserId();
+                    obj.UpdatedOn = DateTime.Now;
+                    obj.Number = await warehouseServices.GetOrderNumber();
+                    obj.Status = Constants.ORDER_STATE_DRAFT;//must be in draft (#16159) state as explained by Vitali
+                    var newObj = await _commonManipulations.Add(obj);
+
+                    warehouseOrders.Add(newObj);
+
+                    List<WarehouseOrderItemSaveModel> warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
+                    foreach (var item in groupedBySupplier)
+                    {
+                        WarehouseOrderItemSaveModel itemObj = new WarehouseOrderItemSaveModel();
+                        itemObj = item;
+                        itemObj.OrderId = newObj.Id;
+                        warehouseOrderItems.Add(itemObj);
+                    }
+
+                    var orderItems = await stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, false);
+                    orderItemsResult.AddRange(orderItems);
+                }
+
+                if (model.CreateAndSendMail)
+                {
+                    await warehouseServices.SendMailToSuppliersOnBulkSupplierOrderCreation(warehouseOrders, orderItemsResult);
+                }
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("get_receivable_items_location/{supplier_order_id}")]
+        public async Task<ActionResult<List<Receivable_Order_Item>>> GetReceivableItemsLocations(
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<Stock> stockRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productDefaultRepository,
+            [FromServices] IDBRepository<WarehouseOrder> warehouseorderRepository,
+            int supplier_order_id)
+        {
+            var result = new List<Receivable_Order_Item>();
+            var orderItems = await orderItemRepository.GetMultiple(x => x.OrderId == supplier_order_id);
+            var orderObj = await warehouseorderRepository.GetById(supplier_order_id);
+            if (orderObj != null && orderObj.WarehouseId > 0)
+            {
+                var warehouseLocations = await warehouseLocationRepository.GetAll();
+                var productDefaultLocation = await productDefaultRepository.GetAll();
+                if (orderItems.Count() > 0)
+                {
+                    List<int> orderProductItemIds = orderItems.Select(x => x.ProductId).ToList();
+                    var stocks = await stockRepository.GetMultiple(x => orderProductItemIds.Contains(x.ProductId));
+
+                    foreach (var item in orderItems)
+                    {
+                        var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == orderObj.WarehouseId && x.ProductId == item.ProductId);
+                        if (defaultLocation != null)
+                        {
+                            var value = new Receivable_Order_Item();
+                            value.OrderItemId = item.Id;
+                            value.ProductId = item.ProductId;
+                            value.LocationId = defaultLocation.LocationId;
+                            value.LocationName = warehouseLocations.FirstOrDefault(y => y.Id == value.LocationId)?.Name;
+                            value.Qty = item.Qty;
+                            result.Add(value);
+                        }
+                        else
+                        {
+                            var orderItemStocks = stocks.Where(y => y.WarehouseId == orderObj.WarehouseId && y.ProductId == item.ProductId && y.OnStock > 0);
+                            var locationGroup = orderItemStocks.GroupBy(z => z.LocationId);
+                            if (locationGroup.Count() == 1)
+                            {
+                                var value = new Receivable_Order_Item();
+                                value.OrderItemId = item.Id;
+                                value.ProductId = item.ProductId;
+                                value.LocationId = locationGroup.FirstOrDefault().Key;
+                                value.LocationName = warehouseLocations.FirstOrDefault(y => y.Id == value.LocationId)?.Name;
+                                value.Qty = item.Qty;
+                                result.Add(value);
+                            }
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_product_lines_default_location")]
+        public async Task<ActionResult<List<ProductDefaultLocation>>> GetProductLinesDefaultLocation(
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productDefaultRepository,
+            [FromServices] IDBRepository<WarehouseOrder> warehouseorderRepository,
+            [FromServices] IDBRepository<Stock> stockServices,
+            int order_id, bool transfer_receive)
+        {
+            var result = new List<ProductDefaultLocation>();
+            var orderItems = await orderItemRepository.GetMultiple(x => x.OrderId == order_id);
+            var orderObj = await warehouseorderRepository.GetById(order_id);
+            if (orderObj != null && orderObj.WarehouseId > 0 && orderItems.Count() > 0)
+            {
+                var warehouseLocations = await warehouseLocationRepository.GetAll();
+                var productDefaultLocation = await productDefaultRepository.GetAll();
+                var warehouseIdToCheck = orderObj.Type == Constants.ORDER_TYPE_TRANSFER && transfer_receive ? orderObj.DestinationWarehouseId : orderObj.WarehouseId;
+                var stockList = await stockServices.GetMultiple(x => x.WarehouseId == warehouseIdToCheck);
+                foreach (var item in orderItems)
+                {
+                    var stockObj = stockList.Where(x => x.ProductId == item.ProductId);
+                    var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == warehouseIdToCheck && x.ProductId == item.ProductId);
+                    var location = new ProductDefaultLocation();
+                    if (defaultLocation != null)
+                    {
+                        location.OrderItemId = item.Id;
+                        location.Id = defaultLocation.LocationId;
+                        location.Name = warehouseLocations.FirstOrDefault(y => y.Id == location.Id)?.Name;
+                        
+                    } else if (warehouseIdToCheck != null)
+                    {
+                        var warehouseLocationsToSet = warehouseLocations.Where(x => x.WarehouseId == warehouseIdToCheck);
+                        if (warehouseLocationsToSet.Count() > 0)
+                        {
+                            var defaultwarehouseLocationToSet = warehouseLocationsToSet.FirstOrDefault(x => x.IsActive && x.IsDefault);
+                            if (defaultwarehouseLocationToSet != null)
+                            {
+                                location.OrderItemId = item.Id;
+                                location.Id = defaultwarehouseLocationToSet.Id;
+                                location.Name = defaultwarehouseLocationToSet.Name;
+                            }
+                        }
+                    }
+                    if (location.Id > 0)
+                    {
+                        if (stockObj != null)
+                        {
+                            var getStock = stockObj.FirstOrDefault(x => x.LocationId == location.Id);
+                            if (getStock != null)
+                            {
+                                location.OnStock = getStock.OnStock;
+                            }
+                            else
+                            {
+                                location.OnStock = 0;
+                            }
+                        }
+                        result.Add(location);
+                    }
+                }
+            }
+            return result;
+        }
+
+
+        [HttpGet]
+        [Route("get_product_default_location")]
+        public async Task<ActionResult<ProductDefaultLocation>> GetProductDefaultLocation(
+            [FromServices] IDBRepository<WarehouseOrderItem> orderItemRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<ProductWarehouseLocation> productDefaultRepository,
+            [FromServices] IDBRepository<Stock> stockServices,
+            int product_id, int warehouse_id)
+        {
+            var location = new ProductDefaultLocation();
+            var warehouseLocations = await warehouseLocationRepository.GetAll();
+            var productDefaultLocation = await productDefaultRepository.GetAll();
+            var defaultLocation = productDefaultLocation.FirstOrDefault(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            var stockObj = await stockServices.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            if (defaultLocation != null)
+            {
+                location.Id = defaultLocation.LocationId;
+                location.Name = warehouseLocations.FirstOrDefault(y => y.Id == defaultLocation.LocationId)?.Name;
+            }
+            else if (warehouse_id > 0)
+            {
+                var warehouseLocationsToSet = warehouseLocations.Where(x => x.WarehouseId == warehouse_id);
+                if (warehouseLocationsToSet.Count() > 0)
+                {
+                    var defaultwarehouseLocationToSet = warehouseLocationsToSet.FirstOrDefault(x => x.IsActive && x.IsDefault);
+                    if (defaultwarehouseLocationToSet != null)
+                    {
+                        location.Id = defaultwarehouseLocationToSet.Id;
+                        location.Name = defaultwarehouseLocationToSet.Name;
+                    }
+                }
+            }
+            if (location.Id > 0)
+            {
+                if (stockObj != null)
+                {
+                    var getStock = stockObj.FirstOrDefault(x => x.LocationId == location.Id);
+                    if (getStock != null)
+                    {
+                        location.OnStock = getStock.OnStock;
+                    }
+                    else
+                    {
+                        location.OnStock = 0;
+                    }
+                }
+            }
+            return location;
+        }
+
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<WarehouseOrder>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                obj.UpdatedBy = _authServices.GetUserId();
+                var oldStatus = findOrderStatusTextByValue(obj.Status);
+                obj.UpdatedOn = DateTime.Now;
+                var newObj = await _commonManipulations.Update(obj, parameters);
+                var newStatus = findOrderStatusTextByValue(newObj.Status);
+                if (oldStatus != newStatus)
+                {
+                    string action = $"Status Changed from '{oldStatus}' to '{newStatus}'";
+                    await addWarehouseOrderTrackingActivity(id, action, null);
+                }
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private string findOrderStatusTextByValue(string status)
+        {
+            if (!string.IsNullOrEmpty(status))
+            {
+                switch (status)
+                {
+                    case Constants.ORDER_STATE_DRAFT:
+                        status = "Draft";
+                        break;
+                    case Constants.ORDER_STATE_ORDERED:
+                        status = "Ordered";
+                        break;
+                    case Constants.ORDER_STATE_READY:
+                        status = "Ready";
+                        break;
+                    case Constants.ORDER_STATE_IN_PROGRESS:
+                        status = "In Progress";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_RECEIVED:
+                        status = "Partially Received";
+                        break;
+                    case Constants.ORDER_STATE_PICKED:
+                        status = "Picked";
+                        break;
+                    case Constants.ORDER_STATE_PARTIALLY_PICKED:
+                        status = "Partially Picked";
+                        break;
+                    case Constants.ORDER_STATE_REQUEST:
+                        status = "Request";
+                        break;
+                    case Constants.ORDER_STATE_RECEIVED:
+                        status = "Received";
+                        break;
+                    case Constants.ORDER_STATE_ARCHIVED:
+                        status = "Draft";
+                        break;
+                }
+            }
+            return status;
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                if (await _commonManipulations.Delete(obj))
+                {
+                    await _orderItemsManipulations.DeleteMultiple(x => x.OrderId == id);//delete all related elements
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet("get_order_by_number/{number}/{type}")]
+        public async Task<ActionResult<int>> GetOrderNumber(string number, int type)
+        {
+            if (!string.IsNullOrEmpty(number))
+            {
+                var getOrders = new List<WarehouseOrder>();
+                if (type == 1)
+                {
+                    var getOrdersList = await _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                    getOrders = getOrdersList.ToList();
+                }
+                else if (type == 2)
+                {
+                    var getOrdersList = await _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED));
+                    getOrders = getOrdersList.ToList();
+                }
+                else if (type == 3)
+                {
+                    var getOrdersList = await _commonManipulations.GetMultiple(x => x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                    getOrders = getOrdersList.ToList();
+                }
+                var getObj = getOrders.FirstOrDefault(x => x.Number == number);
+                if (getObj != null) return getObj.Id;
+            }
+            return 0;
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids,
+            [FromServices] IDBRepository<OrderOverview> _orderMaterialsManipulations)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var orderMaterials = await _orderMaterialsManipulations.GetAll();
+                foreach (var id in ids.ids)
+                {
+                    var orderItems = orderMaterials.Where(x => x.SupplierOrderId == id);
+                    if (orderItems != null)
+                    {
+                        foreach (var item in orderItems)
+                        {
+                            item.SupplierId = 0;
+                            item.SupplierOrderItemId = 0;
+                            await _orderMaterialsManipulations.Update(item);
+                        }
+                    }
+                }
+
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("generate_report")]
+        public async Task<ActionResult<string>> CreateReport(
+            WarehouseOrderReportRequestModel requestModel)
+        {
+            var orderObj = await _commonManipulations.GetSingle(x => x.Id == requestModel.Id);
+            if (orderObj == null)
+            {
+                throw new Exception("Order not found !");
+            }
+
+            if (requestModel.FileType == "pdf")
+            {
+                return Path.GetFileName(GeneratePdfReport(requestModel.PdfContent.Content, orderObj.Number));
+            }
+            if (requestModel.FileType == "excel")
+            {
+                var tempPath = await _warehouseServices.ExportWarehouseOrderXLSXReport(orderObj, requestModel);
+                return Path.GetFileName(tempPath);
+
+            }
+            return null;
+        }
+
+        private string GeneratePdfReport(string content, string orderNumber)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"Order_{orderNumber}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            });
+
+            return filePath;
+        }
+
+        [HttpGet]
+        [Route("get_sale_order/{id}")]
+        public async Task<ActionResult<Order>> GetSaleOrderData(
+            [FromServices] IDBRepository<Order> _saleOrderManipulations,
+            int id) // supplier id
+        {
+            var orderItem = await _orderItemsManipulations.GetSingle(x => x.OrderId == id && (x.CustomerOrderId != null && x.CustomerOrderId > 0));
+            Order saleOrder = new Order();
+            if (orderItem != null && orderItem.CustomerOrderId != null)
+            {
+                saleOrder = await _saleOrderManipulations.GetById((int)orderItem.CustomerOrderId);
+            }
+            return saleOrder;
+        }
+
+        [HttpPost]
+        [Route("share/{order_id}")]
+        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+             [FromServices] IModuleFolderServices moduleFolderServices,
+             [FromServices] IDocumentManagementServices documentManagementServices,
+             int order_id,
+             ShareAttachment share)
+        {
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + share.FileName;
+            if (!System.IO.File.Exists(filePath))
+            {
+                return false;
+            }
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            AttachmentModel attachment = new AttachmentModel();
+            attachment.OriginalFileName = Path.GetFileName(filePath);
+            if (!string.IsNullOrEmpty(share.VisibleFileName))
+            {
+                attachment.OriginalFileName = share.VisibleFileName;
+            }
+
+            attachment.PhysicalPath = filePath;
+            attachments.Add(attachment);
+            // add attached files to mail
+            string storagePath = getSupplierOrderTempLocation(order_id, Constants.ATTACHMENT_SUPPLIER);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
+            // to be included on mail attachment
+            if (Directory.Exists(storagePathSP))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePathSP))
+                {
+                    AttachmentModel attachmentSub = new AttachmentModel();
+                    attachmentSub.OriginalFileName = Path.GetFileName(file);
+                    attachmentSub.PhysicalPath = file;
+                    attachments.Add(attachmentSub);
+                }
+            }
+            // to be included on sharepoint while sync
+            List<string> filePaths = new List<string>();
+            if (Directory.Exists(storagePath))
+            {
+                foreach (string file in Directory.EnumerateFiles(storagePath))
+                {
+                    filePaths.Add(file);
+                }
+            }
+
+            string body = string.Empty;
+            if (!string.IsNullOrEmpty(share.Body))
+            {
+                body = share.Body;
+            }
+
+            var fromUser = share.FromMailAddress;
+            if (string.IsNullOrEmpty(fromUser))
+            {
+                fromUser = _smtpConfiguration.From;
+            }
+
+            MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
+
+            var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
+
+            if (getOrder != null)
+            {
+                // Change the order status to ORDERED
+                getOrder.Status = Constants.ORDER_STATE_ORDERED;
+                getOrder.OrderDate = DateTime.Now;
+                getOrder.SharedEmailAddress = string.Join(",", share.To);
+                getOrder.SharedOn = DateTime.Now;
+                getOrder.SharedBy = _authServices.GetUserId();
+                await _commonManipulations.Update(getOrder);
+                if (filePaths != null && filePaths.Count() > 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    Dictionary<string, object> props = new Dictionary<string, object>();
+                    props.Add("Name", "FileLeafRef");
+                    //props.Add("Type", "18");
+                    //props.Add("Label", "");
+                    //props.Add("Value", "Files from attachments");
+
+                    // If not already folder created
+                    getOrder = await moduleFolderServices.SyncSupplierOrderFolder(getOrder);
+                    getOrder = await _commonManipulations.Update(getOrder);
+                    // Task.Run(() =>
+                    //{
+                    // Upload files to order sharepoint folder
+                    string parentId = null;
+                    if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
+                    {
+                        parentId = getOrder.SharePoint_Id;
+                    }
+                    else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        parentId = getOrder.AzureSharePath;
+                    }
+                    // Sync files to sharepoint/azure
+                    foreach (var currentFilePath in filePaths)
+                    {
+                        await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                    }
+
+                    // delete files from order after uploading them to sharepoint
+                    DirectoryInfo di = new DirectoryInfo(storagePath);
+
+                    foreach (FileInfo file in di.GetFiles())
+                    {
+                        file.Delete();
+                    }
+
+                    Directory.Delete(storagePath, true);
+
+                    DirectoryInfo diSP = new DirectoryInfo(storagePathSP);
+                    foreach (FileInfo file in diSP.GetFiles())
+                    {
+                        file.Delete();
+                    }
+                    Directory.Delete(storagePathSP, true);
+                    //});
+                }
+            }
+            return true;
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("attachment_upload/{orderId}/{type}")]
+        public async Task<ActionResult<bool>> Upload(
+            [FromServices] IModuleFolderServices moduleFolderServices,
+            int orderId, string type)//order id
+        {
+            var files = Request.Form.Files;
+            var sharepointFiles = Request.Form.Keys != null && Request.Form.Keys.Count > 0 ? Request.Form.Keys.ToList() : new List<string>();
+            string storagePath = getSupplierOrderTempLocation(orderId, type);
+            string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT); // this is to store attached file with sharepoint files, when share get it from SHAREPOINT folder, when sync get from storagePath folder
+            // before adding files to order folder (delete all the existing files)
+            if (Directory.Exists(storagePath))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePath);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (Directory.Exists(storagePathSP))
+            {
+                DirectoryInfo dir = new DirectoryInfo(storagePathSP);
+                foreach (FileInfo fi in dir.GetFiles())
+                {
+                    fi.Delete();
+                }
+            }
+            if (files != null && files.Count > 0)
+            {
+                if (!Directory.Exists(storagePath))
+                {
+                    Directory.CreateDirectory(storagePath);
+                }
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, fileName);
+                        string fullPathSP = Path.Combine(storagePathSP, fileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                        using (var stream = new FileStream(fullPathSP, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                    }
+                }
+            }
+            // Download files from sharepoint and save it on local to be added on attachment
+            if (sharepointFiles != null && sharepointFiles.Count > 0)
+            {
+                if (!Directory.Exists(storagePathSP))
+                {
+                    Directory.CreateDirectory(storagePathSP);
+                }
+                string folderAzurePath = string.Empty;
+                var getOrder = await _commonManipulations.GetSingle(x => x.Id == orderId);
+                if(getOrder != null)
+                {
+                    if(!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    {
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                    else
+                    {
+                        getOrder = await moduleFolderServices.SyncSupplierOrderFolder(getOrder);
+                        getOrder = await _commonManipulations.Update(getOrder);
+                        folderAzurePath = getOrder.AzureSharePath;
+                    }
+                }
+
+                foreach (var sharepointFile in sharepointFiles)
+                {
+                    await _documentManagementServices.DownloadFile(sharepointFile, Path.Combine(folderAzurePath ?? string.Empty, sharepointFile), storagePathSP);
+                }
+            }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("create_supplier_order_from_sale_order/{sale_order_id}")]
+        public async Task<bool> CreateSupplierOrderFromSaleOrder(int sale_order_id)
+        {
+            return await _warehouseServices.CreateSupplierOrderFromSaleOrder(sale_order_id);
+        }
+
+        private string getSupplierOrderTempLocation(int orderId, string type)
+        {
+            string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), type, orderId.ToString());
+            if (!Directory.Exists(storagePath))
+            {
+                Directory.CreateDirectory(storagePath);
+            }
+            return storagePath;
+        }
+
+        private async Task addWarehouseOrderTrackingActivity(int orderId, string action, List<string> recipients)
+        {
+            WarehouseOrderTracking warehouseOrderTracking = new WarehouseOrderTracking();
+            warehouseOrderTracking.Date_On = DateTime.Now;
+            warehouseOrderTracking.WarehouseOrder_Id = orderId;
+            warehouseOrderTracking.Action = action;
+            warehouseOrderTracking.UserId = _authServices.GetUserId();
+            if (recipients != null)
+            {
+                warehouseOrderTracking.Recepient = JsonConvert.SerializeObject(recipients);
+            }
+
+            await _warehouseOrderTrackingRepo.Add(warehouseOrderTracking);
+        }
+    }
+}

@@ -10,6 +10,7 @@ namespace Avalia.Urdal.DTO.DashbaordCalender
         public string resourceId { get; set; }
         public string title { get; set; }
         public string number { get; set; }
+        public string name { get; set; }
     }
     public class ProjectResourceCalendar
     {

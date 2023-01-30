@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[ListConfiguration] ([VisibleColumns], [Module]) VALUES (N'["serial_number","number","customer_name","building_name","buildingZipAndCity","customer_phone","customer_email","customer_district_address","comment","machine","next_visit","last_visit","followup","install_date","fabricate_name","model_name","barcode","type_name"]', N'crm_equipments_list')
+GO

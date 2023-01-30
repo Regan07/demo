@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -89,6 +90,11 @@ namespace Avalia.Urdal.API.Models
         //public TripletexContact contact { get; set; }
     }
 
+    public class TripletexProjectWithContact : TripletexProject
+    {
+        public TripletexEntity contact { get; set; }
+    }
+
     public class TripletexRecordId
     {
         public int id { get; set; }
@@ -162,6 +168,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string firstName { get; set; }
         public string lastName { get; set; }
+        public string email { get; set; }
     }
 
     public class TripletexProductUnit : TripletexEntity
@@ -290,4 +297,18 @@ namespace Avalia.Urdal.API.Models
         public const string EHF_STATE_SENT = "SENT";
         public const string EHF_STATE_SEND_FAILURE_RECIPIENT_NOT_FOUND = "SEND_FAILURE_RECIPIENT_NOT_FOUND";
     }
+
+    public class TripletexSupplierInvoiceViewModel : TripletexSupplierInvoice
+    {
+        public string ProjectName { get; set; }
+        public List<Order> Orders { get; set; }
+        public int OrderNumber { get; set; }
+        public string OrderName { get; set; }
+    }
+    public class OrdersSupplierInvoicesCount
+    {
+        public int Id { get; set; } // OrderId
+        public int Count { get; set; }
+    }
+
 }

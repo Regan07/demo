@@ -1,0 +1,497 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Microsoft.AspNetCore.Hosting;
+using OfficeOpenXml;
+using Spire.Doc;
+using Spire.Doc.Documents;
+using Spire.Pdf;
+using Spire.Pdf.General.Find;
+using Spire.Pdf.Graphics;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class SpireDocServices : ISpireDocServices
+    {
+        string[] images = new string[] { ".jpg", ".png", ".jpeg", ".tiff", ".bmp" };
+        string[] docs = new string[] { ".doc", ".docx" };
+        string txt = ".txt";
+        string[] excels = new string[] { ".xls", ".xlsx" };
+
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        public SpireDocServices(IWebHostEnvironment hostingEnvironment)
+        {
+            _hostingEnvironment = hostingEnvironment;
+        }
+
+        public List<string> ExtractPlaceHolders(string docPath)
+        {
+            var extension = Path.GetExtension(docPath).ToLower();
+            List<string> placeHolders = new List<string>();
+            Regex regex = new Regex(@"\{.*?\}");
+
+            if (excels.Contains(extension))
+            {
+                FileInfo file = new FileInfo(docPath);
+                using (ExcelPackage package = new ExcelPackage(file))
+                {
+                    var workSheet = package.Workbook.Worksheets[0];
+
+                    var matchingCells = workSheet.Cells.Where(cell => regex.IsMatch(cell.Value != null ? cell.Value.ToString() : String.Empty)).ToList();
+                    matchingCells.ForEach(cell =>
+                    {
+                        var content = cell.Value.ToString();//.Replace("{", string.Empty).Replace("}", string.Empty);
+                        //placeHolders.Add(value);
+                        MatchCollection matches = regex.Matches(content);
+                        if (matches != null)
+                        {
+                            foreach (var item in matches)
+                            {
+                                var value = item.ToString().Replace("{", string.Empty).Replace("}", string.Empty);
+                                placeHolders.Add(value);
+                            }
+                        }
+                    });
+
+                }
+
+            }
+            else
+            {
+
+                string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+                Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+                Document document = new Document(docPath);
+                //Initialzie StringBuilder Instance
+                StringBuilder sb = new StringBuilder();
+
+                //Extract Text from Word and Save to StringBuilder Instance
+                foreach (Section section in document.Sections)
+                {
+                    if (section.HeadersFooters != null)
+                    {
+                        foreach (HeaderFooter item in section.HeadersFooters)
+                        {
+                            if (item.Tables != null && item.Tables.Count > 0)
+                            {
+                                foreach (Table table in item.Tables)
+                                {
+                                    foreach (TableRow row in table.Rows)
+                                    {
+                                        foreach (TableCell cell in row.Cells)
+                                        {
+                                            foreach (Paragraph paragraph in cell.Paragraphs)
+                                            {
+                                                sb.AppendLine(paragraph.Text);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            foreach (Paragraph paragraph in item.Paragraphs)
+                            {
+                                sb.AppendLine(paragraph.Text);
+                            }
+                        }
+                    }
+
+                    foreach (Table table in section.Tables)
+                    {
+                        foreach (TableRow row in table.Rows)
+                        {
+                            foreach (TableCell cell in row.Cells)
+                            {
+                                foreach (Paragraph paragraph in cell.Paragraphs)
+                                {
+                                    sb.AppendLine(paragraph.Text);
+                                }
+                            }
+                        }
+                    }
+                    foreach (Paragraph paragraph in section.Paragraphs)
+                    {
+                        sb.AppendLine(paragraph.Text);
+                    }
+                }
+                string content = sb.ToString();
+                MatchCollection matches = regex.Matches(content);
+                if (matches != null)
+                {
+                    foreach (var item in matches)
+                    {
+                        var value = item.ToString().Replace("{", string.Empty).Replace("}", string.Empty);
+                        placeHolders.Add(value);
+                    }
+                }
+            }
+
+            //placeHolders = content.Split().Where(x => x.StartsWith("{") && x.EndsWith("}"))
+            //    .Select(x => x.Replace("{", string.Empty).Replace("}", string.Empty))
+            //    .ToList();
+
+            return placeHolders;
+        }
+
+        public void ReplacePdfPlaceholdersWithValues(string pdfPath, Dictionary<string, object> properties)
+        {
+            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+
+            PdfDocument doc = new PdfDocument();
+            doc.LoadFromFile(pdfPath);
+
+            foreach (var item in properties)
+            {
+                var index = 0;
+                foreach (var page in doc.Pages)
+                {
+                    var findText = "{" + item.Key + "}";
+                    var newText = item.Value != null ? item.Value.ToString() : string.Empty;
+                    PdfPageBase pageObj = doc.Pages[index];
+
+                    PdfTextFindCollection collection = pageObj.FindText(findText, TextFindParameter.IgnoreCase);
+                    //Creates a brush
+                    PdfBrush brush = new PdfSolidBrush(Color.Black);
+                    //Defines a font
+
+                    RectangleF rec;
+                    foreach (PdfTextFind find in collection.Finds)
+                    {
+                        var fontProps = find.OriginalFontName.Split("+");
+                        var fontName = fontProps[1];
+                        // Gets the bound of the found text in page
+                        rec = find.Bounds;
+                        PdfTrueTypeFont font = new PdfTrueTypeFont(new Font(fontName, find.Size.Height, FontStyle.Regular));
+                        float sub = (font.Height - rec.Height) / 2;
+                        rec.Height = font.Height;
+                        rec.Y = rec.Y - sub;
+                        pageObj.Canvas.DrawRectangle(PdfBrushes.White, rec);
+                        pageObj.Canvas.DrawString(newText, font, brush, rec);
+                    }
+
+                    index++;
+
+                }
+            }
+
+            doc.SaveToFile(pdfPath);
+        }
+
+        public void ReplaceDocPlaceholdersWithValues(string docPath, Dictionary<string, object> properties)
+        {
+            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+
+            Document newDocument = new Document(docPath);
+            foreach (var item in properties)
+            {
+                newDocument.Replace("{" + item.Key + "}", item.Value != null ? item.Value.ToString() : string.Empty, false, true);
+            }
+            newDocument.SaveToFile(docPath);
+        }
+
+        public string ConvertFileToPdf(string filePath, string pdfPath)
+        {
+            string currentPath = Directory.GetCurrentDirectory();
+            Spire.License.LicenseProvider.SetLicenseFileFullPath(currentPath + "/license.elic.xml");
+            if (File.Exists(filePath))
+            {
+                var extension = Path.GetExtension(filePath).ToLower();
+                if (images.Contains(extension))
+                {
+                    pdfPath = ConvertImageToPdf(filePath, pdfPath);
+                }
+                else if (docs.Contains(extension))
+                {
+                    //word doc
+                    pdfPath = ConvertDocToPdf(filePath, pdfPath);
+                }
+                else if (txt.Equals(extension))
+                {
+                    //text
+                    pdfPath = ConvertTextToPdf(filePath, pdfPath);
+                }
+                else if (excels.Contains(extension))
+                {
+                    throw new Exception("Sorry, No conversion for excel is available at the moment!");
+                    //excel
+                    //pdfPath = ConvertExcelToPdf(filePath, pdfPath);
+                }
+
+            }
+            return pdfPath;
+        }
+
+        private string ConvertImageToPdf(string file, string pdfPath)
+        {
+            // Create a pdf document with a section and page added.
+            PdfDocument doc = new PdfDocument();
+            PdfSection section = doc.Sections.Add();
+            PdfPageBase page = doc.Pages.Add();
+
+            //Load a tiff image from system
+            var inputImage = NormalizeOrientation(file);
+            var imageStream = ImageToStream(inputImage, file);
+            PdfImage image = PdfImage.FromStream(imageStream);
+            //Set image display location and size in PDF
+            float widthFitRate = image.PhysicalDimension.Width / page.Canvas.ClientSize.Width;
+            float heightFitRate = image.PhysicalDimension.Height / page.Canvas.ClientSize.Height;
+            float fitRate = Math.Max(widthFitRate, heightFitRate);
+            float fitWidth = image.PhysicalDimension.Width / fitRate;
+            float fitHeight = image.PhysicalDimension.Height / fitRate;
+            page.Canvas.DrawImage(image, 30, 30, fitWidth, fitHeight);
+
+            //save and launch the file
+            doc.SaveToFile(pdfPath);
+            doc.Close();
+            return pdfPath;
+        }
+
+        private string ConvertTextToPdf(string file, string pdfPath)
+        {
+            string text = File.ReadAllText(file);
+            PdfDocument doc = new PdfDocument();
+            PdfSection section = doc.Sections.Add();
+            PdfPageBase page = section.Pages.Add();
+            PdfFont font = new PdfFont(PdfFontFamily.Helvetica, 11);
+            PdfStringFormat format = new PdfStringFormat();
+            format.LineSpacing = 20f;
+            PdfBrush brush = PdfBrushes.Black;
+            PdfTextWidget textWidget = new PdfTextWidget(text, font, brush);
+            float y = 0;
+            PdfTextLayout textLayout = new PdfTextLayout();
+            textLayout.Break = PdfLayoutBreakType.FitPage;
+            textLayout.Layout = PdfLayoutType.Paginate;
+            RectangleF bounds = new RectangleF(new PointF(0, y), page.Canvas.ClientSize);
+            textWidget.StringFormat = format;
+            textWidget.Draw(page, bounds, textLayout);
+            doc.SaveToFile(pdfPath, Spire.Pdf.FileFormat.PDF);
+            return pdfPath;
+        }
+
+        private string ConvertDocToPdf(string file, string pdfPath)
+        {
+            Document document = new Document();
+            document.LoadFromFile(file);
+
+            //Convert Word to PDF
+            document.SaveToFile(pdfPath, Spire.Doc.FileFormat.PDF);
+            return pdfPath;
+        }
+
+        //private string ConvertExcelToPdf(string file, string pdfPath)
+        //{
+        //    // load Excel file
+        //    Workbook workbook = new Workbook();
+        //    workbook.LoadFromFile(file);
+        //    workbook.SaveToFile(pdfPath, Spire.Xls.FileFormat.PDF);
+        //    return pdfPath;
+        //}
+
+        public Image NormalizeOrientation(string imagePath) // Image image
+        {
+            Image image = Image.FromFile(imagePath);
+            if (Array.IndexOf(image.PropertyIdList, 274) > -1) // 274 - ExifOrientationTagId
+            {
+                int orientation;
+
+                orientation = image.GetPropertyItem(274).Value[0]; // 274 - ExifOrientationTagId
+
+                if (orientation >= 1 && orientation <= 8)
+                {
+                    switch (orientation)
+                    {
+                        case 2:
+                            image.RotateFlip(RotateFlipType.RotateNoneFlipX);
+                            break;
+                        case 3:
+                            image.RotateFlip(RotateFlipType.Rotate180FlipNone);
+                            break;
+                        case 4:
+                            image.RotateFlip(RotateFlipType.Rotate180FlipX);
+                            break;
+                        case 5:
+                            image.RotateFlip(RotateFlipType.Rotate90FlipX);
+                            break;
+                        case 6:
+                            image.RotateFlip(RotateFlipType.Rotate90FlipNone);
+                            break;
+                        case 7:
+                            image.RotateFlip(RotateFlipType.Rotate270FlipX);
+                            break;
+                        case 8:
+                            image.RotateFlip(RotateFlipType.Rotate270FlipNone);
+                            break;
+                    }
+
+                    image.RemovePropertyItem(274); // 274 - ExifOrientationTagId
+                }
+            }
+            return image;
+        }
+
+        public MemoryStream ImageToStream(Image image, string filePath)
+        {
+            try
+            {
+                var stream = new MemoryStream();
+                image.Save(stream, GetImageFormat(filePath));
+                stream.Position = 0;
+                return stream;
+            }
+            catch 
+            {
+                throw new Exception($"Something went wrong during image conversion to pdf!");
+            }
+        }
+        public ImageFormat GetImageFormat(string path)
+        {
+            Image img = Image.FromFile(path);
+            if (img.RawFormat.Equals(ImageFormat.Jpeg))
+                return ImageFormat.Jpeg;
+            if (img.RawFormat.Equals(ImageFormat.Bmp))
+                return ImageFormat.Bmp;
+            if (img.RawFormat.Equals(ImageFormat.Png))
+                return ImageFormat.Png;
+            if (img.RawFormat.Equals(ImageFormat.Emf))
+                return ImageFormat.Emf;
+            if (img.RawFormat.Equals(ImageFormat.Exif))
+                return ImageFormat.Exif;
+            if (img.RawFormat.Equals(ImageFormat.Gif))
+                return ImageFormat.Gif;
+            if (img.RawFormat.Equals(ImageFormat.Icon))
+                return ImageFormat.Icon;
+            if (img.RawFormat.Equals(ImageFormat.MemoryBmp))
+                return ImageFormat.MemoryBmp;
+            if (img.RawFormat.Equals(ImageFormat.Tiff))
+                return ImageFormat.Tiff;
+            else return ImageFormat.Wmf;
+        }
+
+
+        public bool UpdateDocumentWithValues(string filePath, Dictionary<string, object> properties, List<SharePointField> sharePointFields)
+        {
+            string rootPath = Directory.GetParent(_hostingEnvironment.WebRootPath).FullName;
+            Spire.License.LicenseProvider.SetLicenseFileFullPath(rootPath + "/license.elic.xml");
+
+            Document document = new Document(filePath);
+
+            var variables = document.Variables;
+            bool needToSaveDocBeforeUpdatingVariable = false;
+            Dictionary<string, object> availableVariables = new Dictionary<string, object>();
+            foreach (var item in properties)
+            {
+                bool variableExists = false;
+                if(variables != null && variables.Count > 0)
+                {
+                    foreach (KeyValuePair<string, string> variable in variables)
+                    {
+                        if(variable.Key == item.Key)
+                        {
+                            variableExists = true;
+                        }
+                    }
+                }
+
+                if(!variableExists)
+                {
+                    //then need to look for the placeholder and replace it with variable
+                    string placeHolder = "{"+ item.Key+ "}";
+                    var textSections = document.FindAllString(placeHolder, true, true);
+                    if(textSections != null)
+                    {
+                        foreach (var textSec in textSections)
+                        {
+                            var range = textSec.GetAsOneRange();
+                            var currentPara = range.OwnerParagraph;
+                            int index = currentPara.ChildObjects.IndexOf(range);
+
+                            Paragraph temPara = new Paragraph(document);
+                            temPara.AppendField($"{item.Key}", FieldType.FieldDocVariable);
+
+                            foreach (DocumentObject documentObject in temPara.ChildObjects)
+                            {
+                                currentPara.ChildObjects.Insert(index, documentObject.Clone());
+                                index++;
+                            }
+                            currentPara.ChildObjects.Remove(range);
+                            variableExists = true;
+                            needToSaveDocBeforeUpdatingVariable = true;
+                        }
+                    }
+                }
+
+                if(variableExists)
+                {
+                    availableVariables.Add(item.Key, item.Value);
+                }
+            }
+
+            if(needToSaveDocBeforeUpdatingVariable)
+            {
+                document.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
+
+                var newDoc = new Document(filePath);
+                foreach (var item in availableVariables)
+                {
+                    if (item.Value != null)
+                    {
+                        var prop = sharePointFields.FirstOrDefault(x => x.Name == item.Key);
+                        if (prop != null && prop.Users != null && prop.Users.Count > 0)
+                        {
+                            var userObj = prop.Users.FirstOrDefault(x => x.Id == item.Value.ToString());
+                            if (userObj != null)
+                            {
+                                newDoc.Variables[item.Key] = userObj.Name;
+                            }
+                        }
+                        else
+                        {
+                            newDoc.Variables[item.Key] = item.Value.ToString();
+                        }
+                    }
+                }
+                newDoc.IsUpdateFields = true;
+                // //Save the result document
+                newDoc.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
+            }
+            else
+            {
+                foreach (var item in availableVariables)
+                {
+                    if(item.Value != null)
+                    {
+                        var prop = sharePointFields.FirstOrDefault(x => x.Name == item.Key);
+                        if (prop != null && prop.Users != null && prop.Users.Count > 0)
+                        {
+                            var userObj = prop.Users.FirstOrDefault(x => x.Id == item.Value.ToString());
+                            if(userObj != null)
+                            {
+                                document.Variables[item.Key] = userObj.Name;
+                            }
+                        }
+                        else
+                        {
+                            document.Variables[item.Key] = item.Value.ToString();
+                        }
+                    }
+                }
+                
+                //Update fields in the document
+                document.IsUpdateFields = true;
+                // //Save the result document
+                document.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
+            }
+
+            return true;
+        }
+    }
+}

@@ -1,0 +1,175 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class SmsServices : ISmsServices
+    {
+        private readonly IClickSendConfiguration _clickSendConfiguration;
+        private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
+        private readonly IAuthServices _authServices;
+        public SmsServices(IClickSendConfiguration clickSendConfiguration,
+            IDBRepository<SmsSentTrack> smsSentTrackRepository,
+            IAuthServices authServices)
+        {
+            _clickSendConfiguration = clickSendConfiguration;
+            _smsSentTrackRepository = smsSentTrackRepository;
+            _authServices = authServices;
+        }
+
+        public async Task<List<SmsViewModel>> GetMessages(string phonenumber)
+        {
+            List<SmsViewModel> messages = new List<SmsViewModel>();
+            var authToken = getAuthToken();
+            int pageNumber = 1;
+            string url = $"https://rest.clicksend.com/v3/sms/history?page={pageNumber}&date_from=&date_to=&limit=100";
+            var messageResult = await getAllSmsMessages(url, pageNumber, authToken, new List<ClickSendSms>());
+            if (messageResult != null && messageResult.Count > 0)
+            {
+                var records = messageResult.FindAll(x => x.to == phonenumber || x.to.EndsWith(phonenumber));
+                foreach (var item in records)
+                {
+                    var smsView = mapSmsToView(item);
+                    messages.Add(smsView);
+                }
+            }
+            return messages;
+        }
+
+        private async Task<List<ClickSendSms>> getAllSmsMessages(string url, int pageNumber, string authToken, List<ClickSendSms> messages)
+        {
+            var messagesResponse = await MakeAPIRequest("GET", url, authToken, null);
+            var messageResult = JsonConvert.DeserializeObject<ClickSendMessageListResponse>(messagesResponse);
+            if (messageResult != null && messageResult.data != null && messageResult.data.data != null && messageResult.data.data.Count > 0)
+            {
+                var records = messageResult.data.data;
+                messages.AddRange(records);
+                if(!string.IsNullOrEmpty(messageResult.data.next_page_url))
+                {
+                    pageNumber++;
+                    url = $"https://rest.clicksend.com/v3/sms/history?page={pageNumber}&date_from=&date_to=&limit=100";
+                    await getAllSmsMessages(url, pageNumber, authToken, messages);
+                }
+            }
+            return messages;
+        }
+
+        private DateTime UnixTimeStampToDateTime(double unixTimeStamp)
+        {
+            // Unix timestamp is seconds past epoch
+            DateTime dtDateTime = new DateTime(1970, 1, 1, 0, 0, 0, 0, System.DateTimeKind.Utc);
+            dtDateTime = dtDateTime.AddSeconds(unixTimeStamp).ToLocalTime();
+            return dtDateTime;
+        }
+
+        private SmsViewModel mapSmsToView(ClickSendSms item)
+        {
+            SmsViewModel smsView = new SmsViewModel();
+            smsView.Body = item.body;
+            double dateTicks = 0;
+            if (double.TryParse(item.date, out dateTicks))
+            {
+                smsView.DateSent = UnixTimeStampToDateTime(dateTicks);
+            }
+            smsView.Status = item.status;
+            smsView.To = item.to;
+            return smsView;
+        }
+
+        public async Task<SmsViewModel> SendMessage(SmsSendModel model)
+        {
+            SmsViewModel smsView = new SmsViewModel();
+            string url = "https://rest.clicksend.com/v3/sms/send";
+            string authToken = getAuthToken();
+            ClickSendComposeSms composeSms = new ClickSendComposeSms();
+            composeSms.body = model.SmsContent;
+            composeSms.source = "Digitool";
+            composeSms.to = model.To;
+            composeSms.from = "Digitool";
+            var messages = new ClickSendComposeSmsArray();
+            messages.messages = new List<ClickSendComposeSms> { composeSms };
+            var response = await MakeAPIRequest("POST", url, authToken, messages);
+            var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
+            if (result != null)
+            {
+
+                if (result.data != null)
+                {
+                    if (result.data.messages != null && result.data.messages.Count > 0)
+                    {
+                        var message = result.data.messages[0];
+                        smsView = mapSmsToView(message);
+
+                        //add sent track
+                        SmsSentTrack smsSentTrack = new SmsSentTrack();
+                        smsSentTrack.SentBy = _authServices.GetUserId();
+                        smsSentTrack.DateOn = DateTime.Now;
+                        smsSentTrack.To = composeSms.to;
+                        smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
+                        await _smsSentTrackRepository.Add(smsSentTrack);
+                    }
+                } else if (!string.IsNullOrEmpty(result.response_msg))
+                {
+                    throw new Exception(result.response_msg);
+                }
+            }
+            return smsView;
+        }
+
+        private string getAuthToken()
+        {
+            if (_clickSendConfiguration == null || string.IsNullOrEmpty(_clickSendConfiguration.UserName) || string.IsNullOrEmpty(_clickSendConfiguration.Password))
+            {
+                throw new Exception("No ClickSend configuration found!");
+            }
+            return CommonHelper.Base64Encode($"{_clickSendConfiguration.UserName}:{_clickSendConfiguration.Password}");
+        }
+
+        private async Task<string> MakeAPIRequest(string method, string url, string accessToken, object formData)
+        {
+            try
+            {
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", $"{accessToken}");
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(url);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(url, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(url, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(url);
+                        break;
+                }
+                return await response.Content.ReadAsStringAsync();
+            }
+            catch (WebException ex)
+            {
+                throw new Exception("Api error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+        }
+
+    }
+}

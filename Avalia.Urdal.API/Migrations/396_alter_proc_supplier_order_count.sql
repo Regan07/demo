@@ -1,0 +1,19 @@
+﻿ALTER PROCEDURE [dbo].[P_GetSupplierOrdersWithQtyCount]
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+	WITH Records AS
+	(
+		SELECT 
+			WO.Number, WO.SupplierId, Customer.Name as SupplierName, WO.OrderDate,
+			(SELECT SUM(WarehouseReceivedOrder.ReceivedQty) FROM WarehouseReceivedOrder WHERE WarehouseReceivedOrder.OrderItemId IN 
+			(SELECT WarehouseOrderItem.Id FROM WarehouseOrderItem WHERE WarehouseOrderItem.OrderId = WO.Id)
+			) AS ReceivedQty
+		From WarehouseOrder AS WO
+		LEFT JOIN [dbo].[Customer] Customer ON Customer.Id = WO.SupplierId
+		WHERE (WO.Type = 'supplier' AND WO.Status != 'draft' AND WO.Status != 'ordered' AND WO.Status != 'received')
+	)
+	SELECT COUNT(*) AS Total FROM Records
+END

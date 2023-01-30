@@ -1,0 +1,389 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using AutoMapper;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using OfficeOpenXml;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using static Avalia.Urdal.API.Models.PaginationWrapper;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class InternalEquipmentsController : ControllerBase
+    {
+        private readonly IDBRepository<InternalEquipment> _dBRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IAuthServices _authServices;
+        public InternalEquipmentsController(IDBRepository<InternalEquipment> dBRepository,
+            IDBProcedureRepository dBProcedureRepository,
+            IAuthServices authServices)
+        {
+            _dBProcedureRepository = dBProcedureRepository;
+            _authServices = authServices;
+            _dBProcedureRepository = dBProcedureRepository;
+            _dBRepository = dBRepository;
+        }
+
+        [HttpGet]
+        public async Task<List<InternalEquipment>> Get()
+        {
+            var result = await _dBRepository.GetAll();
+            return result.OrderBy(x => x.Number).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<InternalEquipment>> Get(int id)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<InternalEquipment> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<InternalEquipmentPaginationModel>>> PaginateAndFilter(
+            InternalEquipmentPaginationRequest paginationRequest)
+        {
+            
+            return await PaginateInternalEquipments(paginationRequest);
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<InternalEquipment>> Post(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            InternalEquipment obj)
+        {
+            var equipmentExistWithSameNum = await _dBRepository.GetSingle(x => x.Number == obj.Number);
+            if (equipmentExistWithSameNum != null)
+            {
+                throw new Exception("Same number exists in another internal equipment !");
+            }
+
+
+            obj.UpdatedBy = _authServices.GetUserId();
+            var newObj = await _dBRepository.Add(obj);
+
+            //sync to sharepoint
+            newObj = await sharePointFolderServices.SyncInternalEquipmentFolder(newObj);
+            return await _dBRepository.Update(newObj);
+        }
+
+
+        [HttpPost]
+        [Route("copy_equipments")]
+        public async Task<ActionResult<bool>> CopyEquipments(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromBody] List<int> equipmentIds)
+        {
+            if (equipmentIds != null && equipmentIds.Count > 0)
+            {
+                var allEquipmentsResult = await _dBRepository.GetAll();
+                var allEquipments = allEquipmentsResult.ToList();
+                var allEquipmentsWithoutReference = CommonHelper.Clone(allEquipments);
+                var equipments = allEquipments.Where(x => equipmentIds.Contains(x.Id));
+                // var allEquipmentProducts = equipmentProductRepository.GetAll();
+                var userId = _authServices.GetUserId();
+
+                foreach (var equipment in equipments)
+                {
+                    var newObj = CommonHelper.Clone(equipment);
+                    newObj.Id = 0;
+                    newObj.SharePoint_Id = null;
+                    newObj.SharePoint_Link = null;
+                    newObj.UpdatedBy = userId;
+                    int equipmentCloneNumber = 1;
+
+                    if (!string.IsNullOrEmpty(newObj.Machine))
+                    {
+                        newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
+                        while (allEquipmentsWithoutReference.Any(x => x.Machine == newObj.Machine))
+                        {
+                            equipmentCloneNumber++;
+                            newObj.Machine = $"{newObj.Machine} ({equipmentCloneNumber})";
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(newObj.Number))
+                    {
+                        newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
+                        while (allEquipmentsWithoutReference.Any(x => x.Number == newObj.Number))
+                        {
+                            equipmentCloneNumber++;
+                            newObj.Number = $"{newObj.Number} ({equipmentCloneNumber})";
+                        }
+                    }
+                    else if (!string.IsNullOrEmpty(newObj.Serial_Number))
+                    {
+                        newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
+                        while(allEquipmentsWithoutReference.Any(x => x.Serial_Number == newObj.Serial_Number)) {
+                            equipmentCloneNumber++;
+                            newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
+                        }
+                    }
+
+                    //sync to sharepoint
+                    newObj = await sharePointFolderServices.SyncInternalEquipmentFolder(newObj);
+                    newObj = await _dBRepository.Add(newObj);
+
+                    allEquipmentsWithoutReference.Add(newObj);
+
+                    //copy the equipment products 
+                    /*var equipmentProducts = allEquipmentProducts.FindAll(x => x.Equipment_Id == equipment.Id);
+                    if (equipmentProducts.Count > 0)
+                    {
+                        foreach (var item in equipmentProducts)
+                        {
+                            item.Id = 0;
+                            item.Equipment_Id = newObj.Id;
+                        }
+                        equipmentProductRepository.AddMultiple(equipmentProducts);
+                    }*/
+                }
+            }
+            return true;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<InternalEquipment>> Put(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<User> userRepository,
+            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
+            int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                var newObj = await _dBRepository.Update(obj, parameters);
+                newObj.UpdatedBy = _authServices.GetUserId();
+                
+                // sync to sharepoint
+                newObj = await sharePointFolderServices.SyncInternalEquipmentFolder(newObj);
+                return await _dBRepository.Update(newObj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPut("updatefollowup/{id}")]
+        public async Task<ActionResult<bool>> UpdateFollowUp(int id, Equipment equipment)
+        {
+            bool isSet = false;
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && equipment.FollowUp != null)
+            {
+                obj.FollowUp = equipment.FollowUp;
+                await _dBRepository.Update(obj);
+                isSet = true;
+            }
+            return isSet;
+        }
+
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            int id)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return await _dBRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            //[FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                //var allOrderEquipments = await orderEquipmentRepo.GetAll();
+                foreach (var obj in objs)
+                {
+                    await _dBRepository.Delete(obj);
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> ExportXlsx(InternalEquipmentPaginationRequest paginationRequest)
+        {
+            var intenalEquipments = await PaginateInternalEquipments(paginationRequest);
+            var filePath = ConstructXlsx(intenalEquipments.items);
+            return Path.GetFileName(filePath);
+        }
+
+
+        private string ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Internal_Equipments_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliersPrices");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Serial Number";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Equipment Name";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Equipment Type";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Last Inspected";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+
+
+                if (internalEquipments.Count() > 0)
+                {
+                    foreach (var internalEquipment in internalEquipments)
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = internalEquipment.Serial_Number;
+
+                        if (!string.IsNullOrEmpty(internalEquipment.Machine))
+                        {
+                            worksheet.Cells[$"B{row}"].Value = internalEquipment.Machine;
+                        }
+
+                        if (!string.IsNullOrEmpty(internalEquipment.Type_Name))
+                        {
+                            worksheet.Cells[$"C{row}"].Value = internalEquipment.Type_Name;
+                        }
+
+                        if (internalEquipment.LastService != null)
+                        {
+                            worksheet.Cells[$"D{row}"].Value = internalEquipment.LastService.Value.ToString("dd.MM.yyyy");
+                        }
+                    }
+                }
+
+                for (int i = 1; i <= 5; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        private async  Task<PaginationResponse<InternalEquipmentPaginationModel>> PaginateInternalEquipments (InternalEquipmentPaginationRequest paginationRequest)
+        {
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            PaginationResponse<InternalEquipmentPaginationModel> productsPaginationResult = new PaginationResponse<InternalEquipmentPaginationModel>();
+
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
+
+            if (length <= 0)
+            {
+                length = Int32.MaxValue;
+            }
+
+            if (length == 0)
+            {
+                length = 1;//for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            parameters.Add("@typeId", paginationRequest.Type_Id ?? 0);
+            parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
+            parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
+
+            bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
+            parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
+
+            parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            parameters.Add("@nextVisitFrom", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@nextVisitTo", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            productsPaginationResult.items = await _dBProcedureRepository.PaginateInternalEquipments(parameters);
+            productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            return productsPaginationResult;
+        }
+    }
+}

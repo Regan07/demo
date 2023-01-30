@@ -1,22 +1,19 @@
-﻿using Swashbuckle.AspNetCore.Swagger;
+﻿using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Configurations
 {
     public class LowercaseDocumentFilter : IDocumentFilter
     {
-        public void Apply(SwaggerDocument swaggerDoc, DocumentFilterContext context)
+        public void Apply(OpenApiDocument swaggerDoc, DocumentFilterContext context)
         {
             ////////	PATHS
+           
 
             var paths = swaggerDoc.Paths;
-
             //	generate the new keys
-            var newPaths = new Dictionary<string, PathItem>();
+            var newPaths = new Dictionary<string, OpenApiPathItem>();
             var removeKeys = new List<string>();
             foreach (var path in paths)
             {

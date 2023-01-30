@@ -3,11 +3,13 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DAL.Offer;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Offer;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -20,12 +22,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -33,20 +35,22 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IConfiguration _configuration;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
-              ISharePointFolderServices sharePointFolderServices,
+              IModuleFolderServices sharePointFolderServices,
               IOfferOrderOverviewService offerOrderOverviewService,
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
-            IHostingEnvironment hostingEnvironment
+            IWebHostEnvironment hostingEnvironment,
+            IDBRepository<OfferHistory> offerHistoriesRepository
             )
         {
             _configuration = configuration;
@@ -57,23 +61,107 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _offerOrderOverviewService = offerOrderOverviewService;
             _hostingEnvironment = hostingEnvironment;
+            _offerHistoriesRepository = offerHistoriesRepository;
 
             userId = _authServices.GetUserId();
         }
 
         [HttpGet]
-        public ActionResult<List<Offer>> Get()
+        public async Task<IEnumerable<Offer>> Get()
         {
-            return _offerRepository.GetAll().OrderBy(x => x.Name).ToList();
+            var result = await _offerRepository.GetAll();
+            return result.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Offer> Get(int id)
+        public async Task<ActionResult<Offer>> Get(
+            int id)
         {
-            var obj = _offerRepository.GetSingle(x => x.Id == id);
+            var obj = await _offerRepository.GetById(id);
             if (obj != null)
             {
+                if(string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = await _sharePointFolderServices.SyncOfferFolder(obj);
+                    obj = await _offerRepository.Update(obj);
+                }
                 return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
+        [HttpGet("get_view/{id}")]
+        public async Task<ActionResult<OfferPaginationModel>> GetDetailView(
+            [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<Event> eventsRepository,
+            int id)
+        {
+            var obj = await _offerRepository.GetById(id);
+            if (obj != null)
+            {
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = await _sharePointFolderServices.SyncOfferFolder(obj);
+                    obj = await _offerRepository.Update(obj);
+                }
+                var result = JsonConvert.DeserializeObject<OfferPaginationModel>(JsonConvert.SerializeObject(obj));
+
+                if (result.Customer_Id != null && result.Customer_Id > 0)
+                {
+                    var customerObj = await customerRepository.GetSingle(x => x.Id == result.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        result.CustomerName = customerObj.Name;
+                    }
+                }
+
+                if (result.Created_By != null && result.Created_By > 0)
+                {
+                    var createdByUser = await _usersRepository.GetSingle(x => x.Id == result.Created_By);
+                    if (createdByUser != null)
+                    {
+                        result.CreatedBy_Initial = createdByUser.Initial;
+                        result.CreatedBy_Name = createdByUser.Name;
+                    }
+                }
+
+                if (result.ParentOrderId != null &&  result.ParentOrderId > 0)
+                {
+                    var parentOrderObj  = await orderRepository.GetSingle(x => x.Id == result.ParentOrderId);
+                    if (parentOrderObj != null)
+                    {
+                        result.Parent_OrderName = parentOrderObj.Name;
+                        result.Parent_OrderNumber = parentOrderObj.Number ?? 0;
+                    }
+                }
+
+                if (result.ChildOrderId != null && result.ChildOrderId > 0)
+                {
+                    var childOrderObj = await orderRepository.GetSingle(x => x.Id == result.ChildOrderId);
+                    if (childOrderObj != null)
+                    {
+                        result.Child_OrderName = childOrderObj.Name;
+                        result.Child_OrderNumber = childOrderObj.Number ?? 0;
+                    }
+                }
+
+                if(result.DeviationId != null && result.DeviationId != 0)
+                {
+                    var deviationObj = await eventsRepository.GetById((int)result.DeviationId);
+                    if (deviationObj != null)
+                    {
+                        result.DeviationNumber = deviationObj.AutoNumber;
+                        result.DeviationTitle = deviationObj.Title;
+                    }
+                }
+
+
+                return result;
             }
             else
             {
@@ -83,16 +171,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<Offer> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<Offer> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<PaginationResponse<OfferPaginationModel>> PaginateAndFilter(
-         [FromServices] IOfferProcedureRepository dBProcedureRepository,
+        public async Task<ActionResult<PaginationResponse<OfferPaginationModel>>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
          OfferPaginationRequest paginationRequest)
         {
             int start = 0;
@@ -118,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
-            var userObj = _usersRepository.GetSingle(x => x.Id == userId);
+            var userObj = await _usersRepository.GetById(userId);
             if (paginationRequest.CustomerId == 0 &&
                 (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
                 && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
@@ -127,9 +217,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     paginationRequest.Status = new List<int>();
                 }
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_TO_BE_ASSIGNED);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_ONGOING);
-                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATE_COMPLETED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_ON_GOING);
+                paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_COMPLETED);
             }
 
             string status = string.Empty;
@@ -140,23 +230,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", status);
 
             PaginationResponse<OfferPaginationModel> orderPaginationResult = new PaginationResponse<OfferPaginationModel>();
-            orderPaginationResult.total = dBProcedureRepository.GetPaginationCount(parameters);
-
-            if (length <= 0)
-            {
-                length = orderPaginationResult.total;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
+            if (offset < 0) offset = 0;
 
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
@@ -164,15 +241,19 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
 
-            orderPaginationResult.items = dBProcedureRepository.GetList(parameters);
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOffers(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
             return orderPaginationResult;
         }
+
         [HttpPost]
-        public ActionResult<Offer> Post(Offer obj)
+        public async Task<ActionResult<Offer>> Post(
+            [FromServices] IDBRepository<Event> eventsRepository,
+            Offer obj)
         {
             try
             {
-                var allExistingObjs = _offerRepository.GetAll();
+                var allExistingObjs = await _offerRepository.GetAll();
                 if (allExistingObjs.Any(x => x.Number == obj.Number))
                 {
                     throw new Exception("Offer med samme nummer eksisterer allerede!");
@@ -181,10 +262,26 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Updated_On = DateTime.Now;
                 obj.Created_By = _authServices.GetUserId();
                 obj.Created_On = DateTime.Now;
-                obj.Number = getNumber();
+                obj.Number = await getNumber();
 
-                var newObj = _offerRepository.Add(obj);
-                SyncProjectFolder(newObj);
+                obj = await _sharePointFolderServices.SyncOfferFolder(obj);
+
+                var newObj = await _offerRepository.Add(obj);
+
+                //add history
+                await addHistory(newObj, "Created");
+
+                //set offer reference to deviation
+                if(newObj.DeviationId != null && newObj.DeviationId != 0)
+                {
+                    var deviationObj = await eventsRepository.GetById((int)newObj.DeviationId);
+                    if(deviationObj != null)
+                    {
+                        deviationObj.OfferId = newObj.Id;
+                        await eventsRepository.Update(deviationObj);
+                    }
+                }
+
                 return newObj;
             }
             catch (Exception ex)
@@ -193,22 +290,13 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        private Offer SyncProjectFolder(Offer request)
-        {
-            if (string.IsNullOrEmpty(request.SharePoint_Id))
-            {
-                request = _sharePointFolderServices.SyncOfferFolder(request);
-                _offerRepository.Update(request);
-            }
-
-            return request;
-        }
-        private int getNumber()
+        
+        private async Task<int> getNumber()
         {
             int numStarts = 0;
 
-            var allRecords = _offerRepository.GetAll();
-            if (allRecords != null && allRecords.Count > 0)
+            var allRecords = await _offerRepository.GetAll();
+            if (allRecords != null && allRecords.Count() > 0)
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
             }
@@ -219,22 +307,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Offer> Put(int id, Offer obj)
+        public async Task<ActionResult<Offer>> Put(int id, Offer obj)
         {
             try
             {
-                var allExistingObjs = _offerRepository.GetAll();
+                var allExistingObjs = await _offerRepository.GetAll();
                 if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
                 {
                     throw new Exception("Offer med samme nummer eksisterer allerede!");
                 }
-                var existingObj = _offerRepository.GetSingle(x => x.Id == id);
+                var existingObj = await _offerRepository.GetById(id);
                 if (obj != null)
                 {
                     obj.Updated_By = _authServices.GetUserId();
                     obj.Updated_On = DateTime.Now;
-                    var newObj = _offerRepository.Update(obj);
-                    SyncProjectFolder(obj);
+                    
+                    var newObj = await _sharePointFolderServices.SyncOfferFolder(obj);
+                    newObj = await _offerRepository.Update(newObj);
+
+                    //add history
+                    await addHistory(newObj);
+
                     return newObj;
                 }
                 else
@@ -249,19 +342,50 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("create_offer_from_order/{order_id}")]
+        public async Task<ActionResult<Offer>> CreateFromOrder(
+           [FromServices] IOfferServices offerServices,
+           int order_id, bool copyFoldersAndDocuments, bool copyProducts, bool copy_images)
+        {
+            var nextOfferNumber = await getNumber();
+            var newObj = await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copyFoldersAndDocuments, copyProducts, copy_images);
+
+            //add history
+            await addHistory(newObj, "Created from order");
+
+            return newObj;
+        }
+
+        [HttpPost]
+        [Route("copy_offers")]
+        public async Task<ActionResult<bool>> CopyOffers(
+            [FromServices] IOfferServices offerServices,
+            [FromBody] List<int> offerIds)
+        {
+            var newOffers = await offerServices.CopyOffers(offerIds, await getNumber());
+            foreach (var item in newOffers)
+            {
+                await addHistory(item, "Created");
+            }
+            return true;
+        }
+
         [HttpGet]
         [Route("get_offer_in_detail/{id}")]
-        public ActionResult<OfferDetailViewModel> GetOfferDetail(
+        public async Task<ActionResult<OfferDetailViewModel>> GetOfferDetail(
             [FromServices] IOfferOrderOverviewService dBProcedureRepository,
             [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CustomerAddress> customersAddressRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IDBRepository<Project> projectRepository,
             int id
             )
         {
             OfferDetailViewModel viewModel = new OfferDetailViewModel();
 
-            var offer = _offerRepository.GetById(id);
+            var offer = await _offerRepository.GetById(id);
             if (offer == null)
             {
                 return NotFound();
@@ -275,35 +399,55 @@ namespace Avalia.Urdal.API.Controllers
             viewModel.OfferOverviews = dBProcedureRepository.GetOrderOverviewView(dynamicParameters);
             if (offer.Customer_Id != null)
             {
-                viewModel.Customer = customersRepository.GetById(offer.Customer_Id ?? 0);
+                viewModel.Customer = await customersRepository.GetById(offer.Customer_Id ?? 0);
                 if (viewModel.Customer != null)
                 {
-                    viewModel.CustomerAddress = customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
+                    viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id && x.IsDefault != null && (bool)x.IsDefault);
                     if (viewModel.CustomerAddress == null)
                     {
-                        viewModel.CustomerAddress = customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
+                        viewModel.CustomerAddress = await customersAddressRepository.GetSingle(x => x.Customer_Id == viewModel.Customer.Id);
                     }
                 }
             }
-            viewModel.CommonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
+            if(offer.Contact_Id != null)
+            {
+                viewModel.Contact = await contactsRepository.GetById(offer.Contact_Id ?? 0);
+            }
+            if(offer.Our_Reference != null)
+            {
+                viewModel.Our_Reference_User = await _usersRepository.GetById(offer.Our_Reference ?? 0);
+            }
+            if(offer.Project_Id != null)
+            {
+                viewModel.Project = await projectRepository.GetById(offer.Project_Id ?? 0);
+            }
+            viewModel.CommonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
             return viewModel;
         }
 
         [HttpPost]
         [Route("send_the_offer")]
-        public ActionResult<bool> SendTheOffer(
+        public async Task<ActionResult<bool>> SendTheOffer(
             [FromServices] IDBRepository<Customer> customerRepository,
-            [FromServices] ISmtpConfiguration smtpConfiguration,//need to change this
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,//need to change this
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository, 
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             OfferSendModel model)
         {
-            var obj = _offerRepository.GetSingle(x => x.Id == model.OfferId);
+            var obj = await _offerRepository.GetById(model.OfferId);
             if (obj != null)
             {
                 //implement the logic to send the offer pdf mail
                 OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
-                offerOpenApiLink.TenantId = 0;
-                offerOpenApiLink.CustomerDomain = null;
+                var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+                if(tenantObj == null)
+                {
+                    throw new Exception("Critital: No tenant is found! Please contact support.");
+                }
+                offerOpenApiLink.TenantId = tenantObj.Id;
+                offerOpenApiLink.CustomerDomain = tenantObj.CustomerDomain;
                 offerOpenApiLink.OfferId = obj.Id;
                 offerOpenApiLink.SentAt = DateTime.Now;
 
@@ -317,24 +461,19 @@ namespace Avalia.Urdal.API.Controllers
                     offerNumber = obj.Number.ToString();
                 }
 
-                var commonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
+                var commonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
                 if(commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
                 }
 
-                var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber, commonSetting);
+                var pdfPath = GeneratePdfReport(model.HtmlContent, offerNumber);
 
                 string customerName = string.Empty;
-                var customerObj = customerRepository.GetById(obj.Customer_Id ?? 0);
+                var customerObj = await customerRepository.GetById(obj.Customer_Id ?? 0);
                 if (customerObj != null)
                 {
                     customerName = customerObj.Name;
-                }
-
-                if (customerObj == null || string.IsNullOrEmpty(customerObj.Email))
-                {
-                    throw new Exception("No email found to send offer!");
                 }
 
                 string webUrl = _configuration["WebUrl"];
@@ -342,19 +481,74 @@ namespace Avalia.Urdal.API.Controllers
                 var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
                 var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
                 bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
+                var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if(systemConfig == null)
+                {
+                    systemConfig = new SystemConfiguration();
+                }
+                string systemLogo = _configuration["WebAPIUrl"] + systemConfig.Logo;
+                bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
+                bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
+
                 string acceptLink = $"{webUrl}offermail_status?state=accepted&token={linkAsBase64Str}";
                 bodyContent = bodyContent.Replace("{accept_link}", acceptLink);
                 string declineLink = $"{webUrl}offermail_status?state=declined&token={linkAsBase64Str}";
                 bodyContent = bodyContent.Replace("{decline_link}", declineLink);
 
-                string subject = $"Tilbud {offerNumber}";
+                if(model.ForApproval)
+                {
+                    bodyContent = bodyContent.Replace("{approval_btn_visibility}", "block");
+                }
+                else
+                {
+                    bodyContent = bodyContent.Replace("{approval_btn_visibility}", "none");
+                }
+
+                string subject = $"Vedlagt tilbud fra  {commonSetting.PartyName}";
+                if (!string.IsNullOrEmpty(model.Subject))
+                {
+                    subject = model.Subject;
+                }
+
+                bodyContent = bodyContent.Replace("{body_content}", model.Body);
+
+                var attachments = new List<AttachmentModel>();
                 AttachmentModel attachmentModel = new AttachmentModel() { OriginalFileName = Path.GetFileName(pdfPath), PhysicalPath = pdfPath };
-                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, new List<string> { customerObj.Email }, null, null,
-                                subject, bodyContent, new List<AttachmentModel> { attachmentModel });
+                attachments.Add(attachmentModel);
 
-                obj.Status = Constants.OFFER_STATE_SENT;
+                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
-                _offerRepository.Update(obj);
+                //include the attachments from sharepoint
+                if (!string.IsNullOrEmpty(obj.SharePoint_Id) || !string.IsNullOrEmpty(obj.AzureSharePath))
+                {
+                    var documents = await documentManagementServices.GetOnlyChildrenDocumentPaths(obj.SharePoint_Id, obj.AzureSharePath);
+                    if(documents != null && documents.Count > 0)
+                    {
+                        foreach (var document in documents)
+                        {
+                            var docPath = await documentManagementServices.DownloadFile(document.SharePointId, document.AzurePath);
+                            if (System.IO.File.Exists(docPath))
+                            {
+                                AttachmentModel spAttachment = new AttachmentModel() { OriginalFileName = Path.GetFileName(docPath), PhysicalPath = docPath };
+                                attachments.Add(spAttachment);
+                            }
+                        }
+                    }
+                }
+
+                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, model.To, null, null,
+                                subject, bodyContent, attachments);
+
+                if (model.ForApproval)
+                {
+                    obj.Status = Constants.OFFER_STATE_SENT;
+                    obj.IsUserActionSubmitted = null;
+                    await _offerRepository.Update(obj);
+                }
+
+                //add history
+                await addHistory(obj, "Sent");
+                
                 return true;
             }
             else
@@ -363,15 +557,17 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+
         [HttpPost]
         [Route("generate_pdf/{id}")]
-        public ActionResult<string> GeneratePdf(
+        public async Task<ActionResult<string>> GeneratePdf(
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
             int id,
             HtmlContentModel htmlContent)
         {
-            var obj = _offerRepository.GetSingle(x => x.Id == id);
+            var obj = await _offerRepository.GetById(id);
             if (obj != null)
             {
                 string offerNumber = string.Empty;
@@ -380,12 +576,33 @@ namespace Avalia.Urdal.API.Controllers
                     offerNumber = obj.Number.ToString();
                 }
 
-                var commonSetting = commonSettingRepository.GetSingle(x => x.Id != 0);
+                var commonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
                 if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
                 }
-                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, commonSetting));
+                /*Adding Terms content header part*/
+                var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+                string headerString = string.Empty;
+                if (System.IO.File.Exists(headerTemplatepath))
+                {
+                    headerString = System.IO.File.ReadAllText(headerTemplatepath);
+                }
+                if (!string.IsNullOrEmpty(headerString))
+                {
+                    string label = string.Empty;
+                    string customerName = string.Empty;
+                    var customerObj = await customerRepository.GetById((int)obj.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        customerName = customerObj.Name;
+                    }
+                    headerString = headerString.Replace("{{number_label}}", "Tilbudsnummer");
+                    headerString = headerString.Replace("{{order_offer_number}}", offerNumber);
+                    headerString = headerString.Replace("{{customer_name}}", customerName);
+                    headerString = headerString.Replace("{{Report_Logo}}", commonSetting.Report_Logo);
+                }
+                return Path.GetFileName(GeneratePdfReport(htmlContent.Content, offerNumber, headerString));
             }
             else
             {
@@ -393,24 +610,29 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private string GeneratePdfReport(string content, string offerNumber, CommonSetting commonSetting)
+        private string GeneratePdfReport(string content, string offerNumber, string headerString="")//, CommonSetting commonSetting
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string fileName = $"{offerNumber}.pdf";
+            string fileName = $"Tilbud_{offerNumber}.pdf";
             string filePath = tempDir + fileName;
 
 
-            var footerTemplatePath = Path.Combine(_hostingEnvironment.WebRootPath, "OfferTemplates/OfferPdfFooter.txt");
-            var footerHtml = System.IO.File.ReadAllText(footerTemplatePath);
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OfferTemplates/OfferPdfFooterPageInfo.txt";
+            var footerHtml = string.Empty;
+            //Read License template file 
+            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+            {
+                footerHtml = sr.ReadToEnd();
+            }
 
-            footerHtml = footerHtml.Replace("{{company_name}}", commonSetting.PartyName);
-            footerHtml = footerHtml.Replace("{{contact_telephone}}", commonSetting.ContactTelephone);
-            footerHtml = footerHtml.Replace("{{street_name}}", commonSetting.StreetName);
-            footerHtml = footerHtml.Replace("{{city}}", commonSetting.CityName);
-            footerHtml = footerHtml.Replace("{{post}}", commonSetting.PostalZone);
-            footerHtml = footerHtml.Replace("{{contact_email}}", commonSetting.ContactEmail);
-            footerHtml = footerHtml.Replace("{{organization_number}}", commonSetting.OrganizationNumber);
-            footerHtml = footerHtml.Replace("{{website}}", commonSetting.WebSite_Url);
+            //footerHtml = footerHtml.Replace("{{company_name}}", commonSetting.PartyName);
+            //footerHtml = footerHtml.Replace("{{contact_telephone}}", commonSetting.ContactTelephone);
+            //footerHtml = footerHtml.Replace("{{street_name}}", commonSetting.StreetName);
+            //footerHtml = footerHtml.Replace("{{city}}", commonSetting.CityName);
+            //footerHtml = footerHtml.Replace("{{post}}", commonSetting.PostalZone);
+            //footerHtml = footerHtml.Replace("{{contact_email}}", commonSetting.ContactEmail);
+            //footerHtml = footerHtml.Replace("{{organization_number}}", commonSetting.OrganizationNumber);
+            //footerHtml = footerHtml.Replace("{{website}}", commonSetting.WebSite_Url);
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings
@@ -419,6 +641,7 @@ namespace Avalia.Urdal.API.Controllers
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"],
+                PageHeaderHtml = headerString,
                 PageFooterHtml = footerHtml
             });
 
@@ -426,12 +649,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _offerRepository.GetSingle(x => x.Id == id);
+            var obj = await _offerRepository.GetById(id);
             if (obj != null)
             {
-                return _offerRepository.Delete(obj);
+                return await _offerRepository.Delete(obj);
             }
             else
             {
@@ -441,11 +664,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _offerRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _offerRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -473,6 +696,42 @@ namespace Avalia.Urdal.API.Controllers
             }
             return _list;//ALL
             //return _orderOverviewServices.GetOverView(order_id);
+        }
+        private string GeneratePdfReport(HtmlContentModel contentModel, string headerString = "")
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
+            string filePath = tempDir + fileNameWrapper + ".pdf";
+
+            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageHeaderHtml = headerString,
+            });
+
+            return filePath;
+        }
+
+        private async Task addHistory(Offer obj, string comments = null)
+        {
+            OfferHistory offerHistory = new OfferHistory();
+            offerHistory.OfferId = obj.Id;
+            offerHistory.Status = obj.Status;
+            offerHistory.UpdatedOn = DateTime.Now;
+            offerHistory.UpdatedBy = _authServices.GetUserId();
+            if(!string.IsNullOrEmpty(comments))
+            {
+                offerHistory.Comments = comments;
+            }
+            else
+            {
+                offerHistory.Comments = "Updated";
+            }
+            await _offerHistoriesRepository.Add(offerHistory);
         }
     }
 }

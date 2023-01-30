@@ -1,0 +1,19 @@
+﻿CREATE PROCEDURE P_GetTotalHoursBetweenDates
+	-- Add the parameters for the stored procedure here
+	@fromdate varchar(50),  
+    @tilldate varchar(50)
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+    -- Insert statements for procedure here
+	SELECT SUM(Hour.Amount - Hour.Break_Hr) as Total
+
+	FROM Hour
+	 WHERE  
+        (Hour.Start_Date >= CONVERT(DATETIME, @fromdate, 102)  
+        AND Hour.End_Date <= CONVERT(DATETIME, @tilldate, 102))  
+END
+GO

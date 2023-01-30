@@ -1,15 +1,40 @@
-﻿using System;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Helpers
 {
     public static class InvoiceHelper
     {
-        public static string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
+        public static string CreateDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
         {
-            int[][] sumTable = { new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9},
-                                 new int[] { 0, 2, 4, 6, 8, 1, 3, 5, 7, 9 }
-                               };
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            invoiceNumber = invoiceNumber + "1";//as informed by Kent on 30.4.22
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
+
+        public static string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo, SystemConfiguration systemConfiguration)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+
+            if (systemConfiguration != null && systemConfiguration.KidNumberTemplate != null && systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_TRUCKTECH && systemConfiguration.CustomerNumberForKidNumberGeneration != null)
+            {
+                return CreateInvoiceKIDNumberForTruckTech(invoiceNumber, systemConfiguration.CustomerNumberForKidNumberGeneration.ToString());
+            }
+            return CreateDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
+        }
+
+        public static string CreateInvoiceKIDNumberForTruckTech(string invoiceNumber, string customerAccNo)//ex: invoice=112600 , kid=9097200112600003, customeracc = 0972
+        {
             if (string.IsNullOrEmpty(invoiceNumber))
             {
                 invoiceNumber = "00000";
@@ -18,20 +43,21 @@ namespace Avalia.Urdal.API.Helpers
             {
                 customerAccNo = string.Empty;
             }
-            int customerAccLength = 6;
+
+            int customerAccLength = 4;
             customerAccNo = customerAccNo.PadLeft(customerAccLength, '0');
             if (customerAccNo.Length > customerAccLength)
             {
                 customerAccNo = customerAccNo.Substring(0, customerAccLength);
             }
-            int invoiceNumLength = 6;
+            int invoiceNumLength = 8;
+
             invoiceNumber = invoiceNumber.PadLeft(invoiceNumLength, '0');
             if (invoiceNumber.Length > invoiceNumLength)
             {
                 invoiceNumber = invoiceNumber.Substring(0, invoiceNumLength);
             }
-            invoiceNumber = customerAccNo + invoiceNumber;//as informed by Vitali on 30.8.2021, task#11795
-
+            invoiceNumber = $"9{customerAccNo}{invoiceNumber}00";//as informed by Kent in #17406
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;

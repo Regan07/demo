@@ -1,0 +1,427 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Newtonsoft.Json;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class CCSheetsController : ControllerBase
+    {
+        private readonly ICCSheetServices _ccServices;
+        private readonly IDBRepository<CCSheet> _commonManipulations;
+        private readonly IDBRepository<WarehouseOrder> _orderManipulations;
+        private readonly IDBProcedureRepository _dBProcedureManipulations;
+        private readonly IConfiguration _configuration;
+
+        public CCSheetsController(ICCSheetServices ccServices,
+            IDBRepository<CCSheet> commonManipulations,
+            IDBRepository<WarehouseOrder> orderManipulations,
+            IDBProcedureRepository dBProcedureManipulations,
+            IConfiguration configuration)
+        {
+            _ccServices = ccServices;
+            _commonManipulations = commonManipulations;
+            _orderManipulations = orderManipulations;
+            _dBProcedureManipulations = dBProcedureManipulations;
+            _configuration = configuration;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<List<CCSheetListModel>>> Get()
+        {
+            return await _ccServices.GetCCSheetsList();
+        }
+
+        [HttpGet]
+        [Route("get_ccsheets_for_pwa")]
+        public async Task<ActionResult<List<CCSheetListModel>>> GetForPWA()
+        {
+            return await _ccServices.GetAvailableSheetForPWA();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<CCSheet>> Get(int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_ccsheet/{id}")]
+        public async Task<ActionResult<CCSheetWrapper>> GetCCSheet(int id, bool get_for_counting = false)//sheet id
+        {
+            var obj = await _ccServices.GetSheetStocks(id);
+            //if already counted once and coming to count again, change the status to recount
+            if (get_for_counting && obj.EditCount == 1)
+            {
+                obj.Status = Constants.CCSHEET_STATE_RECOUNT;
+                var sheetObj = await _commonManipulations.GetById(id);
+                if(sheetObj != null)
+                {
+                    sheetObj.Status = Constants.CCSHEET_STATE_RECOUNT;
+                    await _commonManipulations.Update(sheetObj);
+                }
+            }
+            return obj;
+        }
+
+        [HttpGet]
+        [Route("search_product_for_new_add")]
+        public async Task<IEnumerable<CCSheetAddNewSearchResult>> SearchProductForNewAdd(int ccsheet_id, string groupIds)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@ccsheet_id", ccsheet_id);
+            parameters.Add("@groupids", groupIds);
+            parameters.Add("@term", string.Empty);
+            return await _dBProcedureManipulations.GetCCSheetAddNewSearchResult(parameters);
+        }
+
+        [HttpPost]
+        [Route("having_incomplete_sheet/{id}")]
+        public async Task<ActionResult<bool>> HavingInCompleteSheet(int id, CheckHavingInCompleteCCSheetModel model)
+        {
+            var obj = await _commonManipulations.GetSingle(x => x.WarehouseId == id && x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
+            if (obj != null)
+            {
+                var productGroupIds = model.ProductGroupIds;
+                if (productGroupIds != null && productGroupIds.Count > 0 && !string.IsNullOrEmpty(obj.ProductGroupIds))
+                {
+                    var groupIds = JsonConvert.DeserializeObject<List<int>>(obj.ProductGroupIds);
+                    var unUsedGroups = productGroupIds.Where(x => groupIds.Contains(x)).ToList();
+                    return unUsedGroups.Count > 0;
+                }
+                else if(model.LocationIds != null && model.LocationIds.Count > 0 && !string.IsNullOrEmpty(obj.LocationIds))
+                {
+                    var locationIdsValue = model.LocationIds;
+                    var locationIds = JsonConvert.DeserializeObject<List<int>>(obj.LocationIds);
+                    var unUsedLocations = locationIdsValue.Where(x => locationIds.Contains(x)).ToList();
+                    return unUsedLocations.Count > 0;
+                }
+                else return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        [HttpGet]
+        [Route("lock_pick_product/{productId}/{warehouseId}")]
+        public async Task<ActionResult<bool>> LockPickingIfOpenCCSheetFound(int productId, int warehouseId)
+        {
+            if (productId > 0 && warehouseId > 0)
+            {
+                return await _ccServices.CheckIfWeHaveAnOpenCCSheet(productId, warehouseId);
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<CCSheet> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+
+        [HttpPost]
+        public async Task<ActionResult<CCSheet>> Post(CCSheet obj)
+        {
+            return await _ccServices.CreateCCSheet(obj);
+        }
+
+        [HttpPost]
+        [Route("add_new")]
+        public async Task<ActionResult<CCSheetItem>> AddNew(CCSheetItem items)
+        {
+            return await _ccServices.AddNew(items);
+        }
+
+        [HttpPost]
+        [Route("save_ccsheet")]
+        public async Task<ActionResult<bool>> SaveCCSheet(CCSheetSaveModel model)
+        {
+            return await _ccServices.SaveCCSheet(model, Constants.CCSHEET_STATE_ON_GOING, false);
+        }
+
+        [HttpPost]
+        [Route("complete_ccsheet")]
+        public async Task<ActionResult<bool>> CompleteCCSheet(CCSheetSaveModel model)
+        {
+            return await _ccServices.SaveCCSheet(model, Constants.CCSHEET_STATE_COMPLETED, true);
+        }
+
+        [HttpPost]
+        [Route("save_counted/{id}")]
+        public async Task<ActionResult<CCSheetSaveCountedModel>> SaveCounted([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, int id, float? count)
+        {
+            
+            var obj = await ccItemsManipulations.GetById(id);
+            if (obj != null)
+            {
+                obj.Counted = count;
+                var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
+                CCSheetSaveCountedModel result = new CCSheetSaveCountedModel();
+                result.CCSheetItem = updatedObj;
+                var anyNotCountedRecords = await ccItemsManipulations.GetMultiple(x => x.CCSheetId == obj.CCSheetId && (x.Counted == null || x.LocationId == 0));
+                if(anyNotCountedRecords != null && anyNotCountedRecords.Count() > 0)
+                {
+                    result.AllCounted = false;
+                }
+                else
+                {
+                    result.AllCounted = true;
+                }
+
+                return result;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("save_counted_pwa/{id}")]
+        public async Task<ActionResult<CCSheetItem>> SaveCountedForPWA([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, 
+                int id, float count, int isContinueCouting)
+        {
+            var obj = await ccItemsManipulations.GetById(id);
+            if (obj != null)
+            {
+                if (isContinueCouting == 1)
+                {
+                    if (obj.Counted == null) obj.Counted = 0;
+                    obj.Counted += count;
+                }
+                else obj.Counted = count;
+                var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
+                return updatedObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("create_adjustment_order/{id}")]
+        public async Task<ActionResult<CreateAdjustmentOrderModel>> CreateAdjustmentOrder([FromServices] IDBRepository<CCSheetItem> ccItemsManipulation,
+            [FromServices] IDBRepository<Stock> stockManipulation,
+            [FromServices] IDBRepository<Product> productManipulation,
+            [FromServices] IDBRepository<WarehouseLocation> locationManipulation,
+            int id)
+        {
+            CreateAdjustmentOrderModel createAdjustmentOrderModel = new CreateAdjustmentOrderModel();
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                createAdjustmentOrderModel.CCSheetId = obj.Id;
+                WarehouseOrder order = new WarehouseOrder();
+                order.Type = Constants.ORDER_TYPE_ADJUSTMENT;
+
+                order.OrderDate = DateTime.Now;
+                order.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+                order.Status = Constants.ORDER_STATE_IN_PROGRESS;
+                order.WarehouseId = obj.WarehouseId;
+
+                createAdjustmentOrderModel.Order = order;
+
+                List<WarehouseOrderItemsModel> orderItems = new List<WarehouseOrderItemsModel>();
+                var allCcItems = await ccItemsManipulation.GetMultiple(x => x.CCSheetId == obj.Id);
+                var allStocks = await stockManipulation.GetAll();
+                var allProducts = await productManipulation.GetAll();
+                var allLocations = await locationManipulation.GetAll();
+                foreach (var item in allCcItems)
+                {
+                    if (item.OnStock != item.Counted)
+                    {
+                        WarehouseOrderItemsModelForPwa orderItem = new WarehouseOrderItemsModelForPwa();
+                        orderItem.ProductId = item.ProductId;
+                        float counted = item.Counted ?? 0;
+                        orderItem.Qty = counted - item.OnStock;
+                        orderItem.ReceivedQty = item.Counted - item.OnStock;
+                        orderItem.LocationId = item.LocationId;
+                        var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == obj.WarehouseId && x.LocationId == item.LocationId);
+                        if (productObj != null)
+                        {
+                            orderItem.OnStock = productObj.OnStock;
+                        }
+                        else
+                        {
+                            orderItem.OnStock = null;
+                        }
+
+                        var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                        if (product != null)
+                        {
+                            orderItem.ProductNumber = product.Number;
+                            orderItem.ProductName = product.Name;
+                            orderItem.MinStock = product.MinStock;
+                        }
+
+                        var locationObj = allLocations.FirstOrDefault(x => x.Id == item.LocationId);
+                        if (locationObj != null)
+                        {
+                            orderItem.LocationName = locationObj.Name;
+                            orderItem.AdjustOrder = new WarehouseAdjustOrder();
+                            orderItem.AdjustOrder.LocationId = locationObj.Id;
+                            orderItem.AdjustOrder.BatchNumber = null;
+                            if (product != null && product.BatchRequired)
+                            {
+                                orderItem.AdjustOrder.BatchNumber = item.BatchNumber;
+                            }
+                        }
+
+                        orderItems.Add(orderItem);
+                    }
+                }
+
+                createAdjustmentOrderModel.OrderItems = orderItems;
+
+                return createAdjustmentOrderModel;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("save_adjustment_order")]
+        public async Task<ActionResult<WarehouseOrder>> SaveAdjustmentOrder([FromServices] IStockServices stockServices, SaveAdjustmentOrderModel saveAdjustmentOrderModel)
+        {
+            var obj = await _commonManipulations.GetById(saveAdjustmentOrderModel.CCSheetId);
+            if (obj != null)
+            {
+                saveAdjustmentOrderModel.Order.Number = await GetOrderNumber();
+                var orderObj = await _orderManipulations.Add(saveAdjustmentOrderModel.Order);
+                if (orderObj != null)
+                {
+                    await stockServices.UpdateStockAndAddItems(orderObj.Id, saveAdjustmentOrderModel.OrderItems, false, false);
+                    //increase edit count of cc sheet obj
+                    obj.EditCount++;
+                    obj.Status = Constants.CCSHEET_STATE_COMPLETED_AND_ADJUSTED;
+                    await _commonManipulations.Update(obj, new Dictionary<string, object>());
+                }
+
+                return orderObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<CCSheet>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                obj.ModifiedOn = DateTime.Now;
+                return await _commonManipulations.Update(obj, parameters);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                return await _commonManipulations.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private async Task<string> GetOrderNumber()
+        {
+            string number = string.Empty;
+            var prefix = _configuration["OrderNumberPrefix"];
+            int numStarts = 1000;
+            var allOffers = await _orderManipulations.GetAll();
+            if (allOffers != null && allOffers.Count() > 0)
+            {
+                List<int> numbersList = new List<int>();
+                foreach (var item in allOffers)
+                {
+                    if (!string.IsNullOrEmpty(item.Number) && item.Number.Contains(prefix))
+                    {
+                        var splitted = item.Number.Split(prefix)[1];
+                        if (!string.IsNullOrEmpty(splitted))
+                        {
+                            numbersList.Add(Convert.ToInt32(splitted));
+                        }
+                    }
+                }
+                if (numbersList.Count > 0)
+                {
+                    numStarts = numbersList.Max();
+                    numStarts = numStarts + 1;
+                }
+            }
+
+            number = $"{prefix}{numStarts}";
+
+            return number;
+
+        }
+    }
+}

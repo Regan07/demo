@@ -6,7 +6,9 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -17,10 +19,11 @@ using OfficeOpenXml;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
+using System.Globalization;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -36,7 +39,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IAuthServices _authServices;
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -48,7 +50,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
             IAuthServices authServices)
         {
             _dBRepository = dBRepository;
@@ -61,20 +62,19 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceItemRepository = invoiceItemRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
             _authServices = authServices;
         }
 
         [HttpGet]
-        public ActionResult<List<OrderProduct>> Get()
+        public async Task<IEnumerable<OrderProduct>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<OrderProduct> Get(int id)
+        public async Task<ActionResult<OrderProduct>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -87,22 +87,24 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<OrderProduct> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<OrderProduct> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpGet]
         [Route("products_available_for_invoice/{order_id}")]
-        public ActionResult<bool> ProductsAvailForInvoice(
+        public async Task<ActionResult<bool>> ProductsAvailForInvoice(
             [FromServices]IDBRepository<OrderOverview> orderOverviewRepository,
             int order_id)
         {
-            var records = orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
+            var records = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
             x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT &&
             (x.Invoice_Id == null || x.Invoice_Id == 0));
-            if(records != null && records.Count > 0)
+            if(records != null && records.Count() > 0)
             {
                 return true;
             }
@@ -110,31 +112,31 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<OrderProduct> Post(
+        public async Task<ActionResult<OrderProduct>> Post(
             [FromServices]IOrderOverviewServices orderOverviewServices,
             OrderProduct obj)
         {
             obj.UserId = _authServices.GetUserId();
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
 
-            orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
+            await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
 
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<OrderProduct> Put(
+        public async Task<ActionResult<OrderProduct>> Put(
             [FromServices]IOrderOverviewServices orderOverviewServices,
             int id, OrderProduct orderProduct)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 orderProduct.Id = obj.Id;
                 orderProduct.UserId = _authServices.GetUserId();
-                var newObj = _dBRepository.Update(orderProduct);
+                var newObj = await _dBRepository.Update(orderProduct);
 
-                orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
+                await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
 
                 return newObj;
             }
@@ -146,9 +148,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public ActionResult<bool> BulkUpdate(
-            [FromServices]IOrderOverviewServices orderOverviewServices,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
+        public async Task<ActionResult<bool>> BulkUpdate(
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IDocumentManagementServices documentManagementServices,
             int id, [FromBody] List<OrderProduct> list)
         {
             string storagePath =  Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
@@ -162,14 +164,82 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
-                    var productObj = _productRepository.GetSingle(x => x.Id == list[i].ProductId);
+                    var productObj = await _productRepository.GetById(list[i].ProductId ?? 0);
+                    if (productObj != null)
+                    {
+                        productIds.Add(productObj.Number);
+                    }
+                    var orderObj = await _orderRepository.GetById(list[i].OrderId);
+                    string sharePointId = orderObj?.SharePoint_Id ?? "";
+                    if(string.IsNullOrEmpty(sharePointId))
+                    {
+                        sharePointId = orderObj?.AzureSharePath ?? "";
+                    }
+                    shareCoBuilderIdPointId = orderObj?.CoBuilder_Folder_SharePoint_Id ?? "";
+                    if (productObj != null && productObj.IsDatasheetIncluded != null
+                        && (bool)productObj.IsDatasheetIncluded)
+                    {
+                        var productAttachmentsObjs = await _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
+                        var productAttachmentsObj = productAttachmentsObjs.ToList();
+                        for (int j = 0; j < productAttachmentsObj.Count(); j++)
+                        {
+                            string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
+                            string tempFilePath = Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
+                            if (System.IO.File.Exists(sourcefullPath))
+                            {
+                                System.IO.File.Copy(sourcefullPath, tempFilePath, true);
+                               
+                                var spDoc = documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
+                            }
+                        }
+                    }
+                    if (list[i].Id != 0)
+                    {
+                        list[i] = await _dBRepository.Update(list[i]);
+                    }
+                    else
+                    {
+                        list[i] = await _dBRepository.Add(list[i]);
+                    }
+                }
+                await orderOverviewServices.AddOrUpdateFromProduct(list);
+
+                //Sync Documents from Co Builder 
+            }
+            return true;
+        }
+
+        [AllowAnonymous]
+        [HttpPost]
+        [Route("open_bulk_save/{api_key}")]
+        public async Task<ActionResult<bool>> OpenBulkSave(
+            // [FromServices] ISharePointGraphServices sharePointGraphServices,
+            // int id,
+            string api_key,
+            [FromBody] List<OrderProduct> list)
+        {
+            // string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
+            // string tempStoragePath = CommonHelper.GetTempFolderPath();
+            // string shareCoBuilderIdPointId = string.Empty;
+            // List<string> productIds = new List<string>();
+            api_key = EncryptDecryptHelper.Encrypt("Urdal");
+
+            string tenant = EncryptDecryptHelper.Decrypt(api_key);
+            if (list != null)
+            {
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    /*list[i].OrderId = id;
+                    list[i].UserId = _authServices.GetUserId();
+                    var productObj = _productRepository.GetById(list[i].ProductId);
                     if (productObj != null)
                     {
                         productIds.Add(productObj.Number);
                     }
 
-                    string sharePointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).SharePoint_Id ?? "";
-                    shareCoBuilderIdPointId = _orderRepository.GetSingle(x => x.Id == list[i].OrderId).CoBuilder_Folder_SharePoint_Id ?? "";
+                    string sharePointId = _orderRepository.GetById(list[i].OrderId).SharePoint_Id ?? "";
+                    shareCoBuilderIdPointId = _orderRepository.GetById(list[i].OrderId).CoBuilder_Folder_SharePoint_Id ?? "";
                     if (productObj != null && productObj.IsDatasheetIncluded != null
                         && (bool)productObj.IsDatasheetIncluded)
                     {
@@ -177,45 +247,45 @@ namespace Avalia.Urdal.API.Controllers
                         for (int j = 0; j < productAttachmentsObj.Count; j++)
                         {
                             string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
-                            string tempFilePath = System.IO.Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
+                            string tempFilePath = Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
                             if (System.IO.File.Exists(sourcefullPath))
                             {
                                 System.IO.File.Copy(sourcefullPath, tempFilePath, true);
-                               
+
                                 var spDoc = sharePointGraphServices.UploadFile(sharePointId, new List<string> { tempFilePath }, new Dictionary<string, object>());
                             }
                         }
-                    }
+                    }*/
                     if (list[i].Id != 0)
                     {
-                        list[i] = _dBRepository.Update(list[i]);
+                        list[i] = await _dBRepository.Update(list[i]);
                     }
                     else
                     {
-                        list[i] = _dBRepository.Add(list[i]);
+                        list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                orderOverviewServices.AddOrUpdateFromProduct(list);
+                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenant);
+                await orderOverviewServices.AddOrUpdateFromProduct(list);
 
                 //Sync Documents from Co Builder 
-
-
             }
             return true;
         }
 
+
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                _dBRepository.Delete(obj);
+                await _dBRepository.Delete(obj);
 
-                var overViewObj = _orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Entry_Id == obj.Id);
+                var overViewObj = await _orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Entry_Id == obj.Id);
                 if(overViewObj != null)
                 {
-                    _orderOverviewRepository.Delete(overViewObj);
+                    await _orderOverviewRepository.Delete(overViewObj);
                 }
                 return true;
             }
@@ -227,19 +297,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                var objs = _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
-                    _dBRepository.Delete(obj);
+                    await _dBRepository.Delete(obj);
 
-                    var overViewObj = _orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Entry_Id == obj.Id);
+                    var overViewObj = await _orderOverviewRepository.GetSingle(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && x.Entry_Id == obj.Id);
                     if (overViewObj != null)
                     {
-                        _orderOverviewRepository.Delete(overViewObj);
+                        await _orderOverviewRepository.Delete(overViewObj);
                     }
                 }
 
@@ -253,42 +323,72 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public ActionResult<OrderProductReportResultView> GetReports(OrderProductRequest request)
+        public async Task<ActionResult<OrderProductReportResultView>> GetReports(OrderProductRequest request)
         {
-            return GetOrderProductReportResultView(request);
+            return await GetOrderProductReportResultView(request);
         }
 
         [HttpPost]
         [Route("generate_report_per_employee")]
-        public ActionResult<List<ProductUsagePerEmployeeReportResult>> GetReportsPerEmployee(ProductUsagePerEmployeeReportFilter request)
+        public async Task<ActionResult<List<ProductUsagePerEmployeeReportResult>>> GetReportsPerEmployee(ProductUsagePerEmployeeReportFilter request)
         {
-            return GetProductUsagePerEmployeeReportResult(request);
+            return await GetProductUsagePerEmployeeReportResult(request);
         }
 
         [HttpPost]
         [Route("generate_xlsx")]
-        public ActionResult<string> GenerateXlsxReport(OrderProductRequest filter)
+        public async Task<ActionResult<string>> GenerateXlsxReport(OrderProductRequest filter)
         {
             var results = GetReportResult(filter);
-            return Path.GetFileName(GenerateExcel(results));
+            string nameAppendDateString = string.Empty;
+            if (filter.Start != null && filter.End != null)
+            {
+                var fromDate = filter.Start ?? DateTime.MinValue;
+                var tillDate = filter.End ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Vareforbruk_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+            fileName += ".xlsx";
+            return Path.GetFileName(GenerateExcel(await results, fileName));
         }
 
         [HttpPost]
         [Route("generate_xlsx_report_per_employee")]
-        public ActionResult<string> GenerateXlsxReportPerEmployee(ProductUsagePerEmployeeReportFilter filter)
+        public async Task<ActionResult<string>> GenerateXlsxReportPerEmployee(ProductUsagePerEmployeeReportFilter filter)
         {
-            var results = GetProductUsagePerEmployeeReportResult(filter);
-            return Path.GetFileName(GenerateExcelForProductUsage(results));
+            var results = await GetProductUsagePerEmployeeReportResult(filter);
+            string nameAppendDateString = string.Empty;
+            if (filter.Start != null && filter.End != null)
+            {
+                var fromDate = filter.Start ?? DateTime.MinValue;
+                var tillDate = filter.End ?? DateTime.MinValue;
+                nameAppendDateString = $"{fromDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{tillDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            }
+            string fileName = "Rapport_Vareforbruk_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+            fileName += ".xlsx";
+            return Path.GetFileName(GenerateExcelForProductUsage(results, fileName));
         }
 
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> ShareReport(ShareProductReportModel shareReportModel)
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareProductReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
+            string nameAppendDateString = string.Empty;
+            if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.End.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string fileName = "Rapport_Vareforbruk_";
+                if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+                else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+                fileName += ".pdf";
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -296,8 +396,12 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                var results = GetReportResult(shareReportModel.Request);
-                string xlsxFile = GenerateExcel(results);
+                var results = await GetReportResult(shareReportModel.Request);
+                string fileName = "Rapport_Vareforbruk_";
+                if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+                else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+                fileName += ".xlsx";
+                string xlsxFile = GenerateExcel(results, fileName);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -305,30 +409,45 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string fileName = "Rapport_Vareforbruk_";
+                if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+                else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+                string fileNameExcel = fileName + ".xlsx";
+                string fileNamePdf = fileName + ".pdf";
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                var results = GetReportResult(shareReportModel.Request);
-                string xlsxFile = GenerateExcel(results);
+                var results = await GetReportResult(shareReportModel.Request);
+                string xlsxFile = GenerateExcel(results, fileNameExcel);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
         [HttpPost]
         [Route("share_per_employee_report")]
-        public ActionResult<bool> SharePerEmployeeReport(ShareProductUsagePerEmployeeReportModel shareReportModel)
+        public async Task<ActionResult<bool>> SharePerEmployeeReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareProductUsagePerEmployeeReportModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
+            string nameAppendDateString = string.Empty;
+            if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.End.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+            string fileName = "Rapport_Vareforbruk_";
+            if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
+            else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
+            string fileNameExcel = fileName + ".xlsx";
+            string fileNamePdf = fileName + ".pdf";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -336,8 +455,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                var results = GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
-                string xlsxFile = GenerateExcelForProductUsage(results);
+                var results = await GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
+                string xlsxFile = GenerateExcelForProductUsage(results, fileNameExcel);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -345,26 +464,27 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                var results = GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
-                string xlsxFile = GenerateExcelForProductUsage(results);
+                var results = await GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
+                string xlsxFile = GenerateExcelForProductUsage(results, fileNameExcel);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Ordrerapport", string.Empty, attachments);
             return true;
         }
 
-        private OrderProductReportResultView GetOrderProductReportResultView(OrderProductRequest request)
+        private async Task<OrderProductReportResultView> GetOrderProductReportResultView(OrderProductRequest request)
         {
             OrderProductReportResultView view = new OrderProductReportResultView();
-            var orderProducts = GetReportResult(request);
+            var orderProducts = await GetReportResult(request);
             view.OrderProducts = orderProducts;
             view.Total_Cost = orderProducts.Sum(x => x.Cost);
             view.Total_Sale_Price = orderProducts.Sum(x => x.Sale_Price);
@@ -373,18 +493,18 @@ namespace Avalia.Urdal.API.Controllers
             return view;
         }
 
-        private List<OrderProductReportResult> GetReportResult(OrderProductRequest request)
+        private async Task<List<OrderProductReportResult>> GetReportResult(OrderProductRequest request)
         {
             List<OrderProductReportResult> result = new List<OrderProductReportResult>();
 
-            var getAllOrders = _orderRepository.GetAll();
-            var getAllCustomers = _customerRepository.GetAll();
-            var getAllProducts = _productRepository.GetAll();
-            var getAllUsers = _userRepository.GetAll();
-            //var getAllOrderProducts = _dBRepository.GetAll();
-            var getAllInvoiceItems = _invoiceItemRepository.GetAll();
-            var orderOverviewItems = _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-
+            var getAllOrders = await _orderRepository.GetAll();
+            var getAllCustomers = await _customerRepository.GetAll();
+            var getAllProducts = await _productRepository.GetAll();
+            var getAllUsers = await _userRepository.GetAll();
+            //var getAllOrderProducts = await _dBRepository.GetAll();
+            var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
+            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
             if (request != null)
             {
                 if (request.Products != null && request.Products.Count > 0)
@@ -394,7 +514,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if(request.ProductTypes != null && request.ProductTypes.Count > 0)
                 {
-                    var productTypesProducts = _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0)).Select(x =>x.Id).ToList();
+                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0));
+                    var productTypesProducts = productTypesProductsEnumList.Select(x =>x.Id).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && productTypesProducts.Contains((int)x.Product_Id)).ToList();
                 }
                 if (request.Order != 0)
@@ -469,17 +590,17 @@ namespace Avalia.Urdal.API.Controllers
 
             if(orderOverviewItems != null)
             {
-                var productTypes = _productTypeRepository.GetAll();
+                var productTypes = await _productTypeRepository.GetAll();
                 foreach (var orderProduct in orderOverviewItems)
                 {
-                    var getOrder = getAllOrders.Find(x => x.Id == orderProduct.Order_Id);
+                    var getOrder = getAllOrders.FirstOrDefault(x => x.Id == orderProduct.Order_Id);
                     Customer getCustomer = null;
                     if (getOrder != null)
                     {
-                        getCustomer = getAllCustomers.Find(x => x.Id == getOrder.CustomerId);
+                        getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.CustomerId);
                     }
 
-                    var getUser = getAllUsers.Find(x => x.Id == orderProduct.Created_By);
+                    var getUser = getAllUsers.FirstOrDefault(x => x.Id == orderProduct.Created_By);
 
                     OrderProductReportResult orderResult = new OrderProductReportResult();
                     orderResult.Id = orderProduct.Id;
@@ -530,15 +651,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private List<ProductUsagePerEmployeeReportResult> GetProductUsagePerEmployeeReportResult(ProductUsagePerEmployeeReportFilter request)
+        private async Task<List<ProductUsagePerEmployeeReportResult>> GetProductUsagePerEmployeeReportResult(ProductUsagePerEmployeeReportFilter request)
         {
             List<ProductUsagePerEmployeeReportResult> result = new List<ProductUsagePerEmployeeReportResult>();
 
-            var getAllProducts = _productRepository.GetAll();
-            var getAllUsers = _userRepository.GetAll();
+            var getAllProducts = await _productRepository.GetAll();
+            var getAllUsers = await _userRepository.GetAll();
             //var getAllOrderProducts = _dBRepository.GetAll();
-            var getAllInvoiceItems = _invoiceItemRepository.GetAll();
-            var orderOverviewItems = _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
+            var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
             if (request != null)
             {
@@ -552,7 +673,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (request.ProductTypes != null && request.ProductTypes.Count > 0)
                 {
-                    var productTypesProducts = _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0)).Select(x => x.Id).ToList();
+                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0));
+                    var productTypesProducts = productTypesProductsEnumList.Select(x => x.Id).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && productTypesProducts.Contains((int)x.Product_Id)).ToList();
                 }
                 
@@ -569,25 +691,29 @@ namespace Avalia.Urdal.API.Controllers
 
             if (orderOverviewItems != null)
             {
-                var productTypes = _productTypeRepository.GetAll();
+                var productTypes = await _productTypeRepository.GetAll();
                 var groupedByEmployeeList = orderOverviewItems.GroupBy(x => x.Created_By);
                 foreach (var groupedByEmployee in groupedByEmployeeList)
                 {
                     string employeeName = string.Empty;
+                    int employeeId = 0;
                     var userObj = getAllUsers.FirstOrDefault(x => x.Id == groupedByEmployee.Key);
                     if (userObj != null)
                     {
                         employeeName = userObj.Name;
+                        employeeId = userObj.Id;
                     }
                     ProductUsagePerEmployeeReportResult resultPerEmployee = new ProductUsagePerEmployeeReportResult();
                     resultPerEmployee.EmployeeName = employeeName;
+                    resultPerEmployee.EmployeeId = employeeId;
                     resultPerEmployee.Products = new List<ProductUsageReportPerProduct>();
 
                     var groupedByProductList = groupedByEmployee.GroupBy(x => x.Number);
                     foreach (var groupedByProduct in groupedByProductList)
                     {
                         ProductUsageReportPerProduct reportPerProduct = new ProductUsageReportPerProduct();
-                        var firstRecord = groupedByProduct.FirstOrDefault(); 
+                        var firstRecord = groupedByProduct.FirstOrDefault();
+                        reportPerProduct.EmployeeId = employeeId;
                         reportPerProduct.ProductNumber = firstRecord.Number;
                         if(string.IsNullOrEmpty(firstRecord.Number))
                         {
@@ -641,10 +767,14 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private string GenerateExcel(List<OrderProductReportResult> records)
+        private string GenerateExcel(List<OrderProductReportResult> records, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + fileName;
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -676,7 +806,7 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"C{row}"].Value = productName;
                     worksheet.Cells[$"C{row}"].AutoFitColumns();
                     {
-                        var value = Math.Round(item.UsedQty, 2);
+                        var value = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
                         if(value != 0)
                         {
                             worksheet.Cells[$"D{row}"].Value = value;
@@ -686,7 +816,7 @@ namespace Avalia.Urdal.API.Controllers
                         
                     }
                     {
-                        var value = Math.Round(item.Cost ?? 0, 2);
+                        var value = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
                         if(value != 0)
                         {
                             worksheet.Cells[$"E{row}"].Value = value;
@@ -695,7 +825,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                     {
-                        var value = Math.Round(item.Sale_Price ?? 0, 2);
+                        var value = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
                         if(value != 0)
                         {
                             worksheet.Cells[$"F{row}"].Value = value;
@@ -705,7 +835,7 @@ namespace Avalia.Urdal.API.Controllers
                        
                     }
                     {
-                        var value = Math.Round(item.Db ?? 0, 2);
+                        var value = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
                         if(value != 0)
                         {
                             worksheet.Cells[$"G{row}"].Value = value;
@@ -722,7 +852,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 row++;
                 {
-                    var value = Math.Round(records.Sum(x => x.UsedQty), 2);
+                    var value = Math.Round(records.Sum(x => x.UsedQty), 2, MidpointRounding.AwayFromZero);
                     if(value != 0)
                     {
                         worksheet.Cells[$"D{row}"].Value = value;
@@ -733,7 +863,7 @@ namespace Avalia.Urdal.API.Controllers
                     
                 }
                 {
-                    var value = Math.Round(records.Sum(x => x.Cost ?? 0), 2);
+                    var value = Math.Round(records.Sum(x => x.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
                     if(value != 0)
                     {
                         worksheet.Cells[$"E{row}"].Value = value;
@@ -744,7 +874,7 @@ namespace Avalia.Urdal.API.Controllers
                     
                 }
                 {
-                    var value = Math.Round(records.Sum(x => x.Sale_Price ?? 0), 2);
+                    var value = Math.Round(records.Sum(x => x.Sale_Price ?? 0), 2, MidpointRounding.AwayFromZero);
                     if(value != 0)
                     {
                         worksheet.Cells[$"F{row}"].Value = value;
@@ -755,7 +885,7 @@ namespace Avalia.Urdal.API.Controllers
                     
                 }
                 {
-                    var value = Math.Round(records.Sum(x => x.Db ?? 0), 2);
+                    var value = Math.Round(records.Sum(x => x.Db ?? 0), 2, MidpointRounding.AwayFromZero);
                     if(value != 0)
                     {
                         worksheet.Cells[$"G{row}"].Value = value;
@@ -772,10 +902,14 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        private string GenerateExcelForProductUsage(List<ProductUsagePerEmployeeReportResult> records)
+        private string GenerateExcelForProductUsage(List<ProductUsagePerEmployeeReportResult> records, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + fileName;
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -808,7 +942,7 @@ namespace Avalia.Urdal.API.Controllers
                             worksheet.Cells[$"D{row}"].AutoFitColumns();
 
                             {
-                                var value = Math.Round(item.UsedQty, 2);
+                                var value = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
                                 if (value != 0)
                                 {
                                     worksheet.Cells[$"E{row}"].Value = value;
@@ -818,7 +952,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             }
                             {
-                                var value = Math.Round(item.Cost ?? 0, 2);
+                                var value = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
                                 if (value != 0)
                                 {
                                     worksheet.Cells[$"F{row}"].Value = value;
@@ -827,7 +961,7 @@ namespace Avalia.Urdal.API.Controllers
                                 }
                             }
                             {
-                                var value = Math.Round(item.Sale_Price ?? 0, 2);
+                                var value = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
                                 if (value != 0)
                                 {
                                     worksheet.Cells[$"G{row}"].Value = value;
@@ -837,7 +971,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             }
                             {
-                                var value = Math.Round(item.Db ?? 0, 2);
+                                var value = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
                                 if (value != 0)
                                 {
                                     worksheet.Cells[$"H{row}"].Value = value;
@@ -852,7 +986,7 @@ namespace Avalia.Urdal.API.Controllers
                         worksheet.Cells[$"D{row}"].Value = "Total:";
 
                         {
-                            var value = Math.Round(record.Products.Sum(x => x.UsedQty), 2);
+                            var value = Math.Round(record.Products.Sum(x => x.UsedQty), 2, MidpointRounding.AwayFromZero);
                             if (value != 0)
                             {
                                 worksheet.Cells[$"E{row}"].Value = value;
@@ -862,7 +996,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         }
                         {
-                            var value = Math.Round(record.Products.Sum(x => x.Cost ?? 0), 2);
+                            var value = Math.Round(record.Products.Sum(x => x.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
                             if (value != 0)
                             {
                                 worksheet.Cells[$"F{row}"].Value = value;
@@ -871,7 +1005,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                         {
-                            var value = Math.Round(record.Products.Sum(x => x.Sale_Price ?? 0), 2);
+                            var value = Math.Round(record.Products.Sum(x => x.Sale_Price ?? 0), 2, MidpointRounding.AwayFromZero);
                             if (value != 0)
                             {
                                 worksheet.Cells[$"G{row}"].Value = value;
@@ -881,7 +1015,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         }
                         {
-                            var value = Math.Round(record.Products.Sum(x => x.Db ?? 0), 2);
+                            var value = Math.Round(record.Products.Sum(x => x.Db ?? 0), 2, MidpointRounding.AwayFromZero);
                             if (value != 0)
                             {
                                 worksheet.Cells[$"H{row}"].Value = value;
@@ -897,10 +1031,10 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        private string GeneratePdfReport(string content)
+        private string GeneratePdfReport(string content, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Vareforbruk_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string filePath = tempDir + fileName;
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings

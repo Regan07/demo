@@ -2,19 +2,23 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 {
     public class SendNotificationsService : ISendNotificationsService
     {
+        private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<NotificationsQueueEmail> _notificationsQueueEmail;
         private readonly IReminderProcedureRepository _reminderProcedure;
@@ -22,62 +26,64 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         private readonly string _in_process="in-process";
         private readonly string _sent = "sent";
         private readonly string _failed = "failed";
-        public SendNotificationsService(ISmtpConfiguration smtpConfiguration, IDBRepository<NotificationsQueueEmail> notificationsQueueEmail
-            , IReminderProcedureRepository reminderProcedure
-            , INotificationTypesService notificationTemplateService
+        public SendNotificationsService(
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration, 
+            string dbName
             )
         {
+            _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
-            _notificationsQueueEmail = notificationsQueueEmail;
-            _reminderProcedure = reminderProcedure;
-            _notificationTemplateService = notificationTemplateService;
+            _notificationsQueueEmail = new DBRepository<NotificationsQueueEmail>(_configuration, dbName);
+            _reminderProcedure = new ReminderProcedureRepository(_configuration, dbName);
+            _notificationTemplateService = new NotificationTypesService(_configuration, dbName);
         }
-        public void SetEmailNotification(NotificationsQueueEmailModel request)
+        public async Task SetEmailNotification(NotificationsQueueEmailModel request)
         {
-            var _data = _notificationsQueueEmail.GetById(request.Id);
+            var _data = await _notificationsQueueEmail.GetById(request.Id);
             //Bank_Guarantee
             if (request.notification_type.Trim() == Enum_NotificationCode.Bank_Guarantee.ToString())
             {
                 //send Bank Guarantee notifcation
-                UpdateNotificationStatus(_data, _in_process);
+                await UpdateNotificationStatus(_data, _in_process);
                 var result = Send_BankGuarantee_NotificationEmail(_data);
                 if (result.status)
                 {
-                    UpdateNotificationStatus(_data, _sent,result.errorMessage);
+                    await UpdateNotificationStatus(_data, _sent,result.errorMessage);
                 }
                 else
                 {
-                    UpdateNotificationStatus(_data, _failed, result.errorMessage);
+                    await UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
             }
             //ToDo
             else if (request.notification_type.Trim() == Enum_NotificationCode.Due_Task_Reminder.ToString())
             {
                 //send Bank Guarantee notifcation
-                UpdateNotificationStatus(_data, _in_process);
+                await UpdateNotificationStatus(_data, _in_process);
                 var result = Send_ToDo_NotificationEmail(_data);
                 if (result.status)
                 {
-                    UpdateNotificationStatus(_data, _sent, result.errorMessage);
+                    await UpdateNotificationStatus(_data, _sent, result.errorMessage);
                 }
                 else
                 {
-                    UpdateNotificationStatus(_data, _failed, result.errorMessage);
+                    await UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
             }
             //Send_Expertise_Expires_Reminder_NotificationEmail
             else if (request.notification_type.Trim() == Enum_NotificationCode.Expertise_Expires_Reminder.ToString())
             {
                 //send Bank Guarantee notifcation
-                UpdateNotificationStatus(_data, _in_process);
+                await UpdateNotificationStatus(_data, _in_process);
                 var result = Send_Expertise_Expires_Reminder_NotificationEmail(_data);
                 if (result.status)
                 {
-                    UpdateNotificationStatus(_data, _sent, result.errorMessage);
+                   await UpdateNotificationStatus(_data, _sent, result.errorMessage);
                 }
                 else
                 {
-                    UpdateNotificationStatus(_data, _failed, result.errorMessage);
+                   await UpdateNotificationStatus(_data, _failed, result.errorMessage);
                 }
             }
         }
@@ -140,9 +146,13 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                 //get email body
                 var _messageBody = _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Due_Task_Reminder);
 
-                string _emailBody = _messageBody.EmailTemplate.Replace("{Task}", todoData.Title).Replace("{Name}", todoData.FullName).Replace("{DueDate}", todoData.DueDate.Date.ToString("dd.MM.yyyy"));
+                string webUrl = _configuration["WebUrl"];
+                string taskUrl = $"{webUrl}tasks/actions/{model.Rel_Id}";
+                string taskLink = $"<a href='{taskUrl}'>{todoData.Title}</a>";
 
-                _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, "Task due today #" + todoData.Title, _emailBody, null);
+                string _emailBody = _messageBody.EmailTemplate.Replace("{Task}", taskLink).Replace("{Name}", todoData.FullName).Replace("{DueDate}", todoData.DueDate.Date.ToString("dd.MM.yyyy"));
+
+                _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, null, null, $"Task #{todoData.Title} - Due Date Reminder", _emailBody, null);
                 _emailResult.errorMessage = _emailResult.errorMessage + "|" + toEmailAddress;
                 return _emailResult;
 
@@ -197,7 +207,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 
 
         }
-        private void UpdateNotificationStatus(NotificationsQueueEmail model,string Notification_Status,string toEmailAddress=null)
+        private async Task UpdateNotificationStatus(NotificationsQueueEmail model,string Notification_Status,string toEmailAddress=null)
         {
             try
             {
@@ -216,7 +226,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
                     model.ToEmailsAddress = toEmailAddress;
                 }
                 model.Notification_Status = Notification_Status;
-                _notificationsQueueEmail.Update(model);
+                await _notificationsQueueEmail.Update(model);
             }
             catch (System.Exception)
             {

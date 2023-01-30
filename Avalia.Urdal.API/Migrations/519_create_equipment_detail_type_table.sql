@@ -1,0 +1,24 @@
+﻿CREATE TABLE [dbo].[EquipmentDetail](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[Name] [varchar](300) NOT NULL,
+	[IsActive] bit NOT NULL DEFAULT 1,
+	[IsDefault] bit NOT NULL DEFAULT 0,
+ CONSTRAINT [PK_EquipmentDetail] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY];
+
+GO;
+
+CREATE TABLE [dbo].[EquipmentDetailType](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[EquipmentId] int NOT NULL,
+	[EquipmentDetailId] int NOT NULL,
+	[Text] [varchar](300),
+	[SerialNo] [varchar](300),
+ CONSTRAINT [PK_EquipmentDetailType] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY];

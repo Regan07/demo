@@ -42,10 +42,10 @@ namespace Avalia.Urdal.API.ReportServices
             _configuration = configuration;
         }
 
-        public List<EmployeeStatusReportResult> GetReport(EmployeeStatusReportFilter filter)
+        public async Task<IEnumerable<EmployeeStatusReportResult>> GetReport(EmployeeStatusReportFilter filter)
         {
             List<EmployeeStatusReportResult> result = new List<EmployeeStatusReportResult>();
-            var holidays = _holidaysRepository.GetMultiple(x => x.Date >= filter.StartDate.Date && x.Date <= filter.TillDate.Date);
+            var holidays = await _holidaysRepository.GetMultiple(x => x.Date >= filter.StartDate.Date && x.Date <= filter.TillDate.Date);
 
             DateTime[] govHolidays = holidays.Select(x => x.Date).ToArray();
             int totalWorkingDays = CommonHelper.CountWorkingDays(filter.StartDate, filter.TillDate, govHolidays.ToArray());
@@ -67,19 +67,19 @@ namespace Avalia.Urdal.API.ReportServices
             parameters.Add("@orders", string.Empty);
             parameters.Add("@customers", string.Empty);
 
-            var nonBillableWorkTypes = _workTypesRepository.GetMultiple(x => x.IsBillable == null || !(bool)x.IsBillable);
+            var nonBillableWorkTypes = await _workTypesRepository.GetMultiple(x => x.IsBillable == null || !(bool)x.IsBillable);
             var nonBillableWorkTypesIds = nonBillableWorkTypes.Select(x => x.Id).ToList();
 
-            var absenceTypes = _absenceTypesRepository.GetMultiple(x => x.Active != null && (bool)x.Active);
+            var absenceTypes = await _absenceTypesRepository.GetMultiple(x => x.Active != null && (bool)x.Active);
             var sickLeaveTypeIds = absenceTypes.Where(x => x.Type == 1).Select(x => x.Id).ToList();
             var timeOffIds = absenceTypes.Where(x => x.Type == 2).Select(x => x.Id).ToList();//time off
 
-            var hours = _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
+            var hours = await _dBProcedureRepository.GetHoursWithFiltersForReport(parameters);
 
-            var rates = _orderOverviewsRepository.GetMultiple(x => x.Product_Id != null && x.Is_Rate != null && (bool)x.Is_Rate
+            var rates = await _orderOverviewsRepository.GetMultiple(x => x.Product_Id != null && x.Is_Rate != null && (bool)x.Is_Rate
                                             && x.Created_On >= filter.StartDate && x.Created_On <= filter.TillDate);
 
-            var users = _usersRepository.GetAll();
+            var users = await _usersRepository.GetAll();
             if (filter.Employees != null && filter.Employees.Count > 0)
             {
                 users = users.Where(x => filter.Employees.Contains(x.Id)).ToList();
@@ -200,12 +200,16 @@ namespace Avalia.Urdal.API.ReportServices
             return result;
         }
 
-        public string GenerateExcel(EmployeeStatusReportFilter filter)
+        public async Task<string> GenerateExcel(EmployeeStatusReportFilter filter, string fileName)
         {
-            var records = GetReport(filter);
+            var records = await GetReport(filter);
 
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string filePath = tempDir + fileName + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {

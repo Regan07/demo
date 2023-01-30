@@ -1,0 +1,184 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using ProcessDrive.Libs.PDOData.Models;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Interfaces;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class CurrenciesController : ControllerBase
+    {
+        private readonly IDBRepository<ProductSupplier> _productSupplierManipulations;
+        private readonly IDBRepository<CurrencyList> _currencyListManipulations;
+        private readonly IDBRepository<Currency> _commonManipulations;
+        private readonly IProductServices _productServices;
+        public CurrenciesController(IDBRepository<Currency> commonManipulations,
+            IDBRepository<CurrencyList> currencyListManipulations,
+            IDBRepository<ProductSupplier> productSupplierManipulations,
+            IProductServices productServices)
+        {
+            _commonManipulations = commonManipulations;
+            _currencyListManipulations = currencyListManipulations;
+            _productSupplierManipulations = productSupplierManipulations;
+            _productServices = productServices;
+        }
+
+        [HttpGet]
+        public async Task<IEnumerable<Currency>> Get()
+        {
+            var result = await _commonManipulations.GetAll();
+            return result.ToList();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Currency>> Get(int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_histories/{id}/{currency_id}")]
+        public async Task<IEnumerable<Currency>> GetHistories(int id, int currency_id)
+        {
+            var result = await _commonManipulations.GetMultiple(x => x.Id != id && x.CurrencyId == currency_id);
+            return result.OrderByDescending(x => x.CreatedAt).ToList();
+        }
+
+        [HttpGet("get_all_currency_list")]
+        public async Task<IEnumerable<CurrencyList>> GetCurrencyList()
+        {
+            return await _currencyListManipulations.GetAll();
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<Currency> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<Currency>> Post(Currency obj, bool update_all_prices = false)
+        {
+            obj.CreatedAt = DateTime.Now;
+            var newObj = await _commonManipulations.Add(obj);
+
+            if (update_all_prices)
+            {
+                await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
+            }
+
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<Currency>> Put(int id, [FromBody] Dictionary<string, object> parameters, bool update_all_prices = false)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                var newObj = await _commonManipulations.Update(obj, parameters);
+
+                if(update_all_prices)
+                {
+                    await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
+                }
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                await checkIfCurrencyHaveBeenUsed(obj.Id);
+                return await _commonManipulations.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                foreach (var currencyId in ids.ids)
+                {
+                   await checkIfCurrencyHaveBeenUsed(currencyId);
+                }
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_exchange_rate/{id}")]
+        public async Task<ActionResult<float>> GetExchangeRate(int id)
+        {
+            if (id != 0)
+            {
+                var getList = await _commonManipulations.GetMultiple(x => x.CurrencyId == id);
+                getList = getList.OrderByDescending(x => x.ValidFrom).ToList();
+                var getRate = getList.FirstOrDefault(x => x.ValidFrom <= DateTime.Today);
+                if (getRate != null)
+                {
+                    return getRate.ExchangeRate;
+                }
+                else return 0;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private async Task<bool> checkIfCurrencyHaveBeenUsed(int currencyId)
+        {
+            var obj = await _productSupplierManipulations.GetMultiple(x => x.CurrencyId == currencyId);
+            if (obj.Count() > 0)
+            {
+                throw new Exception("Currency has been used so it can't be deleted!");
+            }
+            return false;
+        }
+
+    }
+}

@@ -1,0 +1,26 @@
+﻿INSERT INTO [dbo].[WebPage]
+           ([Name_EN]
+           ,[Name_NO]
+           ,[IsEnabled]
+           ,[Path]
+           ,[ModuleId]
+           ,[Url]
+           ,[Icon]
+           ,[Order_No]
+           ,[Is_Mobile_Page]
+           ,[Parent_Id]
+           ,[Is_Setting_Page]
+           ,[TranslationKey])
+     VALUES
+           ('Checklists'
+           ,'Sjekklister'
+           ,1
+           ,'/all_order_equipment_checklists'
+           ,'checklists'
+           ,null
+           ,'mdi-clipboard-check-outline'
+           ,8
+           ,0
+           ,0
+           ,0
+           ,'layout.checklists');

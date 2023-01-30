@@ -13,12 +13,7 @@ using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services;
-using Avalia.Urdal.DAL.ReminderDAL;
-using Avalia.Urdal.API.Services.CronJobs.Services;
-using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
-using Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices;
 using Avalia.Urdal.DAL.AllChartsDAL;
-using Avalia.Urdal.DAL.Offer;
 using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
@@ -27,15 +22,20 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void RegisterAppServices(this IServiceCollection services)
         {
-            services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
+            services.AddScoped<ITenantServices, TenantServices>();
+            services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
 
+            services.AddScoped<IPasswordResetServices, PasswordResetServices>();
+
+            services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
+            services.AddScoped<ITwentyFourSevenServices, TwentyFourSevenServices>();
             services.AddScoped<IDashboardServices, DashboardServices>();
+            services.AddScoped<IOrderDashboardServices, OrderDashboardServices>();
             services.AddScoped<IUniMicroReportServices, UniMicroReportServices>();
-            services.AddScoped<IDocumentTemplateServices, DocumentTemplateServices>();
+            services.AddScoped<ISpireDocServices, SpireDocServices>();
             services.AddScoped<IProductServices, ProductServices>();
             services.AddScoped<ICustomerService, CustomerService>();
             services.AddScoped<IInvoiceServices, InvoiceServices>();
-            services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IEquipmentReportServices, EquipmentReportServices>();
             services.AddScoped<IEHFServices, EHFServices>();
             services.AddScoped<IPdfMergerServices, PdfMergerServices>();
@@ -44,12 +44,13 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
             services.AddScoped<IUserAccessService, UserAccessService>();
             services.AddScoped<IPowerOfficeServices, PowerOfficeServices>();
-            services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
+            services.AddScoped<ISharePointTokenServices, SharePointTokenServices>();
             services.AddScoped<ISecondarySharePointGraphServices, SecondarySharePointGraphServices>();
             services.AddScoped<IOrderServices, OrderServices>();
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             services.AddScoped<IEventServices, EventServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
+            services.AddScoped<IChecklistServices, ChecklistServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
             services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
@@ -60,15 +61,42 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISyncForIntegrations, SyncForIntegrations>();
             services.AddScoped<IHoursService, HoursService>();
             services.AddScoped<ICommonSettingService, CommonSettingService>();
+            services.AddScoped<IBuildingServices, BuildingServices>();
+            services.AddScoped<ITranslationsReportServices, TranslationsReportServices>();
+            services.AddScoped<IProjectServices, ProjectServices>();
+            services.AddScoped<IApi1881Services, Api1881Services>();
+            services.AddScoped<ISmsServices, SmsServices>();
+
+            services.AddScoped<IUniMicroServices, UniMicroServices>();
+            services.AddScoped<IFikenServices, FikenServices>();
+            services.AddScoped<IDuettServices, DuettServices>();
+
+            //document management related
+            services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
+            services.AddScoped<ISharePointGraphServices, SharePointGraphServices>();
+            services.AddScoped<IAzureStorageServices, AzureStorageServices>();
+            services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
+            services.AddScoped<IModuleFolderServices, ModuleFolderServices>();
+            services.AddScoped<IAzureFolderServices, AzureFolderServices>();
+
             //NotificationsQueueEmail & HostedService services
-            services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
-            services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
-            services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
-            services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
+            //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();
+            //services.AddSingleton<IManageNotificationsService, ManageNotificationsService>();
+            //services.AddSingleton<ISendNotificationsService, SendNotificationsService>();
+            //services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
+
             //offer
-            services.AddScoped<IOfferProcedureRepository, OfferProcedureRepository>();
             services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>(); 
             services.AddScoped<IOfferServices, OfferServices>();
+
+            services.AddScoped<IStockServices, StockServices>();
+            services.AddScoped<IWarehouseServices, WarehouseServices>();
+            services.AddScoped<ICCSheetServices, CCSheetServices>();
+
+            services.AddScoped<IVismaServices, VismaServices>();
+
+            services.AddScoped<IBinServices, BinServices>();
+
         }
  }
 }

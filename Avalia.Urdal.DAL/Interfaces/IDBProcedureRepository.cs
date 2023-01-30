@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Project;
@@ -7,50 +8,90 @@ using Dapper;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL.Interfaces
 {
     public interface IDBProcedureRepository
     {
-        List<HourDetailModel> GetHoursWithFilters(DynamicParameters parameters);
-        List<HourDetailModel> GetHoursReport(DynamicParameters parameters);
-        int GetOrdersPaginationCount(DynamicParameters parameters);
-        List<OrderPaginationModel> PaginateOrders(DynamicParameters parameters);
-        int GetProjectsPaginationCount(DynamicParameters parameters);
-        List<ProjectPaginationModel> PaginateProjects(DynamicParameters parameters);
-        int GetOrdersPaginationCountForPwa(DynamicParameters parameters);
-        List<OrderPaginationModel> PaginateOrdersForPwa(DynamicParameters parameters);
-        int GetProductsPaginationCount(DynamicParameters parameters);
-        List<ProductPaginationModel> PaginateProducts(DynamicParameters parameters);
-        List<OrdersInEquipment> GetOrdersInEquipment(DynamicParameters parameters);
-        List<HoursInDetail> GetHoursWithFiltersInDetails(DynamicParameters parameters);
-        List<HoursInDetail> GetHoursWithFiltersForReport(DynamicParameters parameters);
-        List<UniMicroReportViewModel> GetExternalReportViewModels();
+        Task<IEnumerable<HourDetailModel>> GetHoursWithFilters(DynamicParameters parameters);
+        Task<IEnumerable<HourDetailModel>> GetHoursReport(DynamicParameters parameters);
+        Task<IEnumerable<OrderPaginationModel>> PaginateOrders(DynamicParameters parameters);
+        Task<IEnumerable<OrderPaginationModel>> PaginateOrdersForPWA(DynamicParameters parameters);
+        Task<OrderDetailViewModel> GetOrderDetailView(DynamicParameters parameters);
+        Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters);
+        Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters);
+        Task<int> GetProjectsPaginationCount(DynamicParameters parameters);
+        Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters);
+        Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters);
+        Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersInDetails(DynamicParameters parameters);
+        Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersForReport(DynamicParameters parameters);
+        Task<decimal> GetTotalHoursBetweenDates(DynamicParameters parameters);
+        Task<IEnumerable<UniMicroReportViewModel>> GetExternalReportViewModels();
+        Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters);
+        Task<IEnumerable<ExpertisePaginationModel>> PaginateExpertise(DynamicParameters parameters);
+        Task<IEnumerable<DeviationMeasurePaginationModel>> PaginateDeviationMeasure(DynamicParameters parameters);
+        Task<IEnumerable<ChemicalListPaginationModel>> PaginateChemicalList(DynamicParameters parameters);
+        Task<IEnumerable<ContactPaginationModel>> PaginateContacts(DynamicParameters parameters);
+        Task<IEnumerable<EquipmentPaginationModel>> PaginateEquipments(DynamicParameters parameters);
+        // Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters);
+        Task<IEnumerable<InternalEquipmentPaginationModel>> PaginateInternalEquipments(DynamicParameters parameters);
 
-        int GeEquipmentsPaginationCount(DynamicParameters parameters);
-        List<EquipmentPaginationModel> PaginateEquipments(DynamicParameters parameters);
-        int GeCustomerEquipmentsPaginationCount(DynamicParameters parameters);
-        List<EquipmentPaginationModel> PaginateCustomerEquipments(DynamicParameters parameters);
+        Task<IEnumerable<EquipmentPaginationModel>> PaginateOrderEquipments(DynamicParameters parameters);
+        Task<int> GetBuildingPaginationCount(DynamicParameters parameters);
+        Task<IEnumerable<BuildingPaginationModel>> PaginateBuildings(DynamicParameters parameters);
 
-        int GeOrderEquipmentsPaginationCount(DynamicParameters parameters);
-        List<EquipmentPaginationModel> PaginateOrderEquipments(DynamicParameters parameters);
-        int GetBuildingPaginationCount(DynamicParameters parameters);
-        List<BuildingPaginationModel> PaginateBuildings(DynamicParameters parameters);
+        Task<InvoiceResultEHF> GetInvoiceEHFResult(DynamicParameters parameters);
+        Task<IEnumerable<OrderPaginationModel>> GetMyOrders(DynamicParameters parameters);
+        Task<IEnumerable<OrderPaginationModel>> GetMyOrdersWithGlobalState(DynamicParameters parameters);
+        Task<IEnumerable<OrderPaginationModel>> GetMyProjectsWithGlobalState(DynamicParameters parameters);
+        Task<IEnumerable<OrderPaginationModel>> GetOrders(DynamicParameters parameters);
+        Task<IEnumerable<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
+        Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters);
+        Task<IEnumerable<CustomerRelateBuildingModel>> GetCustomerRelateBuildings(DynamicParameters parameters);
+        Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter);
+        Task<IEnumerable<EquipmentImageModel>> GetEquipmentImages(EquipmentImageSearchFilter filter);
+        Task<IEnumerable<OfferImageModel>> GetOfferImages(OfferImageSearchFilter filter);
 
-        InvoiceResultEHF GetInvoiceEHFResult(DynamicParameters parameters);
-        List<OrderPaginationModel> GetMyOrders(DynamicParameters parameters);
-        List<OrderPaginationModel> GetMyOrdersWithGlobalState(DynamicParameters parameters);
-        List<OrderPaginationModel> GetMyProjectsWithGlobalState(DynamicParameters parameters);
-        List<OrderPaginationModel> GetOrders(DynamicParameters parameters);
-        List<OrderPaginationModelWithCompleted> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
-        List<OrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters);
-        List<CustomerRelateBuildingModel> GetCustomerRelateBuildings(DynamicParameters parameters);
-        List<OrderImageModel> GetOrderImages(OrderImageSearchFilter filter);
-        int SetNotificationsInQueue();
-        List<NotificationsQueueEmailModel> GetNotificationsFromQueue();
-        ToDoResult GetToDoPaginationList(DynamicParameters parameters);
-        List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEvents(string startDate, string endDate);
-        List<ProjectResourceCalendar_dbresult> ProjectResourceCalendarEventsByUser(string startDate, string endDate,int userId);
-        List<LeaveList> GetLeaveList();
+        Task<int> SetNotificationsInQueue();
+        Task<IEnumerable<NotificationsQueueEmailModel>> GetNotificationsFromQueue();
+        Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters);
+        Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters);
+        Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEvents(string startDate, string endDate);
+        Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEventsByUser(string startDate, string endDate,int userId);
+        Task<IEnumerable<LeaveList>> GetLeaveList();
+
+        Task<int> UpsertCustomerForTripletex(string tripletexId);
+
+        Task<int> GetLastEquipmentNumber();
+
+        #region WarehouseProcedures
+
+        Task<IEnumerable<WarehouseOrderPaginationModel>> PaginateWarehouseOrders(DynamicParameters parameters);
+        Task<IEnumerable<SupplierOrderModel>> GetSupplierOrderWithQty(DynamicParameters parameters);
+        Task<int> GetSupplierOrderCount();
+        Task<int> GetTransferOrderCount();
+        Task<IEnumerable<AdjustmentOrderModel>> GetAdjustmentOrderForPWA(DynamicParameters parameters);
+        Task<int> GetAdjustmentOrderCount();
+        Task<IEnumerable<TransferOrderModel>> GetTransferOrderForPWA(DynamicParameters parameters);
+
+        Task<IEnumerable<ProductByOrder>> GetProductByOrderWithQty(DynamicParameters parameters);
+
+        Task<IEnumerable<StockPaginationResult>> GetStocksPagination(DynamicParameters parameters);
+
+        Task<IEnumerable<ProductSearchModel>> SearchForProduct(DynamicParameters parameters);
+        Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(DynamicParameters parameters);
+        Task<IEnumerable<ProductWithSupplierModel>> SearchProductWithSupplier(DynamicParameters parameters);
+        Task<ProductWrapper> GetProductInformation(DynamicParameters parameters);
+
+        Task<IEnumerable<CCSheetItemPaginationModel>> PaginateCCSheetItem(DynamicParameters parameters);
+        Task<IEnumerable<CCSheetAddNewSearchResult>> GetCCSheetAddNewSearchResult(DynamicParameters parameters);
+
+        Task<int> GetProductBatchHistoryPaginationCount(DynamicParameters parameters);
+        Task<IEnumerable<ProductBatchHistoryPaginationModel>> PaginateProductBatchHistory(DynamicParameters parameters);
+
+        Task<IEnumerable<SupplierProductPackage>> GetSupplierProductpakage(DynamicParameters parameters);
+
+        #endregion WarehouseProcedures
     }
 }

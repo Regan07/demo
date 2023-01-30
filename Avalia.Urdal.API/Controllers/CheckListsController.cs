@@ -2,44 +2,62 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Shark.PdfConvert;
+using Spire.Pdf;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class CheckListsController : ControllerBase
     {
+        private readonly IChecklistApiConfiguration _checklistApiConfiguration;
         private readonly IDBRepository<CheckList> _dBRepository;
-        public CheckListsController(IDBRepository<CheckList> dBRepository)
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
+        public CheckListsController(IDBRepository<CheckList> dBRepository,
+            IChecklistApiConfiguration checklistApiConfiguration,
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
+            _checklistApiConfiguration = checklistApiConfiguration;
             _dBRepository = dBRepository;
+            _configuration = configuration;
+            _authServices = authServices;
         }
 
         [HttpGet]
-        public ActionResult<List<CheckList>> Get()
+        public async Task<IEnumerable<CheckList>> Get()
         {
-            return _dBRepository.GetAll();
+            return await _dBRepository.GetAll();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<CheckList> Get(int id)
+        public async Task<ActionResult<CheckList>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -52,26 +70,37 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<CheckList> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<CheckList> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public ActionResult<CheckList> Post(CheckList obj)
+        public async Task<ActionResult<CheckList>> Post(CheckList obj)
         {
-            var newObj = _dBRepository.Add(obj);
+            obj.Created_By = _authServices.GetUserId();
+            obj.Created_On = DateTime.Now;
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<CheckList> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<CheckList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(obj, parameters);
+
+                // try to remove following block if have time
+                obj.Updated_By = _authServices.GetUserId();
+                obj.Updated_On = DateTime.Now;
+
+                newObj = await _dBRepository.Update(newObj);
+
                 return newObj;
             }
             else
@@ -81,12 +110,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -95,17 +124,362 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete]
-        [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        [Route("delete_pdf_template/{checklist_template_id}")]
+        public async Task<ActionResult<bool>> RemoveTemplate(
+             [FromServices] IWebHostEnvironment hostingEnvironment,
+             [FromServices] IAuthServices authServices,
+             int checklist_template_id)
         {
-            if (ids != null && ids.ids != null)
+            var checklistObj = await _dBRepository.GetById(checklist_template_id);
+            if (checklistObj != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                string pdfTemplatePath = checklistObj.PdfTemplatePath;
+
+                checklistObj.PdfTemplatePath = null;
+                await _dBRepository.Update(checklistObj);
+
+                if (!string.IsNullOrEmpty(pdfTemplatePath))
+                {
+                    // delete the uploaded template
+                    var domain = authServices.GetDomain();
+                    string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                    var filePath = Path.Combine(templatePath, pdfTemplatePath);
+                    if (System.IO.File.Exists(filePath))
+                    {
+                        System.IO.File.Delete(filePath);
+                    }
+                }
+            }
+            
+            return true;
+
+        }
+
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_pdf_template/{checklist_template_id}")]
+        public async Task<ActionResult<bool>> Upload(
+             [FromServices] IWebHostEnvironment hostingEnvironment,
+             [FromServices] IAuthServices authServices,
+             int checklist_template_id)
+        {
+            var checklistObj = await _dBRepository.GetById(checklist_template_id);
+            if (checklistObj != null)
+            {
+                var files = Request.Form.Files;
+
+                if (files != null && files.Count > 0)
+                {
+                    var domain = authServices.GetDomain();
+                    var file = files[0];
+                    string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                    if (!Directory.Exists(templatePath))
+                    {
+                        Directory.CreateDirectory(templatePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        checklistObj.TemplateOriginalName = fileName;
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(templatePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        //Load pdf file and check for it has form elements
+                        PdfDocument doc = new PdfDocument();
+                        doc.LoadFromFile(fullPath);
+                       // if (doc.Form == null) throw new Exception("There is no form elements in template");
+
+
+                        checklistObj.PdfTemplatePath = newFileName;
+                        await _dBRepository.Update(checklistObj);
+                    }
+                }
+                return true;
             }
             else
             {
                 return NotFound();
             }
+
+        }
+
+        [HttpGet]
+        [Route("download_pdf_template/{checklist_template_id}")]
+        public async Task<ActionResult<string>> Download(
+            [FromServices] IWebHostEnvironment hostingEnvironment,
+             [FromServices] IAuthServices authServices,
+            int checklist_template_id)//file name
+        {
+            var checklistObj = await _dBRepository.GetById(checklist_template_id);
+            if (checklistObj != null)
+            {
+                var domain = authServices.GetDomain();
+                string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                if (!Directory.Exists(templatePath))
+                {
+                    Directory.CreateDirectory(templatePath);
+                }
+
+                var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
+                if (!System.IO.File.Exists(filePath))
+                {
+                    return Content("File not exists!");
+                }
+                else
+                {
+                    string fileName = !string.IsNullOrEmpty(checklistObj.TemplateOriginalName) ? checklistObj.TemplateOriginalName : checklistObj.PdfTemplatePath;
+                    string pathToCopy = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                    if (System.IO.File.Exists(pathToCopy))
+                    {
+                        System.IO.File.Delete(pathToCopy);
+                    }
+                    System.IO.File.Copy(filePath, pathToCopy);
+                    return Path.GetFileName(pathToCopy);
+                }
+
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("generate_pdf/{id}")]
+        public async Task<ActionResult<string>> GeneratePdf(
+            [FromServices] IWebHostEnvironment hostingEnvironment,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] ISpireDocServices spireDocServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IChecklistServices checklistPdfMappingServices,
+            [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
+            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            [FromBody] ChecklistPdfTemplateGeneratePdfModel model,
+            int id,
+            string module)
+        {
+            int checklistTemplateId =  0;
+            string checklistName = "checklist_export";
+            int moduleId = 0;
+            int recordId = 0;
+            if (module == "order")
+            {
+                var obj = await orderChecklistRepository.GetById(id);
+                if (obj != null)
+                {
+                    checklistName = obj.Name;
+                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                    moduleId = 1;
+                    recordId = obj.Order_Id;
+                }
+            } else if (module == "equipment")
+            {
+                var obj = await equipmentChecklistRepository.GetById(id);
+                if (obj != null)
+                {
+                    checklistName = obj.Name;
+                    checklistTemplateId = obj.Checklist_Template_Id ?? 0;
+                    moduleId = 3;
+                    recordId = obj.Equipment_Id;
+                }
+            }
+
+
+            checklistName = checklistName.Trim();
+
+            if (checklistTemplateId > 0)
+            {
+                var checklistObj = await _dBRepository.GetById(checklistTemplateId);
+                if (checklistObj != null)
+                {
+
+                    if (!string.IsNullOrEmpty(checklistObj.PdfTemplatePath))
+                    {
+
+                        var tempPath = CommonHelper.GetTempFolderPath();
+                        string filesLocation = tempPath + $"checklist_{Guid.NewGuid()}/";
+                        if (!Directory.Exists(filesLocation))
+                        {
+                            Directory.CreateDirectory(filesLocation);
+                        }
+                        
+                        try
+                        {
+                            await getChecklistDocumentsPdf(model.ChecklistApi_ChecklistId, filesLocation);
+                        } catch
+                        {
+                            // will add handling
+                        }
+
+                        // generate field mapped pdf
+                        var domain = authServices.GetDomain();
+                        string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                        if (!Directory.Exists(templatePath))
+                        {
+                            Directory.CreateDirectory(templatePath);
+                        }
+                        var filePath = Path.Combine(templatePath, checklistObj.PdfTemplatePath);
+                        if (!System.IO.File.Exists(filePath))
+                        {
+                            throw new Exception("File not exists!");
+                        }
+
+                        string destMappedPdfPath = Path.Combine(filesLocation, checklistName.Trim() + ".pdf");
+
+                        if (moduleId > 0)
+                        {
+                            var moduleFieldValues = await sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
+                            foreach (var item in moduleFieldValues)
+                            {
+                                
+                                var field = new ChecklistPdfTemplateFieldDataSet();
+                                field.Type = FieldTypes.TEXT;
+                                field.Name = "{"+item.Key+"}";
+                                field.Value = item.Value;
+                                model.Fields.Add(field);
+                                // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
+                            }
+                        }
+                        destMappedPdfPath = await checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, model.Fields);
+
+
+                        // merge two pdfs
+                        string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
+                        pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+
+                        if (System.IO.File.Exists(pdfPath))
+                        {
+                            return Path.GetFileName(pdfPath);
+                        }
+                        else
+                        {
+                            throw new Exception("No Pdf File found, something went wrong!");
+                        }
+                    }
+                }
+
+            }
+            
+            return NotFound();
+        }
+
+        private async Task getChecklistDocumentsPdf(string checklistId, string filesLocation)
+        {
+            string filePath = Path.Combine(filesLocation, Path.GetFileName("Attachments.pdf"));
+            if (System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/get_checklist_documents_as_pdf/{checklistId}";
+
+            using (var httpClient = new HttpClient())
+            {
+                httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+                byte[] bytes = await httpClient.GetByteArrayAsync(url);
+                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
+                System.IO.Path.GetFileName(filePath);
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        // Machine service checklist pdf report
+        [HttpPost]
+        [Route("generate_pdf_for_machine_service_checklist")]
+        public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent)
+        {
+            return Path.GetFileName(GeneratePdfReport(htmlContent));
+        }
+
+        private string GeneratePdfReport(HtmlContentModel htmlContent)
+        {
+            string content = htmlContent.Content;
+            if (string.IsNullOrEmpty(htmlContent.VisibleFileName))
+            {
+                htmlContent.VisibleFileName = htmlContent.FileName;
+            }
+            string fileName = htmlContent.VisibleFileName;
+
+            string header = htmlContent.Pdf_Header ?? string.Empty;
+            string footer = htmlContent.Pdf_Footer ?? string.Empty;
+            string title = htmlContent.FileName ?? String.Empty;
+
+            // string tempDir = CommonHelper.GetTempFolderPath();
+            string filesLocation = CommonHelper.GetTempFolderPath();
+            if (!Directory.Exists(filesLocation))
+            {
+                Directory.CreateDirectory(filesLocation);
+            }
+            if (string.IsNullOrEmpty(fileName))
+            {
+                fileName = "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            }
+            string filePath = Path.Combine(filesLocation, fileName);
+            string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
+            var pdfSettings = new PdfConversionSettings
+            {
+                Title = title,
+                Content = rawhtmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            };
+            if (htmlContent.IsLandscape)
+            {
+                pdfSettings.Orientation = Shark.PdfConvert.PdfPageOrientation.Landscape;
+            }
+            if (!string.IsNullOrEmpty(header))
+            {
+                pdfSettings.PageHeaderHtml = CommonHelper.Base64Decode(header);
+            }
+            if (!string.IsNullOrEmpty(footer))
+            {
+                pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
+            }
+            PdfConvert.Convert(pdfSettings);
+            return filePath;
+        }
+
+        [HttpPost]
+        [Route("copy_checklists/{module}")]
+        public async Task<bool> CopyChecklists([FromServices] IChecklistServices checklistServices,
+            MultipleIntIds ids, int module)
+        {
+            bool copied = false;
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                copied = await checklistServices.CopyChecklists(ids.ids, module);
+            }
+            return copied;
+        }
+        [HttpPost]
+        [Route("copy_checklist_forms")]
+        public async Task<bool> CopyChecklistsForms([FromServices] IChecklistServices checklistServices,
+            MultipleIntIds ids)
+        {
+            bool copied = false;
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                copied = await checklistServices.CopyChecklistsForms(ids.ids);
+            }
+            return copied;
         }
     }
 }

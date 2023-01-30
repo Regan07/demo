@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Microsoft.Graph;
 using Microsoft.SharePoint.Client;
 using System;
 using System.Collections.Generic;
@@ -9,6 +10,16 @@ namespace Avalia.Urdal.API.Models
 {
     public class SharePointWrapper
     {
+    }
+
+    public class SharePointInitializeModel
+    {
+        public string _accessToken { get; set; }
+        public string _siteId { get; set; }
+        public string _listId { get; set; }
+        public string _userListId { get; set; }
+        public string _baseFolderId { get; set; }
+        public GraphServiceClient _graphClient { get; set; }
     }
 
     public class SharePointSearchModel
@@ -99,6 +110,12 @@ namespace Avalia.Urdal.API.Models
         public List<SharePointProperty> Properties { get; set; }
     }
 
+    public class SharePointCopyFolderAndDocModel
+    {
+        public string Id { get; set; }
+        public bool IsDocument { get; set; }
+    }
+
     public class SharePointItem
     {
         public string Id { get; set; }
@@ -126,22 +143,13 @@ namespace Avalia.Urdal.API.Models
         public string Version_Number { get; set; }
     }
 
-    public class SharePointInstancePerUser
-    {
-        public int User_Id { get; set; }
-        public ClientContext ClientContext { get; set; }
-        public List List { get; set; }
-        public string BaseUrl { get; set; }
-        public string Crm_Base_Folder_Id { get; set; }
-    }
-
     public class SharePointField
     {
         public string Name { get; set; }
         public string Title { get; set; }
         public int Type { get; set; }
         public List<string> Choices { get; set; }
-        public List<SharePointUser> Users { get; set; }
+        public List<SharePointUserLookup> Users { get; set; }
         public bool Required { get; set; }
         public bool ReadOnly { get; set; }
     }
@@ -157,6 +165,24 @@ namespace Avalia.Urdal.API.Models
         public string Id { get; set; }
         public string Name { get; set; }
         public string Email { get; set; }
+    }
+
+    public class SharePointUserLookup
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class SharePointListViewModelForSetting
+    {
+        public List<SharePointIdAndNameModel> Lists { get; set; }
+        public List<SharePointIdAndNameModel> UserLists { get; set; }
+    }
+
+    public class SharePointDomain
+    {
+        public string Id { get; set; }
+        public bool IsDefault { get; set; }
     }
 
     public class SharePointProperty
@@ -202,6 +228,17 @@ namespace Avalia.Urdal.API.Models
     {
         public string Parent_Id { get; set; }
         public string Name { get; set; }
+        public int record_id { get; set; }
+        public int module { get; set; }
+    }
+
+    public class SharePointCreateDocumentTemplate
+    {
+        public string Parent_Id { get; set; }
+        public int template_id { get; set; }
+        public int record_id { get; set; }
+        public int module { get; set; }
+        public Dictionary<string, string> properties { get; set; }
     }
 
     public class SharePointSiteModel
@@ -213,6 +250,10 @@ namespace Avalia.Urdal.API.Models
     public class SharePointSiteWithAccessToken
     {
         public string AccessToken { get; set; }
+        public string RefreshToken { get; set; }
+        public DateTime? AccessTokenExpiresAt { get; set; }
+        public DateTime? RefreshTokenValidFrom { get; set; }
+        public string UserDisplayName { get; set; }
         public SharePointSiteModel Site { get; set; }
     }
 
@@ -227,6 +268,12 @@ namespace Avalia.Urdal.API.Models
     {
         public string Id { get; set; }
         public string Name { get; set; }
+    }
+
+    public class SharePointCreateFromTemplateModel
+    {
+        public string TemplateId { get; set; }
+        public string FolderId { get; set; }
     }
 
     public enum SharePointFieldType

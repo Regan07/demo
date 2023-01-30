@@ -1,0 +1,17 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+
+namespace Avalia.Urdal.DAL.ViewModels
+{
+    public class ToDoPaginationModel : ToDo
+    {
+        public string AssignedToName { get; set; }
+        public string OrderNumber { get; set; }
+        public string OrderName { get; set; }
+        public int OrderId { get; set; }
+        public string TaskStatus { get; set; }
+        public string CustomerName { get; set; }
+        public string EquipmentName { get; set; }
+        public int? Total { get; set; }
+    }
+}

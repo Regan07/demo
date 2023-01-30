@@ -2,14 +2,19 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Avalia.Conform.API.Controllers
+namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class EventCategoriesController : ControllerBase
@@ -22,15 +27,16 @@ namespace Avalia.Conform.API.Controllers
         }
 
         [HttpGet]
-        public ActionResult<List<EventCategory>> Get()
+        public async Task<IEnumerable<EventCategory>> Get()
         {
-            return _commonManipulations.GetAll().OrderBy(x => x.Position).ToList();
+            var result = await _commonManipulations.GetAll();
+            return result.OrderBy(x => x.Position).ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<EventCategory> Get(int id)
+        public async Task<ActionResult<EventCategory>> Get(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -42,21 +48,21 @@ namespace Avalia.Conform.API.Controllers
         }
 
         [HttpPost]
-        public ActionResult<EventCategory> Post(EventCategory obj)
+        public async Task<ActionResult<EventCategory>> Post(EventCategory obj)
         {
-            var newObj = _commonManipulations.Add(obj);
-            UpdateDefaultListItem(newObj);
+            var newObj = await _commonManipulations.Add(obj);
+            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<EventCategory> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<EventCategory>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                var newObj = _commonManipulations.Update(obj, parameters);
-                UpdateDefaultListItem(newObj);
+                var newObj = await _commonManipulations.Update(obj, parameters);
+                await UpdateDefaultListItem(newObj);
                 return newObj;
             }
             else
@@ -66,12 +72,12 @@ namespace Avalia.Conform.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _commonManipulations.GetSingle(x => x.Id == id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return _commonManipulations.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -81,29 +87,29 @@ namespace Avalia.Conform.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
                 return NotFound();
             }
         }
-        private void UpdateDefaultListItem(EventCategory obj)
+        private async Task UpdateDefaultListItem(EventCategory obj)
         {
             if (obj.Is_Default != null && (bool)obj.Is_Default)
             {
-                var allRecords = _commonManipulations.GetMultiple(x => x.Is_Default != null && (bool)x.Is_Default);
+                var allRecords = await _commonManipulations.GetMultiple(x => x.Is_Default != null && (bool)x.Is_Default);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.Is_Default).ToLower(), false);
-                        _commonManipulations.Update(item, param);
+                        await _commonManipulations.Update(item, param);
                     }
                 }
             }

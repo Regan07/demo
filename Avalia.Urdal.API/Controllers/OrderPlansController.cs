@@ -1,16 +1,21 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -23,47 +28,99 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{order_id}")]
-        public ActionResult<List<OrderPlan>> GetPlans(int order_id)
+        public async Task<ActionResult<List<OrderPlanViewModel>>> GetPlans(
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IMapper mapper,
+            int order_id)
         {
-            return _dBRepository.GetMultiple(x => x.OrderId == order_id);
+            List<OrderPlanViewModel> result = new List<OrderPlanViewModel>();
+
+            var allUsers = await usersRepository.GetAll();
+            var records = await _dBRepository.GetMultiple(x => x.OrderId == order_id);
+            foreach (var item in records)
+            {
+                var viewModel = mapper.Map<OrderPlanViewModel>(item);
+                var userObj = allUsers.FirstOrDefault(x => x.Id == item.EmployeeId);
+                if(userObj != null)
+                {
+                    viewModel.EmployeeName = userObj.Name;
+                    viewModel.EmployeeColor = userObj.Color;
+                    result.Add(viewModel);
+                }
+            }
+            result = result.OrderBy(x => x.EmployeeName).ToList();
+            return result;
         }
 
-        [HttpPost]
-        public ActionResult<OrderPlan> Post(OrderPlan model)
+        [HttpPut("{id}")]
+        public async Task<ActionResult<OrderPlan>> Put(int id, OrderPlan orderplanObj,
+            DateTime lastdateon,
+            [FromServices] IDBRepository<ResourcePlanning> resourcesRepository)
         {
-            var existingObj = _dBRepository.GetSingle(x => x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date);
-            if (existingObj == null)
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
             {
-                return _dBRepository.Add(model);
+                var newObj = await _dBRepository.Update(orderplanObj);
+                if (newObj != null)
+                {
+                    var existingMatchingEvent = await resourcesRepository.GetSingle(x => (x.OrderId == obj.OrderId) && (x.EmployeeId == obj.EmployeeId) && (x.DateOn.Date == lastdateon.Date));
+                    if (existingMatchingEvent != null)
+                    {
+                        existingMatchingEvent.StartAt = newObj.StartAt;
+                        existingMatchingEvent.EndAt = newObj.EndAt;
+                        existingMatchingEvent.DateOn = newObj.DateOn;
+                        await resourcesRepository.Update(existingMatchingEvent);
+                    }
+                }
+                return newObj;
             }
             else
             {
-                model.Id = existingObj.Id;
-                return _dBRepository.Update(model);
+                return NotFound();
             }
         }
 
         [HttpPost]
         [Route("bulk_save")]
-        public ActionResult<List<OrderPlan>> BulkSave(
-            [FromBody] List<OrderPlan> models)
+        public async Task<ActionResult<List<OrderPlan>>> BulkSave(
+            [FromServices] IDBRepository<ResourcePlanning> resourcesRepository,
+            [FromBody] List<OrderPlanSaveModel> models)
         {
             List<OrderPlan> result = new List<OrderPlan>();
             if (models != null && models.Count > 0)
             {
-                var allRecords = _dBRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
+                var allRecords = await _dBRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
+
+                if (allRecords == null || allRecords.Count() == 0)
+                {
+                    //then this is the first time the plans are added, so check for already existing resourceplanning and delete them
+                    var resourcePlannings = await resourcesRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
+                    foreach (var resourcePlanning in resourcePlannings)
+                    {
+                        await resourcesRepository.Delete(resourcePlanning);
+                    }
+                }
+
                 foreach (var model in models)
                 {
-                    var existingObj = allRecords.FirstOrDefault(x => x.OrderId == model.OrderId && x.DateOn.Date == model.DateOn.Date);
-                    if (existingObj == null)
+                    if(model.Employees != null && model.Employees.Count > 0)
                     {
-                        result.Add(_dBRepository.Add(model));
+                        foreach (var employee in model.Employees)
+                        {
+                            model.EmployeeId = employee;
+                            var existingObj = allRecords.FirstOrDefault(x => x.OrderId == model.OrderId && x.EmployeeId != null && x.EmployeeId == employee && x.DateOn.Date == model.DateOn.Date);
+                            if (existingObj == null)
+                            {
+                                result.Add(await _dBRepository.Add(model));
+                            }
+                            else
+                            {
+                                model.Id = existingObj.Id;
+                                result.Add(await _dBRepository.Update(model));
+                            }
+                        }
                     }
-                    else
-                    {
-                        model.Id = existingObj.Id;
-                        result.Add(_dBRepository.Update(model));
-                    }
+                    
                 }
             }
             return result;
@@ -71,12 +128,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -86,11 +143,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {

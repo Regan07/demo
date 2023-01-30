@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO.UserAccess;
 using Dapper;
 using Microsoft.Extensions.Configuration;
@@ -16,13 +17,21 @@ namespace Avalia.Urdal.API.Services.UserAccess
         private readonly IConfiguration _configuration;
         private IDbConnection _con;
         private readonly IAuthServices _authServices;
-        
-        public UserAccessService(IConfiguration configuration, IAuthServices authServices)
+        private readonly ITenantProvider _tenantProvider;
+
+        public UserAccessService(IConfiguration configuration, 
+            ITenantProvider tenantProvider,
+            IAuthServices authServices)
         {
             _authServices = authServices;
             _configuration = configuration;
-            _con = new SqlConnection(_configuration.GetConnectionString("DatabaseConnString"));
+            _tenantProvider = tenantProvider;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
         }
+
         public UserAccessResponse GetListAsync(string language,int UserRoleId)
         {
             UserAccessResponse userAccessResponse = new UserAccessResponse();
@@ -173,7 +182,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 return userAccessResponse;
             
             }
-            catch (Exception ex)
+            catch
             {
                 return userAccessResponse;
             }
@@ -188,28 +197,28 @@ namespace Avalia.Urdal.API.Services.UserAccess
             {
                 string query = string.Empty;
                 DynamicParameters parameters = new DynamicParameters();
-               // if (_authServices.IsAdmin())
-               // {
-               //     query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from WebPage as wp  
-               //     where  Is_Mobile_Page=0 and wp.IsEnabled=1";
- 
-               // }
-               // else
-               // {
-               //     query= @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
-			            //inner join
-			            //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1
-			            //inner join
-			            //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId";
-               //     parameters.Add("@userId", _authServices.GetUserId());
-               // }
+                // if (_authServices.IsAdmin())
+                // {
+                query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title, wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey from WebPage as wp  
+                    where  Is_Mobile_Page=0 and wp.IsEnabled=1";
 
-                query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
-			            inner join
-			            WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1 and useraccess.CanAccessPage=1
-			            inner join
-			            [User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId ";
-                parameters.Add("@userId", _authServices.GetUserId());
+                // }
+                // else
+                // {
+                //     query= @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
+                //inner join
+                //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1
+                //inner join
+                //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId";
+                //     parameters.Add("@userId", _authServices.GetUserId());
+                // }
+
+                // query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title  from UserAccess as useraccess
+                //inner join
+                //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1 and useraccess.CanAccessPage=1
+                //inner join
+                //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId ";
+                // parameters.Add("@userId", _authServices.GetUserId());
 
 
                 parameters.Add("@language", language);
@@ -232,6 +241,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             Parent_Id = subPage.Parent_Id,
                             ModuleId=subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
+                            TranslationKey = subPage.TranslationKey,
+                            En_Name=subPage.En_Name,
+                            No_Name=subPage.No_Name
                         });
                         _hasChildPage = true;
                     }
@@ -245,18 +257,21 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
                         hasChildren = _hasChildPage,
-                        ChildPages = childPages
+                        ChildPages = childPages,
+                        TranslationKey = item.TranslationKey,
+                        En_Name = item.En_Name,
+                        No_Name = item.No_Name
                     });
 
                 }
               
 
                 //Settings Menus
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == true))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == true).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserMenus> childPages = new List<UserMenus>();
-                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId))
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId).OrderBy(x => x.Order_No))
                     {
                         childPages.Add(new UserMenus
                         {
@@ -266,7 +281,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             icon = subPage.icon,
                             ModuleId = subPage.ModuleId,
                             Parent_Id = subPage.Parent_Id,
-                        
+                            TranslationKey = item.TranslationKey,
+                            En_Name = item.En_Name,
+                            No_Name = item.No_Name,
                             WebPageId = subPage.WebPageId,
                         });
                         _hasChildPage = true;
@@ -281,12 +298,22 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
                         hasChildren = _hasChildPage,
-                        ChildPages = childPages
+                        ChildPages = childPages,
+                        TranslationKey = item.TranslationKey,
+                        En_Name = item.En_Name,
+                        No_Name = item.No_Name
                     });
 
                 }
 
                 userMenusResponse.main_menus = mainMenus;
+
+                //restrict project menu since warehouse is implemented now
+                if (userMenusResponse != null && userMenusResponse.main_menus != null)
+                {
+                    userMenusResponse.main_menus = mainMenus.Where(x => x.ModuleId != "products" && !x.isSettings).ToList();
+                }
+
                 userMenusResponse.settings_menus = settingsMenus;
 
                 return userMenusResponse;
@@ -294,7 +321,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 //return 
 
             }
-            catch (Exception ex)
+            catch
             {
                 return userMenusResponse;
             }
@@ -303,42 +330,65 @@ namespace Avalia.Urdal.API.Services.UserAccess
         {
             UserMobileAppMenusResponse userMenusResponse = new UserMobileAppMenusResponse();
             List<UserMenus> mainMenus = new List<UserMenus>();
+            List<UserMenus> mobileMenus = new List<UserMenus>();
             try
             {
+
+                string webQuery = string.Empty;
+                DynamicParameters webParameters = new DynamicParameters();
+                webQuery = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title, wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey from WebPage as wp  
+                    where  Is_Mobile_Page=0 and wp.IsEnabled=1";
+
+                webParameters.Add("@language", language);
+
+                var _webData = _con.Query<UserMenus>(webQuery, webParameters, commandType: CommandType.Text).ToList();
+                foreach (var item in _webData.Where(x => x.Parent_Id == 0).OrderBy(x => x.Order_No))
+                {
+                    bool _hasChildPage = false;
+                    List<UserMenus> childPages = new List<UserMenus>();
+                    foreach (var subPage in _webData.Where(x => x.Parent_Id == item.WebPageId).OrderBy(x => x.Order_No))
+                    {
+                        childPages.Add(new UserMenus
+                        {
+                            isSettings = subPage.isSettings,
+                            title = subPage.title,
+                            to = subPage.to,
+                            icon = subPage.icon,
+                            Parent_Id = subPage.Parent_Id,
+                            ModuleId = subPage.ModuleId,
+                            WebPageId = subPage.WebPageId,
+                            TranslationKey = subPage.TranslationKey,
+                            En_Name = subPage.En_Name,
+                            No_Name = subPage.No_Name
+                        });
+                        _hasChildPage = true;
+                    }
+                    mainMenus.Add(new UserMenus
+                    {
+                        isSettings = item.isSettings,
+                        title = item.title,
+                        to = item.to,
+                        icon = item.icon,
+                        ModuleId = item.ModuleId,
+                        Parent_Id = item.Parent_Id,
+                        WebPageId = item.WebPageId,
+                        hasChildren = _hasChildPage,
+                        ChildPages = childPages,
+                        TranslationKey = item.TranslationKey,
+                        En_Name = item.En_Name,
+                        No_Name = item.No_Name
+                    });
+
+                }
+
+
                 string query = string.Empty;
                 DynamicParameters parameters = new DynamicParameters();
-               //     if (_authServices.IsAdmin())
-               //     {
 
-               //     query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
-               //          union all
-               //         select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1  ";
-               //     }
-               //     else
-               //     {
-               //     query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from UserAccess as useraccess
-			            //inner join
-			            //WebPage as wp on wp.id=useraccess.WebPageId and wp.Is_Mobile_Page=1 and wp.IsEnabled=1
-			            //inner join
-			            //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId
-               //     union all
-               //     select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1 ";
-
-               //     parameters.Add("@userId", _authServices.GetUserId());
-               //     }
-
-                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type]  from UserAccess as useraccess
-			            inner join
-			            WebPage as wp on wp.id=useraccess.WebPageId and wp.Is_Mobile_Page=1 and wp.IsEnabled=1 and useraccess.CanAccessPage=1   
-			            inner join
-			            [User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId 
-                    union all
-                    select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type] from Modules where [Type]=2 and IsEnabled=1 ";
-
-                parameters.Add("@userId", _authServices.GetUserId());
-
+                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type], wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
+                         union all
+                        select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type], '' as en_name, '' as no_name, '' as translationkey from Modules where [Type]=2 and IsEnabled=1  ";
                 parameters.Add("@language", language);
-                // parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
 
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
@@ -359,10 +409,13 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             ModuleId = subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
                             IsEnabled=true,
+                            TranslationKey = item.TranslationKey,
+                            En_Name = item.En_Name,
+                            No_Name = item.No_Name
                         });
                         _hasChildPage = true;
                     }
-                    mainMenus.Add(new UserMenus
+                    mobileMenus.Add(new UserMenus
                     {
                         isSettings = item.isSettings,
                         title = item.title,
@@ -375,20 +428,21 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         hasChildren = _hasChildPage,
                         ChildPages = childPages,
                         IsEnabled = true,
+                        TranslationKey = item.TranslationKey,
+                        En_Name = item.En_Name,
+                        No_Name = item.No_Name
                     });
 
                 }
-
-
         
-                userMenusResponse.mobile_web_app_menus = mainMenus;
-
+                userMenusResponse.mobile_web_app_menus = mobileMenus;
+                userMenusResponse.main_menus = mainMenus;
                 return userMenusResponse;
 
                 //return 
 
             }
-            catch (Exception ex)
+            catch
             {
                 return userMenusResponse;
             }

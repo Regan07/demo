@@ -5,6 +5,9 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Shark.PdfConvert;
@@ -53,9 +56,10 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(GeneratePdfReport(htmlContent));
         }
 
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("share")]
-        public ActionResult<bool> Share([FromServices] ISmtpConfiguration _smtpConfiguration, ShareAttachment share)
+        public async Task<ActionResult<bool>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices, ShareAttachment share)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + share.FileName;
@@ -78,7 +82,15 @@ namespace Avalia.Urdal.API.Controllers
             {
                 body = share.Body;
             }
-            var result = MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            var fromUser = share.FromMailAddress;
+            if (string.IsNullOrEmpty(fromUser))
+            {
+                fromUser = _smtpConfiguration.From;
+            }
+
+            var result = MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             return result;
         }
 
@@ -89,13 +101,19 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = tempDir + fileNameWrapper + ".pdf";
 
             string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
-            PdfConvert.Convert(new PdfConversionSettings
+
+            var pdfSetting = new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
                 PdfToolPath = _configuration["WkHtmlExePath"]
-            });
+            };
+            if(contentModel.IsLandscape)
+            {
+                pdfSetting.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(pdfSetting);
 
             return filePath;
         }

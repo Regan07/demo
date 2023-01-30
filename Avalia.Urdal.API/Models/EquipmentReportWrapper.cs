@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -43,5 +44,72 @@ namespace Avalia.Urdal.API.Models
         public List<string> To { get; set; }
         public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
         public string Content { get; set; }
+    }
+
+    public class EquipmentSerialReportFilter
+    {
+        public List<int> Fabricates { get; set; }
+        public string Type { get; set; }
+        public string Model { get; set; }
+        public DateTime? Start { get; set; }
+        public DateTime? End { get; set; }
+    }
+
+    public class EquipmentStatusReportFilter
+    {
+        public int OrderId { get; set; }
+    }
+
+    public class EquipmentStatusReportShareModel : EquipmentStatusReportFilter
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+    }
+
+    public class EquipmentSerialNumberReportShareModel : EquipmentSerialReportFilter
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+    }
+
+    public class EquipmentSerialReportResult
+    {
+        public int Id { get; set; }
+        public string Type { get; set; }
+        public string Model { get; set; }
+        public string Description { get; set; }
+        public string SerialNumber { get; set; }
+        public int? Year { get; set; }
+        public string Number { get; set; }
+        public string Machine { get; set; }
+        public string CustomerName { get; set; }
+        public string FabricateName { get; set; }
+        public DateTime? Install_Date { get; set; }
+    }
+
+    public class EquipmentStatusReportFinalResult
+    {
+        public IEnumerable<EquipmentStatusReportResult> Items { get; set; }
+        public OrderDetailViewModel Order { get; set; }
+    }
+
+    public class EquipmentStatusReportResult
+    {
+        public int Id { get; set; }
+        public string SerialNumber { get; set; }
+        public int? Year { get; set; }
+        public int? FabricateId { get; set; }
+        public string FabricateName { get; set; }
+        public int? TypeId { get; set; }
+        public string TypeName { get; set; }
+        public int? CategoryId { get; set; }
+        public string CategoryName { get; set; }
+        public int? ModelId { get; set; }
+        public string ModelName { get; set; }
+        public string Location { get; set; }
+        public int? StatusId { get; set; }
+        public string StatusName { get; set; }
     }
 }

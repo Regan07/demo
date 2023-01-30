@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -16,43 +17,50 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Dapper;
+using OfficeOpenXml;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
     public class ExpertiseController : ControllerBase
     {
         private readonly IDBRepository<Expertise> _dBRepository;
-        private readonly IDBRepository<ExpertiseAttachment> _expertiseAttachmentRepository;
-        private readonly ISharePointFolderServices _sharePointFolderServices;
-        private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly IConfiguration _configuration;
+        private readonly IDBRepository<ExpertiseType> _expertiseTypeRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         public ExpertiseController(IDBRepository<Expertise> dBRepository,
-            ISharePointFolderServices sharePointFolderServices,
-            ISharePointGraphServices sharePointGraphServices,
-            IDBRepository<ExpertiseAttachment> expertiseAttachmentRepository,
-            IConfiguration configuration)
+            IDBRepository<ExpertiseType> expertiseTypeRepository,
+            IDBRepository<User> userRepository,
+            IDBProcedureRepository dBProcedureRepository,
+            IModuleFolderServices sharePointFolderServices,
+            IDocumentManagementServices documentManagementServices)
         {
-            _configuration = configuration;
             _sharePointFolderServices = sharePointFolderServices;
-            _sharePointGraphServices = sharePointGraphServices;
-            _expertiseAttachmentRepository = expertiseAttachmentRepository;
+            _documentManagementServices = documentManagementServices;
+            _dBProcedureRepository = dBProcedureRepository;
             _dBRepository = dBRepository;
+            _expertiseTypeRepository = expertiseTypeRepository;
+            _userRepository = userRepository;
         }
 
         [HttpGet]
-        public ActionResult<List<Expertise>> Get()
+        public async Task<IEnumerable<Expertise>> Get()
         {
-            return _dBRepository.GetAll().ToList();
+            var result = await _dBRepository.GetAll();
+            return result.ToList();
         }
 
         [HttpGet("{id}")]
-        public ActionResult<Expertise> Get(int id)
+        public async Task<ActionResult<Expertise>> Get(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -63,43 +71,95 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<ExpertisePaginationModel>>> PaginateAndFilter(ExpertisePaginationRequest paginationRequest)
+        {
+            return await PaginateExpertise(paginationRequest);
+        }
+
+        private async Task<PaginationResponse<ExpertisePaginationModel>> PaginateExpertise(ExpertisePaginationRequest paginationRequest)
+        {
+            string searchTerm = string.Empty;
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            PaginationResponse<ExpertisePaginationModel> expertisePaginationResult = new PaginationResponse<ExpertisePaginationModel>();
+
+            if (length <= 0) length = Int32.MaxValue;
+            if (length == 0) length = 1;//for safety
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+            parameters.Add("@search", searchTerm);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            parameters.Add("@expiresFrom", paginationRequest.ExpiresFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.ExpiresFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@expiresTo", paginationRequest.ExpiresTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.ExpiresTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            parameters.Add("@userId", paginationRequest.UserId ?? 0);
+            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+
+            expertisePaginationResult.items = await _dBProcedureRepository.PaginateExpertise(parameters);
+            expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Count() > 0 ? (int)expertisePaginationResult.items.FirstOrDefault().Total : 0;
+
+            return expertisePaginationResult;
+        }
+
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<Expertise> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<Expertise> pDOData, PDOQuery query)//, Query query
         {
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
 
         [HttpPost]
-        public ActionResult<Expertise> Post([FromServices] ISharePointFolderServices sharePointFolderServices, Expertise obj)
+        public async Task<ActionResult<Expertise>> Post([FromServices] IModuleFolderServices sharePointFolderServices, Expertise obj)
         {
             //sync to sharepoint
-            obj = sharePointFolderServices.SyncExpertiseFolder(obj);
+            obj =  await sharePointFolderServices.SyncExpertiseFolder(obj);
 
-            var newObj = _dBRepository.Add(obj);
+            var newObj = await _dBRepository.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public ActionResult<Expertise> Put(int id, [FromServices] IAuthServices authServices,
+        public async Task<ActionResult<Expertise>> Put(int id, [FromServices] IAuthServices authServices,
                  [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 string oldTitle = obj.Title;
-                var newObj = _dBRepository.Update(obj, parameters);
-                if (string.IsNullOrEmpty(newObj.SharePoint_Id))
+                var newObj = await _dBRepository.Update(obj, parameters);
+
+                newObj = await _sharePointFolderServices.SyncExpertiseFolder(newObj);
+
+                if (oldTitle != newObj.Title)
                 {
-                    newObj = _sharePointFolderServices.SyncExpertiseFolder(newObj);
-                    newObj = _dBRepository.Update(newObj);
-                }
-                else if (oldTitle != newObj.Title && !string.IsNullOrEmpty(newObj.SharePoint_Id))
-                {
-                    var userId = authServices.GetUserId();
-                    _sharePointGraphServices.RenameFolder(newObj.SharePoint_Id, newObj.Title);
+                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
                 return newObj;
             }
@@ -110,12 +170,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _dBRepository.GetSingle(x => x.Id == id);
+            var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return _dBRepository.Delete(obj);
+                return await _dBRepository.Delete(obj);
             }
             else
             {
@@ -125,16 +185,90 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _dBRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<string> ExportXlsx(ExpertisePaginationRequest paginationRequest)
+        {
+            var expertises = await PaginateExpertise(paginationRequest);
+            var filePath = ConstructXlsx(expertises.items);
+            return Path.GetFileName(filePath);
+        }
+
+
+        private string ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Expertise_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliersPrices");
+                int row = 0;
+                //Headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Title";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Employee";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Expertise Type";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Expires";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Description";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+
+
+                if (expertises.Count() > 0)
+                {
+                    // store product meta data 
+                    foreach(var expertise in expertises)
+                    {
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = expertise.Title;
+
+                        if (!string.IsNullOrEmpty(expertise.User_Name))
+                        { 
+                            worksheet.Cells[$"B{row}"].Value = expertise.User_Name;
+                        }
+
+                        if (!string.IsNullOrEmpty(expertise.Type_Name))
+                        {
+                            worksheet.Cells[$"C{row}"].Value = expertise.Type_Name;
+                        }
+
+                        if (expertise.Expires != null)
+                        {
+                            worksheet.Cells[$"D{row}"].Value = expertise.Expires.Value.ToString("dd.MM.yyyy");
+                        }
+
+                        if (!string.IsNullOrEmpty(expertise.Description))
+                        {
+                            worksheet.Cells[$"E{row}"].Value = expertise.Description;
+                        }
+                    }
+                }
+
+                for (int i = 1; i <= 5; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
         }
     }
 }

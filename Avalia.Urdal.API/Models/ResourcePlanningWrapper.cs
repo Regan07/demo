@@ -14,13 +14,57 @@ namespace Avalia.Urdal.API.Models
         public DateTime End { get; set; }
         public List<int> Employees { get; set; }
         public bool Show_UnAssigned { get; set; }
+        public string DistrictSearch { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning
     {
+        public string Comments { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
+        public string OrderType { get; set; }
+        public string Address { get; set; }
         public string EmployeeColor { get; set; }
         public bool CanChangeDate { get; set; }
+        public int OrderPlanId { get; set; }
+        public bool IsUnAssigned { get; set; }
+        public string Sharepoint_Id { get; set; }
+        public int Responsible_id { get; set; }
+        public string Participant { get; set; }
+        public int Projectlead_Id { get; set; }
+        public int Status { get; set; }
+    }
+
+    public class ResourcePlaningSaveResult
+    {
+        public int StatusCode { get; set; }
+        public ResourcePlanning ResourcePlanning { get; set; }
+    }
+
+    public class OrderPlanSaveModel : OrderPlan
+    {
+        public List<int> Employees { get; set; }
+    }
+
+    public class OrderPlanViewModel : OrderPlan
+    {
+        public string EmployeeName { get; set; }
+        public string EmployeeColor { get; set; }
+    }
+
+    public class EquipmentResourceViewFilter
+    {
+        public DateTime Start { get; set; }
+        public DateTime End { get; set; }
+        public List<int> Equipments { get; set; }
+    }
+
+
+    public class OrderWithEquipments : Order
+    {
+        public bool Is_User_Included_In_Order { get; set; }
+        public List<int> EquipmentIds { get; set; }
+        public string OrderStatusColor { get; set; }
+        public string OrderCustomerName { get; set; }
     }
 }

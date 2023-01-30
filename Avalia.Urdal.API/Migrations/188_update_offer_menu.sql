@@ -1,0 +1,1 @@
+﻿Update WebPage Set IsEnabled = 1 where Path = '/offers'

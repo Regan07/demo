@@ -8,8 +8,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IDashboardServices
     {
-        DashboardWrapper GetDashboard();
-        DashboardWidetResult GetDashboardData(bool fromPwa);
-        BarChart GetOrderData(DashboardOrderFilter filter);
+        Task<DashboardWrapper> GetDashboard();
+        Task<DashboardWidetResult> GetDashboardData(bool fromPwa);
+        Task<BarChart> GetOrderData(DashboardOrderFilter filter);
     }
 }

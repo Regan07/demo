@@ -1,8 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.ToDo;
@@ -10,6 +12,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -17,32 +20,58 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.API.SignalR;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
     public class ToDoController : ControllerBase
     {
         private readonly IDBRepository<ToDo> _toDoList;
+        private readonly IDBRepository<ToDoStatusType> _toDoStatusRepo;
+        private readonly IDBRepository<User> _userRepo;
+        private readonly IDBRepository<Notification> _notificationRepository;
         private readonly IAuthServices _authServices;
-        public ToDoController(IDBRepository<ToDo> toDoList, IAuthServices authServices)
+        private readonly IConfiguration _configuration;
+        private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        public ToDoController(
+            IDBRepository<ToDo> toDoList,
+            IDBRepository<ToDoStatusType> toDoStatusRepo,
+            IDBRepository<User> userRepo,
+            IDBRepository<Notification> notificationRepository,
+            IAuthServices authServices,
+            IConfiguration configuration,
+            IDocumentManagementServices documentManagementServices,
+            IModuleFolderServices sharePointFolderServices,
+            ISmtpMailboxServices smtpMailboxServices)
         {
             _toDoList = toDoList;
+            _toDoStatusRepo = toDoStatusRepo;
+            _userRepo = userRepo;
             _authServices = authServices;
+            _configuration = configuration;
+            _notificationRepository = notificationRepository;
+            _documentManagementServices = documentManagementServices;
+            _sharePointFolderServices = sharePointFolderServices;
+            _smtpMailboxServices = smtpMailboxServices;
         }
         [HttpGet]
-        public ActionResult<List<ToDo>> Get()
+        public async Task<IEnumerable<ToDo>> Get()
         {
-            return _toDoList.GetAll().OrderBy(x => x.Title).ToList();
+            var result = await _toDoList.GetAll();
+            return result.OrderBy(x => x.Title);
         }
 
         [HttpGet("{id}")]
-        public ActionResult<ToDo> Get(int id)
+        public async Task<ActionResult<ToDo>> Get(int id)
         {
-            var obj = _toDoList.GetSingle(x => x.Id == id);
+            var obj = await _toDoList.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -54,19 +83,22 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpPost]
         [Route("query")]
-        public ActionResult<dynamic> Query([FromServices] IPDOData<ToDo> pDOData, PDOQuery query)//, Query query
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<ToDo> pDOData, PDOQuery query)//, Query query
         {
            
-            var result = pDOData.Run(query);
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
+
         [HttpPost]
         [Route("paginate_filter")]
-        public ActionResult<ToDoResult> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<ToDoPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ToDoSearchRequest paginationRequest)
         {
-         int   start = paginationRequest.page;
+            int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
             int offset = (start * length) - length;
             if (offset < 0)
@@ -97,151 +129,129 @@ namespace Avalia.Urdal.API.Controllers
             {
                 parameters.Add("@dueDate", paginationRequest.dueDate);
             }
-            
-            return dBProcedureRepository.GetToDoPaginationList(parameters);
+
+            parameters.Add("@projectId", paginationRequest.ProjectId != null && paginationRequest.ProjectId > 0 ? paginationRequest.ProjectId : 0);
+            parameters.Add("@customerId", paginationRequest.CustomerId != null && paginationRequest.CustomerId > 0 ? paginationRequest.CustomerId : 0);
+            parameters.Add("@equipmentId", paginationRequest.EquipmentId != null && paginationRequest.EquipmentId > 0 ? paginationRequest.EquipmentId : 0);
+            PaginationResponse<ToDoPaginationModel> todoPaginationResult = new PaginationResponse<ToDoPaginationModel>();
+            todoPaginationResult.items = await dBProcedureRepository.PaginateTasks(parameters);
+            todoPaginationResult.total = todoPaginationResult.items != null && todoPaginationResult.items.Count() > 0 ? (int)todoPaginationResult.items.FirstOrDefault().Total : 0;
+            return todoPaginationResult;
         }
-            [HttpPost]
-        public ActionResult<ToDo> Post(ToDo obj)
+
+        [HttpPost]
+        public async Task<ActionResult<ToDo>> Post(ToDo obj,
+            [FromServices] IDBRepository<Order> _ordersRepository)
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
             obj.ReminderMe = false;
             obj.IsReminderSent = false;
             obj.AddToMyDay = false;
-            
-            //  obj.TaskStatus = "New";
-            //if (obj.TaskStatus == "In Process")
-            //{
-            //    if (obj.StartDate == null)
-            //    {
-            //        obj.StartDate = DateTime.Now;
-            //    }
-            //    else
-            //    {
-            //        obj.StartDate = obj.StartDate;
-            //    }
 
-            //}
-            //else if (obj.TaskStatus == "Completed")
+
+            if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
+            {
+                var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
+                if (taskStatusObj != null && taskStatusObj.IsClosed == true)
+                {
+                    obj.CompleteDate = DateTime.Now;
+                }
+            }
+            // if order id set then set customer id also
+            var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
+            if (orderObj != null && orderObj.CustomerId != 0) obj.CustomerId = orderObj.CustomerId;
+
+            // sync to sharepoint
+            obj = await _sharePointFolderServices.SyncTodoFolder(obj);
+            var newObj = await _toDoList.Add(obj);
+
+            //if(newObj.AssignedTo != null)
             //{
-            //    if (obj.CompleteDate == null)
-            //    {
-            //        obj.CompleteDate = DateTime.Now;
-            //    }
-            //    else
-            //    {
-            //        obj.CompleteDate = obj.CompleteDate;
-            //    }
+            //    //notify assigned to
+            //    await digitoolHub.SendTaskAssignedNotification((int)newObj.AssignedTo);
             //}
-            var newObj = _toDoList.Add(obj);
+
+            //add notification
+            await addNotification($"You are assigned to task '{obj.Title}'", newObj.Id, newObj.AssignedTo ?? 0);
+
+            // send mail to assigned user
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+            var users = await _userRepo.GetMultiple(x => x.Id == obj.AssignedTo || x.Id == obj.CreatedBy);
+            var assignedUser = users.FirstOrDefault(x => x.Id == obj.AssignedTo);
+            if (assignedUser != null && !string.IsNullOrEmpty(assignedUser.Email))
+            {
+                var createdUser = users.FirstOrDefault(x => x.Id == obj.CreatedBy);
+
+                var subject = "New Task Assigned";
+
+                string webUrl = _configuration["WebUrl"];
+                string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
+                string body = $"Hi {assignedUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; You have been assigned for new task <a href='{taskUrl}'>{obj.Title}</a>";
+                body += createdUser != null ? $" by {createdUser.Name}." : ".";
+
+                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { assignedUser.Email }, null, null, subject, body, null);
+            }
             return newObj;
         }
-        [HttpPost]
-        [Route("UpdateToDoStatus")]
-        public ActionResult<ToDo> UpdateToDoStatus(int id, int TaskStatusId)
-        {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
-            if (_exitData != null)
-            {
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                
-                _exitData.TaskStatusId = TaskStatusId;
-                var newObj = _toDoList.Add(_exitData);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
-        [HttpPost]
-        [Route("AddToMyDay")]
-        public ActionResult<ToDo> AddToMyDay(int id)
-        {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
-            if (_exitData != null)
-            {
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                if (_exitData.AddToMyDay==true)
-                {
-                    _exitData.AddToMyDay = false;
-                }
-                else
-                {
-                    _exitData.AddToMyDay = true;
-                }
-                var newObj = _toDoList.Add(_exitData);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
-        [HttpPost]
-        [Route("ReminderMe")]
-        public ActionResult<ToDo> ReminderMe(int id,bool ReminderMe, DateTime ReminderDateTime)
-        {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
-            if (_exitData != null)
-            {
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                _exitData.ReminderMe = ReminderMe;
-                _exitData.IsReminderSent = false;
-                _exitData.ReminderDateTime = ReminderDateTime;
-                var newObj = _toDoList.Add(_exitData);
-                return newObj;
-            }
-            else
-            {
-                return NotFound();
-            }
-        }
+        
         [HttpPut("{id}")]
-        public ActionResult<ToDo> Put(int id, ToDo obj)
+        public async Task<ActionResult<ToDo>> Put(int id, ToDo obj)
         {
-            var _exitData = _toDoList.GetSingle(x => x.Id == id);
+            var _exitData = await _toDoList.GetById(id);
             if (_exitData != null)
             {
-                _exitData.Title = obj.Title;
-                _exitData.Description = obj.Description;
-                _exitData.TaskStatusId = obj.TaskStatusId;
-                _exitData.ToDoListId = obj.ToDoListId;
-                _exitData.UpdatedBy = _authServices.GetUserId();
-                _exitData.UpdatedDate = DateTime.Now;
-                _exitData.DueDate = obj.DueDate;
-                _exitData.AssignedTo = obj.AssignedTo;
-                if (obj.AssignedTo!=0 && obj.AssignedTo!= _exitData.AssignedTo)
+                obj.Id = _exitData.Id;
+                obj.UpdatedBy = _authServices.GetUserId();
+                obj.UpdatedDate = DateTime.Now;
+                if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
                 {
-                    _exitData.AssignedDate = DateTime.Now;
+                    obj.AssignedDate = DateTime.Now;
                 }
-                //if (obj.TaskStatus == "In Process")
-                //{
-                //    if (obj.StartDate == null)
-                //    {
-                //        _exitData.StartDate = DateTime.Now;
-                //    }
-                //    else
-                //    {
-                //        _exitData.StartDate = obj.StartDate;
-                //    }
-                //    _exitData.CompleteDate = null;
-                //}
-                //else if (obj.TaskStatus == "Completed")
-                //{
-                //    if (obj.CompleteDate == null)
-                //    {
-                //        _exitData.CompleteDate = DateTime.Now;
-                //    }
-                //    else
-                //    {
-                //        _exitData.CompleteDate = obj.CompleteDate;
-                //    }
-                //}
-                var newObj = _toDoList.Update(_exitData);
+
+
+                if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
+                {
+                    var sendClosedNotification = _exitData.TaskStatusId == null || _exitData.TaskStatusId == 0
+                        ? true
+                        : (obj.TaskStatusId != _exitData.TaskStatusId ? true : false);
+                    if (sendClosedNotification)
+                    {
+                        var taskStatusObj = await _toDoStatusRepo.GetById(obj.TaskStatusId ?? 0);
+                        if (taskStatusObj != null && taskStatusObj.IsClosed == true)
+                        {
+                            obj.CompleteDate = DateTime.Now;
+
+                            // send mail to task author
+                            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                            var users = await _userRepo.GetMultiple(x => x.Id == obj.CreatedBy || x.Id == obj.UpdatedBy);
+                            var createdByUser = users.FirstOrDefault(x => x.Id == obj.CreatedBy);
+                            if (createdByUser != null && !string.IsNullOrEmpty(createdByUser.Email))
+                            {
+                                var updatedByUser = users.FirstOrDefault(x => x.Id == obj.UpdatedBy);
+                                var subject = $"Task {obj.Title} status updated";
+
+                                string webUrl = _configuration["WebUrl"];
+                                string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
+                                string body = $"Hi {createdByUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; Task <a href='{taskUrl}'>{obj.Title}</a>, status changed to {taskStatusObj.Name}";
+                                body += updatedByUser != null ? $" by {updatedByUser.Name}." : ".";
+
+                                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
+                            }
+                        }
+                    }
+                }
+                
+                string oldTitle = obj.Title;
+                var newObj = await _toDoList.Update(obj);
+
+                newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
+                    
+                if (oldTitle != newObj.Title)
+                {
+                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
+                }
+
                 return newObj;
             }
             else
@@ -251,12 +261,12 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = _toDoList.GetSingle(x => x.Id == id);
+            var obj = await _toDoList.GetById(id);
             if (obj != null)
             {
-                return _toDoList.Delete(obj);
+                return await _toDoList.Delete(obj);
             }
             else
             {
@@ -266,30 +276,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return _toDoList.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                return await _toDoList.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
                 return NotFound();
             }
         }
-        private List<ToDoStatusTypeModel> getToDoStatus()
-        {
-            List<ToDoStatusTypeModel> _list = new List<ToDoStatusTypeModel>();
-             _list.Add(new ToDoStatusTypeModel { Id = 1, Name = "New" });
-            _list.Add(new ToDoStatusTypeModel { Id = 2, Name = "In Process" });
-            _list.Add(new ToDoStatusTypeModel { Id = 3, Name = "Canceled" });
-            _list.Add(new ToDoStatusTypeModel { Id = 4, Name = "Closed" });
-            _list.Add(new ToDoStatusTypeModel { Id = 5, Name = "Hold" });
-            _list.Add(new ToDoStatusTypeModel { Id = 6, Name = "Partially Completed" });
-            _list.Add(new ToDoStatusTypeModel { Id = 7, Name = "Completed" });
-           
-           return _list;
-        }
 
+        private async Task addNotification(string message, int recordId, int toUserId)
+        {
+            Notification notification = new Notification();
+            notification.ModuleId = (int)ModuleIdConstants.TASK;
+            notification.RecordId = recordId;
+            notification.ForUserId = toUserId;
+            notification.Title = message;
+            notification.DateAt = DateTime.Now;
+            notification.IsRead = false;
+            await _notificationRepository.Add(notification);
+        }
     }
 }

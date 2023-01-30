@@ -1,30 +1,153 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
     public class ChecklistApiServices : IChecklistApiServices
     {
+        private readonly IConfiguration _configuration;
         private readonly IChecklistApiConfiguration _checklistApiConfiguration;
-        public ChecklistApiServices(IChecklistApiConfiguration checklistApiConfiguration)
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IDBRepository<CheckList> _checklistsRepository;
+
+        public ChecklistApiServices(
+            IConfiguration configuration,
+            IChecklistApiConfiguration checklistApiConfiguration,
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IDBRepository<CheckList> checklistsRepository)
         {
+            _configuration = configuration;
             _checklistApiConfiguration = checklistApiConfiguration;
+            _tenantsRepository = tenantsRepository;
+            _checklistsRepository = checklistsRepository;
         }
 
-        public string DownloadFile(string fileName, string filePath)
+        public async Task<bool> IsChecklistCreatedOnDigitool(int checklistTemplateId)
+        {
+            bool isCreatedOnDigitool = false;
+            var obj = await _checklistsRepository.GetById(checklistTemplateId);
+            if (obj != null && (obj.IsMachineServiceChecklist || obj.IsBlikraComponent))
+            {
+                isCreatedOnDigitool = true;
+            }
+            return isCreatedOnDigitool;
+        }
+
+        public async Task<string> DownloadFile(string fileName, string filePath)
         {
             string url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={fileName}";
             var httpClient = new System.Net.Http.HttpClient();
             // httpClient
             httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
-            byte[] bytes = httpClient.GetByteArrayAsync(url).Result;
+            byte[] bytes = await httpClient.GetByteArrayAsync(url);
             System.IO.File.WriteAllBytes(filePath, bytes);
             System.IO.Path.GetFileName(filePath);
             return filePath;
         }
+
+        public async Task<bool> CopyChecklistsToAnotherTenant(ChecklistCopyToTenantRequest model)
+        {
+            var fromTenant = await _tenantsRepository.GetSingle(x => x.Domain == model.FromTenantDomain);
+            if (fromTenant == null)
+            {
+                throw new Exception("FROM Tenant is not found");
+            }
+
+            var toTenant = await _tenantsRepository.GetSingle(x => x.Domain == model.ToTenantDomain);
+            if (toTenant == null)
+            {
+                throw new Exception("TO Tenant is not found");
+            }
+
+            DBRepository<CheckList> fromTenantChecklistRepository = new DBRepository<CheckList>(_configuration, fromTenant.DBName);
+
+            var allChecklists = await fromTenantChecklistRepository.GetAll();
+
+            DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, toTenant.DBName);
+
+
+
+            foreach (var checklistObj in allChecklists)
+            {
+                //copy it on checklist api
+                string url = $"{_checklistApiConfiguration.Url}api/forms/copy/{checklistObj.Form_Id}";
+                var httpClient = new System.Net.Http.HttpClient();
+                // httpClient
+                httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+                var result = await httpClient.PostAsync(url, null);
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var formObj = JsonConvert.DeserializeObject<AFForm>(resultContent);
+                    if (formObj != null)
+                    {
+                        var newChecklistObj = CommonHelper.Clone<CheckList>(checklistObj);
+                        newChecklistObj.Form_Id = formObj._id;
+                        await toTenantChecklistRepository.Add(newChecklistObj);
+                    }
+                }
+                Thread.Sleep(TimeSpan.FromSeconds(2));
+            }
+
+            return true;
+        }
+
+
+        public async Task<ApiChecklistModel> CopyChecklist(string checklistRecordId)
+        {
+            //copy it on checklist api
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/copy/{checklistRecordId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+            var result = await httpClient.PostAsync(url, null);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var newChecklist = JsonConvert.DeserializeObject<ApiChecklistModel>(resultContent);
+                    if (newChecklist != null)
+                    {
+                        return newChecklist;
+                    }
+                }
+            }
+            return null;
+        }
+        public async Task<AFForm> CopyChecklistsForms(string checklistFormId)
+        {
+            //copy it on checklist api
+            string url = $"{_checklistApiConfiguration.Url}api/forms/copy/{checklistFormId}";
+            var httpClient = new System.Net.Http.HttpClient();
+            httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
+            var result = await httpClient.PostAsync(url, null);
+            if (result.IsSuccessStatusCode)
+            {
+                string resultContent = await result.Content.ReadAsStringAsync();
+                if (!string.IsNullOrEmpty(resultContent))
+                {
+                    var newChecklistForm = JsonConvert.DeserializeObject<AFForm>(resultContent);
+                    if (newChecklistForm != null)
+                    {
+                        return newChecklistForm;
+                    }
+                }
+            }
+            return null;
+        }
     }
+
+
 }

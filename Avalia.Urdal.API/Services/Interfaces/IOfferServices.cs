@@ -1,9 +1,13 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOfferServices
     {
-        Order CreateOrderFromOffer(int offerId, int nextOrderNumber);
+        Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages);
+        Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages);
+        Task<List<Offer>> CopyOffers(List<int> offerIds, int nextOfferNumber);
     }
 }

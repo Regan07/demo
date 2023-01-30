@@ -1,0 +1,7 @@
+﻿Alter table PowerOfficeConfiguration
+Add
+	SupplierInvoicesSyncedAt DateTime
+
+Alter table TripletexSetting
+Add
+	SupplierInvoicesSyncedAt DateTime

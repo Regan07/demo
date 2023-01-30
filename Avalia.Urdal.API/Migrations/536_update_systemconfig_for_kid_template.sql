@@ -1,0 +1,1 @@
+﻿Update SystemConfiguration Set KidNumberTemplate = 0

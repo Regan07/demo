@@ -1,0 +1,3 @@
+﻿Alter table TripletexSupplierInvoice
+Add
+	ClarificationStatus int

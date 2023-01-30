@@ -1,0 +1,54 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Avalia.Urdal.DAL.ViewModels
+{
+    public class OrderDetailViewModel : Order
+    {
+        public string CustomerName { get; set; }
+        public int? Customer_Custom_Number { get; set; }
+        public string ContactName { get; set; }
+        public string ContactEmail { get; set; }
+
+        public string InvoiceToName { get; set; }
+        public string CategoryName { get; set; }
+        public string TypeName { get; set; }
+        public string StatusName { get; set; }
+        public string StandardName { get; set; }
+        public string ChecklistDefaultName { get; set; }
+        public int? MainOrderNumber { get; set; }
+        public string MainOrderName { get; set; }
+
+        public int? ProjectNumber { get; set; }
+        public string ProjectName { get; set; }
+
+        public string CreatedByName { get; set; }
+        public string CreatedByInitial { get; set; }
+
+        public string EquipmentNumber { get; set; }
+        public int? EquipmentPnr { get; set; }
+
+
+        public string CompletedByName { get; set; }
+        public string CompletedByInitial { get; set; }
+
+        public int? Child_OfferNumber { get; set; }
+        public string Child_OfferName { get; set; }
+        public int? Parent_OfferNumber { get; set; }
+        public string Parent_OfferName { get; set; }
+
+        public string DeliveryAddress_Address1 { get; set; }
+        public string DeliveryAddress_Address2 { get; set; }
+        public string DeliveryAddress_City { get; set; }
+        public string DeliveryAddress_Country { get; set; }
+        public string DeliveryAddress_PostCode { get; set; }
+
+        public string ProjectAddress_Address1 { get; set; }
+        public string ProjectAddress_Address2 { get; set; }
+        public string ProjectAddress_City { get; set; }
+        public string ProjectAddress_Country { get; set; }
+        public string ProjectAddress_PostCode { get; set; }
+    }
+}

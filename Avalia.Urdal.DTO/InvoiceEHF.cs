@@ -24,6 +24,9 @@ namespace Avalia.Urdal.DTO
 
         public string Order_Number { get; set; }
         public string Ref_Invoice_Number { get; set; }
+        public string ProjectData { get; set; }
+
+        public string Comments { get; set; }
     }
 
     public class InvoiceItemEHF
@@ -45,7 +48,7 @@ namespace Avalia.Urdal.DTO
     public class InvoiceResultEHF
     {
         public InvoiceEHF InvoiceEHF { get; set; }
-        public List<InvoiceItemEHF> ListOfInvoiceItemEHF { get; set; }
+        public IEnumerable<InvoiceItemEHF> ListOfInvoiceItemEHF { get; set; }
         public decimal? GetInvoiceSumExVat { get; set; }
         public decimal? GetInvoiceMVA { get; set; }
     }

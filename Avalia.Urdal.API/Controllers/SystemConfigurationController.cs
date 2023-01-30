@@ -1,0 +1,139 @@
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using AutoMapper;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class SystemConfigurationController : ControllerBase
+    {
+        private readonly IDBRepository<SystemConfiguration> _dbRepository;
+        private readonly IWebHostEnvironment _hostingEnvironment;
+
+        public SystemConfigurationController(IDBRepository<SystemConfiguration> dbRepository,
+            IWebHostEnvironment hostingEnvironment)
+        {
+            _dbRepository = dbRepository;
+            _hostingEnvironment = hostingEnvironment;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<SystemConfigViewModel>> Get(
+            [FromServices]IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IDBRepository<InvoiceSetting> invoiceSettingsRepository,
+            [FromServices]IAuthServices authServices,
+            [FromServices]IMapper mapper
+            )
+        {
+            var record = await _dbRepository.GetSingle(x => x.Id != 0);
+            if (record == null)
+            {
+                record = new SystemConfiguration();
+            }
+
+            var viewModel = mapper.Map<SystemConfigViewModel>(record);
+
+            var domain = authServices.GetDomain();
+            var tenantObj = await adminDBRepository.GetSingle(x => x.Domain == domain);
+            if(tenantObj != null)
+            {
+                viewModel.NotUsingSharePoint = tenantObj.NotUsingSharePoint;
+            }
+
+            var invoiceSettingObj = await invoiceSettingsRepository.GetSingle(x => x.Id != 0);
+            if (invoiceSettingObj != null)
+            {
+                viewModel.DefaultPaymentTerm = invoiceSettingObj.DefaultPaymentTerm;
+            }
+            return viewModel;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<SystemConfiguration>> Post(SystemConfiguration model)
+        {
+            var record = await _dbRepository.GetSingle(x => x.Id != 0);
+
+            if (record == null)
+            {
+                record = model;
+                return await _dbRepository.Add(record);
+            }
+            else
+            {
+                model.Id = record.Id;
+                return await _dbRepository.Update(model);
+            }
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_logo")]
+        public async Task<ActionResult<SystemConfiguration>> Upload()//user id
+        {
+            string filePath = null;
+            var files = Request.Form.Files;
+            var existingObj = await _dbRepository.GetSingle(x => x.Id != 0);
+            if (existingObj == null) existingObj = new SystemConfiguration();
+
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string folderName = Constants.TENANT_LOGOS_PATH;
+                    string webRootPath = _hostingEnvironment.WebRootPath;
+                    string newPath = Path.Combine(webRootPath, folderName);
+                    if (!Directory.Exists(newPath))
+                    {
+                        Directory.CreateDirectory(newPath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(newPath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+                        filePath = $"{folderName}/{newFileName}";
+                        if (file.Name.StartsWith("app_logo"))
+                        {
+                            existingObj.Logo = filePath;
+                        } else if (file.Name.StartsWith("certification_logo"))
+                        {
+                            existingObj.Certification_Logo = filePath;
+                        } else if (file.Name.StartsWith("membership_logo")) {
+                            existingObj.Membership_Logo = filePath;
+                        }
+                    }
+                }
+            }
+            if (existingObj.Id > 0)
+            {
+                return await _dbRepository.Update(existingObj);
+            }
+            else
+            {
+                return await _dbRepository.Add(existingObj);
+            }
+        }
+
+    }
+}

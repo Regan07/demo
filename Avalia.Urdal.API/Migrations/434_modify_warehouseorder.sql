@@ -1,0 +1,3 @@
+﻿Alter table WarehouseOrder
+Add
+	FacilityBuildingAddress int

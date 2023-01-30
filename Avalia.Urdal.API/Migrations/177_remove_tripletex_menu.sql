@@ -1,0 +1,1 @@
+﻿Delete from WebPage where Path = '/tripletex'

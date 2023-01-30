@@ -1,11 +1,16 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -14,49 +19,73 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OfferOpenController : ControllerBase
     {
-        private readonly IDBRepository<Offer> _offersRepository;
-        public OfferOpenController(IDBRepository<Offer> offersRepository)
+        private readonly IAdminDBRepository<Tenant> _adminDBRepository;
+        private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
+        public OfferOpenController(
+            IAdminDBRepository<Tenant> adminDBRepository,
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration)
         {
-            _offersRepository = offersRepository;
+            _configuration = configuration;
+            _adminDBRepository = adminDBRepository;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpPost]
         [Route("verify_token")]
-        public ActionResult VerifyToken(OfferOpenApiModel model)
+        public async Task<ActionResult> VerifyToken(OfferOpenApiModel model)
         {
-            var tenant = getTenant(model);
-            if(tenant == null)
+            var tenant = await getTenant(model);
+            if (tenant == null)
             {
-                return Unauthorized();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);//invalid token
+            }
+
+            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
+            var offerObj = await offersRepository.GetById(tenant.OfferId);
+            if (offerObj != null)
+            {
+                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                {
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+                }
             }
             return Ok();
         }
 
         [HttpPost]
         [Route("set_as_accepted")]
-        public ActionResult SetAsAccepted(OfferOpenApiModel model)
+        public async Task<ActionResult> SetAsAccepted(OfferOpenApiModel model)
         {
-            var tenant = getTenant(model);
+            var tenant = await getTenant(model);
             if (tenant == null)
             {
-                return Unauthorized();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
-            var offerObj = _offersRepository.GetById(tenant.OfferId);
-            if(offerObj != null)
+            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
+            var offerObj = await offersRepository.GetById(tenant.OfferId);
+            if (offerObj != null)
             {
+                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                {
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+                }
+
                 offerObj.Status = Constants.OFFER_STATE_ACCEPTED;
-                _offersRepository.Update(offerObj);
+                offerObj.IsUserActionSubmitted = true;
+                await offersRepository.Update(offerObj);
 
                 //notify the offer creater on acceptance
-                if(offerObj.Created_By != null)
+                if (offerObj.Created_By != null)
                 {
-
+                    await notifyCreatorOfTheOffer(tenant, offerObj);
                 }
             }
             else
             {
-                return NotFound();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
             return Ok();
@@ -64,45 +93,83 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("set_as_declined")]
-        public ActionResult SetAsDeclined(OfferOpenApiModel model)
+        public async Task<ActionResult> SetAsDeclined(OfferOpenApiModel model)
         {
-            var tenant = getTenant(model);
+            var tenant = await getTenant(model);
             if (tenant == null)
             {
-                return Unauthorized();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
-
-            var offerObj = _offersRepository.GetById(tenant.OfferId);
+            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
+            var offerObj = await offersRepository.GetById(tenant.OfferId);
             if (offerObj != null)
             {
+                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
+                {
+                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
+                }
+
                 offerObj.Status = Constants.OFFER_STATE_DECLINED;
                 offerObj.DeclinedComments = model.DeclinedComments;
-                _offersRepository.Update(offerObj);
+                offerObj.IsUserActionSubmitted = true;
+                await offersRepository.Update(offerObj);
 
                 //notify the offer creater on declined
                 if (offerObj.Created_By != null)
                 {
-
+                    await notifyCreatorOfTheOffer(tenant, offerObj);
                 }
             }
             else
             {
-                return NotFound();
+                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
             }
 
             return Ok();
         }
 
-        private OfferOpenApiLinkWithDBName getTenant(OfferOpenApiModel model)
+        private async Task notifyCreatorOfTheOffer(OfferOpenApiLinkWithDBName tenant, Offer offer)
         {
-            if(!string.IsNullOrEmpty(model.AuthToken))
+            IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, tenant.DbName);
+            var userObj = await usersRepository.GetById(offer.Created_By ?? 0);
+            if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+            {
+                string status = string.Empty;
+                if (offer.Status == Constants.OFFER_STATE_DECLINED)
+                {
+                    status = "Avslått";
+                }
+                else if (offer.Status == Constants.OFFER_STATE_ACCEPTED)
+                {
+                    status = "Akseptert";
+                }
+                string offerNumber = string.Empty;
+                if (offer.Number != null)
+                {
+                    offerNumber = $"Tilbud: {offer.Number} - {status}";
+                }
+                string webUrl = _configuration["WebUrl"];
+                string offerUrl = $"{webUrl}offers/{offer.Id}/detail";
+                string body = $"Hei, tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLower()}.";
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
+            }
+        }
+
+        private async Task<OfferOpenApiLinkWithDBName> getTenant(OfferOpenApiModel model)
+        {
+            if (!string.IsNullOrEmpty(model.AuthToken))
             {
                 //need to implement the logic to get tenant here
                 string linkAsBase64Str = CommonHelper.Base64Decode(model.AuthToken);
                 var offerOpenApiLinkWithDBName = JsonConvert.DeserializeObject<OfferOpenApiLinkWithDBName>(linkAsBase64Str);
-                if(offerOpenApiLinkWithDBName != null)
+                if (offerOpenApiLinkWithDBName != null)
                 {
-                    offerOpenApiLinkWithDBName.DbName = "Urdal";
+                    var tenant = await _adminDBRepository.GetById(offerOpenApiLinkWithDBName.TenantId);
+                    if (tenant == null)
+                    {
+                        return null;
+                    }
+                    offerOpenApiLinkWithDBName.DbName = tenant.DBName;
                     return offerOpenApiLinkWithDBName;
                 }
             }

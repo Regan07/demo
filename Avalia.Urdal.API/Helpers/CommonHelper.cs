@@ -6,8 +6,10 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Security.Cryptography;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -15,7 +17,7 @@ namespace Avalia.Urdal.API.Helpers
     {
         public static decimal Truncate(decimal d, byte decimals)
         {
-            decimal r = Math.Round(d, decimals);
+            decimal r = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
             if (d > 0 && r > d)
             {
                 return r - new decimal(1, 0, 0, false, decimals);
@@ -27,6 +29,24 @@ namespace Avalia.Urdal.API.Helpers
             return r;
         }
 
+        public static string ToHashHmac(string key, string message)
+        {
+            Encoding encoding = Encoding.UTF8;
+            var keyByte = encoding.GetBytes(key);
+            using (var hmacsha256 = new HMACSHA256(keyByte))
+            {
+                hmacsha256.ComputeHash(encoding.GetBytes(message));
+
+                return ByteToString(hmacsha256.Hash);
+            }
+        }
+        static string ByteToString(byte[] buff)
+        {
+            string sbinary = "";
+            for (int i = 0; i < buff.Length; i++)
+                sbinary += buff[i].ToString("X2"); /* hex format */
+            return sbinary;
+        }
         public static string GetSQLDateTime(DateTime date)
         {
             string sqlFormattedDate = date.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
@@ -62,6 +82,86 @@ namespace Avalia.Urdal.API.Helpers
             return JsonConvert.DeserializeObject<T>(serialized);
         }
 
+        public static long ParseStringToLong(string strVal)
+        {
+            long value = 0;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                if (long.TryParse(strVal, out value))
+                {
+                }
+                else if (long.TryParse(strVal, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                }
+            }
+            return value;
+        }
+
+        public static decimal ParseStringToDecimal(string strVal)
+        {
+            decimal value = 0;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                if (decimal.TryParse(strVal, out value))
+                {
+                }
+                else if (decimal.TryParse(strVal, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                }
+            }
+            return value;
+        }
+
+        public static double ParseStringToDouble(string strVal)
+        {
+            double value = 0;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                if (double.TryParse(strVal, out value))
+                {
+                }
+                else if (double.TryParse(strVal, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                }
+            }
+            return value;
+        }
+
+        public static int ParseStringToInt(string strVal)
+        {
+            int value = 0;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                if (int.TryParse(strVal, out value))
+                {
+                }
+                else if (int.TryParse(strVal, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                }
+            }
+            return value;
+        }
+
+        public static bool ParseInt(string? s, out int result)
+        {
+            int value = 0;
+            if (!string.IsNullOrEmpty(s))
+            {
+                if (int.TryParse(s, out value))
+                {
+                    result = value;
+                    return true;
+                }
+                else if (int.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                {
+                    result = value;
+                    return true;
+                }
+            }
+            result = value;
+            return false;
+        }
+
         //Delete all older report files
         public static void DeleteTempFiles(string dirPath, DateTime olderThan, string specificFile)
         {
@@ -80,7 +180,7 @@ namespace Avalia.Urdal.API.Helpers
                         fi.Delete();
                 }
             }
-            catch (Exception ex)
+            catch
             {
 
             }
@@ -94,7 +194,7 @@ namespace Avalia.Urdal.API.Helpers
                         File.Delete(specificFile);
                     }
                 }
-                catch (Exception ex)
+                catch
                 {
 
                 }
@@ -103,12 +203,24 @@ namespace Avalia.Urdal.API.Helpers
 
         public static string GetTempFolderPath()
         {
-            string tempPath = "c:/Temp/";
-            if (!Directory.Exists(tempPath))
-            {
-                Directory.CreateDirectory(tempPath);
-            }
+            //string tempPath = "c:/Temp/";
+            //if (!Directory.Exists(tempPath))
+            //{
+            //    Directory.CreateDirectory(tempPath);
+            //}
+            var tempPath = Path.GetTempPath();
+            // tempPath = EnsureTrailingSlash(tempPath);
             return tempPath;
+        }
+
+        public static string EnsureTrailingSlash(string url)
+        {
+            if (!string.IsNullOrEmpty(url) && url[url.Length - 1] != '/')
+            {
+                return url + "/";
+            }
+
+            return url;
         }
 
         public static string Base64Decode(string base64EncodedData)
@@ -148,7 +260,7 @@ namespace Avalia.Urdal.API.Helpers
             var base64String = Convert.ToBase64String(bytes);
             return base64String;
         }
-        public static string SetResposeContentType(string fileName)
+        public static string GetResposeContentTypeForEHF(string fileName)
         {
             string fileType = fileName.Substring(fileName.LastIndexOf(".") + 1);
            
@@ -159,6 +271,18 @@ namespace Avalia.Urdal.API.Helpers
             if (fileType == "txt")
             {
                 return "text/" + fileType;
+            }
+            if(fileType == "csv")
+            {
+                return "text/csv";
+            }
+            if(fileType == "xlsx")
+            {
+                return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            }
+            if(fileType == "ods")
+            {
+                return "application/vnd.oasis.opendocument.spreadsheet";
             }
             string _type = SetContentTypeForImage(fileType).ToString();
             if (_type != "")
@@ -174,7 +298,7 @@ namespace Avalia.Urdal.API.Helpers
             {
                 case "jpeg":
                 case "jpg":
-                    return "Jpeg";
+                    return "jpeg";
                 case "gif":
                     return "gif";
                 case "png":
@@ -217,7 +341,7 @@ namespace Avalia.Urdal.API.Helpers
             return otp;
         }
 
-        public static string FormatNumberToNorwegianFormat(double value)
+        public static string FormatNumberToNorwegianFormat(double value, bool considerZero = false)
         {
             string formatted = string.Empty;
             if (value != 0)
@@ -226,6 +350,9 @@ namespace Avalia.Urdal.API.Helpers
                 nfi.NumberGroupSeparator = " ";
                 formatted = value.ToString("#,0.00", nfi);
                 formatted = formatted.Replace('.', ',');
+            } else if (considerZero)
+            {
+                formatted = "0,00";
             }
             return formatted;
         }
@@ -326,9 +453,54 @@ namespace Avalia.Urdal.API.Helpers
 
         public static string GetInitialFromName(string nameString)
         {
-            Regex initials = new Regex(@"(\b[a-zA-Z])[a-zA-Z]* ?");
-            string init = initials.Replace(nameString, "$1");
-            return init;
+            string initial = string.Empty;
+            if (nameString.Length == 0)
+                return initial;
+
+            // Since toupper() returns int,
+            // we do typecasting
+            initial = initial + Char.ToUpper(nameString[0]);
+
+            // Traverse rest of the string and
+            // print the characters after spaces.
+            for (int i = 1; i < nameString.Length - 1; i++)
+                if (nameString[i] == ' ')
+                    initial = initial + Char.ToUpper(nameString[i + 1]);
+
+            return initial;
+        }
+
+        public static void GetFirstAndLastNameFromName(string name, out string firstName, out string lastName)
+        {
+            firstName = string.Empty;
+            lastName = string.Empty;
+            if (name.Contains(' '))
+            {
+                var splitted = name.Split(' ');
+                int count = 0;
+                foreach (var item in splitted)
+                {
+                    if (!string.IsNullOrEmpty(item))
+                    {
+                        if (count == 0)
+                        {
+                            firstName = item;
+                        }
+                        else
+                        {
+                            lastName = lastName + item + ' ';
+                        }
+                        count++;
+                    }
+                }
+            }
+            else
+            {
+                firstName = name;
+            }
+
+            firstName = firstName.Trim();
+            lastName = lastName.Trim();
         }
 
         public static int CountWorkingDays(DateTime firstDay, DateTime lastDay, params DateTime[] bankHolidays)
@@ -404,6 +576,16 @@ namespace Avalia.Urdal.API.Helpers
         {
             var invalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', ':', '<', '>', '?', '/', '|', '“', '\\' };
             return string.Join("_", name.Split(invalidChars));
+        }
+
+        public static string ReplaceAllWhiteSpacesWithUnderscore(string value)
+        {
+            return value.Replace(" ", "_");
+        }
+
+        public static string ReplaceAllSpecialCharsWithUnderscore(string value)
+        {
+            return Regex.Replace(value, @"([^a-zA-Z0-9_]|^\s)", "_");
         }
     }
 }

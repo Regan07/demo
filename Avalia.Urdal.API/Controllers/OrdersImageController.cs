@@ -1,13 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -18,10 +21,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DAL.ViewModels;
+using Microsoft.AspNetCore.Http;
+using System.Net.Http.Headers;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
@@ -30,12 +36,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderImage> _orderImage;
         private readonly IAuthServices _authServices;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly IHostingEnvironment _env;
-        private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _env;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private int userId = 0;
-        public OrdersImageController(IDBProcedureRepository dBProcedureRepository, IErrorTrackerService errorTrackerService, IDBRepository<OrderImage> orderImage, IAuthServices authServices
-            , IHostingEnvironment env, IConfiguration configuration)
+        public OrdersImageController(
+                IDBProcedureRepository dBProcedureRepository,
+                IErrorTrackerService errorTrackerService, 
+                IDBRepository<OrderImage> orderImage, 
+                IAuthServices authServices,
+                IWebHostEnvironment env)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _orderImage = orderImage;
@@ -43,33 +52,31 @@ namespace Avalia.Urdal.API.Controllers
             _errorTrackerService = errorTrackerService;
             userId = _authServices.GetUserId();
             _env = env;
-            _configuration = configuration;
         }
         [HttpGet]
-        public ActionResult<List<OrderImage>> Get()
+        public async Task<IEnumerable<OrderImage>> Get()
         {
-            return _orderImage.GetAll().OrderBy(x => x.Id).ToList();
+            var result = await _orderImage.GetAll();
+            return result.OrderBy(x => x.Id);
         }
         [HttpPost]
-        [Route("getorderimages")]
-        public ActionResult<List<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
+        [Route("filter")]
+        public async Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
         {
-            try
+            var result = await _dBProcedureRepository.GetOrderImages(filter);
+
+            if (result != null && result.Count() > 0)
             {
-                return _dBProcedureRepository.GetOrderImages(filter);
+                result = result.OrderByDescending(x => x.Id).ToList();
             }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at GetOrderImages ", ErrorPriority.Severe);
-                throw;
-            }   
-            
+
+            return result;
         }
 
         [HttpGet("{id}")]
-        public ActionResult<OrderImage> Get(int id)
+        public async Task<ActionResult<OrderImage>> Get(int id)
         {
-            var obj = _orderImage.GetSingle(x => x.Id == id);
+            var obj = await _orderImage.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -79,76 +86,59 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-        /*
-      [HttpPost]
-      [Route("query")]
-      public ActionResult<dynamic> Query([FromServices] IPDOData<OrderImage> pDOData, PDOQuery query)//, Query query
-      {
-          try
-          {
-              var result = pDOData.Run(query);
-              return result;
-          }
-          catch (Exception ex)
-          {
-              _errorTrackerService.LogError(ex, this.GetType().Name + " at Query ", ErrorPriority.Severe);
-              throw;
-          }
-      }
 
-      [HttpPost]
-      //Not in use
-      private ActionResult<OrderImage> Post(OrderImage obj)
-      {
-          try
-          {
-              obj.Created_By = userId;
-              obj.Created_On = DateTime.Now.Date;
-              var newObj = _orderImage.Add(obj);
-              return newObj;
-          }
-          catch (Exception ex)
-          {
-              _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
-              throw;
-          }
-      }
-      */
         [HttpPut("{id}")]
-        public ActionResult<OrderImage> Put(int id, OrderImage ordImages)
+        public async Task<ActionResult<OrderImage>> Put(int id, OrderImage ordImages)
         {
-            try
+            var obj = await _orderImage.GetById(id);
+            if (obj != null)
             {
-                var obj = _orderImage.GetSingle(x => x.Id == id);
-                if (obj != null)
-                {
-                    obj.File_Name = ordImages.File_Name;
-                    obj.Comment = ordImages.Comment;
-               
-                    var newObj = _orderImage.Update(obj);
-                    return newObj;
-                }
-                else
-                {
-                    return NotFound();
-                }
+                obj.File_Name = ordImages.File_Name;
+                obj.Comment = ordImages.Comment;
+
+                var newObj = await _orderImage.Update(obj);
+                return newObj;
             }
-            catch (Exception ex)
+            else
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
-                throw;
+                return NotFound();
             }
         }
 
+        [HttpPost]
+        [Route("bulk_update")]
+        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<OrderImage> list)
+        {
+            if (list != null)
+            {
+                var listIds = list.Select(x => x.Id).ToList();
+                var existObjs = await _orderImage.GetMultiple(x => listIds.Contains(x.Id));
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].Id != 0)
+                    {
+                        var existObj = existObjs.FirstOrDefault(x => x.Id == list[i].Id);
+                        if (existObj != null)
+                        {
+                            existObj.File_Name = list[i].File_Name;
+                            existObj.Comment = list[i].Comment;
+                            await _orderImage.Update(list[i]);
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
         [HttpDelete("{id}")]
-        public ActionResult<bool> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id)
         {
             try
             {
-                var obj = _orderImage.GetSingle(x => x.Id == id);
+                var obj = await _orderImage.GetById(id);
                 if (obj != null)
                 {
-                    if (_orderImage.Delete(obj))
+                    if (await _orderImage.Delete(obj))
                     {
                         if (System.IO.File.Exists(this._env.WebRootPath + obj.File_Path))
                         {
@@ -163,205 +153,233 @@ namespace Avalia.Urdal.API.Controllers
                     return NotFound();
                 }
             }
-            catch (Exception ex)
+            catch
             {
-               // _errorTrackerService.LogError(ex, this.GetType().Name + " at Delete ", ErrorPriority.Severe);
                 throw;
             }
         }
-        /*
-        [HttpDelete]
-        [Route("delete_multiple")]
-        //note in use
-        private ActionResult<bool> DeleteMultiple(MultipleIntIds ids)
-        {
-            try
-            {
-                if (ids != null && ids.ids != null)
-                {
-                    return _orderImage.DeleteMultiple(x => ids.ids.Contains(x.Id));
-                }
-                else
-                {
-                    return NotFound();
-                }
-            }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at DeleteMultiple ", ErrorPriority.Severe);
-                throw;
-            }
-        }*/
+
         [HttpPost, DisableRequestSizeLimit]
-        [Route("upload")]
-        public ActionResult<bool> Upload() {
+        [Route("upload_chunk")]
+        public async Task<ActionResult<bool>> UploadAsChunks()
+        {
             try
             {
                 bool _result = false;
                 var files = Request.Form.Files;
-               
-                string filename = Request.Form["file_name"];
-              
-                OrderImage ordImage = new OrderImage();
-                ordImage.Order_Id = Convert.ToInt32(Request.Form["order_id"]);
+                var orderId = Convert.ToInt32(Request.Form["record_id"]);
+                bool isLastChunk = false;
+                if (Request.Form.ContainsKey("is_last"))
+                {
+                    isLastChunk = Convert.ToBoolean(Request.Form["is_last"]);
+                }
+
                 if (files != null && files.Count > 0)
                 {
-                        var file = files[0];
+                    foreach (var file in files)
+                    {
+                        // create the file in chunks first!
+                        string storagePath = CommonHelper.GetTempFolderPath();
+                        if (!Directory.Exists(storagePath))
+                        {
+                            Directory.CreateDirectory(storagePath);
+                        }
+
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, orderId.ToString() + "_" + DateTime.Now.ToString("yyyyMMdd") + "_" + fileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Append))
+                        {
+                            await file.CopyToAsync(stream);
+                            stream.Dispose();
+                            stream.Close();
+                        }
+
+                        if (isLastChunk)
+                        {
+                            string finalFileName = Path.GetFileNameWithoutExtension(fullPath);
+                            string chunkFilePath = ModuleImagesHelper.GetOrderPathAndFilenameForChunk(_env.WebRootPath, orderId.ToString(), finalFileName);
+                            chunkFilePath = this._env.WebRootPath + chunkFilePath;
+                            System.IO.File.Move(fullPath, chunkFilePath);
+
+                            string filePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _env.WebRootPath, orderId.ToString(), finalFileName);
+                            string fileExtension = Path.GetExtension(filePath);
+                            // Compress the image and save it!!!
+                            using (var stream = new FileStream(chunkFilePath, FileMode.Open))
+                            {
+                                try
+                                {
+                                    var scaleImage = Image.FromStream(stream);
+
+                                    string taken_With = string.Empty;
+                                    DateTime? dateTaken = null;
+                                    ASCIIEncoding encoding = new ASCIIEncoding();
+                                    PropertyItem[] propItems = scaleImage.PropertyItems;
+                                    if (propItems.Count() >= 1)
+                                    {
+                                        taken_With = encoding.GetString(propItems[1].Value);
+                                        try
+                                        {
+                                            PropertyItem propItem = scaleImage.GetPropertyItem(36867);
+                                            string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
+                                            dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                                        }
+                                        catch { }
+                                    }
+
+                                    scaleImage.Save(this._env.WebRootPath + filePath);
+                                    long length = new FileInfo(this._env.WebRootPath + filePath).Length;
+
+
+                                    if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
+                                    {
+                                        try
+                                        {
+                                            string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                                            if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
+                                            scaleImage.Save(SourcePath);
+                                            string DestPath = this._env.WebRootPath + filePath;
+                                            Task.Run(() => CompressImage(SourcePath, DestPath));
+                                        }
+                                        catch { }
+                                    }
+
+
+                                    if (stream != null)
+                                    {
+                                        stream.Close();
+                                    }
+
+                                    scaleImage.Dispose();
+
+                                    // Delete the chunk file
+
+                                    System.IO.File.Delete(chunkFilePath);
+                                    //save in the database
+
+                                    int lastIndex = fileName.LastIndexOf('.');
+                                    var originalFileName = fileName.Substring(0, lastIndex);
+
+                                    OrderImage ordImage = new OrderImage()
+                                    {
+                                        Order_Id = orderId,
+                                        ImageType = fileExtension,
+                                        File_Name = originalFileName,
+                                        File_Path = filePath,
+                                        Created_By = userId,
+                                        Created_On = DateTime.Now.Date,
+                                        Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
+                                    };
+                                    if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
+                                    var newObj = await _orderImage.Add(ordImage);
+
+                                    _result = true;
+                                }
+                                catch (Exception ex)
+                                {
+                                    _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
+                                    _result = false;
+                                }
+                            }
+                        }
+                    }
+                }
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
+                throw;
+            }
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload")]
+        public async Task<ActionResult<bool>> Upload()
+        {
+            try
+            {
+                bool _result = false;
+                var files = Request.Form.Files;
+                var orderId = Convert.ToInt32(Request.Form["record_id"]);
+
+                if (files != null && files.Count > 0)
+                {
+                    foreach (var file in files)
+                    {
                         string fileExtension = Path.GetExtension(file.FileName);
-                   
-                        ordImage.ImageType = fileExtension;
-                        ordImage.File_Name = filename;
-                        string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension);
+                        string fileName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension;
+
+                        string filePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _env.WebRootPath, orderId.ToString(), fileName);
                         using (var stream = file.OpenReadStream())
                         {
                             try
                             {
                                 var scaleImage = Image.FromStream(stream);
 
-                            int exifOrientationID = 0x0112;
-                            int orientation = 0;
-                            if (scaleImage.PropertyIdList.Contains(exifOrientationID))
-                            {
-                                orientation = scaleImage.GetPropertyItem(exifOrientationID).Value[0];
-                            }
-
-                            string taken_With = string.Empty;
-                            DateTime? dateTaken = null;
-                            System.Text.ASCIIEncoding encoding = new System.Text.ASCIIEncoding();
-                            PropertyItem[] propItems = scaleImage.PropertyItems;
-                            if (propItems.Count() >= 1)
-                            {
-
-                                taken_With = encoding.GetString(propItems[1].Value);
-                                try
+                                string taken_With = string.Empty;
+                                DateTime? dateTaken = null;
+                                ASCIIEncoding encoding = new ASCIIEncoding();
+                                PropertyItem[] propItems = scaleImage.PropertyItems;
+                                if (propItems.Count() >= 1)
                                 {
-                                    PropertyItem propItem = scaleImage.GetPropertyItem(36867);
-                                    string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
-                                      dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                                    taken_With = encoding.GetString(propItems[1].Value);
+                                    try
+                                    {
+                                        PropertyItem propItem = scaleImage.GetPropertyItem(36867);
+                                        string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
+                                        dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                                    }
+                                    catch { }
                                 }
-                                catch 
+
+                                scaleImage.Save(this._env.WebRootPath + filePath);
+                                long length = new FileInfo(this._env.WebRootPath + filePath).Length;
+
+
+                                if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
                                 {
+                                    try
+                                    {
+                                        string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                                        if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
+                                        scaleImage.Save(SourcePath);
+                                        string DestPath = this._env.WebRootPath + filePath;
+                                        Task.Run(() => CompressImage(SourcePath, DestPath));
+                                    }
+                                    catch { }
                                 }
-                            }
-                            ordImage.Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ");
+                                
 
-                            //returns CompressImageSize
-                           // CompressImageSizeClass.CompressImageSize(0.6, stream, this._env.WebRootPath + filePath);
-                            scaleImage.Save(this._env.WebRootPath + filePath);
-                                ordImage.File_Path = filePath;
-                                ordImage.Image_Url = _configuration["WebAPIUrl"] + filePath;
-                            
-                            //save in the database
-                            if (dateTaken.HasValue)
-                           {
-                                ordImage.Taken_Date = dateTaken;
-                                // Do something with dt.Value
-                            }
-                            
-                            ordImage.Created_By = userId;
-                            ordImage.Created_On = DateTime.Now.Date;
-                            var newObj = _orderImage.Add(ordImage);
+                                if (stream != null)
+                                {
+                                    stream.Close();
+                                }
 
-                            if (scaleImage.HorizontalResolution==72)
-                            {
-                                CompressImageSizeClass.RotateFlipImage(this._env.WebRootPath + filePath, orientation);
+                                scaleImage.Dispose();
+
+                                //save in the database
+                                OrderImage ordImage = new OrderImage()
+                                {
+                                    Order_Id = orderId,
+                                    ImageType = fileExtension,
+                                    File_Name = file.FileName,
+                                    File_Path = filePath,
+                                    Created_By = userId,
+                                    Created_On = DateTime.Now.Date,
+                                    Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
+                                };
+                                if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
+                                var newObj = await _orderImage.Add(ordImage);
+
+                                _result = true;
                             }
-                            if (stream != null)
-                            {
-                               // stream.Flush();
-                                stream.Close();
-                            }
-                            
-                            scaleImage.Dispose();
-                            _result = true;
-                        }
                             catch (Exception ex)
                             {
-                            _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
-                            _result = false;
+                                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
+                                _result = false;
                             }
                         }
-                    }
-                
-                return _result;
 
-            }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
-                //       return false;
-                throw;
-            }
-        }
-      
-        /*[HttpPost, DisableRequestSizeLimit]
-        [Route("uploadbase64")]
-        //this function is not more in the use
-        private ActionResult<bool> UploadImageBase64(Base64Image request)
-        {
-            try
-            {
-                bool _result = false;
-                var ordImage = _orderImage.GetSingle(x => x.Id == request.id);
-                if (ordImage != null)
-                {
-                   
-                    byte[] bytes = Convert.FromBase64String(request.stringBase64);
-                    Image scaleImage;
-                    using (MemoryStream ms = new MemoryStream(bytes))
-                    {
-                        scaleImage = Image.FromStream(ms);
-                        PropertyItem[] propItems = scaleImage.PropertyItems;
-                        // Convert the value of the second property to a string, and display
-                        // it.
-                        System.Text.ASCIIEncoding encoding = new System.Text.ASCIIEncoding();
-                        //foreach (var item in propItems)
-                        //{
-                        //    if (DateTime.TryParse(encoding.GetString(item.Value), out DateTime Temp) == true)
-                        //    {
-                        //        string _date = encoding.GetString(item.Value);
-                        //    }
-                        //    else
-                        //    {
-                        //        string manufacturer = encoding.GetString(item.Value);
-                        //    }
-                            
-                        //}
-
-                        if (propItems.Count() >= 1)
-                        {
-                            string manufacturer = encoding.GetString(propItems[1].Value);
-                            //PropertyItem propItem = scaleImage.GetPropertyItem(36867);
-                            //string dateTaken = Encoding.UTF8.GetString(propItem.Value);
-                            //var _data = DateTime.ParseExact(dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
-                        }
-                        if (propItems.Count() >= 7)
-                        {
-                            string date = encoding.GetString(propItems[7].Value);
-                            try
-                            {
-                                var _data = DateTime.ParseExact(date.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
-                            }
-                            catch 
-                            {
-                            }
-                           
-                        }
-
-                        scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
-                        var img = scaleImage.ScaleByHeight(scaleImage.Height);
-                        img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
-                        //if (string.IsNullOrEmpty(ordImage.File_Path))
-                        //{
-                        //    string fileNewName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + ".png" ;
-                        //    string filePath = this.GetPathAndFilename(ordImage.Order_Id.ToString(), fileNewName);
-                        //    img.SaveAs(this._env.WebRootPath + filePath);
-                        //}
-                        //else
-                        //{
-                        //    img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
-                        //}
-                        _result = true;
                     }
 
                 }
@@ -369,20 +387,42 @@ namespace Avalia.Urdal.API.Controllers
                 return _result;
 
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                //       return false;
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
                 throw;
             }
-        }*/
+        }
+
+        private void CompressImage(string SourcePath, string DestPath)
+        {
+            long length = new FileInfo(SourcePath).Length;
+            long compressLevel = 95;
+
+            while (length > 1737598 && compressLevel >= 10)
+            {
+                using (Bitmap bmp1 = new Bitmap(SourcePath))
+                {
+                    var jpgEncoder = ImageCodecInfo.GetImageDecoders().First(codec => codec.FormatID == ImageFormat.Jpeg.Guid);
+                    System.Drawing.Imaging.Encoder QualityEncoder = System.Drawing.Imaging.Encoder.Quality;
+                    EncoderParameters myEncoderParameters = new EncoderParameters(1);
+                    EncoderParameter myEncoderParameter = new EncoderParameter(QualityEncoder, compressLevel);
+                    myEncoderParameters.Param[0] = myEncoderParameter;
+                    bmp1.Save(DestPath, jpgEncoder, myEncoderParameters);
+                    length = new FileInfo(DestPath).Length;
+                    compressLevel = compressLevel - 3;
+                }
+            }
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("rotateimage")]
-        public ActionResult<bool> RotateImage(BaseModel request)
+        public async Task<ActionResult<bool>> RotateImage(BaseModel request)
         {
             try
             {
                 bool _result = false;
-                var ordImage = _orderImage.GetSingle(x => x.Id == request.id);
+                var ordImage = await _orderImage.GetById(request.id);
                 if (ordImage != null)
                 {
 
@@ -407,16 +447,6 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        private string GetPathAndFilename(string projectCode, string filename)
-        {
-            
-            string _mainPath = this._env.WebRootPath + "/projects/" + projectCode;
-            if (!Directory.Exists(_mainPath))
-            {
-                Directory.CreateDirectory(_mainPath);
-            }
-            return "/projects/" + projectCode + "/" + filename;
-        }
-     
+
     }
 }
