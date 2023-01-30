@@ -85,16 +85,13 @@ namespace Avalia.Urdal.API.Controllers
                         await customerBuildingRepository.Add(customerBuilding);
                     }
 
-                    var buildingObj = await buildingsRepository.GetById(existingObj.Building_Id);
+                    var buildingObj = await buildingsRepository.GetById(newObj.Building_Id);
                     if(buildingObj != null && !string.IsNullOrEmpty(buildingObj.ProductGroupIds))
                     {
                         //need to add auto add products
                         await orderOverviewServices.AutoAddProductsToOrderOnCreation(orderObj, buildingObj);
                     }
                 }
-
-                
-
 
                 return newObj;
             }
