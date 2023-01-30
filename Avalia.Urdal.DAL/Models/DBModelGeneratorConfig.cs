@@ -1146,6 +1146,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? HourSalePrice { get; set; }
         public virtual int? RoundTrip_Km { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual string ProductGroupIds { get; set; }
     }
 
     /// <summary>

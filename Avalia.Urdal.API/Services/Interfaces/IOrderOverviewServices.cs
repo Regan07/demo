@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
 
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
-        Task<bool> AutoAddProductsToOrderOnCreation(Order order);
+        Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building);
         Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false);
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview);
 

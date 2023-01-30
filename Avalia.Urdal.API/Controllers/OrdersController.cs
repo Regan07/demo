@@ -615,12 +615,13 @@ namespace Avalia.Urdal.API.Controllers
                     obj.ExpectedSale = projectObj.ExpectedSale;
                 }
             }
-
+            Building buildingObj = null;
             if (from_module == "buildings" && building_id > 0)
             {
-                var building = await _buildingRepository.GetSingle(x => x.Id == building_id);
+                var building = await _buildingRepository.GetById(building_id);
                 if (building != null)
                 {
+                    buildingObj = building;
                     obj.ExpectedCost = building.ExpectedCost;
                     obj.ExpectedEarning = building.ExpectedEarning;
                     obj.ExpectedSale = building.ExpectedSale;
@@ -649,10 +650,13 @@ namespace Avalia.Urdal.API.Controllers
 
             // clone the earnings and discounts from customer
             cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
-            
 
             //do auto add products
-            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
+            if(buildingObj == null && building_id != 0)
+            {
+                buildingObj = await _buildingRepository.GetById(building_id);
+            }
+            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
 
             //add history
             await addHistory(newObj, "Created");
@@ -951,7 +955,7 @@ namespace Avalia.Urdal.API.Controllers
                     cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
 
                     //do auto add products
-                    await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
+                    await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
 
                     //add history
                     await addHistory(newObj, "Created from equipment");
@@ -1195,7 +1199,7 @@ namespace Avalia.Urdal.API.Controllers
                     cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
 
                     //do auto add products
-                    await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
+                    await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, item);
 
                     //add history
                     await addHistory(newObj, "Created from facility");
@@ -1755,7 +1759,7 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
 
             //auto add products
-            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj);
+            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
 
             //add history
             await addHistory(newObj, "Created from offer");

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -61,6 +62,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<OrderBuilding>> Post(
             [FromServices]IDBRepository<Order> orderRepository,
             [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices]IOrderOverviewServices orderOverviewServices,
+            [FromServices]IDBRepository<Building> buildingsRepository,
             OrderBuilding obj)
         {
             var existingObj = await _dBRepository.GetSingle(x => x.Order_Id == obj.Order_Id && x.Building_Id == obj.Building_Id);
@@ -81,7 +84,18 @@ namespace Avalia.Urdal.API.Controllers
                         customerBuilding.Customer_Id = orderObj.CustomerId;
                         await customerBuildingRepository.Add(customerBuilding);
                     }
+
+                    var buildingObj = await buildingsRepository.GetById(existingObj.Building_Id);
+                    if(buildingObj != null && !string.IsNullOrEmpty(buildingObj.ProductGroupIds))
+                    {
+                        //need to add auto add products
+                        await orderOverviewServices.AutoAddProductsToOrderOnCreation(orderObj, buildingObj);
+                    }
                 }
+
+                
+
+
                 return newObj;
             }
             else

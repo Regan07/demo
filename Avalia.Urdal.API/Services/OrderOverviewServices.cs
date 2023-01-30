@@ -307,9 +307,17 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
-        public async Task<bool> AutoAddProductsToOrderOnCreation(Order order)
+        public async Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building)
         {
             var productsCanBeAutoAdded = await _productsRepository.GetMultiple(x => x.AutoAddToOrder != null && (bool)x.AutoAddToOrder);
+            if(building != null && !string.IsNullOrEmpty(building.ProductGroupIds))
+            {
+                var productGroupIds = JsonConvert.DeserializeObject<List<int>>(building.ProductGroupIds);
+                if(productGroupIds != null && productGroupIds.Count > 0)
+                {
+                    productsCanBeAutoAdded = productsCanBeAutoAdded.Where(x => x.Group_Id != null && productGroupIds.Contains((int)x.Group_Id));
+                }
+            }
             if(productsCanBeAutoAdded != null && productsCanBeAutoAdded.Count() > 0)
             {
                 var allWarehouses = await _warehousesRepository.GetAll();
