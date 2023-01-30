@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly ILoggerManager _logger;
 
         public PowerOfficeServices(
@@ -53,6 +54,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> usersRepository,
             IDBRepository<ProductUnit> productUnitsRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<SalesAccount> salesAccountRepository,
             IConfiguration configuration,
               IErrorTrackerService errorTrackerService,
               ILoggerManager logger
@@ -69,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             _workTypeManipulations = workTypeManipulations;
             _productUnitsRepository = productUnitsRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _salesAccountRepository = salesAccountRepository;
             _logger = logger;
 
 
@@ -1370,7 +1373,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<GoApi.Products.Product> AddNewProduct(DAL.Models.Product product)
         {
             var api = await Authenticate();
-            GoApi.Products.Product _product = mapProduct(product, null);
+            GoApi.Products.Product _product = await mapProduct(product, null);
             return api.Product.Save(_product);
         }
 
@@ -1414,12 +1417,12 @@ namespace Avalia.Urdal.API.Services
             {
                 getProduct = productList.FirstOrDefault(x => x.Code == product.Number);
             }
-            var updateProduct = mapProduct(product, getProduct);
+            var updateProduct = await mapProduct(product, getProduct);
             var resultProduct = await api.Product.SaveAsync(updateProduct);
             return resultProduct;
         }
 
-        private GoApi.Products.Product mapProduct(DAL.Models.Product product, GoApi.Products.Product poProduct)
+        private async Task<GoApi.Products.Product> mapProduct(DAL.Models.Product product, GoApi.Products.Product poProduct)
         {
             GoApi.Products.Product _product = poProduct != null ? poProduct : new GoApi.Products.Product();
             _product.Name = product.Name;
@@ -1429,6 +1432,15 @@ namespace Avalia.Urdal.API.Services
             _product.SalesPrice = product.SalesPrice != null ? (decimal)product.SalesPrice : 0;
             _product.Description = product.Description;
             _product.IsActive = true;
+
+            if(product.SalesAccountId != null && product.SalesAccountId != 0)
+            {
+                var saleAccountObj = await _salesAccountRepository.GetById((int)product.SalesAccountId);
+                if(saleAccountObj != null && saleAccountObj.AccountNumber != 0)
+                {
+                    _product.SalesAccount = saleAccountObj.AccountNumber;
+                }
+            }
 
             //if
             //var unitObj = _productUnitsRepository.GetById(product.UnitId);

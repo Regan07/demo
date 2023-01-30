@@ -932,6 +932,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? MakeEquipmentNumberAutoIncrement { get; set; }
         public virtual int? NextEquipmentNumber { get; set; }
         public virtual int? DefaultCustomerType { get; set; }
+        public virtual bool? DontShowProductNumberInInvoicePDFAndEHF { get; set; }
     }
 
     /// <summary>
@@ -3211,6 +3212,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StandardDeliveryTerms { get; set; }
         public virtual int? ChildOfferId { get; set; }
         public virtual string CustomerPhone_Dialcode { get; set; }
+        public virtual string InvoiceReference { get; set; }
     }
 
     /// <summary>

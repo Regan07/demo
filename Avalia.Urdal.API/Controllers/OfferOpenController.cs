@@ -137,7 +137,7 @@ namespace Avalia.Urdal.API.Controllers
                 string status = string.Empty;
                 if (offer.Status == Constants.OFFER_STATE_DECLINED)
                 {
-                    status = "Declined";
+                    status = "Avslått";
                 }
                 else if (offer.Status == Constants.OFFER_STATE_ACCEPTED)
                 {

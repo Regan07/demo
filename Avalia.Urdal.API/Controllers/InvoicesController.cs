@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -67,7 +68,8 @@ namespace Avalia.Urdal.API.Controllers
             IConfiguration configuration,
             IAuthServices authServices,
             ISyncForIntegrations syncForIntegrations,
-            IOrderOverviewServices orderOverviewServices)
+            IOrderOverviewServices orderOverviewServices,
+            IDBRepository<OrderHistory> orderHistoriesRepository)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -86,6 +88,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewServices = orderOverviewServices;
+            _orderHistoriesRepository = orderHistoriesRepository;
         }
 
         [HttpGet]
@@ -177,6 +180,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 newObj.Number = await GetInvoiceOrCreditNoteNumber();
                 await _dBRepository.Update(newObj);
+
+                if(newObj.Type == Constants.INVOICE_TYPE_INVOICE)
+                {
+                    //so this invoice is newly created and completed now, so reduce the stocks now
+                    await takeOutWarehouseQtiesOnInvoicing(newObj.Id);
+                }
+                
             }
 
             //when invoice is created, if order is in controlled state, then change it to invoiced
@@ -187,6 +197,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
                     await _ordersRepository.Update(orderObj);
+                    //add history
+                    await addOrderHistory(orderObj, "Invoice created");
                 }
             }
 
@@ -198,6 +210,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
                     await _ordersRepository.Update(orderObj);
+                    //add history
+                    await addOrderHistory(orderObj, "Credit note created");
                 }
             }
 
@@ -330,6 +344,11 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Number = await GetInvoiceOrCreditNoteNumber();
                     newObj = await _dBRepository.Update(newObj);
 
+                    if (newObj.Type == Constants.INVOICE_TYPE_INVOICE)
+                    {
+                        //so this invoice is newly created and completed now, so reduce the stocks now
+                        await takeOutWarehouseQtiesOnInvoicing(newObj.Id);
+                    }
                 }
 
                 //when invoice is created, if order is in controlled state, then change it to invoiced
@@ -340,6 +359,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_INVOICED;
                         await _ordersRepository.Update(orderObj);
+                        //add history
+                        await addOrderHistory(orderObj, "Invoice created");
                     }
                 }
 
@@ -351,6 +372,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         orderObj.Status = Constants.CUSTOMER_ORDER_STATUS_CONTROLLED;
                         await _ordersRepository.Update(orderObj);
+                        //add history
+                        await addOrderHistory(orderObj, "Credit note created");
                     }
                 }
 
@@ -413,7 +436,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products)
         {
             var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
-            await takeOutWarehouseQtiesOnInvoicing(invoice.Id);
             return invoice;
         }
 
@@ -844,10 +866,12 @@ namespace Avalia.Urdal.API.Controllers
                 Directory.CreateDirectory(invoidePdfpreviewFilePath);
             }
             invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + htmlContent.FileName;
-            if (!System.IO.File.Exists(invoidePdfpreviewFilePath))
+
+            if(System.IO.File.Exists(invoidePdfpreviewFilePath))
             {
-                System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath);
+                System.IO.File.Delete(invoidePdfpreviewFilePath);
             }
+            System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
             InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
             invoicePreviewModal.Domain = domain;
             invoicePreviewModal.FileName = Path.GetFileName(invoidePdfpreviewFilePath);
@@ -1260,6 +1284,24 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             await _invoiceActivitiesRepository.Add(invoiceActivity);
+        }
+
+        private async Task addOrderHistory(Order obj, string comments = null) // on order status change during invoice/credit note
+        {
+            OrderHistory orderHistory = new OrderHistory();
+            orderHistory.OrderId = obj.Id;
+            orderHistory.Status = obj.Status;
+            orderHistory.UpdatedOn = DateTime.Now;
+            orderHistory.UpdatedBy = _authServices.GetUserId();
+            if (!string.IsNullOrEmpty(comments))
+            {
+                orderHistory.Comments = comments;
+            }
+            else
+            {
+                orderHistory.Comments = "Updated";
+            }
+            await _orderHistoriesRepository.Add(orderHistory);
         }
 
         //private void saveInvoiceItemsInPowerOffice(int invoiceId, int orderId, Invoice invoice)
