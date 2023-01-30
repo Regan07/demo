@@ -266,5 +266,6 @@ namespace Avalia.Urdal.API.Models
         //kid templates
         public static int KID_TEMPLATE_DEFAULT = 0;
         public static int KID_TEMPLATE_TRUCKTECH = 1;
+        public static int KID_TEMPLATE_DBLIKK = 2;
     }
 }
