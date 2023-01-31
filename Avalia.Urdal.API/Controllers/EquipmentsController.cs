@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Controllers
             var allEquipmentProducts = await equipmentProductRepository.GetAll();
             var allProducts = await productRepository.GetAll();
             var result = new List<EquipmentViewForRental>();
-            foreach(var equipment in allRentalEquipments)
+            foreach (var equipment in allRentalEquipments)
             {
                 var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
                 var equipmentProductObj = allEquipmentProducts.FirstOrDefault(x => x.Equipment_Id == equipment.Id);
@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
                         float Vat = 25;
-                        if(productObj.ProductTax_Id != null)
+                        if (productObj.ProductTax_Id != null)
                         {
                             var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
 
@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Controllers
                                 Vat = taxObj.Percentage;
                             }
                         }
-                        
+
                         equipmentForRentalObj.PriceInclInsuranceAndVat = priceWithInsurance + ((priceWithInsurance * Vat) / 100);
                     }
                 }
@@ -119,11 +119,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
-            [FromServices]IDBRepository<Building> _buildingRepository,
-            [FromServices]IDBRepository<Order> orderRepository,
-            [FromServices]IDBRepository<OrderType> orderTypeRepository,
-            [FromServices]IDBRepository<OrderEquipment> orderEquipmentRepository,
-            [FromServices]IDBRepository<User> userRepository,
+            [FromServices] IDBRepository<Building> _buildingRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<OrderType> orderTypeRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
+            [FromServices] IDBRepository<User> userRepository,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
@@ -150,7 +150,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
 
                             if (order.Status != 3 && order.Status != 4 && order.Status != 5)
-                            { 
+                            {
                                 validOrdersForNextVisit.Add(order);
                             }
                         }
@@ -174,7 +174,7 @@ namespace Avalia.Urdal.API.Controllers
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
 
-               
+
                 model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
                 if (Next_Visit == null)
                 {
@@ -200,10 +200,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_unrelated/{order_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelated(
-            [FromServices]IDBRepository<Order> _orderRepository,
-            [FromServices]IDBRepository<OrderEquipment> orderEquipmentsRepo,
-            [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            [FromServices] IDBRepository<Order> _orderRepository,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepo,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             int order_id, bool show_all = false)
         {
             List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
@@ -220,7 +220,7 @@ namespace Avalia.Urdal.API.Controllers
                     equipments = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id));
                 }
 
-                if(!show_all)
+                if (!show_all)
                 {
                     equipments = await _dBRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
                 }
@@ -255,56 +255,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
         {
-            string searchTerm = string.Empty;
-
-            int sortOrder = paginationRequest.descending ? 1 : 0; //0 - ASC , 1 - DESC
-            int start = paginationRequest.page;
-            int length = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            DynamicParameters parameters = new DynamicParameters();
-            if (length <= 0) length = Int32.MaxValue;
-
-            int offset = (start * length) - length;
-            if (offset < 0) offset = 0;
-
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-
-            parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
-            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
-
-            parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
-            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
-
-            parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
-            parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
-
-            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
-            parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
-            parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
-
-            bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
-            parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
-            parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
+            var parameters = GetpaginateParameters(paginationRequest);
 
             PaginationResponse<EquipmentPaginationModel> equipmentPaginateResponse = new PaginationResponse<EquipmentPaginationModel>();
             equipmentPaginateResponse.items = await dBProcedureRepository.PaginateEquipments(parameters);
-            
+
             PaginationResponse<EquipmentViewWithChecklists> paginationResponse = new PaginationResponse<EquipmentViewWithChecklists>();
             List<EquipmentViewWithChecklists> listOfEquipmentViewWithChecklists = new List<EquipmentViewWithChecklists>();
 
@@ -379,8 +334,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_by_order/{order_id}")]
         public async Task<IEnumerable<EquipmentViewWithChecklists>> GetEquipmentsWithChecklists(
-            [FromServices]IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
-            [FromServices]IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
+            [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             int order_id, string search_term)
@@ -434,7 +389,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Updated_On = checklistItem.Updated_On;
                     checklist.Updated_By = checklistItem.Updated_By ?? 0;
                     checklist.HasOpenDeviation = checklistItem.HasOpenDeviation;
-                    checklist.ChecklistProgressPercentage= checklistItem.ChecklistProgressPercentage;
+                    checklist.ChecklistProgressPercentage = checklistItem.ChecklistProgressPercentage;
                     var userobj = users.FirstOrDefault(x => x.Id == checklistItem.Updated_By);
                     if (userobj != null)
                     {
@@ -447,7 +402,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (createdUserobj != null)
                     {
                         checklist.Created_By_Name = createdUserobj.Name;
-                        checklist.Created_By_Initial= createdUserobj.Initial;
+                        checklist.Created_By_Initial = createdUserobj.Initial;
                     }
 
                     /* Set template obj */
@@ -506,57 +461,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentPaginationRequest paginationRequest)
         {
-            string searchTerm = string.Empty;
-
-            int sortOrder = paginationRequest.descending ? 1 : 0; //0 - ASC , 1 - DESC
-            int start = paginationRequest.page;
-            int length = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-            DynamicParameters parameters = new DynamicParameters();
+            var parameters = GetpaginateParameters(paginationRequest);
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
-            if (length <= 0) length = Int32.MaxValue;
-
-            int offset = (start * length) - length;
-            if (offset < 0) offset = 0;
-            
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
-            
-            parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
-            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
-
-            parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
-            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
-            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
-
-            parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
-            parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
-
-            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
-            parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
-            parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
-
-            bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
-            parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
-            parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
-
-            parameters.Add("@orderEquipmentStatusId", paginationRequest.OrderEquipmentStatusId ?? 0);
-            parameters.Add("@categoryId", paginationRequest.Category_Id ?? 0);
-
             productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
@@ -566,8 +472,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Post(
             [FromServices] IModuleFolderServices sharePointFolderServices,
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
-            [FromServices]IDBRepository<User> userRepository,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices] IDBRepository<User> userRepository,
             Equipment obj)
         {
             obj.UpdatedBy = _authServices.GetUserId();
@@ -583,7 +489,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var nextNumber = await getNextNumber();
-            if(nextNumber != 0)
+            if (nextNumber != 0)
             {
                 obj.Number = nextNumber.ToString();
             }
@@ -657,15 +563,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 foreach (var equipmentId in equipmentIds)
                 {
-                    var equipment = allEquipments.FirstOrDefault(x =>x.Id == equipmentId);
-                    if(equipment != null)
+                    var equipment = allEquipments.FirstOrDefault(x => x.Id == equipmentId);
+                    if (equipment != null)
                     {
                         var newObj = CommonHelper.Clone(equipment);
                         newObj.Id = 0;
                         newObj.SharePoint_Id = null;
                         newObj.SharePoint_Link = null;
                         newObj.UpdatedBy = userId;
-                        
+
                         int equipmentCloneNumber = 1;
 
                         bool createNumber = true;
@@ -788,7 +694,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var orderStatusObj = orderStatusList.FirstOrDefault(x => x.Status == order.Status);
                     if (orderStatusObj != null) order.OrderStatusColor = orderStatusObj.Color;
-                        order.EquipmentIds = new List<int>();
+                    order.EquipmentIds = new List<int>();
                     order.Is_User_Included_In_Order = checkUserIncludedInOrder(order, userId);
                     var orderEquipments = allOrderEquipmetns.Where(x => x.Order_Id == order.Id);
                     if (orderEquipments.Count() > 0)
@@ -835,7 +741,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<EquipmentViewWithBuilding>> Put(
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
             int id, Equipment parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -1017,13 +923,66 @@ namespace Avalia.Urdal.API.Controllers
 
                 var lastEquipmentNumber = await _dBProcedureRepository.GetLastEquipmentNumber();
 
-                if(lastEquipmentNumber >= nextNumber)
+                if (lastEquipmentNumber >= nextNumber)
                 {
                     nextNumber = lastEquipmentNumber + 1;
                 }
                 return nextNumber;
             }
             return 0;
+        }
+        private DynamicParameters GetpaginateParameters (EquipmentPaginationRequest paginationRequest)
+        {
+            string searchTerm = string.Empty;
+
+            int sortOrder = paginationRequest.descending ? 1 : 0; //0 - ASC , 1 - DESC
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+            DynamicParameters parameters = new DynamicParameters();
+            
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
+            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
+
+            parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+
+            parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
+            parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
+
+            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+            parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
+            parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
+
+            bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
+            parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
+            parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
+
+            parameters.Add("@orderEquipmentStatusId", paginationRequest.OrderEquipmentStatusId ?? 0);
+            parameters.Add("@categoryId", paginationRequest.Category_Id ?? 0);
+            return parameters;
         }
     }
 }
