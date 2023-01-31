@@ -425,6 +425,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
 
             parameters.Add("@orderEquipmentStatusId", paginationRequest.OrderEquipmentStatusId ?? 0);
+            parameters.Add("@categoryId", paginationRequest.Category_Id ?? 0);
 
             productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 

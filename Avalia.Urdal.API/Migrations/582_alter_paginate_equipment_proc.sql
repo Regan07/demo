@@ -20,7 +20,8 @@
 	@typeId int,
 	@fabricateId int,
 	@modelId int,
-	@orderEquipmentStatusId int
+	@orderEquipmentStatusId int,
+	@categoryId int
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -40,6 +41,7 @@ BEGIN
     Equipment.Warrenty_Due,
     Equipment.Hours_Per_Visit,
     Equipment.SharePoint_Id,
+    Equipment.CategoryId,
     Equipment.SharePoint_Link,
     Equipment.Checklist_Id,
     Equipment.NextService,
@@ -62,6 +64,7 @@ BEGIN
     Customer.PostCode As Customer_Zip,
     EquipmentFabricate.Name As Fabricate_Name,
     EquipmentModel.Name AS Model_Name,
+    EquipmentCategory.Name AS Category_Name,
 	EquipmentType.Name AS Type_Name,
     Equipment.ServiceInterval,
 	Equipment.FollowUp,
@@ -89,6 +92,7 @@ BEGIN
     LEFT JOIN EquipmentModel ON Equipment.Model_Id = EquipmentModel.Id
     LEFT JOIN Customer ON Equipment.Customer_Id = Customer.Id
     LEFT JOIN Building ON Equipment.Building_Id = Building.Id
+    LEFT JOIN EquipmentCategory ON Equipment.CategoryId = EquipmentCategory.Id
     LEFT JOIN Refrigerant ON Equipment.Refrigerant_Id = Refrigerant.Id
 	LEFT JOIN EquipmentType ON Equipment.Type_Id = EquipmentType.Id
 	WHERE (@customer_id = 0 OR @customer_id = Equipment.Customer_Id) -- customer filter
@@ -96,6 +100,7 @@ BEGIN
 	AND (@fabricateId = 0 OR @fabricateId = Equipment.Fabricate_Id) -- fabricate filter
 	AND (@modelId = 0 OR @modelId = Equipment.Model_Id) -- model filter
 	AND (@buildingid = 0 OR @buildingid = Equipment.Building_Id) -- building filter
+	AND (@categoryId = 0 OR @categoryId = Equipment.CategoryId) -- category filter
 	AND (@order_id = 0 OR Equipment.Id in (Select OrderEquipment.Equipment_Id FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id))
     ),
     Records AS (
@@ -110,6 +115,7 @@ BEGIN
         Warrenty_Due,
 		EquipmentStatusId,
         Hours_Per_Visit,
+		Category_Name,
         Building_Name,
         Building_Zip,
         Building_Id,
@@ -162,6 +168,7 @@ BEGIN
         SharePoint_Id,
         SharePoint_Link,
         Checklist_Id,
+		Category_Name,
 		EquipmentStatusId,
         Machine,
         Comment,
@@ -217,6 +224,7 @@ BEGIN
         OR Customer_Email LIKE '%'+@search+'%'
         OR Customer_Phone LIKE '%'+@search+'%'
         OR Fabricate_Name LIKE '%'+@search+'%'
+        OR Category_Name LIKE '%'+@search+'%'
         OR Model_Name LIKE '%'+@search+'%'
         OR Comment LIKE '%'+@search+'%'
         OR Machine LIKE '%'+@search+'%'
@@ -272,6 +280,8 @@ BEGIN
     CASE WHEN @sortcolumn = 'type_name' AND @order = 1 THEN Type_Name END DESC,
     CASE WHEN @sortcolumn = 'model_name' AND @order = 0 THEN Model_Name END ASC,
     CASE WHEN @sortcolumn = 'model_name' AND @order = 1 THEN Model_Name END DESC,
+	CASE WHEN @sortcolumn = 'category_name' AND @order = 0 THEN Category_Name END ASC,
+    CASE WHEN @sortcolumn = 'category_name' AND @order = 1 THEN Category_Name END DESC,
     CASE WHEN @sortcolumn = 'last_visit' AND @order = 0 THEN Last_Visit END ASC,
     CASE WHEN @sortcolumn = 'last_visit' AND @order = 1 THEN Last_Visit END DESC,
     CASE WHEN @sortcolumn = 'next_visit' AND @order = 0 THEN Next_Visit END ASC,
