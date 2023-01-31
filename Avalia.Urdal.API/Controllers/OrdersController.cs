@@ -1067,10 +1067,10 @@ namespace Avalia.Urdal.API.Controllers
             var pnrTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "pnr"))?.No_Value;
             if (string.IsNullOrEmpty(pnrTranslation)) pnrTranslation = "Pnr";
             return $"{serialNoTranslation} : {equipment.Serial_Number}" + @"
-                    " + $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}" + @"
-                    " + $"{fabricateTranslation}: {fabricateName}" + @"
-                    " + $"{modelTranslation} : {modelName}" + @"
-                    " + $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}";
+" + $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}" + @"
+" + $"{fabricateTranslation}: {fabricateName}" + @"
+" + $"{modelTranslation} : {modelName}" + @"
+" + $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}";
         }
 
         [HttpPost]
