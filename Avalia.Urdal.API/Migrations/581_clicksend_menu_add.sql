@@ -3,6 +3,6 @@
 GO
 
 Update [dbo].[WebPage] Set
-	[Order_No] = (Select (Order_No - 1) from [Urdal].[dbo].[WebPage] where Path = '/sms_settings')
+	[Order_No] = (Select (Order_No - 1) from [dbo].[WebPage] where Path = '/sms_settings')
 Where path = '/clicksend_configuration'
 GO
