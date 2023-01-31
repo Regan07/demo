@@ -3600,6 +3600,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
         public virtual int? ProductGroupId { get; set; }
+        public virtual string InternalComments { get; set; }
     }
 
     /// <summary>
