@@ -424,6 +424,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
             parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
 
+            parameters.Add("@orderEquipmentStatusId", paginationRequest.OrderEquipmentStatusId ?? 0);
+
             productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
