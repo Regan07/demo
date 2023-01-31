@@ -17,14 +17,14 @@ namespace Avalia.Urdal.API.Services
 {
     public class SmsServices : ISmsServices
     {
-        private readonly IClickSendConfiguration _clickSendConfiguration;
+        private readonly IDBRepository<ClickSendConfiguration> _clickSendConfigurationRepository;
         private readonly IDBRepository<SmsSentTrack> _smsSentTrackRepository;
         private readonly IAuthServices _authServices;
-        public SmsServices(IClickSendConfiguration clickSendConfiguration,
+        public SmsServices(IDBRepository<ClickSendConfiguration> clickSendConfigurationRepository,
             IDBRepository<SmsSentTrack> smsSentTrackRepository,
             IAuthServices authServices)
         {
-            _clickSendConfiguration = clickSendConfiguration;
+            _clickSendConfigurationRepository = clickSendConfigurationRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
             _authServices = authServices;
         }
@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<SmsViewModel>> GetMessages(string phonenumber)
         {
             List<SmsViewModel> messages = new List<SmsViewModel>();
-            var authToken = getAuthToken();
+            var authToken = await getAuthToken();
             int pageNumber = 1;
             string url = $"https://rest.clicksend.com/v3/sms/history?page={pageNumber}&date_from=&date_to=&limit=100";
             var messageResult = await getAllSmsMessages(url, pageNumber, authToken, new List<ClickSendSms>());
@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Services
         {
             SmsViewModel smsView = new SmsViewModel();
             string url = "https://rest.clicksend.com/v3/sms/send";
-            string authToken = getAuthToken();
+            string authToken = await getAuthToken();
             ClickSendComposeSms composeSms = new ClickSendComposeSms();
             composeSms.body = model.SmsContent;
             composeSms.source = "Digitool";
@@ -128,8 +128,9 @@ namespace Avalia.Urdal.API.Services
             return smsView;
         }
 
-        private string getAuthToken()
+        private async Task<string> getAuthToken()
         {
+            var _clickSendConfiguration = await _clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
             if (_clickSendConfiguration == null || string.IsNullOrEmpty(_clickSendConfiguration.UserName) || string.IsNullOrEmpty(_clickSendConfiguration.Password))
             {
                 throw new Exception("No ClickSend configuration found!");

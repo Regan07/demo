@@ -1169,6 +1169,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ClickSendConfiguration table.
+    /// </summary>
+    [Table("ClickSendConfiguration", Schema = "dbo")]
+    public partial class ClickSendConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string Sender { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the BuildingContact table.
     /// </summary>
     [Table("BuildingContact", Schema = "dbo")]
