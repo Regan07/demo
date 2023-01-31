@@ -246,6 +246,136 @@ namespace Avalia.Urdal.API.Controllers
             return equipmentsResult;
         }
 
+        [HttpPost]
+        [Route("order_equipments_paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<EquipmentViewWithChecklists>>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            EquipmentPaginationRequest paginationRequest,
+            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistsRepo,
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
+        {
+            string searchTerm = string.Empty;
+
+            int sortOrder = paginationRequest.descending ? 1 : 0; //0 - ASC , 1 - DESC
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
+            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
+
+            parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            parameters.Add("@followupFrom", paginationRequest.Followup_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
+            parameters.Add("@followupTo", paginationRequest.Followup_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Followup_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+
+            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
+            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
+
+            parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
+            parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
+
+            parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
+            parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
+            parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
+
+            bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
+            parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone
+            parameters.Add("@districtSearchTerm", paginationRequest.DistrictSearchTerm ?? string.Empty);
+
+            PaginationResponse<EquipmentPaginationModel> equipmentPaginateResponse = new PaginationResponse<EquipmentPaginationModel>();
+            equipmentPaginateResponse.items = await dBProcedureRepository.PaginateEquipments(parameters);
+            
+            PaginationResponse<EquipmentViewWithChecklists> paginationResponse = new PaginationResponse<EquipmentViewWithChecklists>();
+            List<EquipmentViewWithChecklists> listOfEquipmentViewWithChecklists = new List<EquipmentViewWithChecklists>();
+
+            var users = await usersRepository.GetAll();
+            /*Take all checklist template items*/
+            var checklistTemplates = await checklistTemplatesRepository.GetAll();
+            var orderChecklists = await equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == paginationRequest.Order_Id);
+
+
+            foreach (var item in equipmentPaginateResponse.items)
+            {
+                EquipmentViewWithChecklists equipmentViewWithChecklists = new EquipmentViewWithChecklists();
+
+                equipmentViewWithChecklists.Equipment = item;
+                equipmentViewWithChecklists.Checklists = new List<EquipmentChecklistViewModel>();
+
+                //get all checklists
+                var equipmentChecklists = orderChecklists.Where(x => x.Equipment_Id == item.Id);
+
+                foreach (var checklistItem in equipmentChecklists)
+                {
+                    EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
+                    checklist.Checklist_Id = checklistItem.Checklist_Id;
+                    checklist.Form_Id = checklistItem.Form_Id;
+                    checklist.Id = checklistItem.Id;
+                    checklist.Name = checklistItem.Name;
+                    checklist.Equipment_Id = checklistItem.Equipment_Id;
+                    checklist.Status = checklistItem.Status ?? 0;
+                    checklist.SharePoint_Id = checklistItem.SharePoint_Id;
+                    // checklist.Order_Id = checklistItem.Order_Id ?? 0;
+                    checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
+                    checklist.Updated_On = checklistItem.Updated_On;
+                    checklist.Updated_By = checklistItem.Updated_By ?? 0;
+                    checklist.HasOpenDeviation = checklistItem.HasOpenDeviation;
+                    checklist.ChecklistProgressPercentage = checklistItem.ChecklistProgressPercentage;
+                    var userobj = users.FirstOrDefault(x => x.Id == checklistItem.Updated_By);
+                    if (userobj != null)
+                    {
+                        checklist.Updated_By_Name = userobj.Name;
+                        checklist.Updated_By_Initial = userobj.Initial;
+                    }
+                    checklist.Created_On = checklistItem.Created_On;
+                    checklist.Created_By = checklistItem.Created_By ?? 0;
+                    var createdUserobj = users.FirstOrDefault(x => x.Id == checklistItem.Created_By);
+                    if (createdUserobj != null)
+                    {
+                        checklist.Created_By_Name = createdUserobj.Name;
+                        checklist.Created_By_Initial = createdUserobj.Initial;
+                    }
+
+                    /* Set template obj */
+                    var checklistTemplate = checklistTemplates.FirstOrDefault(x => x.Id == checklistItem.Checklist_Template_Id);
+                    if (checklistTemplate != null)
+                    {
+                        checklist.PdfTemplatePath = checklistTemplate.PdfTemplatePath;
+                        checklist.IsMachineServiceChecklist = checklistTemplate.IsMachineServiceChecklist;
+                        checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                        checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
+                        checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                    }
+
+                    equipmentViewWithChecklists.Checklists.Add(checklist);
+                }
+                listOfEquipmentViewWithChecklists.Add(equipmentViewWithChecklists);
+            }
+            paginationResponse.items = listOfEquipmentViewWithChecklists;
+
+            paginationResponse.total = equipmentPaginateResponse.items != null && equipmentPaginateResponse.items.Count() > 0 ? (int)equipmentPaginateResponse.items.FirstOrDefault().Total : 0; ;
+            return paginationResponse;
+        }
+
         [HttpGet]
         [Route("get_by_order/{order_id}")]
         public async Task<IEnumerable<EquipmentViewWithChecklists>> GetEquipmentsWithChecklists(
