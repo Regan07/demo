@@ -50,8 +50,9 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     Building model = new Building();
                     var idValue = cells[$"A{row}"].Text;
-                    var shortName = cells[$"B{row}"].Text;
-                    if (!string.IsNullOrEmpty(shortName))
+                    model.Short_Name = cells[$"B{row}"].Text;
+                    model.Address = cells[$"C{row}"].Text;
+                    if (!string.IsNullOrEmpty(model.Short_Name) || !string.IsNullOrEmpty(model.Address))
                     {
                         int id = 0;
                         if (int.TryParse(idValue, out id))
@@ -59,10 +60,6 @@ namespace Avalia.Urdal.API.Services
                             model.Id = id;
                         }
 
-                        //Name
-                        model.Short_Name = shortName;
-                        //OrganizationNumber
-                        model.Address = cells[$"C{row}"].Text;
                         model.Zip = cells[$"D{row}"].Text;
                         model.City = cells[$"E{row}"].Text;
                         {
@@ -105,7 +102,55 @@ namespace Avalia.Urdal.API.Services
                             }
                             model.ServiceInterval = parsedValue;
                         }
-                        model.Comment = cells[$"I{row}"].Text;
+
+                        {
+                            model.Comment = cells[$"I{row}"].Text;
+                        }
+                        
+                        {
+                            var value = cells[$"J{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                            }
+                            model.IsHourlyBased = parsedValue;
+                        }
+                        {
+                            var value = cells[$"K{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.HourSalePrice = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.HourSalePrice = parsedValue;
+                            }
+                        }
+                        {
+                            var value = cells[$"L{row}"].Text;
+                            float parsedValue = 0;
+                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.HourCostPrice = parsedValue;
+                            }
+                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.HourCostPrice = parsedValue;
+                            }
+                        }
+                        {
+                            var value = cells[$"M{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.RoundTrip_Km = parsedValue;
+                            }
+                            else if (int.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.RoundTrip_Km = parsedValue;
+                            }
+                        }
                         models.Add(model);
                     }
                     else
@@ -136,6 +181,10 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Planned_Visit = item.Planned_Visit;
                     existingObj.Last_visit = item.Last_visit;
                     existingObj.Comment = item.Comment;
+                    existingObj.IsHourlyBased = item.IsHourlyBased;
+                    existingObj.HourCostPrice = item.HourCostPrice;
+                    existingObj.HourSalePrice = item.HourSalePrice;
+                    existingObj.RoundTrip_Km = item.RoundTrip_Km;
                     if (existingObj.Id == 0)
                     {
                         existingObj = await _buildingManipulations.Add(existingObj);
@@ -185,6 +234,14 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"I{row}"].Value = "Comment";
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Is hourly pricing type";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = "Hour Sales Price";
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"L{row}"].Value = "Hour Cost Price";
+                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"M{row}"].Value = "Roundtrip KM";
+                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
 
                 foreach (var item in records)
                 {
@@ -198,9 +255,13 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"G{row}"].Value = item.Last_visit == null ? string.Empty : item.Last_visit.Value.ToString("dd.MM.yyyy");
                     worksheet.Cells[$"H{row}"].Value = item.ServiceInterval;
                     worksheet.Cells[$"I{row}"].Value = item.Comment;
+                    worksheet.Cells[$"J{row}"].Value = item.IsHourlyBased;
+                    worksheet.Cells[$"K{row}"].Value = item.HourSalePrice != null && item.HourSalePrice > 0 ? item.HourSalePrice : "";
+                    worksheet.Cells[$"L{row}"].Value = item.HourCostPrice != null && item.HourCostPrice > 0 ? item.HourCostPrice : "";
+                    worksheet.Cells[$"M{row}"].Value = item.RoundTrip_Km != null && item.RoundTrip_Km > 0 ? item.RoundTrip_Km : "";
                 }
 
-                for (int i = 1; i <= 9; i++)
+                for (int i = 1; i <= 13; i++)
                 {
                     worksheet.Column(i).Width = 20;
                 }
