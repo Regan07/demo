@@ -32,10 +32,10 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<SmsViewModel>> GetMessages(string phonenumber)
         {
             List<SmsViewModel> messages = new List<SmsViewModel>();
-            var authToken = await getAuthToken();
+            var authTokenAndSender = await getAuthToken();
             int pageNumber = 1;
             string url = $"https://rest.clicksend.com/v3/sms/history?page={pageNumber}&date_from=&date_to=&limit=100";
-            var messageResult = await getAllSmsMessages(url, pageNumber, authToken, new List<ClickSendSms>());
+            var messageResult = await getAllSmsMessages(url, pageNumber, authTokenAndSender.authToken, new List<ClickSendSms>());
             if (messageResult != null && messageResult.Count > 0)
             {
                 var records = messageResult.FindAll(x => x.to == phonenumber || x.to.EndsWith(phonenumber));
@@ -91,16 +91,16 @@ namespace Avalia.Urdal.API.Services
         public async Task<SmsViewModel> SendMessage(SmsSendModel model)
         {
             SmsViewModel smsView = new SmsViewModel();
-            string url = "https://rest.clicksend.com/v3/sms/send";
-            string authToken = await getAuthToken();
+            var authTokenAndSender = await getAuthToken();
+            string url = $"https://rest.clicksend.com/v3/sms/send?from={authTokenAndSender.sender}";
             ClickSendComposeSms composeSms = new ClickSendComposeSms();
             composeSms.body = model.SmsContent;
             composeSms.source = "Digitool";
             composeSms.to = model.To;
-            composeSms.from = "Digitool";
+            composeSms.from = authTokenAndSender.sender;
             var messages = new ClickSendComposeSmsArray();
             messages.messages = new List<ClickSendComposeSms> { composeSms };
-            var response = await MakeAPIRequest("POST", url, authToken, messages);
+            var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);
             var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
             if (result != null)
             {
@@ -128,14 +128,18 @@ namespace Avalia.Urdal.API.Services
             return smsView;
         }
 
-        private async Task<string> getAuthToken()
+        private async Task<ClickSendTokenAndSender> getAuthToken()
         {
+            
             var _clickSendConfiguration = await _clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
             if (_clickSendConfiguration == null || string.IsNullOrEmpty(_clickSendConfiguration.UserName) || string.IsNullOrEmpty(_clickSendConfiguration.Password))
             {
                 throw new Exception("No ClickSend configuration found!");
             }
-            return CommonHelper.Base64Encode($"{_clickSendConfiguration.UserName}:{_clickSendConfiguration.Password}");
+            ClickSendTokenAndSender clickSendTokenAndSender = new ClickSendTokenAndSender();
+            clickSendTokenAndSender.sender = _clickSendConfiguration.Sender ?? string.Empty;
+            clickSendTokenAndSender.authToken = CommonHelper.Base64Encode($"{_clickSendConfiguration.UserName}:{_clickSendConfiguration.Password}");
+            return clickSendTokenAndSender;
         }
 
         private async Task<string> MakeAPIRequest(string method, string url, string accessToken, object formData)

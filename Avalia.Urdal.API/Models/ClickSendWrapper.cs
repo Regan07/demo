@@ -68,4 +68,10 @@ namespace Avalia.Urdal.API.Models
         public string to { get; set; }
     }
 
+
+    public class ClickSendTokenAndSender
+    {
+        public string authToken { get; set; }
+        public string sender { get; set; }
+    }
 }
