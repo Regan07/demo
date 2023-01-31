@@ -221,6 +221,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     orderOverview.Comments = orderProduct.Comments;
+                    orderOverview.InternalComments = orderProduct.InternalComments;
                     orderOverview.Qty = (decimal)orderProduct.Qty;
                     orderOverview.Entered_Qty = orderOverview.Qty;
                     orderOverview.To_Invoice = (decimal)orderProduct.Qty;
