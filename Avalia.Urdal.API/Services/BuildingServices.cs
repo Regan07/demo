@@ -108,10 +108,16 @@ namespace Avalia.Urdal.API.Services
                         }
                         
                         {
-                            var value = cells[$"J{row}"].Text;
                             bool parsedValue = false;
-                            if (bool.TryParse(value, out parsedValue))
+                            if (cells[$"J{row}"].Value is bool)
                             {
+                                parsedValue = (bool)cells[$"J{row}"].Value;
+                            } else
+                            {
+                                var value = cells[$"J{row}"].Text;
+                                if (bool.TryParse(value, out parsedValue))
+                                {
+                                }
                             }
                             model.IsHourlyBased = parsedValue;
                         }
