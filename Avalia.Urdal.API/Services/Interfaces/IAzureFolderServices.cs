@@ -27,5 +27,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> FindDocumentTemplateFolderId();
         Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj);
         Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj);
+        Task<Expense> SyncExpenseFolder(Expense obj);
     }
 }

@@ -1082,6 +1082,48 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task<Expense> SyncExpenseFolder(Expense obj)
+        {
+            if (string.IsNullOrEmpty(obj.Sharepoint_Id))
+            {
+                var orderObj = await _ordersRepository.GetById(obj.Order_Id);
+                if (orderObj != null)
+                {
+                    string name = ModuleFolderNamingHelper.GetExpenseFolderName(obj);
+                    //create it inside of Order
+                    Order parentModule = await SyncOrderFolder(orderObj);
+                    //create expense folder inside of Order
+                    string baseFolderForExpense = await getExpenseBaseFolder(parentModule);
+
+                    var moduleFolderId = baseFolderForExpense;
+                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                    if (sPFolder != null)
+                    {
+                        obj.Sharepoint_Link = sPFolder.WebUrl;
+                        obj.Sharepoint_Id = sPFolder.Id;
+                    }
+                }
+            }
+            return obj;
+        }
+
+        private async Task<string> getExpenseBaseFolder(Order obj)
+        {
+            if (string.IsNullOrEmpty(obj.ExpenseSharepoint_Id))
+            {
+                string attachmentFolderName = _sharePointFolderNames.ExpenseFolder;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, attachmentFolderName);
+                if (sPFolder != null)
+                {
+                    obj.ExpenseSharepoint_Id = sPFolder.Id;
+                    obj.ExpenseSharepoint_Link = sPFolder.WebUrl;
+                    await _ordersRepository.Update(obj);
+                    return obj.ExpenseSharepoint_Id;
+                }
+            }
+            return string.Empty;
+        }
+
         private async Task<string> getOfferBaseFolder()
         {
             var setting = await getSharepointSetting();

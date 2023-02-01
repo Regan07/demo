@@ -65,6 +65,16 @@ namespace Avalia.Urdal.API.Helpers
             return name;
         }
 
+        public static string GetExpenseFolderName(Expense obj)
+        {
+            string name = string.Empty;
+            if (obj.Title != null)
+            {
+                name = obj.Title;
+            }
+            return name;
+        }
+
         public static string GetChemicalListFolderName(ChemicalList obj)
         {
             string name = string.Empty;

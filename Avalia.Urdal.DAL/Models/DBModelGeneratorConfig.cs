@@ -6,7 +6,7 @@
 // 
 //     Connection String Name: `EntityGeneration`
 //     Provider:               `System.Data.SqlClient`
-//     Connection String:      `Server=DESKTOP-B9TCMDF\SQLEXPRESS;initial catalog=Urdal;integrated security=true;`
+//     Connection String:      `Server=DESKTOP-JUBJMQF\SQLEXPRESS;initial catalog=Urdal;integrated security=true;`
 //     Include Views:          `True`
 
 namespace Avalia.Urdal.DAL.Models
@@ -658,7 +658,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AccountId { get; set; }
         public virtual int? TwentyFour7Id { get; set; }
         public virtual decimal? DefaultVatValue { get; set; }
-        public virtual bool? SetCostPriceFromSalePrice { get; set; }
+        public virtual bool? SetSalePriceFromCostPrice { get; set; }
     }
 
     /// <summary>
@@ -932,6 +932,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? MakeEquipmentNumberAutoIncrement { get; set; }
         public virtual int? NextEquipmentNumber { get; set; }
         public virtual int? DefaultCustomerType { get; set; }
+        public virtual bool? DontShowProductNumberInInvoicePDFAndEHF { get; set; }
     }
 
     /// <summary>
@@ -1145,6 +1146,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? HourSalePrice { get; set; }
         public virtual int? RoundTrip_Km { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual string ProductGroupIds { get; set; }
     }
 
     /// <summary>
@@ -1164,6 +1166,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsSaleUnit { get; set; }
         public virtual bool? IsSupplier { get; set; }
         public virtual string Ean { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ClickSendConfiguration table.
+    /// </summary>
+    [Table("ClickSendConfiguration", Schema = "dbo")]
+    public partial class ClickSendConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string Sender { get; set; }
     }
 
     /// <summary>
@@ -1994,6 +2010,30 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the Expense table.
+    /// </summary>
+    [Table("Expense", Schema = "dbo")]
+    public partial class Expense
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? Project_Id { get; set; }
+        public virtual int Order_Id { get; set; }
+        public virtual string Status { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual decimal? TotalPrice { get; set; }
+        public virtual string Sharepoint_Id { get; set; }
+        public virtual string Sharepoint_Link { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Expertise table.
     /// </summary>
     [Table("Expertise", Schema = "dbo")]
@@ -2070,6 +2110,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FromLocationName { get; set; }
         public virtual float? CostPrice { get; set; }
         public virtual float? CostPriceNOK { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ExpenseItem table.
+    /// </summary>
+    [Table("ExpenseItem", Schema = "dbo")]
+    public partial class ExpenseItem
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Expense_Id { get; set; }
+        public virtual string Description { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual decimal? Price { get; set; }
+        public virtual string Comments { get; set; }
     }
 
     /// <summary>
@@ -3211,6 +3267,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StandardDeliveryTerms { get; set; }
         public virtual int? ChildOfferId { get; set; }
         public virtual string CustomerPhone_Dialcode { get; set; }
+        public virtual string InvoiceReference { get; set; }
+        public virtual string ExpenseSharepoint_Id { get; set; }
+        public virtual string ExpenseSharepoint_Link { get; set; }
     }
 
     /// <summary>
@@ -3803,6 +3862,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual string Number { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
+        public virtual bool? IsDefaultForSupplierInvoice { get; set; }
+        public virtual bool? IsDefaultForApprovedHours { get; set; }
     }
 
     /// <summary>

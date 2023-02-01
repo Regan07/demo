@@ -1,13 +1,19 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Azure;
 using Azure.AI.FormRecognizer.DocumentAnalysis;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -17,21 +23,128 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    public class ReceiptsController : Controller
+    public class ExpensesController : Controller
     {
+        private readonly IDBRepository<Expense> _commonManipulations;
+        public ExpensesController(IDBRepository<Expense> commonManipulations)
+        {
+            _commonManipulations = commonManipulations;
+        }
+
+        [HttpGet]
+        public async Task<IEnumerable<Expense>> Get()
+        {
+            var list = await _commonManipulations.GetAll();
+            return list.OrderBy(x => x.Title);
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Expense>> Get(int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<Expense> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<Expense>> Post(Expense obj,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices)
+        {
+            if (obj != null)
+            {
+                obj.CreatedOn = DateTime.Now;
+                obj.CreatedBy = authServices.GetUserId();
+                obj.UpdatedOn = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
+            }
+            obj = await sharePointFolderServices.SyncExpenseFolder(obj);
+
+            var newObj = await _commonManipulations.Add(obj);
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<Expense>> Put(int id, [FromBody] Dictionary<string, object> parameters,
+            [FromServices] IAuthServices authServices)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                obj.UpdatedOn = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
+                var newObj = await _commonManipulations.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                return await _commonManipulations.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids,
+            [FromServices] IDBRepository<ExpenseItem> expenseItemsRepo)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                var expenseItems = await expenseItemsRepo.GetAll();
+                await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var id in ids.ids)
+                {
+                    var deletableItems = expenseItems.Where(x => x.Expense_Id == id).Select(x => x.Id);
+                    await expenseItemsRepo.DeleteMultiple(x => deletableItems.Contains(x.Id));
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost, DisableRequestSizeLimit]
-        [Route("upload")]
+        [Route("scan_receipt")]
         public async Task<ActionResult<List<ReceiptViewModel>>> Upload()
         {
             try
             {
                 var files = Request.Form.Files;
                 List<ReceiptViewModel> receipts = new List<ReceiptViewModel>();
-                receipts.Add(new ReceiptViewModel() { Product_Text = "Product 1", Qty = 10, Price = 1500 });
-                receipts.Add(new ReceiptViewModel() { Product_Text = "Product 3", Qty = 8, Price = 250 });
-                receipts.Add(new ReceiptViewModel() { Product_Text = "Product 4", Qty = 3, Price = 300 });
-                receipts.Add(new ReceiptViewModel() { Product_Text = "Product 5", Qty = 2, Price = 482 });
-                receipts.Add(new ReceiptViewModel() { Product_Text = "SUM", Price = 3582, IsTotal = true });
+                receipts.Add(new ReceiptViewModel() { Description = "Product 1", Qty = 10, Price = 1500 });
+                receipts.Add(new ReceiptViewModel() { Description = "Product 3", Qty = 8, Price = 250 });
+                receipts.Add(new ReceiptViewModel() { Description = "Product 4", Qty = 3, Price = 300 });
+                receipts.Add(new ReceiptViewModel() { Description = "Product 5", Qty = 2, Price = 482 });
+                receipts.Add(new ReceiptViewModel() { Description = "Product 5", Price = 1000, IsTotal = true });
                 //if (files != null && files.Count > 0)
                 //{
                 //    foreach (var file in files)
