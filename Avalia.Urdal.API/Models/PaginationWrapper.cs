@@ -88,11 +88,13 @@ namespace Avalia.Urdal.API.Models
         public int? Customer_Id { get; set; }
         public int? FabricateId { get; set; }
         public int? ModelId { get; set; }
+        public int? OrderEquipmentStatusId { get; set; }
         public int? TypeId { get; set; }
         public int? Order_Id { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
         public int? Building_Id { get; set; }
+        public int? Category_Id { get; set; }
         public bool? ServiceAgreement { get; set; }
         public int? PlannedFilter { get; set; }//1-unplanned, 2-planned in 3 months
         public int? ZipFrom { get; set; }
