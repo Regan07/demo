@@ -497,7 +497,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPut]
+        [HttpPost]
         [Route("bulk_doc_update")]
         public async Task<ActionResult<BackgroundJob>> BulkDocumentUpdate(
             [FromServices] IDBRepository<BackgroundJob> backgroundJobRepo,
