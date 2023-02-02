@@ -112,9 +112,11 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             obj = await _syncForIntegrations.On_CustomerCreate(obj);
 
-            obj = await sharePointFolderServices.SyncCustomerFolder(obj);
-
             var newObj = await _dBRepository.Add(obj);
+
+            newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
+
+            newObj = await _dBRepository.Update(newObj);
 
             await customerServices.CreateMainAddressAndFacilityAddress(newObj);
 

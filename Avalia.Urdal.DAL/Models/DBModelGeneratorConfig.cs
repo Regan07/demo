@@ -933,6 +933,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? NextEquipmentNumber { get; set; }
         public virtual int? DefaultCustomerType { get; set; }
         public virtual bool? DontShowProductNumberInInvoicePDFAndEHF { get; set; }
+        public virtual bool? ShowEquipmentInfoInOrderConfirmationPdf { get; set; }
     }
 
     /// <summary>
