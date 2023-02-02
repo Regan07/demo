@@ -765,3 +765,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'docum
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'documents', N'updateHeaderFooter', N'Update Header & Footer', N'Update Header & Footer')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'documentsBulkActionStarted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'documents', N'documentsBulkActionStarted', N'Documents bulk action started successfully!', N'Documents bulk action started successfully!')
+END;
