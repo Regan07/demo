@@ -180,5 +180,15 @@ namespace Avalia.Urdal.API.Controllers
         {
             return await orderDashboardServices.GetOrderWidgetChartResult(model);
         }
+
+        [HttpPost]
+        [Route("get_sensor_chart_data_per_day")]
+        public async Task<ActionResult<SensorTemperatureAndBatterChartResultPerDay>> GetSensorChartDataPerDay(
+            [FromServices] ISensorDashboardServices sensorDashboardServices,
+            SensorDashboardFilter filter
+            )
+        {
+            return await sensorDashboardServices.GetSensorTemparatureAndBatteryChartPerDay(filter);
+        }
     }
 }

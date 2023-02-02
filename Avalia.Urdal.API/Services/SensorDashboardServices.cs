@@ -1,0 +1,100 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class SensorDashboardServices
+    {
+        private readonly IDBRepository<SensorData> _sensorDataRepository;
+        private readonly IDBRepository<Equipment> _equipmentsRepository;
+
+        public SensorDashboardServices(IDBRepository<SensorData> sensorDataRepository,
+            IDBRepository<Equipment> equipmentsRepository)
+        {
+            _sensorDataRepository = sensorDataRepository;
+            _equipmentsRepository = equipmentsRepository;
+        }
+
+        public async Task<SensorTemperatureAndBatterChartResultPerDay> GetSensorTemparatureAndBatteryChartPerDay(SensorDashboardFilter filter)
+        {
+            SensorTemperatureAndBatterChartResultPerDay result = new SensorTemperatureAndBatterChartResultPerDay();
+            LineChart temperatureChart = new LineChart();
+            temperatureChart.Labels = new List<string>();
+            temperatureChart.LineChartItems = new List<LineChartItem>();
+
+            LineChart batteryChart = new LineChart();
+            batteryChart.Labels = new List<string>();
+            batteryChart.LineChartItems = new List<LineChartItem>();
+
+            var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.DateOn != null && x.DateOn.Value.Date == filter.Date.Date && !string.IsNullOrEmpty(x.Data));
+            if(records != null && records.Count() > 0)
+            {
+                var allEquipments = await _equipmentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SensorId));
+
+                records = records.OrderBy(x => x.DateOn);
+                var groupedByDateTimeList = records.GroupBy(x => x.DateOn);
+                foreach (var groupedByDateTime in groupedByDateTimeList)
+                {
+                    string timeString = groupedByDateTime.Key.Value.ToString("HH:mm");
+                    temperatureChart.Labels.Add(timeString);
+                    batteryChart.Labels.Add(timeString);
+                }
+
+                var groupedByEquipmentList = records.GroupBy(x => x.EquipmentId);
+                foreach (var groupedByEquipment in groupedByEquipmentList)
+                {
+                    var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == groupedByEquipment.Key);
+                    if(equipmentObj != null)
+                    {
+                        LineChartItem lineChartItemForTemperature = new LineChartItem();
+                        LineChartItem lineChartItemForBattery = new LineChartItem();
+                        lineChartItemForTemperature.Name = equipmentObj.Machine;
+                        lineChartItemForBattery.Name = equipmentObj.Machine;
+                        lineChartItemForTemperature.Data = new List<decimal>();
+                        lineChartItemForBattery.Data = new List<decimal>();
+
+                        float lastTemparatureValue = 0;
+                        float lastBatteryValue = 0;
+                        foreach (var item in temperatureChart.Labels)
+                        {
+                            var sensorDataObj = groupedByEquipment.FirstOrDefault(x => x.DateOn.Value.ToString("HH:mm") == item);
+                            if (sensorDataObj != null)
+                            {
+                                var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorDataObj.Data);
+                                lineChartItemForTemperature.Data.Add((decimal)sensorReadingData.temperature);
+                                lineChartItemForBattery.Data.Add((decimal)sensorReadingData.battery);
+                                lastTemparatureValue = sensorReadingData.temperature;
+                                lastBatteryValue = sensorReadingData.battery;
+                            }
+                            else
+                            {
+                                lineChartItemForTemperature.Data.Add((decimal)lastTemparatureValue);
+                                lineChartItemForBattery.Data.Add((decimal)lastBatteryValue);
+                            }
+                        }
+                        temperatureChart.LineChartItems.Add(lineChartItemForTemperature);
+                        batteryChart.LineChartItems.Add(lineChartItemForBattery);
+                    }
+                }
+            }
+            return result;
+        }
+
+        public async Task<List<LineChart>> GetHighestTemperatureAndBatterOfTheDay()
+        {
+            return null;
+        }
+
+        public async Task<List<LineChart>> GetLowestTemperatureAndBatterOfTheDay()
+        {
+            return null;
+        }
+
+
+    }
+}
