@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
@@ -82,6 +83,8 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+            result.TemperatureChart = temperatureChart;
+            result.BatteryChart = batteryChart;
             return result;
         }
 
