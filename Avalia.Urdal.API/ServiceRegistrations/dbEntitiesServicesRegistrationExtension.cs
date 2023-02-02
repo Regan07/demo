@@ -26,6 +26,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
 
+            services.AddScoped<IDBRepository<BackgroundJob>, DBRepository<BackgroundJob>>();
+            services.AddScoped<IPDOData<BackgroundJob>, PDOData<BackgroundJob>>();
+
             services.AddScoped<IDBRepository<EventStatusList>, DBRepository<EventStatusList>>();
             services.AddScoped<IPDOData<EventStatusList>, PDOData<EventStatusList>>();
 

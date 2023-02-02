@@ -244,7 +244,11 @@ namespace Avalia.Urdal.API.Controllers
                 
                 string oldTitle = obj.Title;
                 var newObj = await _toDoList.Update(obj);
-
+                if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
+                {
+                    //add notification
+                    await addNotification($"You are assigned to task '{obj.Title}'", newObj.Id, newObj.AssignedTo ?? 0);
+                }
                 newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
                     
                 if (oldTitle != newObj.Title)

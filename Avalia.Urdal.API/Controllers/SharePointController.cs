@@ -434,7 +434,7 @@ namespace Avalia.Urdal.API.Controllers
                         await file.CopyToAsync(stream);
                     }
 
-                    var result = await _sharePointGraphServices.UploadFileVersion(parentId, documentId, filePath, properties);
+                    var result = await _sharePointGraphServices.UploadFileVersion(documentId, filePath, properties);
                     if (result != null)
                     {
                         return result;
@@ -497,6 +497,59 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("bulk_doc_update")]
+        public async Task<ActionResult<BackgroundJob>> BulkDocumentUpdate(
+            [FromServices] IDBRepository<BackgroundJob> backgroundJobRepo,
+            SharePointBulkUpdateMetaDataModel model)
+        {
+            if (model != null)
+            {
+                var backgroundJob = new BackgroundJob();
+                backgroundJob.CreatedAt = DateTime.Now;
+                backgroundJob.CreatedBy = _authServices.GetUserId();
+                backgroundJob.Status = Constants.BG_JOB_STATUS_NEW;
+
+                if (model.Action == Constants.BG_JOB_ACTION_BULK_DOC_META_UPDATE)
+                {
+                    backgroundJob.Action = Constants.BG_JOB_ACTION_BULK_DOC_META_UPDATE;
+
+                    var updateModel = new BackgroundJobBulkDocMetaUpdateModel();
+                    updateModel.Properties = model.properties;
+                    updateModel.Items = new List<BackgroundJobDocItem>();
+                    foreach (var fileId in model.SharepointFileIds)
+                    {
+                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = fileId, Status = "" });
+                    }
+
+                    backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
+                } 
+                else if (model.Action == Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE)
+                {
+                    backgroundJob.Action = Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE;
+
+                    var updateModel = new BackgroundJobBulkDocHFUpdateModel();
+                    updateModel.TemplateId = model.TemplateId;
+                    updateModel.Items = new List<BackgroundJobDocItem>();
+                    foreach (var fileId in model.SharepointFileIds)
+                    {
+                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = fileId, Status = "" });
+                    }
+
+                    backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
+                }
+
+                if (!string.IsNullOrEmpty(backgroundJob.Action))
+                {
+                    backgroundJob = await backgroundJobRepo.Add(backgroundJob);
+
+                    return backgroundJob;
+                }
+
+            }
+            return null;
+        }
+
         [HttpPut]
         [Route("update_doc_meta_data/{id}")]
         public async Task<ActionResult<SharePointDocument>> UpdateDocument(
@@ -506,7 +559,6 @@ namespace Avalia.Urdal.API.Controllers
             var setting = await sharePointSettingRepo.GetSingle(x => x.Id != 0);
             //prepare sharepoint properties
 
-            string parent_id = model.parent_id;
             var parameters = new List<SharePointPropertySaveModel>();
             if (!string.IsNullOrEmpty(model.properties))
             {
@@ -528,7 +580,7 @@ namespace Avalia.Urdal.API.Controllers
                     filePath = await _sharePointGraphServices.DownloadFile(id, filePath);
                     var sharePointFields = await _sharePointGraphServices.GetSelectedFields();
                     _spireDocServices.UpdateDocumentWithValues(filePath, properties, sharePointFields);
-                    return await _sharePointGraphServices.UploadFileVersion(parent_id, id, filePath, properties);
+                    return await _sharePointGraphServices.UploadFileVersion(id, filePath, properties);
                 }
                 else
                 {

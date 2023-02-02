@@ -220,8 +220,14 @@ namespace Avalia.Urdal.API.Models
 
     public class SharePointUpdateMetaDataModel
     {
-        public string parent_id { get; set; }
         public string properties { get; set; }
+    }
+
+    public class SharePointBulkUpdateMetaDataModel : SharePointUpdateMetaDataModel
+    {
+        public List<string> SharepointFileIds { get; set; }
+        public string TemplateId { get; set; }
+        public string Action { get; set; }
     }
 
     public class SharePointCreateFolder
