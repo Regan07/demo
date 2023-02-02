@@ -24,8 +24,9 @@ namespace Avalia.Urdal.API.Models
     public class BackgroundJobDocItem
     {
         public string SharepointId { get; set; }
+        public string FileName { get; set; }
         public string AzurePath { get; set; }
         public string Status { get; set; }
     }
-  
+
 }
