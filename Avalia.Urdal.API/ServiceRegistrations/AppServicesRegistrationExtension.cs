@@ -97,6 +97,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IBinServices, BinServices>();
 
+            services.AddScoped<ISensorDashboardServices, SensorDashboardServices>();
         }
  }
 }

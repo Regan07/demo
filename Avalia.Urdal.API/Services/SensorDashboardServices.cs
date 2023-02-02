@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
-    public class SensorDashboardServices
+    public class SensorDashboardServices : ISensorDashboardServices
     {
         private readonly IDBRepository<SensorData> _sensorDataRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
