@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
         }
 
-    private async Task<FikenConfiguration> getFaikenConfiguration()
+        private async Task<FikenConfiguration> getFaikenConfiguration()
         {
             var config = await _faikenConfigRepository.GetSingle(x => x.Id != 0);
 
@@ -166,8 +166,6 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 fikenContact.email = contact.Email;
-
-
 
                 string url = $"contacts/{customerObj.Fiken_Id}/contactPerson";
                 string method = "POST";
@@ -502,7 +500,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
+                throw new Exception("Fiken error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
 

@@ -933,6 +933,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? NextEquipmentNumber { get; set; }
         public virtual int? DefaultCustomerType { get; set; }
         public virtual bool? DontShowProductNumberInInvoicePDFAndEHF { get; set; }
+        public virtual bool? ShowEquipmentInfoInOrderConfirmationPdf { get; set; }
     }
 
     /// <summary>
@@ -3241,6 +3242,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Building_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the BackgroundJob table.
+    /// </summary>
+    [Table("BackgroundJob", Schema = "dbo")]
+    public partial class BackgroundJob
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual DateTime? StartedAt { get; set; }
+        public virtual DateTime? CompletedAt { get; set; }
+        public virtual string Status { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Model { get; set; }
     }
 
     /// <summary>

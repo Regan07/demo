@@ -1115,9 +1115,7 @@ namespace Avalia.Urdal.API.Services
             return _fileData;
         }
 
-        public async Task<SharePointDocument> UploadFileVersion(string parent_id, string document_id, string filePath,
-            Dictionary<string, object> properties
-            )
+        public async Task<SharePointDocument> UploadFileVersion(string document_id, string filePath, Dictionary<string, object> properties)
         {
             if (properties == null)
             {
