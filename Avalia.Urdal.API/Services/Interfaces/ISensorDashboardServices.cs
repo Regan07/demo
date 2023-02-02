@@ -6,5 +6,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface ISensorDashboardServices
     {
         Task<SensorTemperatureAndBatterChartResultPerDay> GetSensorTemparatureAndBatteryChartPerDay(SensorDashboardFilter filter);
+        Task<LineChart> GetSensorTemparatureAndBatteryChartPerDayAndPerEquipment(SensorDashboardFilter filter);
     }
 }

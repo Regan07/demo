@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services
             batteryChart.LineChartItems = new List<LineChartItem>();
 
             var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.DateOn != null && x.DateOn.Value.Date == filter.Date.Date && !string.IsNullOrEmpty(x.Data));
-            if(records != null && records.Count() > 0)
+            if (records != null && records.Count() > 0)
             {
                 var allEquipments = await _equipmentsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SensorId));
 
@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var groupedByEquipment in groupedByEquipmentList)
                 {
                     var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == groupedByEquipment.Key);
-                    if(equipmentObj != null)
+                    if (equipmentObj != null)
                     {
                         LineChartItem lineChartItemForTemperature = new LineChartItem();
                         LineChartItem lineChartItemForBattery = new LineChartItem();
@@ -85,6 +85,60 @@ namespace Avalia.Urdal.API.Services
             }
             result.TemperatureChart = temperatureChart;
             result.BatteryChart = batteryChart;
+            return result;
+        }
+
+        public async Task<LineChart> GetSensorTemparatureAndBatteryChartPerDayAndPerEquipment(SensorDashboardFilter filter)
+        {
+            LineChart result = new LineChart();
+            result.Labels = new List<string>();
+            result.LineChartItems = new List<LineChartItem>();
+            var equipmentObj = await _equipmentsRepository.GetById(filter.EquipmentId);
+            if (equipmentObj == null)
+            {
+                return result;
+            }
+
+            var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.EquipmentId != filter.EquipmentId && x.DateOn != null && x.DateOn.Value.Date == filter.Date.Date && !string.IsNullOrEmpty(x.Data));
+            if (records != null && records.Count() > 0)
+            {
+                records = records.OrderBy(x => x.DateOn);
+                var groupedByDateTimeList = records.GroupBy(x => x.DateOn);
+                foreach (var groupedByDateTime in groupedByDateTimeList)
+                {
+                    string timeString = groupedByDateTime.Key.Value.ToString("HH:mm");
+                    result.Labels.Add(timeString);
+                }
+                LineChartItem lineChartItemForTemperature = new LineChartItem();
+                LineChartItem lineChartItemForBattery = new LineChartItem();
+                lineChartItemForTemperature.Name = "temperature";
+                lineChartItemForBattery.Name = "battery";
+                lineChartItemForTemperature.Data = new List<decimal>();
+                lineChartItemForBattery.Data = new List<decimal>();
+
+                float lastTemparatureValue = 0;
+                float lastBatteryValue = 0;
+                foreach (var item in result.Labels)
+                {
+                    var sensorDataObj = records.FirstOrDefault(x => x.DateOn.Value.ToString("HH:mm") == item);
+                    if (sensorDataObj != null)
+                    {
+                        var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorDataObj.Data);
+                        lineChartItemForTemperature.Data.Add((decimal)sensorReadingData.temperature);
+                        lineChartItemForBattery.Data.Add((decimal)sensorReadingData.battery);
+                        lastTemparatureValue = sensorReadingData.temperature;
+                        lastBatteryValue = sensorReadingData.battery;
+                    }
+                    else
+                    {
+                        lineChartItemForTemperature.Data.Add((decimal)lastTemparatureValue);
+                        lineChartItemForBattery.Data.Add((decimal)lastBatteryValue);
+                    }
+                }
+
+                result.LineChartItems.Add(lineChartItemForTemperature);
+                result.LineChartItems.Add(lineChartItemForBattery);
+            }
             return result;
         }
 
