@@ -207,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
 
-                int expenseId = list[0].Expense_Id ?? 0;
+                int expenseId = list[0].ExpenseId ?? 0;
                 // set the expense status to COMPLETED
                 var expense = await expenseRepo.GetById(expenseId);
                 expense.Status = Constants.INVOICE_STATUS_COMPLETED;
