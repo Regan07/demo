@@ -100,7 +100,7 @@ namespace Avalia.Urdal.API.Services
                 return result;
             }
 
-            var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.EquipmentId != filter.EquipmentId && x.DateOn != null && x.DateOn.Value.Date == filter.Date.Date && !string.IsNullOrEmpty(x.Data));
+            var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.EquipmentId == filter.EquipmentId && x.DateOn != null && x.DateOn.Value.Date == filter.Date.Date && !string.IsNullOrEmpty(x.Data));
             if (records != null && records.Count() > 0)
             {
                 records = records.OrderBy(x => x.DateOn);
