@@ -1120,6 +1120,9 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(obj);
                     return obj.ExpenseSharepoint_Id;
                 }
+            } else
+            {
+                return obj.ExpenseSharepoint_Id;
             }
             return string.Empty;
         }

@@ -478,6 +478,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ExpenseItem>, DBRepository<ExpenseItem>>();
             services.AddScoped<IPDOData<ExpenseItem>, PDOData<ExpenseItem>>();
 
+            services.AddScoped<IDBRepository<ExpenseHistory>, DBRepository<ExpenseHistory>>();
+            services.AddScoped<IPDOData<ExpenseHistory>, PDOData<ExpenseHistory>>();
+
             #region warehouse_related
 
             services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();

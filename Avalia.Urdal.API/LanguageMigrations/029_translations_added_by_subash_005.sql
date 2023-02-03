@@ -72,3 +72,25 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'expen
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'expenses', N'completed', N'Completed', N'Completed')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'supplierInvoiceNrOrExpense')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'invoice', N'supplierInvoiceNrOrExpense', N'Supplier invoice.nr/Expense', N'Supplier invoice.nr/Expense')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'receipt' AND [Key] = 'receipt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'receipt', N'receipt', N'Receipt', N'Receipt')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'receipt' AND [Key] = 'uploadReceipt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'receipt', N'uploadReceipt', N'Upload receipt', N'Upload receipt')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'expenses' AND [Key] = 'selectItems')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'expenses', N'selectItems', N'Select items to be added to the expenses', N'Select items to be added to the expenses')
+END;

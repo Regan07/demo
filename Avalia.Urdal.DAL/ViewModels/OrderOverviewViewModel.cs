@@ -20,5 +20,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? CopiedToOrderNumber { get; set; }
         public DateTime? SupplierInvoiceDate { get; set; }
         public string ProductGroupName { get; set; }
+        public string ExpenseTitle { get; set; }
+        public string ExpenseSharePointId { get; set; }
     }
 }
