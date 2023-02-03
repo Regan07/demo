@@ -49,6 +49,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            result = result.OrderByDescending(x => x.CreatedAt).ToList();
+
             return result;
         }
 
