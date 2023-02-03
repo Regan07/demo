@@ -567,7 +567,6 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
-            obj.Number = await getNumber();
             //sync to sharepoint
             obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
@@ -651,6 +650,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            obj.Number = await getNumber();
             var newObj = await _dBRepository.Add(obj);
 
             // clone the earnings and discounts from customer
