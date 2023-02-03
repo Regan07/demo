@@ -1,10 +1,16 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
     public class BackgroundJobWrapper
     {
        
+    }
+
+    public class BackgroundJobViewModel : BackgroundJob
+    {
+        public string CreatedBy_Name { get; set; }
     }
 
     public class BackgroundJobBulkDocMetaUpdateModel

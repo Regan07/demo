@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -28,9 +29,27 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IEnumerable<BackgroundJob>> Get()
+        public async Task<IEnumerable<BackgroundJobViewModel>> Get([FromServices] IDBRepository<User> userRepository)
         {
-            return await _commonManipulations.GetAll();
+            var result = new List<BackgroundJobViewModel>();
+            var backgroundJobs = await _commonManipulations.GetAll();
+
+            if (backgroundJobs != null && backgroundJobs.Count() > 0)
+            {
+                result = JsonConvert.DeserializeObject<List<BackgroundJobViewModel>>(JsonConvert.SerializeObject(backgroundJobs));
+                var allUsers = await userRepository.GetAll();
+
+                foreach (var job in result)
+                {
+                    var createdByUser = allUsers.FirstOrDefault(x => x.Id == job.CreatedBy);
+                    if (createdByUser != null)
+                    {
+                        job.CreatedBy_Name = createdByUser.Name;
+                    }
+                }
+            }
+
+            return result;
         }
 
         [HttpGet("{id}")]
