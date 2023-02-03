@@ -7,5 +7,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<SensorTemperatureAndBatterChartResultPerDay> GetSensorTemparatureAndBatteryChartPerDay(SensorDashboardFilter filter);
         Task<LineChart> GetSensorTemparatureAndBatteryChartPerDayAndPerEquipment(SensorDashboardFilter filter);
+
+        Task<SensorTemperatureAndBatterChartResultPerDay> GetHighestTemperatureAndBatterOfTheDay(SensorDashboardFilter filter);
+        Task<SensorTemperatureAndBatterChartResultPerDay> GetLowestTemperatureAndBatterOfTheDay(SensorDashboardFilter filter);
     }
 }

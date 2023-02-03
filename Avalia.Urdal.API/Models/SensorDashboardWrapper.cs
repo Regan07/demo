@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.Models
     public class SensorDashboardFilter
     {
         public DateTime Date { get; set; }
+        public DateTime EndDate { get; set; }
         public int EquipmentId { get; set; }
     }
 
