@@ -517,9 +517,9 @@ namespace Avalia.Urdal.API.Controllers
                     var updateModel = new BackgroundJobBulkDocMetaUpdateModel();
                     updateModel.Properties = model.properties;
                     updateModel.Items = new List<BackgroundJobDocItem>();
-                    foreach (var fileId in model.SharepointFileIds)
+                    foreach (var file in model.SharepointFiles)
                     {
-                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = fileId, Status = "" });
+                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = file.SharepointId, FileName = file.FileName, Status = Constants.BG_JOB_STATUS_NEW });
                     }
 
                     backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
@@ -531,9 +531,9 @@ namespace Avalia.Urdal.API.Controllers
                     var updateModel = new BackgroundJobBulkDocHFUpdateModel();
                     updateModel.TemplateId = model.TemplateId;
                     updateModel.Items = new List<BackgroundJobDocItem>();
-                    foreach (var fileId in model.SharepointFileIds)
+                    foreach (var file in model.SharepointFiles)
                     {
-                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = fileId, Status = "" });
+                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = file.SharepointId, FileName = file.FileName, Status = Constants.BG_JOB_STATUS_NEW });
                     }
 
                     backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
