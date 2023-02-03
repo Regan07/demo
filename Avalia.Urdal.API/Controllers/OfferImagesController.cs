@@ -22,6 +22,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.ViewModels;
+using System.Net.Http.Headers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -157,7 +158,141 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("upload_chunk")]
+        public async Task<ActionResult<bool>> UploadAsChunks()
+        {
+            try
+            {
+                bool _result = false;
+                var files = Request.Form.Files;
+                var offerId = Convert.ToInt32(Request.Form["record_id"]);
+                bool isLastChunk = false;
+                if (Request.Form.ContainsKey("is_last"))
+                {
+                    isLastChunk = Convert.ToBoolean(Request.Form["is_last"]);
+                }
+
+                if (files != null && files.Count > 0)
+                {
+                    foreach (var file in files)
+                    {
+                        // create the file in chunks first!
+                        string storagePath = CommonHelper.GetTempFolderPath();
+                        if (!Directory.Exists(storagePath))
+                        {
+                            Directory.CreateDirectory(storagePath);
+                        }
+
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string fullPath = Path.Combine(storagePath, offerId.ToString() + "_" + DateTime.Now.ToString("yyyyMMdd") + "_" + fileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Append))
+                        {
+                            await file.CopyToAsync(stream);
+                            stream.Dispose();
+                            stream.Close();
+                        }
+
+                        if (isLastChunk)
+                        {
+                            string domain = _authServices.GetDomain();
+                            string finalFileName = Path.GetFileNameWithoutExtension(fullPath);
+                            string chunkFilePath = ModuleImagesHelper.GetOfferPathAndFilenameForChunk(domain, _env.WebRootPath, offerId.ToString(), finalFileName);
+                            chunkFilePath = this._env.WebRootPath + chunkFilePath;
+                            System.IO.File.Move(fullPath, chunkFilePath, true);
+
+                            string filePath = ModuleImagesHelper.GetOfferPathAndFilename(domain, _env.WebRootPath, offerId.ToString(), finalFileName);
+                            string fileExtension = Path.GetExtension(filePath);
+                            // Compress the image and save it!!!
+                            using (var stream = new FileStream(chunkFilePath, FileMode.Open))
+                            {
+                                try
+                                {
+                                    using (var memStream = new MemoryStream())
+                                    {
+                                        stream.CopyTo(memStream);
+                                        memStream.Position = 0;
+
+                                        var scaleImage = Image.FromStream(memStream, false, false);
+
+                                        string taken_With = string.Empty;
+                                        DateTime? dateTaken = null;
+                                        ASCIIEncoding encoding = new ASCIIEncoding();
+                                        PropertyItem[] propItems = scaleImage.PropertyItems;
+                                        if (propItems.Count() >= 1)
+                                        {
+                                            taken_With = encoding.GetString(propItems[1].Value);
+                                            try
+                                            {
+                                                PropertyItem propItem = scaleImage.GetPropertyItem(36867);
+                                                string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
+                                                dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
+                                            }
+                                            catch { }
+                                        }
+
+                                        scaleImage.Save(this._env.WebRootPath + filePath);
+                                        long length = new FileInfo(this._env.WebRootPath + filePath).Length;
+
+
+                                        if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
+                                        {
+                                            try
+                                            {
+                                                string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
+                                                if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
+                                                scaleImage.Save(SourcePath);
+                                                string DestPath = this._env.WebRootPath + filePath;
+                                                await Task.Run(() => CompressImage(SourcePath, DestPath));
+                                            }
+                                            catch { }
+                                        }
+
+                                        scaleImage.Dispose();
+
+
+                                        //save in the database
+                                        OfferImage ordImage = new OfferImage()
+                                        {
+                                            Offer_Id = offerId,
+                                            ImageType = fileExtension,
+                                            File_Name = file.FileName,
+                                            File_Path = filePath,
+                                            Created_By = userId,
+                                            Created_On = DateTime.Now.Date,
+                                            Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
+                                        };
+                                        if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
+                                        var newObj = await _offerImageRepository.Add(ordImage);
+                                    }
+
+                                    if (stream != null)
+                                    {
+                                        stream.Close();
+                                    }
+
+
+                                    _result = true;
+                                }
+                                catch (Exception ex)
+                                {
+                                    _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
+                                    _result = false;
+                                }
+                            }
+                        }
+                    }
+                }
+                return _result;
+            }
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
+                throw;
+            }
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
         public async Task<ActionResult<bool>> Upload()
