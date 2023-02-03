@@ -23,5 +23,6 @@ namespace Avalia.Urdal.API.Models
         public string TodoFolder { get; set; }
         public string ProductFolder { get; set; }
         public string DocumentTemplatesFolder { get; set; }
+        public string ExpenseFolder { get; set; }
     }
 }

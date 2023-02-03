@@ -150,7 +150,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<bool>> BulkUpdate(
             [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IAuthServices authServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IDBRepository<Expense> expenseRepo,
+            [FromServices] IDBRepository<ExpenseHistory> expenseHistoryRepo,
             int id, [FromBody] List<OrderProduct> list)
         {
             string storagePath =  Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
@@ -203,6 +206,14 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
+
+                int expenseId = list[0].Expense_Id ?? 0;
+                // set the expense status to COMPLETED
+                var expense = await expenseRepo.GetById(expenseId);
+                expense.Status = Constants.INVOICE_STATUS_COMPLETED;
+                await expenseRepo.Update(expense);
+                // add expense history
+                await expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = expenseId, Status = expense.Status, UserId = authServices.GetUserId() });
 
                 //Sync Documents from Co Builder 
             }
