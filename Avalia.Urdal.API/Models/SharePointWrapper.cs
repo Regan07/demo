@@ -93,6 +93,12 @@ namespace Avalia.Urdal.API.Models
         public List<SharePointDocument> Documents { get; set; }
     }
 
+    public class SharePointExpenseWrapper
+    {
+        public string ExpenseSharepoint_Id { get; set; }
+        public string ExpenseSharepoint_WebUrl { get; set; }
+    }
+
     public class SharePointFolder
     {
         public string Id { get; set; }
