@@ -1089,25 +1089,25 @@ namespace Avalia.Urdal.API.Services
                 var orderObj = await _ordersRepository.GetById(obj.Order_Id);
                 if (orderObj != null)
                 {
-                    string name = ModuleFolderNamingHelper.GetExpenseFolderName(obj);
+                    // string name = ModuleFolderNamingHelper.GetExpenseFolderName(obj);
                     //create it inside of Order
                     Order parentModule = await SyncOrderFolder(orderObj);
                     //create expense folder inside of Order
-                    string baseFolderForExpense = await getExpenseBaseFolder(parentModule);
+                    SharePointExpenseWrapper baseFolderForExpense = await getExpenseBaseFolder(parentModule);
 
-                    var moduleFolderId = baseFolderForExpense;
-                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                    if (sPFolder != null)
+                    // var moduleFolderId = baseFolderForExpense;
+                    // var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                    if (baseFolderForExpense != null)
                     {
-                        obj.Sharepoint_Link = sPFolder.WebUrl;
-                        obj.Sharepoint_Id = sPFolder.Id;
+                        obj.Sharepoint_Link = baseFolderForExpense.ExpenseSharepoint_WebUrl;
+                        obj.Sharepoint_Id = baseFolderForExpense.ExpenseSharepoint_Id;
                     }
                 }
             }
             return obj;
         }
 
-        private async Task<string> getExpenseBaseFolder(Order obj)
+        private async Task<SharePointExpenseWrapper> getExpenseBaseFolder(Order obj)
         {
             if (string.IsNullOrEmpty(obj.ExpenseSharepoint_Id))
             {
@@ -1118,13 +1118,13 @@ namespace Avalia.Urdal.API.Services
                     obj.ExpenseSharepoint_Id = sPFolder.Id;
                     obj.ExpenseSharepoint_Link = sPFolder.WebUrl;
                     await _ordersRepository.Update(obj);
-                    return obj.ExpenseSharepoint_Id;
+                    return new SharePointExpenseWrapper() { ExpenseSharepoint_Id = obj.ExpenseSharepoint_Id, ExpenseSharepoint_WebUrl = obj.ExpenseSharepoint_Link };
                 }
             } else
             {
-                return obj.ExpenseSharepoint_Id;
+                return new SharePointExpenseWrapper() { ExpenseSharepoint_Id = obj.ExpenseSharepoint_Id, ExpenseSharepoint_WebUrl = obj.ExpenseSharepoint_Link }; ;
             }
-            return string.Empty;
+            return null;
         }
 
         private async Task<string> getOfferBaseFolder()

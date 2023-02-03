@@ -94,3 +94,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'expen
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'expenses', N'selectItems', N'Select items to be added to the expenses', N'Select items to be added to the expenses')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'expenses' AND [Key] = 'selectValidation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'expenses', N'selectValidation', N'Please select atleast one item', N'Please select atleast one item')
+END;
