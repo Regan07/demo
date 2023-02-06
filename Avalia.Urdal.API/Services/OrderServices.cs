@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Project> _projectsRepository;
@@ -55,6 +56,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<OrderBalance> orderBalanceRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderStatusList> orderStatusRepo,
@@ -77,6 +79,7 @@ namespace Avalia.Urdal.API.Services
             _orderStatusRepo = orderStatusRepo;
             _customersRepository = customersRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _orderBalanceRepository = orderBalanceRepository;
             _systemConfigRepository = systemConfigRepository;
             _projectsRepository = projectsRepository;
             _translationRepo = translationRepo;
@@ -137,6 +140,8 @@ namespace Avalia.Urdal.API.Services
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
+                var allOrderBalances = await _orderBalanceRepository.GetAll();
+
 
                 var projectIds = allProjects.Select(x => x.Id).ToList();
                 var allOrders = await _ordersRepository.GetMultiple(x => x.Project_Id != null && projectIds.Contains((int)x.Project_Id));
@@ -184,7 +189,8 @@ namespace Avalia.Urdal.API.Services
                     
                     foreach (var order in currentOrders)
                     {
-                        var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices, true);
+                        var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee, 
+                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, true);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -222,6 +228,7 @@ namespace Avalia.Urdal.API.Services
             var allCustomers = await _customersRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetAll();
             var allUsers = await _usersRepository.GetAll();
+            var allOrderBalances = await _orderBalanceRepository.GetAll();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
             bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
             var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
@@ -314,7 +321,7 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Customer_Name = customerObj.Name;
                     }
 
-                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices, false);
+                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, false);
 
                     // reportItem.Products = new List<ProductView>();
 
@@ -325,7 +332,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<OrderOverview> orderOverviewItems, IEnumerable<Hour> getAllHours, bool getHourCostFromEmployee, IEnumerable<User> allUsers, 
-            IEnumerable<WorkType> workTypes, IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices, bool isFromProjectAndDontCalculateSupplierInvCost)
+            IEnumerable<WorkType> workTypes, IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices, IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost)
         {
             decimal materialCost = 0;
             //get from orderoverview
@@ -333,6 +340,7 @@ namespace Avalia.Urdal.API.Services
                 var getOrderProducts = orderOverviewItems.Where(x => x.Order_Id == order.Id
                 && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
                 && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE).ToList();
+
                 if (getOrderProducts != null)
                 {
 
@@ -451,8 +459,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            decimal orderBalanceCost = (decimal)(order.BalanceCost ?? 0);
-            decimal orderBalanceSale = (decimal)(order.BalanceSale ?? 0);
+
+            decimal orderBalanceCost = 0;
+            decimal orderBalanceSale = 0;
+
+            var orderBalances = allOrderBalances.Where(x => x.OrderId == order.Id);
+
+            if (orderBalances != null && orderBalances.Count() > 0)
+            {
+                orderBalanceCost = (decimal)orderBalances.Sum(x => x.Cost ?? 0);
+                orderBalanceSale = (decimal)orderBalances.Sum(x => x.Sale ?? 0);
+            }
 
             reportItem.Total_Cost = materialCost + reportItem.HoursCost + orderBalanceCost;
 
