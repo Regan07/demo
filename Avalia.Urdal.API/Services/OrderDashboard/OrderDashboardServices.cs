@@ -59,6 +59,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<OrderDashboardWidgetChartResult> GetOrderWidgetChartResult(OrderDashboardRequest model)
         {
+
+            var result = new OrderDashboardWidgetChartResult();
+            result.Sales_Report = new List<DashboardChartResult>();
+
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
 
             List<string> dashboardPrefferedColumns = new List<string>();
@@ -73,134 +77,144 @@ namespace Avalia.Urdal.API.Services
             float totalBalanceCost = 0;
             float totalBalanceSale = 0;
 
-            var result = new OrderDashboardWidgetChartResult();
-            result.Sales_Report = new List<DashboardChartResult>();
+            decimal expectedCost = 0;
+            decimal expectedSale = 0;
+            decimal expectedEarning = 0;
+
             var orderIds = new List<int>();
             var ordersList = new List<Order>();
+
             if (model.OrderId > 0)
             {
                 orderIds.Add(model.OrderId);
                 var orderObj = await _orderRepository.GetById(model.OrderId);
                 if (orderObj != null)
                 {
-
-                    var orderBalances = await _orderBalanceRepository.GetMultiple(x => x.OrderId == model.OrderId);
-                    if (orderBalances != null && orderBalances.Count() > 0)
-                    {
-                        totalBalanceCost = totalBalanceCost + orderBalances.Sum(x => x.Cost ?? 0);
-                        totalBalanceSale = totalBalanceSale + orderBalances.Sum(x => x.Sale ?? 0);
-                    }
-
                     ordersList.Add(orderObj);
-                    result.Sales_Report.Add(new DashboardChartResult()
-                    {
-                        Name = "expectedCost",
-                        Value = (decimal)(orderObj.ExpectedCost ?? 0),
-                        Order = 3
-                    });
-                    result.Sales_Report.Add(new DashboardChartResult()
-                    {
-                        Name = "expectedSale",
-                        Value = (decimal)(orderObj.ExpectedSale ?? 0),
-                        Order = 1
-                    });
-                    result.Sales_Report.Add(new DashboardChartResult()
-                    {
-                        Name = "expectedEarning",
-                        Value = (decimal)(orderObj.ExpectedEarning ?? 0),
-                        Order = 7
-                    });
+                    expectedCost = (decimal)(orderObj.ExpectedCost ?? 0);
+                    expectedSale = (decimal)(orderObj.ExpectedSale ?? 0);
+                    expectedEarning = (decimal)(orderObj.ExpectedEarning ?? 0);
                 }
             }
             else if (model.ProjectId > 0)
             {
                 var ordersResult = await _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
                 ordersList = ordersResult.ToList();
-                var allOrderBalances = await _orderBalanceRepository.GetAll();
+                orderIds = ordersList.Select(x => x.Id).ToList();
 
-                if (ordersList.Count > 0)
-                {
-                    foreach (var orderObj in ordersList)
-                    {
-                        orderIds.Add(orderObj.Id);
-
-                        var orderBalances = allOrderBalances.Where(x => x.OrderId == orderObj.Id);
-
-                        if (orderBalances != null && orderBalances.Count() > 0)
-                        {
-                            totalBalanceCost = totalBalanceCost + orderBalances.Sum(x => x.Cost ?? 0);
-                            totalBalanceSale = totalBalanceSale + orderBalances.Sum(x => x.Sale ?? 0);
-                        }
-                    }
-                }
                 var projectObj = await _projectRepository.GetById(model.ProjectId);
                 if (projectObj != null)
                 {
-                    result.Sales_Report.Add(new DashboardChartResult()
-                    {
-                        Name = "expectedCost",
-                        Value = (decimal)(projectObj.ExpectedCost ?? 0),
-                        Order = 3
-                    });
-                    result.Sales_Report.Add(new DashboardChartResult()
-                    {
-                        Name = "expectedSale",
-                        Value = (decimal)(projectObj.ExpectedSale ?? 0),
-                        Order = 1
-                    });
-                    result.Sales_Report.Add(new DashboardChartResult()
-                    {
-                        Name = "expectedEarning",
-                        Value = (decimal)(projectObj.ExpectedEarning ?? 0),
-                        Order = 7
-                    });
+                    expectedCost = (decimal)(projectObj.ExpectedCost ?? 0);
+                    expectedSale = (decimal)(projectObj.ExpectedSale ?? 0);
+                    expectedEarning = (decimal)(projectObj.ExpectedEarning ?? 0);
                 }
             }
+
+            result.Sales_Report.Add(new DashboardChartResult()
+            {
+                Name = "expectedCost",
+                Value = expectedCost,
+                Order = 3
+            });
+            result.Sales_Report.Add(new DashboardChartResult()
+            {
+                Name = "expectedSale",
+                Value = expectedSale,
+                Order = 1
+            });
+            result.Sales_Report.Add(new DashboardChartResult()
+            {
+                Name = "expectedEarning",
+                Value = expectedEarning,
+                Order = 7
+            });
+
+
             if (ordersList.Count > 0)
             {
-                // order line logics
-                var orderOverviews = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
-                var invoices = await _invoiceRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Status == Constants.INVOICE_STATUS_COMPLETED);
-                IEnumerable<TripletexSupplierInvoice> supplierInvoices = null;
-                double supplierInvoicesERPCalculatedSum = 0;
-                if(model.ProjectId != 0)
+                // hours caluculation logics
+                var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0) && x.Invoice_Id == null);
+                if (hours.Count() > 0)
                 {
-                    supplierInvoices = await _tripletexSupplierInvoicesRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == model.ProjectId);
-                }
-                else if(model.OrderId != 0)
-                {
-                    supplierInvoices = await _tripletexSupplierInvoicesRepository.GetMultiple(x => x.OrderId != null && x.OrderId == model.OrderId);
+                    result.Hours_To_Approve = hours.Where(x =>  x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED || x.State == Constants.HOUR_STATE_DELIVERED).Sum(x => x.To_Invoice) ?? 0;
+                    result.Hours_To_Invoice = hours.Where(x => x.State != null || x.State == Constants.HOUR_STATE_APPROVED && x.IsAddedToOverview != true).Sum(x => x.To_Invoice) ?? 0;
                 }
 
-                if(supplierInvoices != null && supplierInvoices.Count() > 0)
-                {
-                    supplierInvoicesERPCalculatedSum = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (double)x.AmountExVatFromERP * -1);
-                }
-                
+                // order line logics
+                var orderOverviews = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Is_Excluded != true && x.Is_Excluded_From_Invoice != true);
+
                 if (orderOverviews.Count() > 0)
                 {
                     result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null && x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat);
                     result.Orderlines_To_Invoice = orderOverviews.Where(x => x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat) - result.Orderlines_Invoiced;
                 }
-                // hors caluculation logics
-                var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0));
-                if (hours.Count() > 0)
+
+                if (model.StartDate != null && model.EndDate != null)
                 {
-                    result.Hours_To_Approve = hours.Where(x => x.Invoice_Id == null && (x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED || x.State == Constants.HOUR_STATE_DELIVERED)).Sum(x => x.To_Invoice) ?? 0;
-                    result.Hours_To_Invoice = hours.Where(x => x.Invoice_Id == null && x.State != null || x.State == Constants.HOUR_STATE_APPROVED && x.IsAddedToOverview != true).Sum(x => x.To_Invoice) ?? 0;
+                    orderOverviews = orderOverviews.Where(x => x.Modified_On != null && x.Modified_On >= model.StartDate && x.Modified_On <= model.EndDate);
+                }
+                else if (model.StartDate != null)
+                {
+                    orderOverviews = orderOverviews.Where(x => x.Modified_On != null && x.Modified_On >= model.StartDate);
+                }
+                else if (model.EndDate != null)
+                {
+                    orderOverviews = orderOverviews.Where(x => x.Modified_On != null && x.Modified_On <= model.EndDate);
                 }
 
                 // orders sales data calculation
-
-                //actual cost price inc only supplier invoices and hours
-
+                IEnumerable<TripletexSupplierInvoice> supplierInvoices = null;
+                double supplierInvoicesERPCalculatedSum = 0;
                 decimal sumOfSupplierInvoices = 0;
-                if(supplierInvoices != null && supplierInvoices.Count() > 0)
+                if (model.ProjectId != 0)
                 {
+                    supplierInvoices = await _tripletexSupplierInvoicesRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == model.ProjectId);
+                }
+                else if (model.OrderId != 0)
+                {
+                    supplierInvoices = await _tripletexSupplierInvoicesRepository.GetMultiple(x => x.OrderId != null && x.OrderId == model.OrderId);
+                }
+
+
+
+                if (supplierInvoices != null && supplierInvoices.Count() > 0)
+                {
+                    if (model.StartDate != null || model.EndDate != null)
+                    {
+                        IEnumerable<TripletexSupplierInvoice> filteredSupplierInvoices = Enumerable.Empty<TripletexSupplierInvoice>();
+                        foreach (var supplier in supplierInvoices)
+                        {
+                            if (!string.IsNullOrEmpty(supplier.InvoiceDate))
+                            {
+                                var supplierInvoiceDate = CommonHelper.ParseStringToDate(supplier.InvoiceDate, "yyyy-MM-dd");
+                                if (supplierInvoiceDate != null)
+                                {
+                                    bool dateFilterSatisfied = false;
+                                    if ((model.StartDate != null && model.EndDate != null && supplierInvoiceDate >= model.StartDate && supplierInvoiceDate <= model.EndDate)
+                                           || (model.StartDate != null && supplierInvoiceDate >= model.StartDate)
+                                           || (model.EndDate != null && supplierInvoiceDate <= model.EndDate))
+                                    {
+                                        dateFilterSatisfied = true;
+                                    }
+                                    if (dateFilterSatisfied)
+                                    {
+                                        filteredSupplierInvoices = filteredSupplierInvoices.Append(supplier);
+                                    }
+                                }
+                            }
+                        }
+
+                        supplierInvoices = filteredSupplierInvoices;
+                    }
+
+
+                    supplierInvoicesERPCalculatedSum = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (double)x.AmountExVatFromERP * -1);
+
+                    //actual cost price inc only supplier invoices and hours
                     var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
                     sumOfSupplierInvoices = orderOverviews.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
                 }
-
 
                 bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
                 double hoursCost = 0;
@@ -252,6 +266,27 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                // order balances
+                var orderBalances = await _orderBalanceRepository.GetMultiple(x => orderIds.Contains(x.OrderId));
+                if (model.StartDate != null && model.EndDate != null)
+                {
+                    orderBalances = orderBalances.Where(x => x.Date != null && x.Date >= model.StartDate && x.Date <= model.EndDate);
+                }
+                else if (model.StartDate != null)
+                {
+                    orderBalances = orderBalances.Where(x => x.Date != null && x.Date >= model.StartDate);
+                }
+                else if (model.EndDate != null)
+                {
+                    orderBalances = orderBalances.Where(x => x.Date != null && x.Date <= model.EndDate);
+                }
+
+                if (orderBalances != null && orderBalances.Count() > 0)
+                {
+                    totalBalanceCost = totalBalanceCost + orderBalances.Sum(x => x.Cost ?? 0);
+                    totalBalanceSale = totalBalanceSale + orderBalances.Sum(x => x.Sale ?? 0);
+                }
+
                 // Cost Price Calculation
                 var costPrice = orderOverviews.Sum(x => x.Cost ?? 0);
                 costPrice = costPrice + (decimal)totalBalanceCost;
@@ -261,6 +296,7 @@ namespace Avalia.Urdal.API.Services
                     Value = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero),
                     Order = 4
                 });
+
                 //actual cost (calculated from ERP + hours cost)
                 var actualCostFromERPCalculatedSum = (decimal)supplierInvoicesERPCalculatedSum + (decimal)hoursCost;
                 actualCostFromERPCalculatedSum = actualCostFromERPCalculatedSum + (decimal)totalBalanceCost;
@@ -280,8 +316,25 @@ namespace Avalia.Urdal.API.Services
                     Value = Math.Round(actualCostFromSupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero),
                     Order = 6
                 });
+                
+                
                 // Sale Price Calculation
-                var salePrice = invoices.Sum(x => x.Total_Sum ?? 0);
+                var invoices = await _invoiceRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+
+                if (model.StartDate != null && model.EndDate != null)
+                {
+                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= model.StartDate && x.Invoice_Date <= model.EndDate);
+                }
+                else if (model.StartDate != null)
+                {
+                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= model.StartDate);
+                }
+                else if (model.EndDate != null)
+                {
+                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= model.EndDate);
+                }
+
+                var salePrice = invoices.Sum(x =>  x.Total_Sum ?? 0);
                 salePrice = salePrice + (decimal)totalBalanceSale;
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
