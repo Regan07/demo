@@ -801,3 +801,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'docum
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'documents', N'headerFooterUpdate', N'Header & Footer Update', N'Header & Footer Update')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'rememberToResendIinoviceOrEHF')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'invoice', N'rememberToResendIinoviceOrEHF', N'Important: Remember to resend the invoice as either EHF or on Mail based on how it was completed (see the history)', N'Important: Remember to resend the invoice as either EHF or on Mail based on how it was completed (see the history)')
+END;
