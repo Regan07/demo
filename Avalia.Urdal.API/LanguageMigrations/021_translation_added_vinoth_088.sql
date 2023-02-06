@@ -802,7 +802,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'documents', N'headerFooterUpdate', N'Header & Footer Update', N'Header & Footer Update')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'rememberToResendIinoviceOrEHF')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'percentageWillbeAppliedOnAllProducts')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'invoice', N'rememberToResendIinoviceOrEHF', N'Important: Remember to resend the invoice as either EHF or on Mail based on how it was completed (see the history)', N'Important: Remember to resend the invoice as either EHF or on Mail based on how it was completed (see the history)')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'percentageWillbeAppliedOnAllProducts', N'This will be applied on all products', N'This will be applied on all products')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'percentageWillbeAppliedOnAllHours')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'order', N'percentageWillbeAppliedOnAllHours', N'This will be applied on all hours', N'This will be applied on all hours')
 END;
