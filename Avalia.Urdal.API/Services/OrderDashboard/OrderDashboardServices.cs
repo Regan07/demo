@@ -152,15 +152,15 @@ namespace Avalia.Urdal.API.Services
 
                 if (model.StartDate != null && model.EndDate != null)
                 {
-                    orderOverviews = orderOverviews.Where(x => x.Modified_On != null && x.Modified_On >= model.StartDate && x.Modified_On <= model.EndDate);
+                    orderOverviews = orderOverviews.Where(x => x.Created_On != null && x.Created_On >= model.StartDate && x.Created_On <= model.EndDate);
                 }
                 else if (model.StartDate != null)
                 {
-                    orderOverviews = orderOverviews.Where(x => x.Modified_On != null && x.Modified_On >= model.StartDate);
+                    orderOverviews = orderOverviews.Where(x => x.Created_On != null && x.Created_On >= model.StartDate);
                 }
                 else if (model.EndDate != null)
                 {
-                    orderOverviews = orderOverviews.Where(x => x.Modified_On != null && x.Modified_On <= model.EndDate);
+                    orderOverviews = orderOverviews.Where(x => x.Created_On != null && x.Created_On <= model.EndDate);
                 }
 
                 // orders sales data calculation
