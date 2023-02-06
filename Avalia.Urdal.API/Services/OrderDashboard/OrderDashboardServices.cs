@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<HourAddition> _houradditionRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Project> projectRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<OrderBalance> orderBalanceRepository,
             IDBRepository<Invoice> invoiceRepository,
             IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
@@ -47,6 +49,7 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _houradditionRepository = houradditionRepository;
             _orderRepository = orderRepository;
+            _orderBalanceRepository = orderBalanceRepository;
             _invoiceRepository = invoiceRepository;
             _tripletexSupplierInvoicesRepository = tripletexSupplierInvoicesRepository;
             _systemConfigRepository = systemConfigRepository;
@@ -80,8 +83,13 @@ namespace Avalia.Urdal.API.Services
                 var orderObj = await _orderRepository.GetById(model.OrderId);
                 if (orderObj != null)
                 {
-                    totalBalanceCost = totalBalanceCost + (orderObj.BalanceCost ?? 0);
-                    totalBalanceSale = totalBalanceSale + (orderObj.BalanceSale ?? 0);
+
+                    var orderBalances = await _orderBalanceRepository.GetMultiple(x => x.OrderId == model.OrderId);
+                    if (orderBalances != null && orderBalances.Count() > 0)
+                    {
+                        totalBalanceCost = totalBalanceCost + orderBalances.Sum(x => x.Cost ?? 0);
+                        totalBalanceSale = totalBalanceSale + orderBalances.Sum(x => x.Sale ?? 0);
+                    }
 
                     ordersList.Add(orderObj);
                     result.Sales_Report.Add(new DashboardChartResult()
@@ -108,13 +116,21 @@ namespace Avalia.Urdal.API.Services
             {
                 var ordersResult = await _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
                 ordersList = ordersResult.ToList();
+                var allOrderBalances = await _orderBalanceRepository.GetAll();
+
                 if (ordersList.Count > 0)
                 {
                     foreach (var orderObj in ordersList)
                     {
                         orderIds.Add(orderObj.Id);
-                        totalBalanceCost = totalBalanceCost + (orderObj.BalanceCost ?? 0);
-                        totalBalanceSale = totalBalanceSale + (orderObj.BalanceSale ?? 0);
+
+                        var orderBalances = allOrderBalances.Where(x => x.OrderId == orderObj.Id);
+
+                        if (orderBalances != null && orderBalances.Count() > 0)
+                        {
+                            totalBalanceCost = totalBalanceCost + orderBalances.Sum(x => x.Cost ?? 0);
+                            totalBalanceSale = totalBalanceSale + orderBalances.Sum(x => x.Sale ?? 0);
+                        }
                     }
                 }
                 var projectObj = await _projectRepository.GetById(model.ProjectId);
