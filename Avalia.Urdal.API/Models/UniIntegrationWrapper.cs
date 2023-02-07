@@ -1171,7 +1171,5 @@ namespace Avalia.Urdal.API.Models
     public class UniMicroInvoiceResponse : UniMicroInvoice
     {
         public int ID { get; set; }
-        public string InvoiceNumber { get; set; }
-
     }
 }

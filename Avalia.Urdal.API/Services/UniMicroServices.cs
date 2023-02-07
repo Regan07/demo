@@ -557,65 +557,65 @@ namespace Avalia.Urdal.API.Services
 
         #region Project
 
-        //public async Task<UniMicroProject> SyncProject(Project project)
-        //{
-        //    string url = "api/biz/projects";
-        //    string response = string.Empty;
-        //    if (project.UniMicro_Id == 0)
-        //    {
-        //        var uniMicroCustomer = await mapProjectToUniMicroProject(new UniMicroProject(), project);
-        //        response = await MakeAPIRequest("POST", url, uniMicroCustomer);
-        //    }
-        //    else
-        //    {
-        //        url = url + $"/{project.UniMicro_Id}";
-        //        var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
-        //        var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProject>(existUniMicroProductStr);
-        //        var uniMicroProduct = await mapProjectToUniMicroProject(existUniMicroProduct, project);
-        //        response = await MakeAPIRequest("PUT", url, uniMicroProduct);
-        //    }
+        public async Task<UniMicroProject> SyncProject(Project project)
+        {
+            string url = "api/biz/projects";
+            string response = string.Empty;
+            if (project.UniMicro_Id == 0)
+            {
+                var uniMicroCustomer = await mapProjectToUniMicroProject(new UniMicroProject(), project);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+            }
+            else
+            {
+                url = url + $"/{project.UniMicro_Id}";
+                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProject>(existUniMicroProductStr);
+                var uniMicroProduct = await mapProjectToUniMicroProject(existUniMicroProduct, project);
+                response = await MakeAPIRequest("PUT", url, uniMicroProduct);
+            }
 
-        //    try
-        //    {
-        //        return JsonConvert.DeserializeObject<UniMicroProject>(response);
-        //    }
-        //    catch
-        //    {
-        //        throw new Exception("Something went wrong during UniMicro syncing!");
-        //    }
-        //}
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroProject>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
 
-        //private async Task<UniMicroProject> mapProjectToUniMicroProject(UniMicroProject uniMicroProject, Project project)
-        //{
-        //    uniMicroProject.Name = project.Name;
-        //    uniMicroProject.ProjectNumber = project.Number.ToString();
-        //    uniMicroProject.Description = project.Description;
-        //    DateTime startDate = Convert.ToDateTime(project.StartDate);
-        //    uniMicroProject.StartDate = startDate.ToString("yyyy-MM-dd");
-        //    var endDate = Convert.ToDateTime(project.EndDate);
-        //    uniMicroProject.EndDate = endDate.ToString("yyyy-MM-dd");
+        private async Task<UniMicroProject> mapProjectToUniMicroProject(UniMicroProject uniMicroProject, Project project)
+        {
+            uniMicroProject.Name = project.Name;
+            uniMicroProject.ProjectNumber = project.Number.ToString();
+            uniMicroProject.Description = project.Description;
+            DateTime startDate = Convert.ToDateTime(project.StartDate);
+            uniMicroProject.StartDate = startDate.ToString("yyyy-MM-dd");
+            var endDate = Convert.ToDateTime(project.EndDate);
+            uniMicroProject.EndDate = endDate.ToString("yyyy-MM-dd");
 
-        //    var projectLead = await _userRepository.GetSingle(x => x.Id == project.ProjectLead_Id);
-        //    if (projectLead != null) uniMicroProject.ProjectLeadName = projectLead.Name;
+            var projectLead = await _userRepository.GetSingle(x => x.Id == project.ProjectLead_Id);
+            if (projectLead != null) uniMicroProject.ProjectLeadName = projectLead.Name;
 
-        //    var projectCustomer = await _customerRepository.GetSingle(x => x.Id == project.Customer_Id);
-        //    if (projectCustomer != null && projectCustomer.UniMicro_Id > 0)
-        //    {
-        //        uniMicroProject.ProjectCustomerID = projectCustomer.UniMicro_Id;
-        //    }
-        //    uniMicroProject.Description = project.Description;
+            var projectCustomer = await _customerRepository.GetSingle(x => x.Id == project.Customer_Id);
+            if (projectCustomer != null && projectCustomer.UniMicro_Id > 0)
+            {
+                uniMicroProject.ProjectCustomerID = projectCustomer.UniMicro_Id;
+            }
+            uniMicroProject.Description = project.Description;
 
-        //    return uniMicroProject;
-        //}
+            return uniMicroProject;
+        }
 
-        //public async Task DeleteProject(Project project)
-        //{
-        //    if (project.UniMicro_Id > 0)
-        //    {
-        //        string url = $"api/biz/projects/{project.UniMicro_Id}";
-        //        await MakeAPIRequest("DELETE", url, null);
-        //    }
-        //}
+        public async Task DeleteProject(Project project)
+        {
+            if (project.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/projects/{project.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
 
         #endregion Project
 
