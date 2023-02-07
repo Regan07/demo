@@ -776,6 +776,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         url = $"api/biz/invoices/{creditNoteResponse.ID}?action=invoice";
                         var invoicedResponse = await MakeAPIRequest("POST", url, string.Empty);
+                        var invoiceObj = JsonConvert.DeserializeObject<UniMicroInvoiceResponse>(invoicedResponse);
+                        return invoiceObj;
+
                     }
                     return creditNoteResponse;
                 }
