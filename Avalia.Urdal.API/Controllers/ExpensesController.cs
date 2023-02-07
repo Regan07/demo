@@ -7,6 +7,7 @@ using Azure;
 using Azure.AI.FormRecognizer.DocumentAnalysis;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -122,26 +123,41 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("get_web_url/{id}")]
+        [Route("download_receipt/{id}")]
         public async Task<ActionResult<string>> GetWebURLForExpense(int id,
-            [FromServices] ISharePointGraphServices sharePointGraphServices)
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IWebHostEnvironment _env)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                var documents = await sharePointGraphServices.GetChildrenDocuments(obj.Sharepoint_Id);
-                if (documents != null && documents.Count > 0 && documents[0].Id != null)
+                var spFilePath = await sharePointGraphServices.DownloadFile(obj.Sharepoint_Id);
+
+                string fileName = Path.GetFileName(spFilePath);
+                string mainPath = Path.Combine(_env.WebRootPath, "expenses", obj.Id.ToString());
+                if (!Directory.Exists(mainPath))
                 {
-                    return documents[0].WebUrl;
-                } else
-                {
-                    return string.Empty;
+                    Directory.CreateDirectory(mainPath);
                 }
+                string path = Path.Combine(mainPath, fileName);
+                System.IO.File.Move(spFilePath, path, true);
+
+                return Path.Combine("expenses", obj.Id.ToString(), fileName);
             }
             else
             {
                 return string.Empty;
             }
+        }
+
+        [HttpDelete]
+        [Route("delete_expense_image/{id}")]
+        public bool DeleteExpenseImage(int id,
+            [FromServices] IWebHostEnvironment _env)
+        {
+            string mainPath = Path.Combine(_env.WebRootPath, "expenses", id.ToString());
+            Directory.Delete(mainPath, true);
+            return true;
         }
 
         [HttpDelete]

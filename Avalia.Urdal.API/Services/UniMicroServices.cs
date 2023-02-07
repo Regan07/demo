@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<Product> _productsRepository;
@@ -47,6 +48,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<Project> projectRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Product> productsRepository)
         {
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             _productUnitsRepository = productUnitsRepository;
             _invoicesRepository = invoicesRepository;
             _orderRepository = orderRepository;
+            _projectRepository = projectRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
             _productsRepository = productsRepository;
         }
@@ -557,75 +560,86 @@ namespace Avalia.Urdal.API.Services
 
         #region Project
 
-        //public async Task<UniMicroProject> SyncProject(Project project)
-        //{
-        //    string url = "api/biz/projects";
-        //    string response = string.Empty;
-        //    if (project.UniMicro_Id == 0)
-        //    {
-        //        var uniMicroCustomer = await mapProjectToUniMicroProject(new UniMicroProject(), project);
-        //        response = await MakeAPIRequest("POST", url, uniMicroCustomer);
-        //    }
-        //    else
-        //    {
-        //        url = url + $"/{project.UniMicro_Id}";
-        //        var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
-        //        var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProject>(existUniMicroProductStr);
-        //        var uniMicroProduct = await mapProjectToUniMicroProject(existUniMicroProduct, project);
-        //        response = await MakeAPIRequest("PUT", url, uniMicroProduct);
-        //    }
+        public async Task<UniMicroProject> SyncProject(Project project)
+        {
+            string url = "api/biz/projects";
+            string response = string.Empty;
+            if (project.UniMicro_Id == 0)
+            {
+                var uniMicroCustomer = await mapProjectToUniMicroProject(new UniMicroProject(), project);
+                response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+            }
+            else
+            {
+                url = url + $"/{project.UniMicro_Id}";
+                var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProject>(existUniMicroProductStr);
+                var uniMicroProduct = await mapProjectToUniMicroProject(existUniMicroProduct, project);
+                response = await MakeAPIRequest("PUT", url, uniMicroProduct);
+            }
 
-        //    try
-        //    {
-        //        return JsonConvert.DeserializeObject<UniMicroProject>(response);
-        //    }
-        //    catch
-        //    {
-        //        throw new Exception("Something went wrong during UniMicro syncing!");
-        //    }
-        //}
+            try
+            {
+                return JsonConvert.DeserializeObject<UniMicroProject>(response);
+            }
+            catch
+            {
+                throw new Exception("Something went wrong during UniMicro syncing!");
+            }
+        }
 
-        //private async Task<UniMicroProject> mapProjectToUniMicroProject(UniMicroProject uniMicroProject, Project project)
-        //{
-        //    uniMicroProject.Name = project.Name;
-        //    uniMicroProject.ProjectNumber = project.Number.ToString();
-        //    uniMicroProject.Description = project.Description;
-        //    DateTime startDate = Convert.ToDateTime(project.StartDate);
-        //    uniMicroProject.StartDate = startDate.ToString("yyyy-MM-dd");
-        //    var endDate = Convert.ToDateTime(project.EndDate);
-        //    uniMicroProject.EndDate = endDate.ToString("yyyy-MM-dd");
+        private async Task<UniMicroProject> mapProjectToUniMicroProject(UniMicroProject uniMicroProject, Project project)
+        {
+            uniMicroProject.Name = project.Name;
+            uniMicroProject.ProjectNumber = project.Number.ToString();
+            uniMicroProject.Description = project.Description;
+            uniMicroProject.StartDate = project.StartDate != null ? project.StartDate.Value.ToString("yyyy-MM-dd") : String.Empty;
+            uniMicroProject.EndDate = project.EndDate != null ? project.EndDate.Value.ToString("yyyy-MM-dd") : String.Empty;
 
-        //    var projectLead = await _userRepository.GetSingle(x => x.Id == project.ProjectLead_Id);
-        //    if (projectLead != null) uniMicroProject.ProjectLeadName = projectLead.Name;
+            var projectLead = await _userRepository.GetSingle(x => x.Id == project.ProjectLead_Id);
+            if (projectLead != null) uniMicroProject.ProjectLeadName = projectLead.Name;
 
-        //    var projectCustomer = await _customerRepository.GetSingle(x => x.Id == project.Customer_Id);
-        //    if (projectCustomer != null && projectCustomer.UniMicro_Id > 0)
-        //    {
-        //        uniMicroProject.ProjectCustomerID = projectCustomer.UniMicro_Id;
-        //    }
-        //    uniMicroProject.Description = project.Description;
+            var projectCustomer = await _customerRepository.GetSingle(x => x.Id == project.Customer_Id);
+            if (projectCustomer != null && projectCustomer.UniMicro_Id > 0)
+            {
+                uniMicroProject.ProjectCustomerID = projectCustomer.UniMicro_Id;
+            }
+            uniMicroProject.Description = project.Description;
 
-        //    return uniMicroProject;
-        //}
+            return uniMicroProject;
+        }
 
-        //public async Task DeleteProject(Project project)
-        //{
-        //    if (project.UniMicro_Id > 0)
-        //    {
-        //        string url = $"api/biz/projects/{project.UniMicro_Id}";
-        //        await MakeAPIRequest("DELETE", url, null);
-        //    }
-        //}
+        public async Task DeleteProject(Project project)
+        {
+            if (project.UniMicro_Id > 0)
+            {
+                string url = $"api/biz/projects/{project.UniMicro_Id}";
+                await MakeAPIRequest("DELETE", url, null);
+            }
+        }
 
         #endregion Project
 
 
         #region Invoice
+        public async Task<int> GetLastInvoiceNumber()
+        {
+            var lastInvoiceNumber = 0;
+            var response = await MakeAPIRequest("GET", "api/biz/invoices", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                var invoicesList = JsonConvert.DeserializeObject<List<UniMicroInvoice>>(response);
+
+                lastInvoiceNumber = invoicesList.Max(x => x.InvoiceNumber) ?? 0;
+            }
+            return lastInvoiceNumber;
+        }
 
         public async Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             if(invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
+
                 UniMicroInvoice uniMicroInvoice = new UniMicroInvoice();
                 if (invoice.Invoice_Date != null)
                 {
@@ -646,6 +660,18 @@ namespace Avalia.Urdal.API.Services
                 uniMicroInvoice.Comment = invoice.Comments;
                 uniMicroInvoice.PaymentInfoTypeID = 5;//need to verify
                 uniMicroInvoice.DistributionPlanID = 5;//need to verify
+
+                var orderObj = await _orderRepository.GetById(invoice.Order_Id);
+                if (orderObj != null && orderObj.Project_Id != null && orderObj.Project_Id >  0)
+                {
+                    var projectObj = await _projectRepository.GetById(orderObj.Project_Id ?? 0);
+                    if (projectObj != null && projectObj.UniMicro_Id > 0)
+                    {
+                        uniMicroInvoice.DefaultDimensions = new UniMicroDimensionsForInvoice();
+                        uniMicroInvoice.DefaultDimensions.ProjectID = projectObj.UniMicro_Id;
+                    }
+                }
+
                 uniMicroInvoice.Items = new List<UniMicroInvoiceItem>();
 
                 var allProducts = await _productsRepository.GetAll();

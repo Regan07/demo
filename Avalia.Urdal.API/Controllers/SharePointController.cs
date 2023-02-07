@@ -316,12 +316,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
-        public async Task<ActionResult<List<SharePointDocument>>> Upload()
+        public async Task<ActionResult<List<SharePointDocument>>> Upload(
+            [FromServices] IDBRepository<Expense> expenseRepo)
         {
             string parentId = string.Empty;
             var setting = await _sharepointSettingRepository.GetSingle(x => x.Id != 0);
+            int module = 0;
+            int recordId = 0;
             if (Request.Form.ContainsKey("parent_id"))
             {
+                if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
+                {
+                    module = Convert.ToInt32(Request.Form["module"]);
+                    recordId = Convert.ToInt32(Request.Form["record_id"]);
+                }
+
                 string value = Request.Form["parent_id"];
                 if (!string.IsNullOrEmpty(value) && !value.Equals("null"))
                 {
@@ -331,8 +340,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
                     {
-                        int module = Convert.ToInt32(Request.Form["module"]);
-                        int recordId = Convert.ToInt32(Request.Form["record_id"]);
                         parentId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
                     }
                 }
@@ -373,7 +380,20 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            return await _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
+            List<SharePointDocument> documents = await _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
+            // If it is expenses then store the details to be shown on the edit page!
+            if (module == 16 && recordId != 0)
+            {
+                var expenses = await expenseRepo.GetById(recordId);
+                if (expenses != null && documents != null && documents[0] != null)
+                {
+                    expenses.Sharepoint_Id = documents[0].Id;
+                    expenses.Sharepoint_Link = documents[0].WebUrl;
+                    expenses.Sharepoint_ReceiptName = documents[0].Name;
+                    await expenseRepo.Update(expenses);
+                }
+            }
+            return documents;
         }
 
         [HttpPost, DisableRequestSizeLimit]
@@ -517,9 +537,9 @@ namespace Avalia.Urdal.API.Controllers
                     var updateModel = new BackgroundJobBulkDocMetaUpdateModel();
                     updateModel.Properties = model.properties;
                     updateModel.Items = new List<BackgroundJobDocItem>();
-                    foreach (var fileId in model.SharepointFileIds)
+                    foreach (var file in model.SharepointFiles)
                     {
-                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = fileId, Status = "" });
+                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = file.SharepointId, FileName = file.FileName, Status = Constants.BG_JOB_STATUS_NEW });
                     }
 
                     backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
@@ -531,9 +551,9 @@ namespace Avalia.Urdal.API.Controllers
                     var updateModel = new BackgroundJobBulkDocHFUpdateModel();
                     updateModel.TemplateId = model.TemplateId;
                     updateModel.Items = new List<BackgroundJobDocItem>();
-                    foreach (var fileId in model.SharepointFileIds)
+                    foreach (var file in model.SharepointFiles)
                     {
-                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = fileId, Status = "" });
+                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = file.SharepointId, FileName = file.FileName, Status = Constants.BG_JOB_STATUS_NEW });
                     }
 
                     backgroundJob.Model = JsonConvert.SerializeObject(updateModel);

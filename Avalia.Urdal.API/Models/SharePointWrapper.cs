@@ -93,6 +93,12 @@ namespace Avalia.Urdal.API.Models
         public List<SharePointDocument> Documents { get; set; }
     }
 
+    public class SharePointExpenseWrapper
+    {
+        public string ExpenseSharepoint_Id { get; set; }
+        public string ExpenseSharepoint_WebUrl { get; set; }
+    }
+
     public class SharePointFolder
     {
         public string Id { get; set; }
@@ -225,9 +231,15 @@ namespace Avalia.Urdal.API.Models
 
     public class SharePointBulkUpdateMetaDataModel : SharePointUpdateMetaDataModel
     {
-        public List<string> SharepointFileIds { get; set; }
+        public List<SharepointFilesWithName> SharepointFiles { get; set; }
         public string TemplateId { get; set; }
         public string Action { get; set; }
+    }
+
+    public class SharepointFilesWithName
+    {
+        public string SharepointId { get; set; }
+        public string FileName { get; set; }
     }
 
     public class SharePointCreateFolder
