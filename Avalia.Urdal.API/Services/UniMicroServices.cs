@@ -621,6 +621,18 @@ namespace Avalia.Urdal.API.Services
 
 
         #region Invoice
+        public async Task<int> GetLastInvoiceNumber()
+        {
+            var lastInvoiceNumber = 0;
+            var response = await MakeAPIRequest("GET", "api/biz/invoices", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                var invoicesList = JsonConvert.DeserializeObject<List<UniMicroInvoice>>(response);
+
+                lastInvoiceNumber = invoicesList.Max(x => x.InvoiceNumber) ?? 0;
+            }
+            return lastInvoiceNumber;
+        }
 
         public async Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {

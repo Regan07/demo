@@ -946,6 +946,10 @@ namespace Avalia.Urdal.API.Services
             {
                 lastInvoiceNumber = await _twentyFourSevenServices.GetLastInvoiceNumber();
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                lastInvoiceNumber = await _uniMicroServices.GetLastInvoiceNumber();
+            }
 
             return lastInvoiceNumber;
         }

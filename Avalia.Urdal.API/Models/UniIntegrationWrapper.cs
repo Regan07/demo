@@ -1124,9 +1124,10 @@ namespace Avalia.Urdal.API.Models
     public class UniMicroInvoice
     {
         public string InvoiceDate { get; set; }
+        public int? InvoiceNumber { get; set; }
         public string PaymentDueDate { get; set; }
         public string OurReference { get; set; }
-        public int CustomerID { get; set; }
+        public int? CustomerID { get; set; }
         public string CustomerName { get; set; }
 
         public string YourReference { get; set; }
@@ -1134,8 +1135,8 @@ namespace Avalia.Urdal.API.Models
         public List<UniMicroInvoiceItem> Items { get; set; }
 
         public string Comment { get; set; }
-        public int PaymentInfoTypeID { get; set; }
-        public int DistributionPlanID { get; set; }
+        public int? PaymentInfoTypeID { get; set; }
+        public int? DistributionPlanID { get; set; }
     }
 
     public class UniMicroInvoiceItem
