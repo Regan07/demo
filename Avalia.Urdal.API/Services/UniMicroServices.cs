@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<Product> _productsRepository;
@@ -47,6 +48,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<Project> projectRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Product> productsRepository)
         {
@@ -61,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             _productUnitsRepository = productUnitsRepository;
             _invoicesRepository = invoicesRepository;
             _orderRepository = orderRepository;
+            _projectRepository = projectRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
             _productsRepository = productsRepository;
         }
@@ -638,6 +641,7 @@ namespace Avalia.Urdal.API.Services
         {
             if(invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
+
                 UniMicroInvoice uniMicroInvoice = new UniMicroInvoice();
                 if (invoice.Invoice_Date != null)
                 {
@@ -658,6 +662,18 @@ namespace Avalia.Urdal.API.Services
                 uniMicroInvoice.Comment = invoice.Comments;
                 uniMicroInvoice.PaymentInfoTypeID = 5;//need to verify
                 uniMicroInvoice.DistributionPlanID = 5;//need to verify
+
+                var orderObj = await _orderRepository.GetById(invoice.Order_Id);
+                if (orderObj != null && orderObj.Project_Id != null && orderObj.Project_Id >  0)
+                {
+                    var projectObj = await _projectRepository.GetById(orderObj.Project_Id ?? 0);
+                    if (projectObj != null && projectObj.UniMicro_Id > 0)
+                    {
+                        uniMicroInvoice.DefaultDimensions = new UniMicroDimensionsForInvoice();
+                        uniMicroInvoice.DefaultDimensions.ProjectID = projectObj.UniMicro_Id;
+                    }
+                }
+
                 uniMicroInvoice.Items = new List<UniMicroInvoiceItem>();
 
                 var allProducts = await _productsRepository.GetAll();

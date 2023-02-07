@@ -189,6 +189,11 @@ namespace Avalia.Urdal.API.Models
     {
     }
 
+    public class UniMicroDimensionsForInvoice : UniMicroDimensions
+    {
+        public int? ProjectID { get; set; }
+    }
+
     public class UniMicroContactModel
     {
         public int ID { get; set; }
@@ -1137,6 +1142,7 @@ namespace Avalia.Urdal.API.Models
         public string Comment { get; set; }
         public int? PaymentInfoTypeID { get; set; }
         public int? DistributionPlanID { get; set; }
+        public UniMicroDimensionsForInvoice DefaultDimensions { get; set; }
     }
 
     public class UniMicroInvoiceItem
