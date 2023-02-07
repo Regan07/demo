@@ -593,10 +593,8 @@ namespace Avalia.Urdal.API.Services
             uniMicroProject.Name = project.Name;
             uniMicroProject.ProjectNumber = project.Number.ToString();
             uniMicroProject.Description = project.Description;
-            DateTime startDate = Convert.ToDateTime(project.StartDate);
-            uniMicroProject.StartDate = startDate.ToString("yyyy-MM-dd");
-            var endDate = Convert.ToDateTime(project.EndDate);
-            uniMicroProject.EndDate = endDate.ToString("yyyy-MM-dd");
+            uniMicroProject.StartDate = project.StartDate != null ? project.StartDate.Value.ToString("yyyy-MM-dd") : String.Empty;
+            uniMicroProject.EndDate = project.EndDate != null ? project.EndDate.Value.ToString("yyyy-MM-dd") : String.Empty;
 
             var projectLead = await _userRepository.GetSingle(x => x.Id == project.ProjectLead_Id);
             if (projectLead != null) uniMicroProject.ProjectLeadName = projectLead.Name;
