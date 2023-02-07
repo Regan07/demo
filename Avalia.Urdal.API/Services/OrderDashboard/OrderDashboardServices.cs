@@ -288,7 +288,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 // Cost Price Calculation
-                var costPrice = orderOverviews.Sum(x => x.Cost ?? 0);
+                var costPrice = orderOverviews.Where(x => x.Parent_Row == null || x.Parent_Row == 0).Sum(x => x.Cost ?? 0);
                 costPrice = costPrice + (decimal)totalBalanceCost;
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
