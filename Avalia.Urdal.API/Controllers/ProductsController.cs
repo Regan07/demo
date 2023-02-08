@@ -603,42 +603,82 @@ namespace Avalia.Urdal.API.Controllers
             if (orderid > 0 && productSearchModels.Count() > 0)
             {
                 var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderid
-                                                                                                            && x.ModuleType == Constants.PRODUCT
-                                                                                                            && !string.IsNullOrEmpty(x.GroupIds));
+                                                                                                            && x.ModuleType == Constants.PRODUCT);
 
-                if (orderEarningAndDiscounts.Count() > 0)
+                var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING 
+                                                                && string.IsNullOrEmpty(x.GroupIds) && x.PercentageValue != null);
+                var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT 
+                                                                && string.IsNullOrEmpty(x.GroupIds) && x.PercentageValue != null);
+
+
+                orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
+
+                if (orderEarningAndDiscounts.Count() > 0 
+                    || earningWithoutGroupSelected != null 
+                    || discountWithoutGroupSelected != null)
                 {
-                    var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
-                    var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
-
-                    foreach (var prodcut in productSearchModels)
+                    
+                    
+                    foreach (var product in productSearchModels)
                     {
-                        prodcut.EarningPercentageValue = 0;
-                        prodcut.DiscountPercentageValue = 0;
-                        try
+                        product.EarningPercentageValue = 0;
+                        product.DiscountPercentageValue = 0;
+
+                        var productEarnGroups = string.IsNullOrEmpty(product.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(product.EarningGroups);
+
+                        //set earning
+                        if (earningWithoutGroupSelected != null)
                         {
-                            var productEarnGroups = string.IsNullOrEmpty(prodcut.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(prodcut.EarningGroups);
+                            product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
+                        }
+                        else
+                        {
+                            var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
 
-                            if (productEarnGroups.Count > 0)
+                            try
                             {
-                                var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                if (earningPercentageObj != null)
-                                {
-                                    prodcut.EarningPercentageValue = earningPercentageObj.PercentageValue;
-                                }
 
-                                var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                if (discountPercentageObj != null)
+                                if (productEarnGroups.Count > 0)
                                 {
-                                    prodcut.DiscountPercentageValue = discountPercentageObj.PercentageValue;
+                                    var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                    if (earningPercentageObj != null)
+                                    {
+                                        product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                    }
                                 }
-
+                            }
+                            catch
+                            {
+                                //
                             }
                         }
-                        catch
+
+                        //set discount
+                        if(discountWithoutGroupSelected != null)
                         {
-                            //
+                            product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue; 
                         }
+                        else
+                        {
+                            var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
+                            try
+                            {
+
+                                if (productEarnGroups.Count > 0)
+                                {
+                                    var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                    if (discountPercentageObj != null)
+                                    {
+                                        product.DiscountPercentageValue = discountPercentageObj.PercentageValue;
+                                    }
+                                }
+                            }
+                            catch
+                            {
+                                //
+                            }
+                        }
+
                     }
                 }
             }

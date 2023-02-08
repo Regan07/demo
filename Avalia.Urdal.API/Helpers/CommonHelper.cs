@@ -554,10 +554,15 @@ namespace Avalia.Urdal.API.Helpers
             return text.Substring(start, end - start);
         }
 
-        public static DateTime? ParseStringToDate(string strVal)
+        public static DateTime? ParseStringToDate(string strVal, string dateFormat = "")
         {
             DateTime dateTime;
             string[] validformats = new[] { "dd.MM.yyyy", "dd.MM.yy", "dd.MM.yyyy HH:mm:ss", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm:ss.fffffff", "yyyy-MM-ddTHH:mm:ss.fffffffK" };
+
+            if (!string.IsNullOrEmpty(dateFormat))
+            {
+                validformats = new[] { dateFormat };
+            }
 
             CultureInfo provider = CultureInfo.InvariantCulture;
 

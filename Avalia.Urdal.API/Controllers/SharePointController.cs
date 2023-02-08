@@ -316,12 +316,21 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
-        public async Task<ActionResult<List<SharePointDocument>>> Upload()
+        public async Task<ActionResult<List<SharePointDocument>>> Upload(
+            [FromServices] IDBRepository<Expense> expenseRepo)
         {
             string parentId = string.Empty;
             var setting = await _sharepointSettingRepository.GetSingle(x => x.Id != 0);
+            int module = 0;
+            int recordId = 0;
             if (Request.Form.ContainsKey("parent_id"))
             {
+                if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
+                {
+                    module = Convert.ToInt32(Request.Form["module"]);
+                    recordId = Convert.ToInt32(Request.Form["record_id"]);
+                }
+
                 string value = Request.Form["parent_id"];
                 if (!string.IsNullOrEmpty(value) && !value.Equals("null"))
                 {
@@ -331,8 +340,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
                     {
-                        int module = Convert.ToInt32(Request.Form["module"]);
-                        int recordId = Convert.ToInt32(Request.Form["record_id"]);
                         parentId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
                     }
                 }
@@ -373,7 +380,20 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            return await _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
+            List<SharePointDocument> documents = await _sharePointGraphServices.UploadFile(parentId, uploadedFiles, properties);
+            // If it is expenses then store the details to be shown on the edit page!
+            if (module == 16 && recordId != 0)
+            {
+                var expenses = await expenseRepo.GetById(recordId);
+                if (expenses != null && documents != null && documents[0] != null)
+                {
+                    expenses.Sharepoint_Id = documents[0].Id;
+                    expenses.Sharepoint_Link = documents[0].WebUrl;
+                    expenses.Sharepoint_ReceiptName = documents[0].Name;
+                    await expenseRepo.Update(expenses);
+                }
+            }
+            return documents;
         }
 
         [HttpPost, DisableRequestSizeLimit]
@@ -434,7 +454,7 @@ namespace Avalia.Urdal.API.Controllers
                         await file.CopyToAsync(stream);
                     }
 
-                    var result = await _sharePointGraphServices.UploadFileVersion(parentId, documentId, filePath, properties);
+                    var result = await _sharePointGraphServices.UploadFileVersion(documentId, filePath, properties);
                     if (result != null)
                     {
                         return result;
@@ -497,6 +517,59 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("bulk_doc_update")]
+        public async Task<ActionResult<BackgroundJob>> BulkDocumentUpdate(
+            [FromServices] IDBRepository<BackgroundJob> backgroundJobRepo,
+            SharePointBulkUpdateMetaDataModel model)
+        {
+            if (model != null)
+            {
+                var backgroundJob = new BackgroundJob();
+                backgroundJob.CreatedAt = DateTime.Now;
+                backgroundJob.CreatedBy = _authServices.GetUserId();
+                backgroundJob.Status = Constants.BG_JOB_STATUS_NEW;
+
+                if (model.Action == Constants.BG_JOB_ACTION_BULK_DOC_META_UPDATE)
+                {
+                    backgroundJob.Action = Constants.BG_JOB_ACTION_BULK_DOC_META_UPDATE;
+
+                    var updateModel = new BackgroundJobBulkDocMetaUpdateModel();
+                    updateModel.Properties = model.properties;
+                    updateModel.Items = new List<BackgroundJobDocItem>();
+                    foreach (var file in model.SharepointFiles)
+                    {
+                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = file.SharepointId, FileName = file.FileName, Status = Constants.BG_JOB_STATUS_NEW });
+                    }
+
+                    backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
+                } 
+                else if (model.Action == Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE)
+                {
+                    backgroundJob.Action = Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE;
+
+                    var updateModel = new BackgroundJobBulkDocHFUpdateModel();
+                    updateModel.TemplateId = model.TemplateId;
+                    updateModel.Items = new List<BackgroundJobDocItem>();
+                    foreach (var file in model.SharepointFiles)
+                    {
+                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = file.SharepointId, FileName = file.FileName, Status = Constants.BG_JOB_STATUS_NEW });
+                    }
+
+                    backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
+                }
+
+                if (!string.IsNullOrEmpty(backgroundJob.Action))
+                {
+                    backgroundJob = await backgroundJobRepo.Add(backgroundJob);
+
+                    return backgroundJob;
+                }
+
+            }
+            return null;
+        }
+
         [HttpPut]
         [Route("update_doc_meta_data/{id}")]
         public async Task<ActionResult<SharePointDocument>> UpdateDocument(
@@ -506,7 +579,6 @@ namespace Avalia.Urdal.API.Controllers
             var setting = await sharePointSettingRepo.GetSingle(x => x.Id != 0);
             //prepare sharepoint properties
 
-            string parent_id = model.parent_id;
             var parameters = new List<SharePointPropertySaveModel>();
             if (!string.IsNullOrEmpty(model.properties))
             {
@@ -528,7 +600,7 @@ namespace Avalia.Urdal.API.Controllers
                     filePath = await _sharePointGraphServices.DownloadFile(id, filePath);
                     var sharePointFields = await _sharePointGraphServices.GetSelectedFields();
                     _spireDocServices.UpdateDocumentWithValues(filePath, properties, sharePointFields);
-                    return await _sharePointGraphServices.UploadFileVersion(parent_id, id, filePath, properties);
+                    return await _sharePointGraphServices.UploadFileVersion(id, filePath, properties);
                 }
                 else
                 {

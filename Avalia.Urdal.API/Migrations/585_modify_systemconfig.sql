@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	ShowEquipmentInfoInOrderConfirmationPdf bit

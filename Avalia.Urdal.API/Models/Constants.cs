@@ -267,5 +267,15 @@ namespace Avalia.Urdal.API.Models
         public static int KID_TEMPLATE_DEFAULT = 0;
         public static int KID_TEMPLATE_TRUCKTECH = 1;
         public static int KID_TEMPLATE_DBLIKK = 2;
+
+        // background jobs
+        public static string BG_JOB_STATUS_NEW = "new";
+        public static string BG_JOB_STATUS_INPROGRESS = "inprogress";
+        public static string BG_JOB_STATUS_COMPLETED = "completed";
+        public static string BG_JOB_STATUS_FAILED = "failed";
+        
+        public static string BG_JOB_ACTION_BULK_DOC_META_UPDATE = "bulk_doc_meta_update";
+        public static string BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE = "bulk_doc_header_footer_update";
+
     }
 }

@@ -339,7 +339,7 @@ namespace Avalia.Urdal.API.Services
             var _ftpServerConfiguration = await _ehfConfigurationRepository.GetSingle(x => x.Id != 0);
             if (_ftpServerConfiguration == null)
             {
-                _ftpServerConfiguration = new EhfConfiguration();
+                throw new Exception("No FTP config is found!");
             }
             if (_ftpServerConfiguration.Is_Sftp != null && (bool)_ftpServerConfiguration.Is_Sftp)
             {

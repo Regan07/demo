@@ -26,6 +26,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
 
+            services.AddScoped<IDBRepository<OrderBalance>, DBRepository<OrderBalance>>();
+            services.AddScoped<IPDOData<OrderBalance>, PDOData<OrderBalance>>();
+
+            services.AddScoped<IDBRepository<BackgroundJob>, DBRepository<BackgroundJob>>();
+            services.AddScoped<IPDOData<BackgroundJob>, PDOData<BackgroundJob>>();
+
             services.AddScoped<IDBRepository<EventStatusList>, DBRepository<EventStatusList>>();
             services.AddScoped<IPDOData<EventStatusList>, PDOData<EventStatusList>>();
 
@@ -474,6 +480,15 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ClickSendConfiguration>, DBRepository<ClickSendConfiguration>>();
             services.AddScoped<IPDOData<ClickSendConfiguration>, PDOData<ClickSendConfiguration>>();
+       
+            services.AddScoped<IDBRepository<Expense>, DBRepository<Expense>>();
+            services.AddScoped<IPDOData<Expense>, PDOData<Expense>>();
+
+            services.AddScoped<IDBRepository<ExpenseItem>, DBRepository<ExpenseItem>>();
+            services.AddScoped<IPDOData<ExpenseItem>, PDOData<ExpenseItem>>();
+
+            services.AddScoped<IDBRepository<ExpenseHistory>, DBRepository<ExpenseHistory>>();
+            services.AddScoped<IPDOData<ExpenseHistory>, PDOData<ExpenseHistory>>();
 
             #region warehouse_related
 

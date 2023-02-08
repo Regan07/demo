@@ -122,7 +122,7 @@ namespace Avalia.Urdal.API.Controllers
                         obj.SharePoint_Id = spDoc.SharePointId;
                         obj.Module = module_id;
                         obj.Name = name;
-                        obj.SharePoint_Link = ""; // spDoc[0].WebUrl;
+                        obj.SharePoint_Link = spDoc.SharepointWebUrl;
                         obj.AzureSharePath = spDoc.AzurePath;
                         var newObj = await _dBRepository.Add(obj);
                         return newObj;

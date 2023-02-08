@@ -195,8 +195,7 @@ namespace Avalia.Urdal.API.Services
                     string filePath = webRootPath + orderImage.File_Path;
                     if (File.Exists(filePath))
                     {
-                        string fileExtension = Path.GetExtension(image.File_Name);
-                        string fileName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension;
+                        string fileName = Path.GetFileName(image.File_Path);
                         string newFilePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _hostingEnvironment.WebRootPath, order.Id.ToString(), fileName);
                         string destImagePath = _hostingEnvironment.WebRootPath + newFilePath;
                         if (File.Exists(destImagePath))
@@ -354,8 +353,7 @@ namespace Avalia.Urdal.API.Services
                     string filePath = webRootPath + offerImage.File_Path;
                     if(File.Exists(filePath))
                     {
-                        string fileExtension = Path.GetExtension(image.File_Name);
-                        string fileName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension;
+                        string fileName = Path.GetFileName(image.File_Path);
                         string newFilePath = ModuleImagesHelper.GetOfferPathAndFilename(_authServices.GetDomain(), _hostingEnvironment.WebRootPath, offer.Id.ToString(), fileName);
                         string destImagePath = _hostingEnvironment.WebRootPath + newFilePath;
                         if(File.Exists(destImagePath))

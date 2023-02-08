@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Event> _eventsRepo;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
+        private readonly IDBRepository<Expense> _expensesRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
 
@@ -65,6 +66,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Event> eventsRepo,
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            IDBRepository<Expense> expenseRepository,
             IDBRepository<DAL.Models.Translation> translationRepo,
             IAdminDBRepository<Tenant> tenantsRepository
             )
@@ -95,6 +97,7 @@ namespace Avalia.Urdal.API.Services
             _warehouseOrderRepository = warehouseOrderRepository;
             _tenantsRepository = tenantsRepository;
             _translationRepo = translationRepo;
+            _expensesRepository = expenseRepository;
             userId = _authServices.GetUserId();
         }
 
@@ -259,6 +262,17 @@ namespace Avalia.Urdal.API.Services
                             obj = await SyncInternalEquipmentFolder(obj);
                             await _internalEquipmentRepository.Update(obj);
                             folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
+                case 16: //Expense
+                    {
+                        var obj = await _expensesRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncExpenseFolder(obj);
+                            await _expensesRepository.Update(obj);
+                            folderId = obj.Sharepoint_Id;
                         }
                     }
                     break;
@@ -674,6 +688,26 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task<Expense> SyncExpenseFolder(Expense obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncExpenseFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncExpenseFolder(obj);
+            }
+
+            return obj;
+        }
 
         public async Task<User> SyncEmployeeFolder(User obj)
         {

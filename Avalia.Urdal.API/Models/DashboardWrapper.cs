@@ -37,12 +37,6 @@ namespace Avalia.Urdal.API.Models
         public decimal TotalAcceptedOfferValue { get; set; }
     }
 
-    public class BarChart
-    {
-        public List<string> Labels { get; set; }
-        public List<object> Values { get; set; }
-    }
-
     public class OrderDashboardResult
     {
         public int OrderId { get; set; }

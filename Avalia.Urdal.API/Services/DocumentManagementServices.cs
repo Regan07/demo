@@ -141,6 +141,7 @@ namespace Avalia.Urdal.API.Services
                 if (file != null && file.Count > 0)
                 {
                     result.SharePointId = file[0].Id;
+                    result.SharepointWebUrl = file[0].WebUrl;
                 }
 
             }
