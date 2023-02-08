@@ -246,6 +246,55 @@ namespace Avalia.Urdal.API.Controllers
             return equipmentsResult;
         }
 
+        [HttpGet]
+        [Route("get_unrelated_offer_equipments/{offer_id}")]
+        public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedOfferEquipments(
+            [FromServices] IDBRepository<Offer> _offerRepository,
+            [FromServices] IDBRepository<OfferEquipment> offerEquipmentsRepo,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            int offer_id, bool show_all = false)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            var offerObj = await _offerRepository.GetById(offer_id);
+            if (offerObj != null)
+            {
+                var models = await equipmentModelRepo.GetAll();
+                var fabricates = await equipmentFabricateRepo.GetAll();
+                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                var relatedObjs = await offerEquipmentsRepo.GetMultiple(x => x.Offer_Id == offer_id);
+                if (relatedObjs != null && relatedObjs.Count() > 0)
+                {
+                    var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
+                    equipments = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id));
+                }
+
+                if (!show_all)
+                {
+                    equipments = await _dBRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == offerObj.Customer_Id);
+                }
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
+                }
+
+            }
+
+            return equipmentsResult;
+        }
+
         [HttpPost]
         [Route("order_equipments_paginate_filter")]
         public async Task<ActionResult<PaginationResponse<EquipmentViewWithChecklists>>> PaginateAndFilter(
