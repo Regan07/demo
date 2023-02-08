@@ -213,16 +213,15 @@ namespace Avalia.Urdal.API.Controllers
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
                 IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                if (!show_all)
+                {
+                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                }
                 var relatedObjs = await orderEquipmentsRepo.GetMultiple(x => x.Order_Id == order_id);
                 if (relatedObjs != null && relatedObjs.Count() > 0)
                 {
                     var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
-                    equipments = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id));
-                }
-
-                if (!show_all)
-                {
-                    equipments = await _dBRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
                 }
                 foreach (var item in equipments)
                 {
@@ -262,17 +261,19 @@ namespace Avalia.Urdal.API.Controllers
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
                 IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                
+                if (!show_all)
+                {
+                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == offerObj.Customer_Id);
+                }
+
                 var relatedObjs = await offerEquipmentsRepo.GetMultiple(x => x.Offer_Id == offer_id);
                 if (relatedObjs != null && relatedObjs.Count() > 0)
                 {
                     var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
-                    equipments = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id));
+                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
                 }
 
-                if (!show_all)
-                {
-                    equipments = await _dBRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == offerObj.Customer_Id);
-                }
                 foreach (var item in equipments)
                 {
                     EquipmentViewModel model = new EquipmentViewModel();
