@@ -3448,6 +3448,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OfferEquipment table.
+    /// </summary>
+    [Table("OfferEquipment", Schema = "dbo")]
+    public partial class OfferEquipment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Offer_Id { get; set; }
+        public virtual int Equipment_Id { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderEquipment table.
     /// </summary>
     [Table("OrderEquipment", Schema = "dbo")]
