@@ -45,8 +45,8 @@ namespace Avalia.Urdal.API.Controllers
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
-              IModuleFolderServices sharePointFolderServices,
-              IOfferOrderOverviewService offerOrderOverviewService,
+            IModuleFolderServices sharePointFolderServices,
+            IOfferOrderOverviewService offerOrderOverviewService,
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
