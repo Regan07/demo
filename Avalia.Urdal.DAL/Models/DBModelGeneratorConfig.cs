@@ -1474,6 +1474,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StandardDeliveryTerms { get; set; }
         public virtual int? ParentOrderId { get; set; }
         public virtual int? DeviationId { get; set; }
+        public virtual int? ProjectLead_Id { get; set; }
     }
 
     /// <summary>
