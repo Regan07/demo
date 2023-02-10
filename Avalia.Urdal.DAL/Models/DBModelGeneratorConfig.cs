@@ -277,6 +277,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderBalance table.
+    /// </summary>
+    [Table("OrderBalance", Schema = "dbo")]
+    public partial class OrderBalance
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual float? Cost { get; set; }
+        public virtual float? Sale { get; set; }
+        public virtual string Comment { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ToDoStatusType table.
     /// </summary>
     [Table("ToDoStatusType", Schema = "dbo")]
@@ -610,22 +626,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int UserId { get; set; }
         public virtual string FilePath { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the OrderBalance table.
-    /// </summary>
-    [Table("OrderBalance", Schema = "dbo")]
-    public partial class OrderBalance
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int OrderId { get; set; }
-        public virtual DateTime? Date { get; set; }
-        public virtual float? Cost { get; set; }
-        public virtual float? Sale { get; set; }
-        public virtual string Comment { get; set; }
     }
 
     /// <summary>
@@ -2222,6 +2222,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual string Sharepoint_ReceiptName { get; set; }
+        public virtual string PaidWith { get; set; }
     }
 
     /// <summary>
