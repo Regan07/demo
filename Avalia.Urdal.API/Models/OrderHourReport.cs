@@ -78,7 +78,7 @@ namespace Avalia.Urdal.API.Models
         public int? Order_Id { get; set; }
         public List<int> Projects { get; set; }
         public bool? Include_Sub_Project { get; set; }
-
+        public List<string> Columns { get; set; }
         public int? ProjectLeadId { get; set; }
     }
 
