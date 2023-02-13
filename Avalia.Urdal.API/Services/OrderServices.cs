@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var order in currentOrders)
                     {
                         var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee, 
-                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, true);
+                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, true, request);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -321,7 +321,10 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Customer_Name = customerObj.Name;
                     }
 
-                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, false);
+                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, 
+                                                            getHourCostFromEmployee, allUsers, workTypes, 
+                                                            allSupplierInvoices, allInvoices,
+                                                            allOrderBalances, false, request);
 
                     // reportItem.Products = new List<ProductView>();
 
@@ -331,49 +334,49 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
-        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<OrderOverview> orderOverviewItems, IEnumerable<Hour> getAllHours, bool getHourCostFromEmployee, IEnumerable<User> allUsers, 
-            IEnumerable<WorkType> workTypes, IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices, IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost)
+        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<OrderOverview> orderOverviewItems, IEnumerable<Hour> getAllHours, 
+                                                            bool getHourCostFromEmployee, IEnumerable<User> allUsers,  IEnumerable<WorkType> workTypes, 
+                                                            IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices, 
+                                                            IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
             decimal materialCost = 0;
-            //get from orderoverview
+        
+            var getOrderOverviews = orderOverviewItems.Where(x => x.Order_Id == order.Id
+                                                                    && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
+                                                                    && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
+
+            if (request.OrderItemCreatedTo != null && request.OrderItemCreatedTo != null)
             {
-                var getOrderProducts = orderOverviewItems.Where(x => x.Order_Id == order.Id
-                && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
-                && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE).ToList();
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On >= request.OrderItemCreatedFrom && x.Created_On <= request.OrderItemCreatedTo);
+            }
+            else if (request.OrderItemCreatedTo != null)
+            {
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On >= request.OrderItemCreatedFrom);
+            }
+            else if (request.OrderItemCreatedTo != null)
+            {
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On <= request.OrderItemCreatedTo);
+            }
 
-                if (getOrderProducts != null)
+            if (getOrderOverviews != null)
+            {
+                foreach (var orderProduct in getOrderOverviews)
                 {
-
-                    foreach (var orderProduct in getOrderProducts)
+                    if (orderProduct.Parent_Row == null)
                     {
-                        //ProductView productView = new ProductView();
-
-                        //productView.Id = orderProduct.Product_Id ?? 0;
-                        //productView.Number = orderProduct.Number;
-                        //productView.Name = orderProduct.Description;
-                        //var qty = orderProduct.Qty ?? 0;
-                        //productView.Qty = (float)qty;
-                        //productView.Used = orderProduct.Created_On;
-                        //var prodPrice = orderProduct.Base_Price ?? 0;
-                        //productView.Price = (decimal)prodPrice;
-                        //var prodCost = orderProduct.Net_Price ?? 0;
-                        //productView.Cost = (decimal)prodCost;
-                        if (orderProduct.Parent_Row == null)
-                        {
-                            materialCost = materialCost + (orderProduct.Cost ?? 0);
-                        }
-
-                        // reportItem.Products.Add(productView);
-
-                        decimal uninvoicedCost = 0;
-                        if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
-                        {
-                            uninvoicedCost = orderProduct.Cost ?? 0;
-                        }
-                        reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                        materialCost = materialCost + (orderProduct.Cost ?? 0);
                     }
+
+                    decimal uninvoicedCost = 0;
+                    if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
+                    {
+                        uninvoicedCost = orderProduct.Cost ?? 0;
+                    }
+                    reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
             }
+
+
             reportItem.MaterialCost = materialCost;
             // Get Total Hours Involved On An Order
             reportItem.TotalHours = 0;
@@ -435,11 +438,7 @@ namespace Avalia.Urdal.API.Services
                     reportItem.HoursCost += getHours * workTypeCost;
                     decimal uninvoicedCost = 0;
                     decimal uninvoicedQty = 0;
-                    //var invoiceItemObj = allInvoiceItems.FirstOrDefault(x => x.Hour_Ref_Id == hour.Id);
-                    //if (invoiceItemObj == null)
-                    //{
-
-                    //}
+                    
                     //the records we get here will always be uninvoiced, so the above is not needed
                     uninvoicedQty = getHours;
                     uninvoicedCost = getHours * workTypeCost;
@@ -454,8 +453,38 @@ namespace Avalia.Urdal.API.Services
                 var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
                 if (supplierInvoices != null && supplierInvoices.Count() > 0)
                 {
+
+                    if (request.StartDate != null || request.EndDate != null)
+                    {
+                        IEnumerable<TripletexSupplierInvoice> filteredSupplierInvoices = Enumerable.Empty<TripletexSupplierInvoice>();
+                        foreach (var supplier in supplierInvoices)
+                        {
+                            if (!string.IsNullOrEmpty(supplier.InvoiceDate))
+                            {
+                                var supplierInvoiceDate = CommonHelper.ParseStringToDate(supplier.InvoiceDate, "yyyy-MM-dd");
+                                if (supplierInvoiceDate != null)
+                                {
+                                    bool dateFilterSatisfied = false;
+                                    if ((request.StartDate != null && request.EndDate != null && supplierInvoiceDate >= request.StartDate && supplierInvoiceDate <= request.EndDate)
+                                           || (request.StartDate != null && supplierInvoiceDate >= request.StartDate)
+                                           || (request.EndDate != null && supplierInvoiceDate <= request.EndDate))
+                                    {
+                                        dateFilterSatisfied = true;
+                                    }
+                                    if (dateFilterSatisfied)
+                                    {
+                                        filteredSupplierInvoices = filteredSupplierInvoices.Append(supplier);
+                                    }
+                                }
+                            }
+                        }
+
+                        supplierInvoices = filteredSupplierInvoices;
+                    }
+
                     // var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
-                    sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);// orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
+                    sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);
+                    // orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
                 }
             }
 
@@ -464,6 +493,18 @@ namespace Avalia.Urdal.API.Services
             decimal orderBalanceSale = 0;
 
             var orderBalances = allOrderBalances.Where(x => x.OrderId == order.Id);
+            if (request.StartDate != null && request.EndDate != null)
+            {
+                orderBalances = orderBalances.Where(x => x.Date != null && x.Date >= request.StartDate && x.Date <= request.EndDate);
+            }
+            else if (request.StartDate != null)
+            {
+                orderBalances = orderBalances.Where(x => x.Date != null && x.Date >= request.StartDate);
+            }
+            else if (request.EndDate != null)
+            {
+                orderBalances = orderBalances.Where(x => x.Date != null && x.Date <= request.EndDate);
+            }
 
             if (orderBalances != null && orderBalances.Count() > 0)
             {
@@ -479,6 +520,19 @@ namespace Avalia.Urdal.API.Services
 
             //total invoiced
             var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+            if (request.StartDate != null && request.EndDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate && x.Invoice_Date <= request.EndDate);
+            }
+            else if (request.StartDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate);
+            }
+            else if (request.EndDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.EndDate);
+            }
+
             foreach (var invoice in invoices)
             {
                 reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + (invoice.Total_Sum.GetValueOrDefault());
@@ -1285,6 +1339,5 @@ namespace Avalia.Urdal.API.Services
             var list = await _customerNetpricessRepository.GetMultiple(x => x.CustomerId == orderObj.CustomerId && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date);
             return list.OrderByDescending(x => x.ValidUntil).FirstOrDefault();
         }
-
     }
 }
