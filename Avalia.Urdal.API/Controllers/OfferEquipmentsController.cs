@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -59,9 +60,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<OfferEquipment>> Post(OfferEquipment obj)
+        public async Task<ActionResult<OfferEquipment>> Post(
+            [FromServices] IOfferOrderOverviewService offerOverviewServices,
+            [FromServices] IAuthServices authServices,
+            OfferEquipment obj)
         {
             var newObj = await _dBRepository.Add(obj);
+            //include the equipment products to orderoverview
+            var userId = authServices.GetUserId();
+            await offerOverviewServices.AddProductsToOfferFromEquipment(newObj.Equipment_Id, newObj.Offer_Id, userId);
+
             return newObj;
         }
 
