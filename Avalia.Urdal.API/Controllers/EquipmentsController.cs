@@ -213,17 +213,67 @@ namespace Avalia.Urdal.API.Controllers
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
                 IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                if (!show_all)
+                {
+                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                }
                 var relatedObjs = await orderEquipmentsRepo.GetMultiple(x => x.Order_Id == order_id);
                 if (relatedObjs != null && relatedObjs.Count() > 0)
                 {
                     var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
-                    equipments = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id));
+                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
+                }
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
                 }
 
+            }
+
+            return equipmentsResult;
+        }
+
+        [HttpGet]
+        [Route("get_unrelated_offer_equipments/{offer_id}")]
+        public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedOfferEquipments(
+            [FromServices] IDBRepository<Offer> _offerRepository,
+            [FromServices] IDBRepository<OfferEquipment> offerEquipmentsRepo,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            int offer_id, bool show_all = false)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            var offerObj = await _offerRepository.GetById(offer_id);
+            if (offerObj != null)
+            {
+                var models = await equipmentModelRepo.GetAll();
+                var fabricates = await equipmentFabricateRepo.GetAll();
+                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                
                 if (!show_all)
                 {
-                    equipments = await _dBRepository.GetMultiple(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == offerObj.Customer_Id);
                 }
+
+                var relatedObjs = await offerEquipmentsRepo.GetMultiple(x => x.Offer_Id == offer_id);
+                if (relatedObjs != null && relatedObjs.Count() > 0)
+                {
+                    var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
+                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
+                }
+
                 foreach (var item in equipments)
                 {
                     EquipmentViewModel model = new EquipmentViewModel();
@@ -971,6 +1021,8 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@order_id", paginationRequest.Order_Id ?? 0);
             parameters.Add("@customer_id", paginationRequest.Customer_Id ?? 0);
+
+            parameters.Add("@offer_id", paginationRequest.Offer_Id ?? 0);
 
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
             parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);

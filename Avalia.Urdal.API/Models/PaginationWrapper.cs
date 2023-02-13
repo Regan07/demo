@@ -91,6 +91,7 @@ namespace Avalia.Urdal.API.Models
         public int? OrderEquipmentStatusId { get; set; }
         public int? TypeId { get; set; }
         public int? Order_Id { get; set; }
+        public int? Offer_Id { get; set; }
         public DateTime? From_Date { get; set; }
         public DateTime? To_Date { get; set; }
         public int? Building_Id { get; set; }
