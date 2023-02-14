@@ -846,3 +846,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'form'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'form', N'notificationOfAdditionalWork', N'Varsling om tilleggsarbeider', N'Varsling om tilleggsarbeider')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'alreadyLoggedIn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'integration', N'alreadyLoggedIn', N'Already logged in', N'Already logged in')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'loginNotCompleted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'integration', N'loginNotCompleted', N'Login not completed', N'Login not completed')
+END;
