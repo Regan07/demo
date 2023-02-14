@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    //[ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]/{domain}/")]
     [ApiController]
     public class OpenCallbackController : ControllerBase
@@ -57,6 +57,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new System.Exception($"No such tenant ({domain}) found!");
             }
+            return true;
+        }
+
+        [HttpPost]
+        [Route("test_mailparser")]
+        public ActionResult<bool> TestFromMailParser(string domain)
+        {
+            _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
             return true;
         }
 
