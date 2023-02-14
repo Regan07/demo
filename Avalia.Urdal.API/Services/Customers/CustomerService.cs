@@ -21,11 +21,13 @@ namespace Avalia.Urdal.API.Services.Customers
         private readonly IDBRepository<CustomerBuilding> _customerBuildingsRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IModuleFolderServices _sharePointFolderServices;
         public CustomerService(IDBRepository<Customer> customerRepository, 
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Building> buildingsRepository,
             IDBRepository<CustomerBuilding> customerBuildingsRepository,
-            ISyncForIntegrations syncForIntegrations, 
+            ISyncForIntegrations syncForIntegrations,
+            IModuleFolderServices sharePointFolderServices,
             IDBRepository<Contact> contactRepository)
         {
             _customerRepository = customerRepository;
@@ -34,6 +36,28 @@ namespace Avalia.Urdal.API.Services.Customers
             _customerBuildingsRepository = customerBuildingsRepository;
             _syncForIntegrations = syncForIntegrations;
             _contactRepository = contactRepository;
+            _sharePointFolderServices = sharePointFolderServices;
+        }
+
+        public async Task<Customer> CreateAsync(Customer obj)
+        {
+            //sync to sharepoint
+            if (obj.Custom_Number == null || obj.Custom_Number == 0)
+            {
+                obj.Custom_Number = await getNumber();
+            }
+            // sync to integrations
+            obj = await _syncForIntegrations.On_CustomerCreate(obj);
+
+            var newObj = await _customerRepository.Add(obj);
+
+            newObj = await _sharePointFolderServices.SyncCustomerFolder(newObj);
+
+            newObj = await _customerRepository.Update(newObj);
+
+            await CreateMainAddressAndFacilityAddress(newObj);
+
+            return await _customerRepository.GetById(newObj.Id);
         }
 
         public async Task CreateMainAddressAndFacilityAddress(Customer customer)
@@ -490,6 +514,25 @@ namespace Avalia.Urdal.API.Services.Customers
             return maxNumber;
         }
 
-        
+        public int GetNumberForOpenApi(List<Customer> allRecords)
+        {
+            int numStarts = 200000;
+            int maxNumber = 0;
+            if (allRecords != null && allRecords.Count() > 0)
+            {
+                var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
+                maxNumber = lastRecord.Custom_Number ?? 0;
+            }
+            if (maxNumber < numStarts)
+            {
+                maxNumber = numStarts;
+            }
+            if (maxNumber >= numStarts)
+            {
+                maxNumber = maxNumber + 1;
+            }
+
+            return maxNumber;
+        }
     }
 }

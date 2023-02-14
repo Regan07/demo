@@ -1,0 +1,322 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Customers;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class OrderFromMailParserServices : IOrderFromMailParserServices
+    {
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
+        private readonly IDBRepository<OrderProduct> _orderProductRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitRepository;
+        private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<CustomerSaleType> _customerSalesTypeRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+
+        private readonly IOrderServices _orderServices;
+        private readonly ICustomerService _customerService;
+        private readonly IOrderOverviewServices _orderOverViewService;
+
+        public OrderFromMailParserServices(IConfiguration configuration, string dbName,
+            IOrderServices orderServices,
+            ICustomerService customerService,
+            IOrderOverviewServices orderOverViewService)
+        {
+            _orderRepository = new DBRepository<Order>(configuration, dbName);
+            _customerRepository = new DBRepository<Customer>(configuration, dbName);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(configuration, dbName);
+            _orderHistoryRepository = new DBRepository<OrderHistory>(configuration, dbName);
+            _orderProductRepository = new DBRepository<OrderProduct>(configuration, dbName);
+            _orderOverviewRepository = new DBRepository<OrderOverview>(configuration, dbName);
+            _productUnitRepository = new DBRepository<ProductUnit>(configuration, dbName);
+            _productRepository = new DBRepository<Product>(configuration, dbName);
+            _customerSalesTypeRepository = new DBRepository<CustomerSaleType>(configuration, dbName);
+            _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
+
+            _orderServices = orderServices;
+            _customerService = customerService;
+            _orderOverViewService = orderOverViewService;
+        }
+
+        public async Task<bool> CreateOrderFromMailParser(SolheimMailParserModel model, List<OrderProduct> orderProducts)
+        {
+            // Create customer if not exists
+            int customerId = 0;
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+            var customerExists = await _customerRepository.GetSingle(x => x.Email == model.CustomerEmail);
+            if (customerExists == null)
+            {
+                var customerName = $"{model.CustomerFirstName} {model.CustomerLastName}";
+                Customer customer = new Customer();
+                customer.Name = customerName;
+                customer.Address = model.Address;
+                customer.PostCode = model.PostalCode;
+                customer.Email = model.CustomerEmail;
+                customer.Phone = model.CustomerPhone;
+                if (systemConfig != null)
+                {
+                    if (systemConfig.DefaultCustomerType != null)
+                    {
+                        if (systemConfig.DefaultCustomerType == 1)
+                        {
+                            customer.IsCustomer = true;
+                            customer.IsPrivateCustomer = false;
+                        } else if (systemConfig.DefaultCustomerType == 2)
+                        {
+                            customer.IsPrivateCustomer = true;
+                            customer.IsCustomer = false;
+                        }
+                    }
+                }
+
+                List<Customer> allCustomers = (List<Customer>)await _customerRepository.GetAll();
+                customer.Custom_Number = _customerService.GetNumberForOpenApi(allCustomers);
+                var createdCustomer = await _customerRepository.Add(customer);
+                await createMainAddressAndFacilityAddress(createdCustomer);
+                if (createdCustomer != null)
+                {
+                    customerId = createdCustomer.Id;
+                }
+            }
+            else
+            {
+                customerId = customerExists.Id;
+            }
+
+            if (customerId > 0)
+            {
+                // Create order with following data!
+                Order order = new Order();
+                order.CustomerId = customerId;
+                if (model.OrderCreatedOn != null)
+                {
+                    order.StartDate = DateTime.Parse(model.OrderCreatedOn);
+                } else
+                {
+                    order.StartDate = DateTime.Now;
+                }
+                if (model.OrderEndDateAndTime != null)
+                {
+                    order.EndDate = DateTime.Parse(model.OrderEndDateAndTime);
+                }
+                else
+                {
+                    order.EndDate = DateTime.Now;
+                }
+                await createOrderFromMailData(order, orderProducts);
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        private async Task createMainAddressAndFacilityAddress(Customer customer)
+        {
+            if (!string.IsNullOrEmpty(customer.Address))
+            {
+                //need to add main address
+                CustomerAddress customerAddress = new CustomerAddress();
+                customerAddress.Address1 = customer.Address;
+                customerAddress.PostCode = customer.PostCode;
+                customerAddress.City = customer.City;
+                customerAddress.Country = customer.Country;
+                customerAddress.IsMain = true;
+                customerAddress.IsDefault = true;
+                customerAddress.Customer_Id = customer.Id;
+                customerAddress.UniMicro_Id = customer.UniMicro_Id;
+                customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
+                await _customerAddressRepository.Add(customerAddress);
+            }
+        }
+
+        private async Task createOrderFromMailData(Order obj, List<OrderProduct> orderProducts)
+        {
+            // remove tripletex reference from new orders
+            obj.Tripletex_Id = null;
+            obj.Tripletex_Url = null;
+            obj.Participant = null;
+            obj.Responsible_Id = null;
+            obj.Responsible_Status = null;
+            obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+
+            obj.Updated_On = DateTime.Now;
+            obj.Created_On = DateTime.Now;
+
+            List<Order> orders = (List<Order>)await _orderRepository.GetAll();
+            obj.Number = _orderServices.getOrderNumber(orders);
+            var newObj = await _orderRepository.Add(obj);
+
+            //add history
+            OrderHistory orderHistory = new OrderHistory();
+            orderHistory.OrderId = newObj.Id;
+            orderHistory.Status = obj.Status;
+            orderHistory.UpdatedOn = DateTime.Now;
+            orderHistory.Comments = "From mail parser!";
+            await _orderHistoryRepository.Add(orderHistory);
+
+            // add orderlines
+            await AddOrUpdateFromProduct(orderProducts, newObj);
+        }
+
+        private async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, Order order)
+        {
+            if (orderProducts != null)
+            {
+                foreach (var product in orderProducts)
+                {
+                    product.OrderId = order.Id;
+                    await _orderProductRepository.Add(product);
+                }
+            }
+
+            List<OrderOverview> results = new List<OrderOverview>();
+            if (orderProducts != null && orderProducts.Count > 0)
+            {
+                int orderId = orderProducts.FirstOrDefault().OrderId;
+                var orderObj = await _orderRepository.GetById(orderId);
+                CustomerSaleType customerSaleTypeObj = null;
+
+                if (orderObj != null && orderObj.CustomerId != 0)
+                {
+                    var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
+                    if (customerObj != null && customerObj.SaleTypeId != null)
+                    {
+                        customerSaleTypeObj = await _customerSalesTypeRepository.GetById((int)customerObj.SaleTypeId);
+                    }
+                }
+
+                var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                var orderOverviews = orderOverviewsAsync.ToList();
+
+                var lastOrderIndex = orderOverviews.Max(x => x.Order_Index);
+
+                foreach (var orderProduct in orderProducts)
+                {
+                    orderId = orderProduct.OrderId;
+                    OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+                    if (orderOverview == null)
+                    {
+                        orderOverview = new OrderOverview();
+                    }
+                    orderOverview.Order_Id = orderProduct.OrderId;
+                    orderOverview.Entry_Id = orderProduct.Id;
+                    orderOverview.Earning_Percentage = orderProduct.Earning_Percentage;
+                    orderOverview.Supplier_InvoiceNumber = orderProduct.Supplier_InvoiceNumber;
+                    orderOverview.Supplier_InvoiceId = orderProduct.Supplier_InvoiceId;
+                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+                    orderOverview.ProductGroupId = orderProduct.ProductGroupId;
+                    orderOverview.ExpenseId = orderProduct.ExpenseId;
+                    var productObj = await _productRepository.GetById(orderProduct.ProductId ?? 0);
+                    //decimal productTax = 0;
+                    if (productObj != null)
+                    {
+                        orderOverview.Product_Id = productObj.Id;
+                        orderOverview.Is_Rate = productObj.Is_Rate;
+                        if (string.IsNullOrEmpty(orderProduct.ProductNumber))
+                        {
+                            orderOverview.Number = productObj.Number;
+                        }
+                        else
+                        {
+                            orderOverview.Number = orderProduct.ProductNumber;
+                        }
+                        if (string.IsNullOrEmpty(orderProduct.Product_Text))
+                        {
+                            orderOverview.Description = productObj.Name;
+                        }
+                        else
+                        {
+                            orderOverview.Description = orderProduct.Product_Text;
+                        }
+
+                        var unitObj = await _productUnitRepository.GetById(productObj.UnitId ?? 0);
+                        if (unitObj != null)
+                        {
+                            orderOverview.Unit_Id = unitObj.Id;
+                        }
+
+                        orderOverview.Vat = productObj.VATId;
+
+                        if (orderOverview.Vat == null)
+                        {
+                            orderOverview.Vat = 25;
+                        }
+                    }
+                    else
+                    {
+                        orderOverview.Description = orderProduct.Product_Text;
+                        orderOverview.Number = orderProduct.ProductNumber;
+                        var defaultUnit = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultUnit != null)
+                        {
+                            orderOverview.Unit_Id = defaultUnit.Id;
+                        }
+                        orderOverview.Vat = 25;
+                    }
+
+                    orderOverview.Comments = orderProduct.Comments;
+                    orderOverview.InternalComments = orderProduct.InternalComments;
+                    orderOverview.Qty = (decimal)orderProduct.Qty;
+                    orderOverview.Entered_Qty = orderOverview.Qty;
+                    orderOverview.To_Invoice = (decimal)orderProduct.Qty;
+                    orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
+                    orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
+
+                    orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
+
+                    //orderride the values by customer sale type
+                    if (customerSaleTypeObj != null)
+                    {
+                        if (customerSaleTypeObj.DefaultVatValue != null)
+                        {
+                            orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                        }
+                        if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                        {
+                            orderOverview.Base_Price = orderOverview.Net_Price;
+                        }
+                    }
+
+                    orderOverview = _orderOverViewService.DoAllSummingForOrderOverview(orderOverview);
+                    orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now.Date : orderProduct.DateUsed;
+                    orderOverview.Created_By = orderProduct.UserId;
+                    orderOverview.Modified_On = DateTime.Now;
+                    orderOverview.Modified_By = orderProduct.UserId;
+
+                    orderOverview.SupplierId = orderProduct.Supplier_Id;
+                    orderOverview.BatchNumber = orderProduct.BatchNumber;
+                    orderOverview.WarehouseId = orderProduct.WarehouseId;
+                    orderOverview.LocationId = orderProduct.LocationId;
+
+                    if (orderOverview.Id == 0)
+                    {
+                        orderOverview.Order_Index = lastOrderIndex;
+                        orderOverview = await _orderOverviewRepository.Add(orderOverview);
+                        lastOrderIndex++;
+                        orderOverviews.Add(orderOverview);
+                    }
+                    else
+                    {
+                        orderOverview = await _orderOverviewRepository.Update(orderOverview);
+                    }
+                    results.Add(orderOverview);
+                }
+            }
+            return results;
+        }
+    }
+}

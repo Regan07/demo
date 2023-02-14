@@ -100,27 +100,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Customer>> Post(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] ICustomerService customerServices,
             Customer obj)
         {
-            //sync to sharepoint
-            if (obj.Custom_Number == null || obj.Custom_Number == 0)
-            {
-                obj.Custom_Number = await getNumber();
-            }
-            // sync to integrations
-            obj = await _syncForIntegrations.On_CustomerCreate(obj);
-
-            var newObj = await _dBRepository.Add(obj);
-
-            newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
-
-            newObj = await _dBRepository.Update(newObj);
-
-            await customerServices.CreateMainAddressAndFacilityAddress(newObj);
-
-            return await _dBRepository.GetById(newObj.Id);
+            return await customerServices.CreateAsync(obj);
         }
 
         [HttpPost]
