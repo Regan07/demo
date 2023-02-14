@@ -24,6 +24,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSalesTypeRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
 
         private readonly IOrderServices _orderServices;
         private readonly ICustomerService _customerService;
@@ -44,6 +46,8 @@ namespace Avalia.Urdal.API.Services
             _productRepository = new DBRepository<Product>(configuration, dbName);
             _customerSalesTypeRepository = new DBRepository<CustomerSaleType>(configuration, dbName);
             _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
+            _orderCategoryRepository = new DBRepository<OrderCategory>(configuration, dbName);
+            _orderTypeRepository = new DBRepository<OrderType>(configuration, dbName);
 
             _orderServices = orderServices;
             _customerService = customerService;
@@ -97,6 +101,8 @@ namespace Avalia.Urdal.API.Services
 
             if (customerId > 0)
             {
+                var categoryList = await _orderCategoryRepository.GetAll();
+                var typeList = await _orderTypeRepository.GetAll();
                 // Create order with following data!
                 Order order = new Order();
                 order.CustomerId = customerId;
@@ -115,6 +121,21 @@ namespace Avalia.Urdal.API.Services
                 {
                     order.EndDate = DateTime.Now;
                 }
+                order.Description = model.OrderDescription;
+                order.Name = model.OrderName;
+
+                var categoryObj = categoryList.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (categoryObj != null)
+                {
+                    order.Category_Id = categoryObj.Id;
+                }
+
+                var typeObj = typeList.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (typeObj != null)
+                {
+                    order.Type_Id = typeObj.Id;
+                }
+
                 await createOrderFromMailData(order, orderProducts);
                 return true;
             }
