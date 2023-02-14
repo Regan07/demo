@@ -409,7 +409,7 @@ namespace Avalia.Urdal.API.Controllers
             return results;
         }
 
-        public string GenerateReportExcel(string reportName, List<ExpensesReportResult> records)
+        private string GenerateReportExcel(string reportName, List<ExpensesReportResult> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
