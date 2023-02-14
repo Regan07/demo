@@ -346,11 +346,27 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_offer_from_order/{order_id}")]
         public async Task<ActionResult<Offer>> CreateFromOrder(
            [FromServices] IOfferServices offerServices,
+           [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepo,
+           [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
            int order_id, bool copyFoldersAndDocuments, bool copyProducts, bool copy_images)
         {
             var nextOfferNumber = await getNumber();
             var newObj = await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copyFoldersAndDocuments, copyProducts, copy_images);
 
+            // copy order equipments to offer
+            var orderEquipments = await orderEquipmentRepo.GetMultiple(x => x.Order_Id == order_id);
+            if (orderEquipments != null && orderEquipments.Count() > 0)
+            {
+                List<OfferEquipment> offerEquipments = new List<OfferEquipment>();
+                foreach (OrderEquipment orderEquipment in orderEquipments)
+                {
+                    OfferEquipment offerEquipment = new OfferEquipment();
+                    offerEquipment.Offer_Id = newObj.Id;
+                    offerEquipment.Equipment_Id = orderEquipment.Equipment_Id;
+                    offerEquipments.Add(offerEquipment);
+                }
+                await offerEquipmentRepo.AddMultiple(offerEquipments);
+            }
             //add history
             await addHistory(newObj, "Created from order");
 
