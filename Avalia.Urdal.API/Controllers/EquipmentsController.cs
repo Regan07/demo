@@ -945,8 +945,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             DynamicParameters parameters = new DynamicParameters();
 
-            parameters.Add("@offer_id", 0); // paginationRequest.Offer_Id ?? // remove this line next live update
-
             if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
