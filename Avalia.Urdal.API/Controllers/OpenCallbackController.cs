@@ -61,7 +61,6 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Consumes("application/x-www-form-urlencoded")]
         [Route("receive_from_mailparser")]
         public async Task<ActionResult<bool>> ReceiveFromMailParser(
             [FromForm] IFormCollection model, string domain,
