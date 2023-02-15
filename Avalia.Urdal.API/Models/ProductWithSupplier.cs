@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Models
         public bool IsMainSupplier { get; set; }
         public float CostPriceNok { get; set; }
         public float OnCustomerOrder { get; set; }
+        public string SupplierArticleNumber { get; set; }
     }
 
     public class PackageProductWithSupplierName : PackageProduct

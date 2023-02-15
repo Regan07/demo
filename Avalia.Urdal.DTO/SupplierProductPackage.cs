@@ -17,5 +17,6 @@ namespace Avalia.Urdal.DTO
         public bool BatchRequired { get; set; }
         public string CurrencyName { get; set; }
         public float? Discounted { get; set; }
+        public string SupplierArticleNumber { get; set; }
     }
 }
