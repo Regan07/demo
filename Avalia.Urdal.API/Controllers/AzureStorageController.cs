@@ -151,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_offer_documents_and_fields/{id}")]
         public async Task<ActionResult<AzureMultiFolderItems>> GetOfferDocumentsAndFields(
-            [FromServices] IDBRepository<Order> offerRepository,
+            [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
             [FromServices] IDBRepository<Equipment> eqiupmentRepository,
             [FromServices] IDBRepository<EquipmentModel> eqiupmentModelRepository,
@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Controllers
             var offerObj = await offerRepository.GetById(id);
             if (offerObj != null)
             {
-                var offerFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.ORDER, offerObj.Id); //Order
+                var offerFolderPath = await _azureFolderServices.GetRecordsFolderPath(module: (int)ModuleIdConstants.OFFER, offerObj.Id); //Order
 
                 result.ParentFolderItems = new AzureItemsAndCurrentPath();
                 result.ParentFolderItems.CurrentPath = offerFolderPath;
