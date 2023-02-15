@@ -234,9 +234,9 @@ namespace Avalia.Urdal.API.Helpers
             return System.Convert.ToBase64String(plainTextBytes);
         }
 
-        public static string ConvertFileToBase64(string filePath)
+        public static async Task<string> ConvertFileToBase64(string filePath)
         {
-            byte[] imageArray = System.IO.File.ReadAllBytes(filePath);
+            byte[] imageArray = await System.IO.File.ReadAllBytesAsync(filePath);
             string base64Representation = Convert.ToBase64String(imageArray);
             return base64Representation;
         }

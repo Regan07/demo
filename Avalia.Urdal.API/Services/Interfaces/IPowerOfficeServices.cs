@@ -39,6 +39,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //Task<bool> AddJournal(Invoice invoice, string reportContent);
         Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
 
+        Task<int> GetLastInvoiceNumber();
+
         Task<string> DownloadSupplierInoiceImage(long voucherNo, string filePath);
     }
 }

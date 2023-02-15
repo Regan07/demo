@@ -950,6 +950,10 @@ namespace Avalia.Urdal.API.Services
             {
                 // lastInvoiceNumber = await _uniMicroServices.GetLastInvoiceNumber();
             }
+            if(_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+                lastInvoiceNumber = await _powerOfficeServices.GetLastInvoiceNumber();
+            }
 
             return lastInvoiceNumber;
         }
