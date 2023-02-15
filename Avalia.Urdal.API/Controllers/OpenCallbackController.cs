@@ -63,44 +63,43 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("receive_from_mailparser")]
         public async Task<ActionResult<bool>> ReceiveFromMailParser(
-            [FromForm] SolheimMailParserModel model, string domain,
-            [FromServices] IAdminDBRepository<Tenant> adminRepository)
+            [FromForm] SolheimMailParserModel model, string domain)
         {
             _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
             _logger.LogInfo("receive_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
             return true;
 
             // Process the orderlines
-            List<OrderProduct> products = new List<OrderProduct>();
-            if (model != null && model.OrderProductsHtml != null)
-            {
-                products = constructOrderProducts(model.OrderProductsHtml);
-                _logger.LogInfo("Processed Data: " + JsonConvert.SerializeObject(products));
-            }
+            //List<OrderProduct> products = new List<OrderProduct>();
+            //if (model != null && model.OrderProductsHtml != null)
+            //{
+            //    products = constructOrderProducts(model.OrderProductsHtml);
+            //    _logger.LogInfo("Processed Data: " + JsonConvert.SerializeObject(products));
+            //}
 
-            if (domain == "avalia")
-            {
-                domain = "avalia_no";
-            }
-            if (model != null && model.CustomerEmail != null)
-            {
-                var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
-                if (tenantObj != null)
-                {
-                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
-                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
-                    await orderFromMailServices.CreateOrderFromMailParser(model, products);
-                    return true;
-                }
-                else
-                {
-                    throw new Exception($"No such tenant ({domain}) found!");
-                }
-            }
-            else
-            {
-                return false;
-            }
+            //if (domain == "avalia")
+            //{
+            //    domain = "avalia_no";
+            //}
+            //if (model != null && model.CustomerEmail != null)
+            //{
+            //    var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
+            //    if (tenantObj != null)
+            //    {
+            //        IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
+            //        IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
+            //        await orderFromMailServices.CreateOrderFromMailParser(model, products);
+            //        return true;
+            //    }
+            //    else
+            //    {
+            //        throw new Exception($"No such tenant ({domain}) found!");
+            //    }
+            //}
+            //else
+            //{
+            //    return false;
+            //}
         }
 
         private List<OrderProduct> constructOrderProducts(string productsHtml)
