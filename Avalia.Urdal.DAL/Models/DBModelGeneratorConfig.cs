@@ -277,6 +277,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderBalance table.
+    /// </summary>
+    [Table("OrderBalance", Schema = "dbo")]
+    public partial class OrderBalance
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual float? Cost { get; set; }
+        public virtual float? Sale { get; set; }
+        public virtual string Comment { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ToDoStatusType table.
     /// </summary>
     [Table("ToDoStatusType", Schema = "dbo")]
@@ -613,22 +629,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the OrderBalance table.
-    /// </summary>
-    [Table("OrderBalance", Schema = "dbo")]
-    public partial class OrderBalance
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int OrderId { get; set; }
-        public virtual DateTime? Date { get; set; }
-        public virtual float? Cost { get; set; }
-        public virtual float? Sale { get; set; }
-        public virtual string Comment { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the OrderHistory table.
     /// </summary>
     [Table("OrderHistory", Schema = "dbo")]
@@ -951,6 +951,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DontShowProductNumberInInvoicePDFAndEHF { get; set; }
         public virtual bool? ShowEquipmentInfoInOrderConfirmationPdf { get; set; }
         public virtual string DashboardOptions { get; set; }
+        public virtual bool? ShowCheckboxToNotifiyAdditionalWork { get; set; }
     }
 
     /// <summary>
@@ -1474,6 +1475,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string StandardDeliveryTerms { get; set; }
         public virtual int? ParentOrderId { get; set; }
         public virtual int? DeviationId { get; set; }
+        public virtual int? ProjectLead_Id { get; set; }
     }
 
     /// <summary>
@@ -2221,6 +2223,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual string Sharepoint_ReceiptName { get; set; }
+        public virtual string PaidWith { get; set; }
     }
 
     /// <summary>
@@ -3445,6 +3448,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int EquipmentId { get; set; }
         public virtual DateTime? DateOn { get; set; }
         public virtual string Data { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferEquipment table.
+    /// </summary>
+    [Table("OfferEquipment", Schema = "dbo")]
+    public partial class OfferEquipment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Offer_Id { get; set; }
+        public virtual int Equipment_Id { get; set; }
     }
 
     /// <summary>

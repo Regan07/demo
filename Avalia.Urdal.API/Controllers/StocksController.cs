@@ -668,6 +668,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (getSupplier != null)
                     {
                         packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
+                        packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
                         var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
                         if (getSupplierCurrency != null)
                         {
@@ -782,6 +783,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (getSupplier != null)
                     {
                         packageProduct.SupplierDiscount = getSupplier.Discounted ?? 0;
+                        packageProduct.SupplierArticleNumber = getSupplier.ArticleNumber;
                         var getSupplierCurrency = currencyListObj.FirstOrDefault(x => x.Id == getSupplier.CurrencyId);
                         if (getSupplierCurrency != null)
                         {
