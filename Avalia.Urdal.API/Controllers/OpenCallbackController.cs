@@ -119,26 +119,23 @@ namespace Avalia.Urdal.API.Controllers
                 if (j == 0 || j == lastRowIndex) continue; // Skipping the header section and total row!
                 var row = rows[j];
                 var cells = row.SelectNodes("td");
-                if (j == lastInvoiceRowIndex) // Frakt row
+                if (j == lastInvoiceRowIndex && cells != null && cells.Count <= 2) // Frakt row, adding cells.Count <= 2 since that row will only have 2 columns(it uses colspan)
                 {
-                    if (cells != null)
+                    for (int i = 0; i < cells.Count; i++)
                     {
-                        for (int i = 0; i < cells.Count; i++)
+                        switch (i)
                         {
-                            switch (i)
-                            {
-                                case 0:
-                                    product.Product_Text = cells[i].InnerText;
-                                    break;
-                                case 1:
-                                    string totalPrice = cells[i].InnerText;
-                                    product.Price = removeCharactersFromString(totalPrice);
-                                    break;
-                            }
-                            product.Qty = 1;
+                            case 0:
+                                product.Product_Text = cells[i].InnerText;
+                                break;
+                            case 1:
+                                string totalPrice = cells[i].InnerText;
+                                product.Price = removeCharactersFromString(totalPrice);
+                                break;
                         }
-                        products.Add(product);
+                        product.Qty = 1;
                     }
+                    products.Add(product);
                 }
                 else
                 {
