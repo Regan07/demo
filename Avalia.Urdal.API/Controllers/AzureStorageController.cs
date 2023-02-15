@@ -252,7 +252,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (string.IsNullOrEmpty(current_folder_path))
             {
-                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(id, module_id);
+                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
             }
 
             var formProperties = parsePropertiesFromForm(Request);
