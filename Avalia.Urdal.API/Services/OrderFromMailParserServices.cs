@@ -103,14 +103,16 @@ namespace Avalia.Urdal.API.Services
                 order.CustomerId = customerId;
                 if (model.OrderCreatedOn != null)
                 {
-                    order.StartDate = DateTime.Parse(model.OrderCreatedOn);
+                    DateTime? startDate = CommonHelper.ParseStringToDate(model.OrderCreatedOn);
+                    order.StartDate = startDate;
                 } else
                 {
                     order.StartDate = DateTime.Now;
                 }
                 if (model.OrderEndDateAndTime != null)
                 {
-                    order.EndDate = DateTime.Parse(model.OrderEndDateAndTime);
+                    DateTime? endDate = CommonHelper.ParseStringToDate(model.OrderEndDateAndTime);
+                    order.EndDate = endDate;
                 }
                 else
                 {
