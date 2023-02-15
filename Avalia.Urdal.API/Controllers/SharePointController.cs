@@ -223,6 +223,36 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_offer_documents_and_fields/{id}")]
+        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetOfferDocumentsAndFields(
+            [FromServices] IDBRepository<Offer> offerRepository,
+            [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
+            [FromServices] IDBRepository<Equipment> eqiupmentRepository,
+            int id)
+        {
+            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
+            var offerObj = await offerRepository.GetById(id);
+            if (offerObj != null && !string.IsNullOrEmpty(offerObj.SharePoint_Id))
+            {
+                List<string> equipmentdSpIds = new List<string>();
+                var relatedEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offerObj.Id);
+                if (relatedEquipments != null && relatedEquipments.Count() > 0)
+                {
+                    var equipmentIds = relatedEquipments.Select(x => x.Equipment_Id).ToList();
+                    var equipments = await eqiupmentRepository.GetMultiple(x => !string.IsNullOrEmpty(x.SharePoint_Id) && equipmentIds.Contains(x.Id));
+                    if (equipments != null && equipments.Count() > 0)
+                    {
+                        equipmentdSpIds = equipments.Select(x => x.SharePoint_Id).ToList();
+                    }
+                }
+                result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(offerObj.SharePoint_Id, equipmentdSpIds);
+            }
+
+            result.Fields = await _sharePointGraphServices.GetSelectedFields();
+            return result;
+        }
+
+        [HttpGet]
         [Route("get_customer_documents_and_fields/{id}")]
         public async Task<ActionResult<SharePointMultiItemsAndFields>> GetCustomerDocumentsAndFields(
             [FromServices] IDBRepository<Customer> customerRepository,
