@@ -70,12 +70,12 @@ namespace Avalia.Urdal.API.Controllers
             return true;
 
             // Process the orderlines
-            //List<OrderProduct> products = new List<OrderProduct>();
-            //if (model != null && model.OrderProductsHtml != null)
-            //{
-            //    products = constructOrderProducts(model.OrderProductsHtml);
-            //    _logger.LogInfo("Processed Data: " + JsonConvert.SerializeObject(products));
-            //}
+            List<OrderProduct> products = new List<OrderProduct>();
+            if (model != null && model.OrderProductsHtml != null)
+            {
+                products = constructOrderProducts(model.OrderProductsHtml);
+                _logger.LogInfo("Processed Data: " + JsonConvert.SerializeObject(products));
+            }
 
             //if (domain == "avalia")
             //{
