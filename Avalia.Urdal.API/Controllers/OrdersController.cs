@@ -2378,17 +2378,8 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<int> getNumber()
         {
-            int numStarts = 10000;
-
             var allRecords = await _dBRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
-            {
-                numStarts = allRecords.Max(x => x.Number ?? numStarts);
-            }
-
-            numStarts = numStarts + 1;
-
-            return numStarts;
+            return OrderHelper.GetNextOrderNumber(allRecords);
         }
 
         /* private Order syncToSharePoint(Order obj)

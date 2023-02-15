@@ -9,7 +9,6 @@ namespace Avalia.Urdal.API.Services.Customers
     public interface ICustomerService
     {
         Task<Customer> CreateAsync(Customer obj);
-        int GetNumberForOpenApi(List<Customer> allRecords);
         Task<string> ExportCustomers(List<int> customerIds);
         Task ImportCustomers(string filePath);
         Task CreateMainAddressAndFacilityAddress(Customer customer);
