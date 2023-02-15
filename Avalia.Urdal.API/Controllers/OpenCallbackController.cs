@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("receive_from_mailparser")]
         public async Task<ActionResult<bool>> ReceiveFromMailParser(
-            [FromForm] SolheimMailParserModel model, string domain)
+            SolheimMailParserModel model, string domain)
         {
             _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
             _logger.LogInfo("receive_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
