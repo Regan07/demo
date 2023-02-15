@@ -1343,7 +1343,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private int getOrderNumber(List<Order> allRecords)
+        public int getOrderNumber(List<Order> allRecords)
         {
             int numStarts = 10000;
 
