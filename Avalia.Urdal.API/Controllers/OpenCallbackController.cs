@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    //[ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]/{domain}/")]
     [ApiController]
     public class OpenCallbackController : ControllerBase
@@ -61,17 +61,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("test_mailparser")]
-        public ActionResult<bool> TestFromMailParser(string domain)
-        {
-            _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
-            return true;
-        }
-
-        [HttpPost]
         [Route("receive_from_mailparser")]
         public async Task<ActionResult<bool>> ReceiveFromMailParser(
-            string domain, [FromForm] SolheimMailParserModel model,
+            string domain, [FromBody] SolheimMailParserModel model,
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             [FromServices] IOrderServices orderServices,
             [FromServices] ICustomerService customerServices)
@@ -91,17 +83,23 @@ namespace Avalia.Urdal.API.Controllers
             {
                 domain = "avalia_no";
             }
-            var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
-            if (tenantObj != null)
+            if (model != null && model.CustomerEmail != null)
             {
-                IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
-                IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderServices, customerServices, orderOverviewServices);
-                await orderFromMailServices.CreateOrderFromMailParser(model, products);
-                return true;
-            }
-            else
+                var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
+                if (tenantObj != null)
+                {
+                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderServices, customerServices, orderOverviewServices);
+                    await orderFromMailServices.CreateOrderFromMailParser(model, products);
+                    return true;
+                }
+                else
+                {
+                    throw new System.Exception($"No such tenant ({domain}) found!");
+                }
+            } else
             {
-                throw new System.Exception($"No such tenant ({domain}) found!");
+                return false;
             }
         }
 
