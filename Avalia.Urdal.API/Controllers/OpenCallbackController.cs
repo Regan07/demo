@@ -67,7 +67,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
             _logger.LogInfo("receive_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
-            return true;
 
             // Process the orderlines
             List<OrderProduct> products = new List<OrderProduct>();
@@ -101,6 +100,7 @@ namespace Avalia.Urdal.API.Controllers
             //{
             //    return false;
             //}
+            return false;
         }
 
         private List<OrderProduct> constructOrderProducts(string productsHtml)
