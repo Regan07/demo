@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Controllers
 
             // Process the orderlines
             List<OrderProduct> products = new List<OrderProduct>();
+            _logger.LogInfo("htmlcontent: " + model.OrderProductsHtml);
             if (model != null && model.OrderProductsHtml != null)
             {
                 products = constructOrderProducts(model.OrderProductsHtml);
