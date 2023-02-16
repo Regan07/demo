@@ -1550,6 +1550,27 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RecordId { get; set; }
     }
 
+
+    /// <summary>
+    /// A class which represents the DashboardWidget table.
+    /// </summary>
+    [Table("DashboardWidget", Schema = "dbo")]
+    public partial class DashboardWidget
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ActionFor { get; set; }
+        public virtual string BackgroundColor { get; set; }
+        public virtual string Icon { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string RoutePath { get; set; }
+        public virtual bool? IsEnabled { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? SortOrder { get; set; }
+    }
+
+
     /// <summary>
     /// A class which represents the WarehouseOrderItem table.
     /// </summary>

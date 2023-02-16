@@ -4,8 +4,10 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Charts;
 using Dapper;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -20,7 +22,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
+        private readonly IDBRepository<Event> _eventRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<DashboardWidget> _dashboardWidgetRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAllChartsProcedureRepository _dBChartsProcedureRepository;
         public DashboardServices(
@@ -28,7 +32,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customersRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Hour> hoursRepository,
+            IDBRepository<Event> eventRepository,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<DashboardWidget> dashboardWidgetRepository,
             IDBProcedureRepository dBProcedureRepository,
             IAllChartsProcedureRepository dBChartsProcedureRepository)
         {
@@ -36,6 +42,8 @@ namespace Avalia.Urdal.API.Services
             _customersRepository = customersRepository;
             _ordersRepository = ordersRepository;
             _hoursRepository = hoursRepository;
+            _eventRepository = eventRepository;
+            _dashboardWidgetRepository = dashboardWidgetRepository;
             _invoicesRepository = invoicesRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _dBChartsProcedureRepository = dBChartsProcedureRepository;
@@ -62,8 +70,106 @@ namespace Avalia.Urdal.API.Services
             return chartResults;
         }
 
+        public async Task<List<DashboardWidgetViewModel>> GetDashboardWidgets(bool fromPwa)
+        {
+            var allWidgets = await _dashboardWidgetRepository.GetAll();
+            List<DashboardWidgetViewModel> dashboardWidgets = new List<DashboardWidgetViewModel>();
+            var activeWidgetActions = allWidgets.Where(x => x.IsEnabled == true).Select(x => x.ActionFor).ToList();
+            List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData(activeWidgetActions);
+
+
+            foreach (var widget in allWidgets)
+            {
+                var dashboardWidgetObj = JsonConvert.DeserializeObject<DashboardWidgetViewModel>(JsonConvert.SerializeObject(widget));
+                dashboardWidgetObj.Value = 0;
+
+                if (dashboardWidgetObj.IsEnabled == true)
+                {
+                    switch(dashboardWidgetObj.ActionFor)
+                    {
+                        case "totalCustomers":
+                            var allCustomers = await _customersRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
+                            dashboardWidgetObj.Value = allCustomers.Count();
+                            break;
+                        case "totalOrders":
+                            var allOrders = await _ordersRepository.GetAll();
+                            if (fromPwa)
+                            {
+                                DynamicParameters parameters = new DynamicParameters();
+                                parameters.Add("@user_id", _authServices.GetUserId());
+                                var orders = await _dBProcedureRepository.GetMyOrders(parameters);
+                                dashboardWidgetObj.Value = orders.Count();
+                            }
+                            else
+                            {
+                                dashboardWidgetObj.Value = allOrders.Count();
+                            }
+                            break;
+                        case "totalHours":
+                            {
+                                int _thisMonth = DateTime.Now.Month;
+                                var allHours = await _hoursRepository.GetMultiple(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id == null);
+                                dashboardWidgetObj.Value = allHours.Sum(x => x.Amount ?? 0);
+                            }
+                            break;
+                        case "totalAbsenceHours":
+                            {
+                                int _thisMonth = DateTime.Now.Month;
+                                var allAbsenceHours = await _hoursRepository.GetMultiple(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id != null);
+                                dashboardWidgetObj.Value = allAbsenceHours.Sum(x => x.Amount ?? 0);
+                            }
+                            break;
+                        case "thisYearSale":
+                            {
+                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
+                            }
+                            break;
+                        case "thisMonthSale":
+                            {
+                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
+                            }
+                            break;
+                        case "offerSumInThisMonth":
+                            {
+                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
+                            }
+                            break;
+                        case "acceptedOfferSumInThisMonth":
+                            {
+                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 4).FirstOrDefault().TotalValue;
+                            }
+                            break;
+                        case "totalDeviationInThisYear":
+                            {
+                                int thisYear = DateTime.Now.Year;
+                                var allEvents = await _eventRepository.GetMultiple(x => x.Date != null && x.Date.Value.Year == thisYear);
+                                dashboardWidgetObj.Value = allEvents.Count();
+                            }
+                            break;
+                        case "offerSumInThisYear":
+                            {
+                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 5).FirstOrDefault().TotalValue;
+                            }
+                            break;
+                        case "acceptedOfferSumInThisYear":
+                            {
+                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 6).FirstOrDefault().TotalValue;
+                            }
+                            break;
+
+                    }
+                }
+
+                dashboardWidgets.Add(dashboardWidgetObj);
+            }
+
+            return dashboardWidgets;
+        }
+
         public async Task<DashboardWidetResult> GetDashboardData(bool fromPwa)
         {
+           
+
             int userId = _authServices.GetUserId();
             var allCustomers = await _customersRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
             int totalCustomers = allCustomers.Count();
@@ -80,20 +186,12 @@ namespace Avalia.Urdal.API.Services
             {
                 totalOrders = allOrders.Count();
             }
-            DayOfWeek day = DateTime.Now.DayOfWeek;
-            int days = day - DayOfWeek.Monday;
-            DateTime start = DateTime.Now.AddDays(-days).Date;
-            DateTime end = start.AddDays(7).AddSeconds(-1);
-           // userId = 35;
+
             int _thisMonth = DateTime.Now.Month;
-            var allHours = await _hoursRepository.GetMultiple(x => 
-                          x.Start_Date.Value.Month == _thisMonth   && x.AbsenceType_Id==null);
+            var allHours = await _hoursRepository.GetMultiple(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id == null);
             double totalHours = allHours.Sum(x => x.Amount ?? 0);
 
-            //var allAbsenceHours = _hoursRepository.GetMultiple(x => x.User_Id == userId
-            //              && x.Start_Date >= start && x.Start_Date <= end && x.AbsenceType_Id != null);
-            
-            var allAbsenceHours = await _hoursRepository.GetMultiple(x =>  x.Start_Date.Value.Month== _thisMonth  && x.AbsenceType_Id != null);
+            var allAbsenceHours = await _hoursRepository.GetMultiple(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id != null);
             double totalAbsenceHours = allAbsenceHours.Sum(x => x.Amount ?? 0);
 
             DashboardWidetResult dashboardWidetResult = new DashboardWidetResult();
@@ -105,14 +203,16 @@ namespace Avalia.Urdal.API.Services
             var unAssignedOrders = allOrders.Where(x => x.Status != null && x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
             dashboardWidetResult.TotalUnAssignedOrders = unAssignedOrders.Count();
 
-            List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData();
+
+            /*List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData();
             if (result != null)
             {
                 dashboardWidetResult.ThisYearSale = result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
                 dashboardWidetResult.ThisMonthSale = result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
                 dashboardWidetResult.TotalOfferValue = result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
                 dashboardWidetResult.TotalAcceptedOfferValue = result.Where(c => c.RecordType == 4).FirstOrDefault().TotalValue;
-            }
+            }*/
+            
             return dashboardWidetResult;
         }
 
