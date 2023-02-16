@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<DashboardWrapper> GetDashboard();
         Task<DashboardWidetResult> GetDashboardData(bool fromPwa);
         Task<BarChart> GetOrderData(DashboardOrderFilter filter);
+        Task<List<DashboardWidgetViewModel>> GetDashboardWidgets(bool fromPwa);
     }
 }

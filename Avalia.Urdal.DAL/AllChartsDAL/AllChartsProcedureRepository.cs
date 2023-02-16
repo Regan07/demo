@@ -92,10 +92,9 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 
             return _con.Query<SalePerformanceModel>(query, parameters, commandType: CommandType.Text).ToList();
         }
-        public List<DashboardSaleModel> GetDashboardSaleData()
+        public List<DashboardSaleModel> GetDashboardSaleData(List<string> Actions)
         {
             string query = @"
-
                     SELECT 	ISNULL(SUM(Grand_Total), 0) AS TotalValue,
 	                    1 AS RecordType FROM  [Invoice] AS inv
 	                    WHERE 
@@ -116,7 +115,19 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 	                    4 AS RecordType FROM  [OfferOrderOverview] AS inv
 		                    WHERE 
 			                    Offer_Id in (SELECT Id FROM Offer 
-				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4)";
+				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4) UNION ALL
+
+                    SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
+	                    5 AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status != 5)  UNION ALL
+                
+                    SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
+	                    6 AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4)";
 
             DynamicParameters parameters = new DynamicParameters();
 
