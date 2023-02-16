@@ -1266,7 +1266,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (order.Number == 0)
                     {
-                        order.Number = getOrderNumber(allOrders.ToList());
+                        order.Number = OrderHelper.GetNextOrderNumber(allOrders.ToList());
                     }
                 }
                 else
@@ -1341,20 +1341,6 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(order);
                 }
             }
-        }
-
-        public int getOrderNumber(List<Order> allRecords)
-        {
-            int numStarts = 10000;
-
-            if (allRecords != null && allRecords.Count > 0)
-            {
-                numStarts = allRecords.Max(x => x.Number ?? numStarts);
-            }
-
-            numStarts = numStarts + 1;
-
-            return numStarts;
         }
 
         public async Task<List<Order>> extractValuesFromXlsx(string filePath)

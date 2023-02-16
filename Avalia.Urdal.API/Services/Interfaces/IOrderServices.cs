@@ -10,7 +10,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOrderServices
     {
-        int getOrderNumber(List<Order> allRecords);
         Task<List<OrderReportResult>> GetReportResult(OrderReportRequestModel request);
         Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request);
         string GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns);

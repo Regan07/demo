@@ -494,45 +494,8 @@ namespace Avalia.Urdal.API.Services.Customers
        
         private async Task<int> getNumber()
         {
-            int numStarts = 200000;
-            int maxNumber = 0;
             var allRecords = await _customerRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
-            {
-                var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
-                maxNumber = lastRecord.Custom_Number ?? 0;
-            }
-            if (maxNumber < numStarts)
-            {
-                maxNumber = numStarts;
-            }
-            if (maxNumber >= numStarts)
-            {
-                maxNumber = maxNumber + 1;
-            }
-
-            return maxNumber;
-        }
-
-        public int GetNumberForOpenApi(List<Customer> allRecords)
-        {
-            int numStarts = 200000;
-            int maxNumber = 0;
-            if (allRecords != null && allRecords.Count() > 0)
-            {
-                var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
-                maxNumber = lastRecord.Custom_Number ?? 0;
-            }
-            if (maxNumber < numStarts)
-            {
-                maxNumber = numStarts;
-            }
-            if (maxNumber >= numStarts)
-            {
-                maxNumber = maxNumber + 1;
-            }
-
-            return maxNumber;
+            return CustomerHelper.GetNextCustomerNumber(allRecords);
         }
     }
 }

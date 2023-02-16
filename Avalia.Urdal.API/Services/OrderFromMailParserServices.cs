@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
@@ -27,13 +28,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
 
-        private readonly IOrderServices _orderServices;
-        private readonly ICustomerService _customerService;
         private readonly IOrderOverviewServices _orderOverViewService;
 
         public OrderFromMailParserServices(IConfiguration configuration, string dbName,
-            IOrderServices orderServices,
-            ICustomerService customerService,
             IOrderOverviewServices orderOverViewService)
         {
             _orderRepository = new DBRepository<Order>(configuration, dbName);
@@ -49,8 +46,6 @@ namespace Avalia.Urdal.API.Services
             _orderCategoryRepository = new DBRepository<OrderCategory>(configuration, dbName);
             _orderTypeRepository = new DBRepository<OrderType>(configuration, dbName);
 
-            _orderServices = orderServices;
-            _customerService = customerService;
             _orderOverViewService = orderOverViewService;
         }
 
@@ -86,7 +81,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 List<Customer> allCustomers = (List<Customer>)await _customerRepository.GetAll();
-                customer.Custom_Number = _customerService.GetNumberForOpenApi(allCustomers);
+                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(allCustomers);
                 var createdCustomer = await _customerRepository.Add(customer);
                 await createMainAddressAndFacilityAddress(createdCustomer);
                 if (createdCustomer != null)
@@ -108,14 +103,16 @@ namespace Avalia.Urdal.API.Services
                 order.CustomerId = customerId;
                 if (model.OrderCreatedOn != null)
                 {
-                    order.StartDate = DateTime.Parse(model.OrderCreatedOn);
+                    DateTime? startDate = CommonHelper.ParseStringToDate(model.OrderCreatedOn);
+                    order.StartDate = startDate;
                 } else
                 {
                     order.StartDate = DateTime.Now;
                 }
                 if (model.OrderEndDateAndTime != null)
                 {
-                    order.EndDate = DateTime.Parse(model.OrderEndDateAndTime);
+                    DateTime? endDate = CommonHelper.ParseStringToDate(model.OrderEndDateAndTime);
+                    order.EndDate = endDate;
                 }
                 else
                 {
@@ -177,8 +174,8 @@ namespace Avalia.Urdal.API.Services
             obj.Updated_On = DateTime.Now;
             obj.Created_On = DateTime.Now;
 
-            List<Order> orders = (List<Order>)await _orderRepository.GetAll();
-            obj.Number = _orderServices.getOrderNumber(orders);
+            IEnumerable<Order> orders = await _orderRepository.GetAll();
+            obj.Number = OrderHelper.GetNextOrderNumber(orders);
             var newObj = await _orderRepository.Add(obj);
 
             //add history

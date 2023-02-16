@@ -951,6 +951,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DontShowProductNumberInInvoicePDFAndEHF { get; set; }
         public virtual bool? ShowEquipmentInfoInOrderConfirmationPdf { get; set; }
         public virtual string DashboardOptions { get; set; }
+        public virtual bool? ShowCheckboxToNotifiyAdditionalWork { get; set; }
     }
 
     /// <summary>

@@ -61,49 +61,45 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Consumes("application/x-www-form-urlencoded")]
         [Route("receive_from_mailparser")]
         public async Task<ActionResult<bool>> ReceiveFromMailParser(
-            [FromForm] IFormCollection model, string domain,
-            [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            [FromServices] IOrderServices orderServices,
-            [FromServices] ICustomerService customerServices)
+            SolheimMailParserModel model, string domain,
+            [FromServices] IAdminDBRepository<Tenant> adminRepository)
         {
             _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
-            _logger.LogInfo("receive_from_mailparser event is called, Keys : " + model.Keys);
             _logger.LogInfo("receive_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
-            return true;
 
             // Process the orderlines
-            //List<OrderProduct> products = new List<OrderProduct>();
-            //if (model != null && model.OrderProductsHtml != null)
-            //{
-            //    products = constructOrderProducts(model.OrderProductsHtml);
-            //    _logger.LogInfo("Processed Data: " + JsonConvert.SerializeObject(products));
-            //}
+            List<OrderProduct> products = new List<OrderProduct>();
+            if (model != null && model.OrderProductsHtml != null)
+            {
+                products = constructOrderProducts(model.OrderProductsHtml);
+                _logger.LogInfo("Processed Data: " + JsonConvert.SerializeObject(products));
+            }
 
-            //if (domain == "avalia")
-            //{
-            //    domain = "avalia_no";
-            //}
-            //if (model != null && model.CustomerEmail != null)
-            //{
-            //    var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
-            //    if (tenantObj != null)
-            //    {
-            //        IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
-            //        IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderServices, customerServices, orderOverviewServices);
-            //        await orderFromMailServices.CreateOrderFromMailParser(model, products);
-            //        return true;
-            //    }
-            //    else
-            //    {
-            //        throw new Exception($"No such tenant ({domain}) found!");
-            //    }
-            //} else
-            //{
-            //    return false;
-            //}
+            if (domain == "avalia")
+            {
+                domain = "avalia_no";
+            }
+            if (model != null && model.CustomerEmail != null)
+            {
+                var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
+                if (tenantObj != null)
+                {
+                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
+                    await orderFromMailServices.CreateOrderFromMailParser(model, products);
+                    return true;
+                }
+                else
+                {
+                    throw new Exception($"No such tenant ({domain}) found!");
+                }
+            }
+            else
+            {
+                return false;
+            }
         }
 
         private List<OrderProduct> constructOrderProducts(string productsHtml)
@@ -123,26 +119,23 @@ namespace Avalia.Urdal.API.Controllers
                 if (j == 0 || j == lastRowIndex) continue; // Skipping the header section and total row!
                 var row = rows[j];
                 var cells = row.SelectNodes("td");
-                if (j == lastInvoiceRowIndex) // Frakt row
+                if (j == lastInvoiceRowIndex && cells != null && cells.Count <= 2) // Frakt row, adding cells.Count <= 2 since that row will only have 2 columns(it uses colspan)
                 {
-                    if (cells != null)
+                    for (int i = 0; i < cells.Count; i++)
                     {
-                        for (int i = 0; i < cells.Count; i++)
+                        switch (i)
                         {
-                            switch (i)
-                            {
-                                case 0:
-                                    product.Product_Text = cells[i].InnerText;
-                                    break;
-                                case 1:
-                                    string totalPrice = cells[i].InnerText;
-                                    product.Price = removeCharactersFromString(totalPrice);
-                                    break;
-                            }
-                            product.Qty = 1;
+                            case 0:
+                                product.Product_Text = cells[i].InnerText;
+                                break;
+                            case 1:
+                                string totalPrice = cells[i].InnerText;
+                                product.Price = removeCharactersFromString(totalPrice);
+                                break;
                         }
-                        products.Add(product);
+                        product.Qty = 1;
                     }
+                    products.Add(product);
                 }
                 else
                 {
