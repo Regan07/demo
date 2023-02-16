@@ -1567,6 +1567,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RoutePath { get; set; }
         public virtual bool? IsEnabled { get; set; }
         public virtual string Title { get; set; }
+        public virtual int? SortOrder { get; set; }
     }
 
 
