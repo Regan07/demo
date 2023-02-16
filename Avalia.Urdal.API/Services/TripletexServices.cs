@@ -1641,7 +1641,7 @@ namespace Avalia.Urdal.API.Services
             tripletexOrder.reference = order.Your_Reference;
             tripletexOrder.number = order.Number != null ? order.Number.ToString() : string.Empty;
 
-            tripletexOrder.invoiceComment = order.Description ?? string.Empty;
+            //tripletexOrder.invoiceComment = order.Description ?? string.Empty; // 16.2.23 commenting this for case #17982
             tripletexOrder.invoicesDueIn = order.Payment_Term ?? 14;
             if (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
             {
