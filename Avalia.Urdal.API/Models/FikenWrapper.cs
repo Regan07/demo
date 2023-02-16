@@ -90,6 +90,8 @@ namespace Avalia.Urdal.API.Models
 
     public class FikenInvoice
     {
+        public int invoiceNumber { get; set; }
+        public long invoiceId { get; set; }
         public string issueDate { get; set; }//yyyy-mm-dd
         public string dueDate { get; set; }//yyyy-mm-dd
         public List<FikenInvoiceLine> lines { get; set; }
@@ -129,5 +131,11 @@ namespace Avalia.Urdal.API.Models
         public string issueDate { get; set; }
         public Int64 invoiceId { get; set; }
         public string creditNoteText { get; set; }
+    }
+
+    public class FikenCreditNoteGetResponse
+    {
+        public long creditNoteId { get; set; }
+        public int creditNoteNumber { get; set; }
     }
 }
