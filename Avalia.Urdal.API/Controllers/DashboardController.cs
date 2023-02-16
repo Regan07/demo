@@ -39,9 +39,17 @@ namespace Avalia.Urdal.API.Controllers
             _dashbaordCalenderService = dashbaordCalenderService;
         }
 
+
+        [HttpGet]
+        [Route("get_widgets")]
+        public async Task<ActionResult<List<DashboardWidgetViewModel>>> GetDashboardWidgets(bool fromPwa = false)
+        {
+            return await _dashboardServices.GetDashboardWidgets(fromPwa);
+        }
+
         [HttpGet]
         [Route("get_widgets_data")]
-        public async Task<ActionResult<DashboardWidetResult>> GetDashboardWidgets(bool fromPwa = false)
+        public async Task<ActionResult<DashboardWidetResult>> GetDashboardWidgetsData(bool fromPwa = false)
         {
             return await _dashboardServices.GetDashboardData(fromPwa);
         }
