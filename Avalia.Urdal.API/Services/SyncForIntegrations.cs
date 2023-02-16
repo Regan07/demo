@@ -1031,11 +1031,6 @@ namespace Avalia.Urdal.API.Services
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Fiken. They need to be synced first.");
                     }
                     string invoiceId = await _fikenServices.SyncInvoice(invoice, invoiceItems);
-                    if (!string.IsNullOrEmpty(invoiceId))
-                    {
-                        invoice.Fiken_Id = invoiceId;
-                        await _invoicesRepository.Update(invoice);
-                    }
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA))

@@ -129,7 +129,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<FikenCompany>> GetListOfCompanies()
         {
-            var response = await MakeAPIRequest("GET", "companies", new object());
+            var response = await MakeAPIRequest("GET", "companies", new object(), true);
             var companies = JsonConvert.DeserializeObject<List<FikenCompany>>(response);
             return companies;
         }
@@ -335,6 +335,13 @@ namespace Avalia.Urdal.API.Services
                     FikenSetInvoiceAsSentModel fikenSetInvoiceAsSentModel = new FikenSetInvoiceAsSentModel();
                     fikenSetInvoiceAsSentModel.sentManually = true;
                     await MakeAPIRequest("PATCH", url, fikenSetInvoiceAsSentModel);
+
+                    var fikenInvoiceResponse = await MakeAPIRequest("GET", url, null, true);
+                    var fikenInvoiceObj = JsonConvert.DeserializeObject<FikenInvoice>(fikenInvoiceResponse);
+
+                    invoice.Fiken_Id = idStr;
+                    if (fikenInvoiceObj != null) invoice.Number = fikenInvoiceObj.invoiceNumber;
+                    await _invoicesRepository.Update(invoice);
                 }
                 return idStr;
             }
@@ -359,6 +366,22 @@ namespace Avalia.Urdal.API.Services
 
                         var response = await MakeAPIRequest(method, url, fikenCreditNote);
                         var idStr = response.Split('/').Last();
+
+
+                        //need to set invoice as manually sent
+                        if (!string.IsNullOrEmpty(idStr))
+                        {
+                            url = $"creditNotes/{idStr}";
+
+                            var fikenCreditNoteResponse = await MakeAPIRequest("GET", url, null, true);
+                            var fikenCreditNoteObj = JsonConvert.DeserializeObject<FikenCreditNoteGetResponse>(fikenCreditNoteResponse);
+
+                            invoice.Fiken_Id = idStr;
+                            if (fikenCreditNoteObj != null) invoice.Number = fikenCreditNoteObj.creditNoteNumber;
+                            await _invoicesRepository.Update(invoice);
+                        }
+
+
                         return idStr;
 
                     }
@@ -442,7 +465,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async Task<string> MakeAPIRequest(string method, string url, object formData)
+        private async Task<string> MakeAPIRequest(string method, string url, object formData, bool returnBodyContent = false)
         {
             try
             {
@@ -484,7 +507,7 @@ namespace Avalia.Urdal.API.Services
                         break;
                 }
 
-                if (url == "companies") return await response.Content.ReadAsStringAsync();
+                if (returnBodyContent) return await response.Content.ReadAsStringAsync();
 
                 if (response.Headers != null && response.Headers.Contains("Location"))
                 {
