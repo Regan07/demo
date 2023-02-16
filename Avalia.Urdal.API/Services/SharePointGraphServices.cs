@@ -1493,7 +1493,8 @@ namespace Avalia.Urdal.API.Services
             {
                 name = name.Replace(c.ToString(), "_");
             }
-            while (new List<string> { ".", "/", "*", "|", ":" }.Contains(name.Last().ToString()))
+            var fileNameEndInvalidChars = new List<string> { ".", "/", "*", "|", ":" };
+            while (!string.IsNullOrEmpty(name) && fileNameEndInvalidChars.Contains(name.Last().ToString()))
             {
                 name = name.Remove(name.Length - 1);
             }
