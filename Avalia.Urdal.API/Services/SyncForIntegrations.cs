@@ -952,7 +952,13 @@ namespace Avalia.Urdal.API.Services
             }
             if(_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                lastInvoiceNumber = await _powerOfficeServices.GetLastInvoiceNumber();
+                int numStarts_fromDB = 0;
+                var allRecords = await _invoicesRepository.GetAll();
+                if (allRecords != null && allRecords.Count() > 0)
+                {
+                    numStarts_fromDB = allRecords.Max(x => x.Number ?? 0);
+                }
+                lastInvoiceNumber = await _powerOfficeServices.GetLastInvoiceNumber(numStarts_fromDB);
             }
 
             return lastInvoiceNumber;

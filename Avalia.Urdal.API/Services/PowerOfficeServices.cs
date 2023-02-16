@@ -1239,10 +1239,10 @@ namespace Avalia.Urdal.API.Services
             return invoiceObj;
         }
 
-        public async Task<int> GetLastInvoiceNumber()
+        public async Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool)
         {
             var api = await Authenticate();
-            var voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo > 30234).ToList();
+            var voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo > lastInvoiceNumberInDigitool).ToList();
             if(voucher != null)
             {
                 return (int)voucher.Max(x =>x.InvoiceNo);

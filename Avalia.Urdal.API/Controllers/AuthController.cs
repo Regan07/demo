@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> Test([FromServices] IPowerOfficeServices powerOfficeServices)//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
         {
             // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
-            var lastNumber = powerOfficeServices.GetLastInvoiceNumber();
+            var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
 
 
             return true;
