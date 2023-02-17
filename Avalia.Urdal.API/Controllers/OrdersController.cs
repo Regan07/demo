@@ -207,8 +207,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@status", status);
 
-            parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
+            parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
 
             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (length == 0)
             {
-                length = 1;//for safety
+                length = 1; // for safety
             }
 
             int offset = (start * length) - length;
@@ -1758,10 +1758,27 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_order_from_offer/{offer_id}")]
         public async Task<ActionResult<Order>> CreateFromOffer(
             [FromServices] IOfferServices offerServices,
+            [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepo,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images)
         {
             var nextOrderNumber = await getNumber();
             var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
+
+            // copy offer equipments to order
+            var offerEquipments = await offerEquipmentRepo.GetMultiple(x => x.Offer_Id == offer_id);
+            if (offerEquipments != null && offerEquipments.Count() > 0)
+            {
+                List<OrderEquipment> orderEquipments = new List<OrderEquipment>();
+                foreach(OfferEquipment offerEquipment in offerEquipments)
+                {
+                    OrderEquipment orderEquipment = new OrderEquipment();
+                    orderEquipment.Order_Id = newObj.Id;
+                    orderEquipment.Equipment_Id = offerEquipment.Equipment_Id;
+                    orderEquipments.Add(orderEquipment);
+                }
+                await orderEquipmentRepo.AddMultiple(orderEquipments);
+            }
 
             //auto add products
             await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
@@ -1967,7 +1984,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateXlsxReport(OrderReportRequestModel filter)
         {
             var results = await _orderServices.GetReportResult(filter);
-            return Path.GetFileName(_orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
+            return Path.GetFileName(_orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
         }
 
 
@@ -2105,7 +2122,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var results = await _orderServices.GetReportResult(shareReportModel);
-                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
+                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -2119,7 +2136,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await _orderServices.GetReportResult(shareReportModel);
-                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results);
+                string xlsxFile = _orderServices.GenerateReportExcel("Rapport_Ordreoversikt_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -2361,17 +2378,8 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<int> getNumber()
         {
-            int numStarts = 10000;
-
             var allRecords = await _dBRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
-            {
-                numStarts = allRecords.Max(x => x.Number ?? numStarts);
-            }
-
-            numStarts = numStarts + 1;
-
-            return numStarts;
+            return OrderHelper.GetNextOrderNumber(allRecords);
         }
 
         /* private Order syncToSharePoint(Order obj)

@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -9,6 +10,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using OfficeOpenXml;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -298,6 +300,186 @@ namespace Avalia.Urdal.API.Controllers
             catch (Exception ex)
             {
                 throw;
+            }
+        }
+
+        [HttpPost]
+        [Route("generate_report")]
+        public async Task<List<ExpensesReportResult>> GetReports(ExpensesReportRequest request,
+            [FromServices] IDBRepository<Project> projectRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<User> usersRepository)
+        {
+            var allProjects = await projectRepository.GetAll();
+            var allOrders = await orderRepository.GetAll();
+            var allUsers = await usersRepository.GetAll();
+            return await GetReportResult(request, allProjects.ToList(), allOrders.ToList(), allUsers.ToList());
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(ExpensesReportRequest request,
+            [FromServices] IDBRepository<Project> projectRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<User> usersRepository)
+        {
+            var allProjects = await projectRepository.GetAll();
+            var allOrders = await orderRepository.GetAll();
+            var allUsers = await usersRepository.GetAll();
+            var results = await GetReportResult(request, allProjects.ToList(), allOrders.ToList(), allUsers.ToList());
+            return Path.GetFileName(GenerateReportExcel("Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
+        }
+
+        private async Task<List<ExpensesReportResult>> GetReportResult(ExpensesReportRequest request,
+            List<Project> allProjects, List<Order> allOrders, List<User> allUsers)
+        {
+            List<ExpensesReportResult> results = new List<ExpensesReportResult>();
+            
+            var getAllExpenses = await _commonManipulations.GetAll();
+
+            if (request != null)
+            {
+
+                if (request.Employees != null && request.Employees.Count > 0)
+                {
+                    getAllExpenses = getAllExpenses.Where(x => x.CreatedBy != null && request.Employees.Contains((int)x.CreatedBy)).ToList();
+                }
+
+                if (request.Projects != null && request.Projects.Count > 0)
+                {
+                    getAllExpenses = getAllExpenses.Where(x => x.Project_Id != null && x.Project_Id > 0 && request.Projects.Contains((int)x.Project_Id)).ToList();
+                }
+
+                if (request.Order_Id != null && request.Order_Id != 0)
+                {
+                    getAllExpenses = getAllExpenses.Where(x => x.Order_Id != 0 && x.Order_Id == request.Order_Id);
+                }
+
+                if (request.StartDate != null)
+                {
+                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn >= request.StartDate);
+                }
+                if (request.EndDate != null)
+                {
+                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn <= request.EndDate);
+                }
+            }
+
+            if (getAllExpenses != null)
+            {
+                foreach (var expense in getAllExpenses)
+                {
+                    ExpensesReportResult reportItem = new ExpensesReportResult();
+                    reportItem.Id = expense.Id;
+                    reportItem.Title = expense.Title;
+                    reportItem.Project_Id = expense.Project_Id ?? 0;
+                    if (expense.Project_Id != null)
+                    {
+                        var projectObj = allProjects.Find(x => x.Id == expense.Project_Id);
+                        if (projectObj != null)
+                        {
+                            string projectName = !string.IsNullOrEmpty(projectObj.Name) ? " - " + projectObj.Name: string.Empty;
+                            reportItem.Project_Name = $"{projectObj.Number} {projectName}";
+                        }
+
+                    }
+                    reportItem.Order_Id = expense.Order_Id;
+                    if (expense.Order_Id > 0)
+                    {
+                        var orderObj = allOrders.First(x => x.Id == expense.Order_Id);
+                        if (orderObj != null)
+                        {
+                            string orderName = !string.IsNullOrEmpty(orderObj.Name) ? " - " + orderObj.Name : string.Empty;
+                            reportItem.Order_Name = $"{orderObj.Number} {orderName}";
+                        }
+                    }
+                    reportItem.TotalPrice = expense.TotalPrice ?? 0;
+                    reportItem.CreatedBy = expense.CreatedBy ?? 0;
+                    var userObj = allUsers.Find(x => x.Id == expense.CreatedBy);
+                    if (userObj != null)
+                    {
+                        reportItem.CreatedBy_Name = userObj.Name;
+                    }
+                    reportItem.PaidWith = expense.PaidWith;
+                    reportItem.ReceiptLink = expense.Sharepoint_Link;
+                    reportItem.Date = expense.Date;
+                    results.Add(reportItem);
+                }
+            }
+            return results;
+        }
+
+        private string GenerateReportExcel(string reportName, List<ExpensesReportResult> records)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Tittel";
+                worksheet.Cells[$"B{row}"].Value = "Ordre";
+                worksheet.Cells[$"C{row}"].Value = "Dato";
+                worksheet.Cells[$"D{row}"].Value = "Ansatt";
+                worksheet.Cells[$"E{row}"].Value = "Totalt";
+                worksheet.Cells[$"F{row}"].Value = "Betalt med";
+                worksheet.Cells[$"G{row}"].Value = "Receipt link";
+
+                foreach (var item in records)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Title;
+                    worksheet.Cells[$"A{row}"].AutoFitColumns();
+                    worksheet.Cells[$"B{row}"].Value = item.Order_Name;
+                    worksheet.Cells[$"B{row}"].AutoFitColumns();
+                    worksheet.Cells[$"C{row}"].Value = item.Date != null ? Convert.ToDateTime(item.Date).ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+                    worksheet.Cells[$"D{row}"].Value = item.CreatedBy_Name;
+                    worksheet.Cells[$"D{row}"].AutoFitColumns();
+                    {
+                        var value = Math.Round(item.TotalPrice, 2, MidpointRounding.AwayFromZero);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"E{row}"].Value = value;
+                            worksheet.Cells[$"E{row}"].AutoFitColumns();
+                            worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                    worksheet.Cells[$"F{row}"].Value = GetPaidWithValue(item.PaidWith);
+                    worksheet.Cells[$"F{row}"].AutoFitColumns();
+                    worksheet.Cells[$"G{row}"].Value = item.Sharepoint_ReceiptName;
+                    if (!string.IsNullOrEmpty(item.ReceiptLink))
+                    {
+                        worksheet.Cells[$"G{row}"].Hyperlink = new UriBuilder(item.ReceiptLink).Uri;
+                    }
+                    worksheet.Cells[$"G{row}"].AutoFitColumns();
+                }
+                package.Save();
+            }
+            return filePath;
+        }
+
+        private string GetPaidWithValue(string value)
+        {
+            Dictionary<string, string> paidWithOptions = new Dictionary<string, string>();
+            paidWithOptions.Add("company_card", "Firmakort");
+            paidWithOptions.Add("own_card", "Eget kort");
+            if (!string.IsNullOrEmpty(value))
+            {
+                var paidStatus = paidWithOptions.FirstOrDefault(x => x.Key == value);
+                if (!string.IsNullOrEmpty(paidStatus.Value))
+                {
+                    return paidStatus.Value;
+                } else
+                {
+                    return string.Empty;
+                }
+            }
+            else
+            {
+                return string.Empty;
             }
         }
     }

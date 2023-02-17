@@ -7,6 +7,7 @@
     public class SolheimMailParserModel
     {
         public string OrderName { get; set; }
+        public string OrderCreatedOn { get; set; }
         public string CustomerFirstName { get; set; }
         public string CustomerLastName { get; set; }
         public string Address { get; set; }
@@ -16,5 +17,7 @@
         public string CustomerPhone { get; set; }
         public string OrderDescription { get; set; }
         public string OrderProductsHtml { get; set; }
+
+
     }
 }

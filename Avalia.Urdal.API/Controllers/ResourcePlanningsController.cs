@@ -192,7 +192,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_unassigned_orders")]
-        public async Task<ActionResult<List<OrderWithEquipments>>> GetUnassignedOrders()
+        public async Task<ActionResult<List<OrderWithEquipments>>> GetUnassignedOrders(
+            [FromServices] IDBRepository<User> usersRepository)
         {
 
             var allOrderTypes = await _orderTypesRepository.GetAll();
@@ -200,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
             var allOrders = await _ordersRepository.GetMultiple(x => validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
 
             var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
-
+            var allUsers = await usersRepository.GetAll();
             var result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(unAssignedOrders));
             if (result.Count > 0)
             {
@@ -211,6 +212,27 @@ namespace Avalia.Urdal.API.Controllers
                     if (customerObj != null)
                     {
                         order.OrderCustomerName = customerObj.Name;
+                    }
+
+                    // Order type Set
+                    var orderTypeObj = allOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
+                    if (orderTypeObj != null)
+                    {
+                        order.OrderTypeName = orderTypeObj.Name;
+                    }
+
+                    //Responsible name set
+                    var responsibleObj = allUsers.FirstOrDefault(x => x.Id == order.Responsible_Id);
+                    if (responsibleObj != null)
+                    {
+                        order.ResponsibleName = responsibleObj.Name;
+                    }
+
+                    //Project lead name set
+                    var projectLeadObj = allUsers.FirstOrDefault(x => x.Id == order.ProjectLead_Id);
+                    if (projectLeadObj != null)
+                    {
+                        order.ProjectLeaderName = projectLeadObj.Name;
                     }
                 }
             }

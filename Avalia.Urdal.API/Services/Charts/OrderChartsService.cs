@@ -13,19 +13,6 @@ namespace Avalia.Urdal.API.Services.Charts
             _dBChartsProcedureRepository = dBChartsProcedureRepository;
         }
 
-        public DashboardSaleData GetDashboardSaleData()
-        {
-            DashboardSaleData response = new DashboardSaleData();
-            List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData();
-            if (result != null)
-            {
-                response.ThisMonthSale = result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
-                response.ThisYearSale = result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
-                response.TotalOfferValue = result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
-            }
-            return response;
-        }
-
         public Base_ChartJsonData GetOrdersCostVsEarningChart(int orderId, string language)
         {
             List<OrdersCost_Vs_Earning_Chart> result = _dBChartsProcedureRepository.GetOrdersCost_Vs_Earning_Chart(orderId);

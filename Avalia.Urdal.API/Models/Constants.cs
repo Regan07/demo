@@ -271,6 +271,7 @@ namespace Avalia.Urdal.API.Models
         // background jobs
         public static string BG_JOB_STATUS_NEW = "new";
         public static string BG_JOB_STATUS_INPROGRESS = "inprogress";
+        public static string BG_JOB_STATUS_PARTIALLY_COMPLETED = "partially_completed";
         public static string BG_JOB_STATUS_COMPLETED = "completed";
         public static string BG_JOB_STATUS_FAILED = "failed";
         

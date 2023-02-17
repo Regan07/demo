@@ -40,6 +40,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
         private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
+        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
+
 
         public OrderServices(IDBRepository<Order> ordersRepository,
             IDBRepository<OrderCategory> orderCategoriesRepository,
@@ -190,7 +192,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var order in currentOrders)
                     {
                         var orderCalculation = calculateReportForOrder(new OrderReportResult(), order, orderOverviewItems, getAllHours, getHourCostFromEmployee, 
-                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, true);
+                                                                                            allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, true, request);
                         reportItem.TotalHours = reportItem.TotalHours + orderCalculation.TotalHours;
                         reportItem.HoursCost = reportItem.HoursCost + orderCalculation.HoursCost;
                         reportItem.MaterialCost = reportItem.MaterialCost + orderCalculation.MaterialCost;
@@ -321,7 +323,10 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Customer_Name = customerObj.Name;
                     }
 
-                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, getHourCostFromEmployee, allUsers, workTypes, allSupplierInvoices, allInvoices, allOrderBalances, false);
+                    reportItem = calculateReportForOrder(reportItem, order, orderOverviewItems, getAllHours, 
+                                                            getHourCostFromEmployee, allUsers, workTypes, 
+                                                            allSupplierInvoices, allInvoices,
+                                                            allOrderBalances, false, request);
 
                     // reportItem.Products = new List<ProductView>();
 
@@ -331,49 +336,49 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
-        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<OrderOverview> orderOverviewItems, IEnumerable<Hour> getAllHours, bool getHourCostFromEmployee, IEnumerable<User> allUsers, 
-            IEnumerable<WorkType> workTypes, IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices, IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost)
+        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<OrderOverview> orderOverviewItems, IEnumerable<Hour> getAllHours, 
+                                                            bool getHourCostFromEmployee, IEnumerable<User> allUsers,  IEnumerable<WorkType> workTypes, 
+                                                            IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices, 
+                                                            IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
             decimal materialCost = 0;
-            //get from orderoverview
+        
+            var getOrderOverviews = orderOverviewItems.Where(x => x.Order_Id == order.Id
+                                                                    && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
+                                                                    && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
+
+            if (request.OrderItemCreatedTo != null && request.OrderItemCreatedTo != null)
             {
-                var getOrderProducts = orderOverviewItems.Where(x => x.Order_Id == order.Id
-                && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
-                && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE).ToList();
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On >= request.OrderItemCreatedFrom && x.Created_On <= request.OrderItemCreatedTo);
+            }
+            else if (request.OrderItemCreatedTo != null)
+            {
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On >= request.OrderItemCreatedFrom);
+            }
+            else if (request.OrderItemCreatedTo != null)
+            {
+                getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On <= request.OrderItemCreatedTo);
+            }
 
-                if (getOrderProducts != null)
+            if (getOrderOverviews != null)
+            {
+                foreach (var orderProduct in getOrderOverviews)
                 {
-
-                    foreach (var orderProduct in getOrderProducts)
+                    if (orderProduct.Parent_Row == null)
                     {
-                        //ProductView productView = new ProductView();
-
-                        //productView.Id = orderProduct.Product_Id ?? 0;
-                        //productView.Number = orderProduct.Number;
-                        //productView.Name = orderProduct.Description;
-                        //var qty = orderProduct.Qty ?? 0;
-                        //productView.Qty = (float)qty;
-                        //productView.Used = orderProduct.Created_On;
-                        //var prodPrice = orderProduct.Base_Price ?? 0;
-                        //productView.Price = (decimal)prodPrice;
-                        //var prodCost = orderProduct.Net_Price ?? 0;
-                        //productView.Cost = (decimal)prodCost;
-                        if (orderProduct.Parent_Row == null)
-                        {
-                            materialCost = materialCost + (orderProduct.Cost ?? 0);
-                        }
-
-                        // reportItem.Products.Add(productView);
-
-                        decimal uninvoicedCost = 0;
-                        if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
-                        {
-                            uninvoicedCost = orderProduct.Cost ?? 0;
-                        }
-                        reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                        materialCost = materialCost + (orderProduct.Cost ?? 0);
                     }
+
+                    decimal uninvoicedCost = 0;
+                    if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
+                    {
+                        uninvoicedCost = orderProduct.Cost ?? 0;
+                    }
+                    reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
             }
+
+
             reportItem.MaterialCost = materialCost;
             // Get Total Hours Involved On An Order
             reportItem.TotalHours = 0;
@@ -435,11 +440,7 @@ namespace Avalia.Urdal.API.Services
                     reportItem.HoursCost += getHours * workTypeCost;
                     decimal uninvoicedCost = 0;
                     decimal uninvoicedQty = 0;
-                    //var invoiceItemObj = allInvoiceItems.FirstOrDefault(x => x.Hour_Ref_Id == hour.Id);
-                    //if (invoiceItemObj == null)
-                    //{
-
-                    //}
+                    
                     //the records we get here will always be uninvoiced, so the above is not needed
                     uninvoicedQty = getHours;
                     uninvoicedCost = getHours * workTypeCost;
@@ -454,8 +455,38 @@ namespace Avalia.Urdal.API.Services
                 var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
                 if (supplierInvoices != null && supplierInvoices.Count() > 0)
                 {
+
+                    if (request.StartDate != null || request.EndDate != null)
+                    {
+                        IEnumerable<TripletexSupplierInvoice> filteredSupplierInvoices = Enumerable.Empty<TripletexSupplierInvoice>();
+                        foreach (var supplier in supplierInvoices)
+                        {
+                            if (!string.IsNullOrEmpty(supplier.InvoiceDate))
+                            {
+                                var supplierInvoiceDate = CommonHelper.ParseStringToDate(supplier.InvoiceDate, "yyyy-MM-dd");
+                                if (supplierInvoiceDate != null)
+                                {
+                                    bool dateFilterSatisfied = false;
+                                    if ((request.StartDate != null && request.EndDate != null && supplierInvoiceDate >= request.StartDate && supplierInvoiceDate <= request.EndDate)
+                                           || (request.StartDate != null && supplierInvoiceDate >= request.StartDate)
+                                           || (request.EndDate != null && supplierInvoiceDate <= request.EndDate))
+                                    {
+                                        dateFilterSatisfied = true;
+                                    }
+                                    if (dateFilterSatisfied)
+                                    {
+                                        filteredSupplierInvoices = filteredSupplierInvoices.Append(supplier);
+                                    }
+                                }
+                            }
+                        }
+
+                        supplierInvoices = filteredSupplierInvoices;
+                    }
+
                     // var supplierInvoiceIds = supplierInvoices.Select(x => x.SupplierInvoiceId).ToList();
-                    sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);// orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
+                    sumOfSupplierInvoices = supplierInvoices.Where(x => x.AmountExVatFromERP != null).Sum(x => (decimal)x.AmountExVatFromERP * -1);
+                    // orderOverviewItems.Where(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId != 0 && supplierInvoiceIds.Contains((int)x.Supplier_InvoiceId) && x.Cost != null).Sum(x => (decimal)x.Cost);
                 }
             }
 
@@ -464,6 +495,18 @@ namespace Avalia.Urdal.API.Services
             decimal orderBalanceSale = 0;
 
             var orderBalances = allOrderBalances.Where(x => x.OrderId == order.Id);
+            if (request.StartDate != null && request.EndDate != null)
+            {
+                orderBalances = orderBalances.Where(x => x.Date != null && x.Date >= request.StartDate && x.Date <= request.EndDate);
+            }
+            else if (request.StartDate != null)
+            {
+                orderBalances = orderBalances.Where(x => x.Date != null && x.Date >= request.StartDate);
+            }
+            else if (request.EndDate != null)
+            {
+                orderBalances = orderBalances.Where(x => x.Date != null && x.Date <= request.EndDate);
+            }
 
             if (orderBalances != null && orderBalances.Count() > 0)
             {
@@ -479,6 +522,19 @@ namespace Avalia.Urdal.API.Services
 
             //total invoiced
             var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+            if (request.StartDate != null && request.EndDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate && x.Invoice_Date <= request.EndDate);
+            }
+            else if (request.StartDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate);
+            }
+            else if (request.EndDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.EndDate);
+            }
+
             foreach (var invoice in invoices)
             {
                 reportItem.Invoiced_Excl_Vat = reportItem.Invoiced_Excl_Vat + (invoice.Total_Sum.GetValueOrDefault());
@@ -492,7 +548,7 @@ namespace Avalia.Urdal.API.Services
             return reportItem;
         }
 
-        public string GenerateReportExcel(string reportName, List<OrderReportResult> records)
+        public string GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
@@ -500,164 +556,270 @@ namespace Avalia.Urdal.API.Services
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
-                int row = 0;
-                row++;
-                worksheet.Cells[$"A{row}"].Value = "Nummer";
-                worksheet.Cells[$"B{row}"].Value = "Kunde";
-                worksheet.Cells[$"C{row}"].Value = "Startdato";
-                worksheet.Cells[$"D{row}"].Value = "Sluttdato";
-                worksheet.Cells[$"E{row}"].Value = "Status";
-                worksheet.Cells[$"F{row}"].Value = "Timer logget";
-                worksheet.Cells[$"G{row}"].Value = "Timekostnad";
-                worksheet.Cells[$"H{row}"].Value = "Materialkostnad";
-                worksheet.Cells[$"I{row}"].Value = "Faktura eks. MVA";
-                worksheet.Cells[$"J{row}"].Value = "Faktura ink. MVA";
-                worksheet.Cells[$"K{row}"].Value = "Total ufakturert kostnad";
-                worksheet.Cells[$"L{row}"].Value = "Total kostnad";
-                worksheet.Cells[$"M{row}"].Value = "Faktisk kost (bare lev. faktura og timer)";
-                worksheet.Cells[$"N{row}"].Value = "Total DB";
-                worksheet.Cells[$"O{row}"].Value = "Laget av";
+                int row = 1;
 
+                int excelColumnIndex = 0;
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    if (columns.Contains(columns[i]))
+                    {
+                        string title = string.Empty;
+                        switch (columns[i])
+                        {
+                            case "number":
+                                title = "Nummer";
+                                break;
+                            case "customer_name":
+                                title = "Kunde";
+                                break;
+                            case "startdate":
+                                title = "Startdato";
+                                break;
+                            case "status":
+                                title = "Status";
+                                break;
+                            case "totalhours":
+                                title = "Timer logget";
+                                break;
+                            case "hourscost":
+                                title = "Timekostnad";
+                                break;
+                            case "materialcost":
+                                title = "Materialkostnad";
+                                break;
+                            case "invoiced_excl_vat":
+                                title = "Faktura eks. MVA";
+                                break;
+                            case "invoiced_incl_vat":
+                                title = "Faktura ink. MVA";
+                                break;
+                            case "total_uninvoiced_cost":
+                                title = "Total ufakturert kostnad";
+                                break;
+                            case "total_cost":
+                                title = "Total kostnad";
+                                break;
+                            case "totalcostonlysupplierinvoiceandhours":
+                                title = "Faktisk kost (bare lev. faktura og timer)";
+                                break;
+                            case "total_db":
+                                title = "Total DB";
+                                break;
+                            case "createdbyinitial":
+                                title = "Laget av";
+                                break;
+                        }
+
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                        excelColumnIndex++;
+                    }
+                }
                 foreach (var item in records)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Number;
-                    worksheet.Cells[$"A{row}"].AutoFitColumns();
-                    worksheet.Cells[$"B{row}"].Value = item.Customer_Name;
-                    worksheet.Cells[$"B{row}"].AutoFitColumns();
-                    worksheet.Cells[$"C{row}"].Value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
-                    worksheet.Cells[$"C{row}"].AutoFitColumns();
-                    worksheet.Cells[$"D{row}"].Value = item.EndDate != null ? Convert.ToDateTime(item.EndDate).ToString("dd.MM.yyyy") : string.Empty;
-                    worksheet.Cells[$"D{row}"].AutoFitColumns();
-                    worksheet.Cells[$"E{row}"].Value = CommonHelper.GetOrderStatus(item.Status ?? 0);
-                    worksheet.Cells[$"E{row}"].AutoFitColumns();
+                    excelColumnIndex = 0;
+                    for (int i = 0; i < columns.Count; i++)
                     {
-                        var value = Math.Round(item.TotalHours, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
+                        if (columns.Contains(columns[i]))
                         {
-                            worksheet.Cells[$"F{row}"].Value = value;
-                            worksheet.Cells[$"F{row}"].AutoFitColumns();
-                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
+                            object value = string.Empty;
+                            switch (columns[i])
+                            {
+                                case "number":
+                                    value = item.Number;
+                                    break;
+                                case "customer_name":
+                                    value = item.Customer_Name;
+                                    break;
+                                case "startdate":
+                                    value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
+                                    break;
+                                case "status":
+                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0);
+                                    break;
+                                case "totalhours":
+                                    {
+                                        var totalHours = Math.Round(item.TotalHours, 2, MidpointRounding.AwayFromZero);
+                                        if (totalHours != 0)
+                                        {
+                                            value = totalHours;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
 
-                    }
-                    {
-                        var value = Math.Round(item.HoursCost, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"G{row}"].Value = value;
-                            worksheet.Cells[$"G{row}"].AutoFitColumns();
-                            worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(item.MaterialCost, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"H{row}"].Value = value;
-                            worksheet.Cells[$"H{row}"].AutoFitColumns();
-                            worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(item.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"I{row}"].Value = value;
-                            worksheet.Cells[$"I{row}"].AutoFitColumns();
-                            worksheet.Cells[$"I{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
+                                    }
+                                    break;
+                                case "hourscost":
+                                    {
+                                        var hourcost = Math.Round(item.HoursCost, 2, MidpointRounding.AwayFromZero);
+                                        if (hourcost != 0)
+                                        {
+                                            value = hourcost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
 
-                    }
-                    {
-                        var value = Math.Round(item.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"J{row}"].Value = value;
-                            worksheet.Cells[$"J{row}"].AutoFitColumns();
-                            worksheet.Cells[$"J{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "materialcost":
+                                    {
+                                        var materialcost = Math.Round(item.MaterialCost, 2, MidpointRounding.AwayFromZero);
+                                        if (materialcost != 0)
+                                        {
+                                            value = materialcost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "invoiced_excl_vat":
+                                    {
+                                        var exclVat = Math.Round(item.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
+                                        if (exclVat != 0)
+                                        {
+                                            value = exclVat;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "invoiced_incl_vat":
+                                    {
+                                        var inclVat = Math.Round(item.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero);
+                                        if (inclVat != 0)
+                                        {
+                                            value = inclVat;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "total_uninvoiced_cost":
+                                    {
+                                        var totalUninvoicedCost = Math.Round(item.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero);
+                                        if (totalUninvoicedCost != 0)
+                                        {
+                                            value = totalUninvoicedCost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "total_cost":
+                                    {
+                                        var totalCost = Math.Round(item.Total_Cost, 2, MidpointRounding.AwayFromZero);
+                                        if (totalCost != 0)
+                                        {
+                                            value = totalCost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "totalcostonlysupplierinvoiceandhours":
+                                    {
+                                        var totalcostonlysupplierinvoiceandhours = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
+                                        if (totalcostonlysupplierinvoiceandhours != 0)
+                                        {
+                                            value = totalcostonlysupplierinvoiceandhours;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "total_db":
+                                    {
+                                        var total_db = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
+
+                                        if (total_db != 0)
+                                        {
+                                            value = total_db;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "createdbyinitial":
+                                    value = item.CreatedByInitial;
+                                    break;
+                            }
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            excelColumnIndex++;
                         }
                     }
-                    {
-                        var value = Math.Round(item.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"K{row}"].Value = value;
-                            worksheet.Cells[$"K{row}"].AutoFitColumns();
-                            worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(item.Total_Cost, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"L{row}"].Value = value;
-                            worksheet.Cells[$"L{row}"].AutoFitColumns();
-                            worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-
-                    }
-                    {
-                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"M{row}"].Value = value;
-                            worksheet.Cells[$"M{row}"].AutoFitColumns();
-                            worksheet.Cells[$"M{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-
-                    }
-                    {
-                        var value = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"N{row}"].Value = value;
-                            worksheet.Cells[$"N{row}"].AutoFitColumns();
-                            worksheet.Cells[$"N{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-
-                    }
-                    worksheet.Cells[$"O{row}"].Value = item.CreatedByInitial;
-                    worksheet.Cells[$"O{row}"].AutoFitColumns();
-
-                    var orderCell = worksheet.Cells[$"A{row}:O{row}"];
-                    Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
-                    orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    orderCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
-
-                    /*row++;
-                    var productCell = worksheet.Cells[$"A{row}:B{row}"];
-                    productCell.Merge = true;
-                    worksheet.Cells[$"A{row}"].Value = "Product";
-                    var qtyCell = worksheet.Cells[$"C{row}:D{row}"];
-                    qtyCell.Merge = true;
-                    worksheet.Cells[$"C{row}"].Value = "Qty";
-                    var dateCell = worksheet.Cells[$"E{row}:F{row}"];
-                    dateCell.Merge = true;
-                    worksheet.Cells[$"E{row}"].Value = "Date Used";
-                    foreach (var product in item.Products)
-                    {
-                        row++;
-                        var productValue = worksheet.Cells[$"A{row}:B{row}"];
-                        productValue.Merge = true;
-                        worksheet.Cells[$"A{row}"].Value = product.Name;
-                        worksheet.Cells[$"A{row}"].AutoFitColumns();
-                        var qtyValue = worksheet.Cells[$"C{row}:D{row}"];
-                        qtyValue.Merge = true;
-                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2, MidpointRounding.AwayFromZero));
-                        worksheet.Cells[$"C{row}"].AutoFitColumns();
-                        var dateValue = worksheet.Cells[$"E{row}:F{row}"];
-                        dateValue.Merge = true;
-                        worksheet.Cells[$"E{row}"].Value = product.Used != null ? Convert.ToDateTime(product.Used).ToString("dd.MM.yyyy") : string.Empty;
-                        worksheet.Cells[$"E{row}"].AutoFitColumns();
-                    }*/
                 }
+
+                row++;
+                row++;
+                excelColumnIndex = 0;
+                var recordsList = records.ToList();
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    if (columns.Contains(columns[i]))
+                    {
+                        decimal value = 0;
+                        switch (columns[i])
+                        {
+                            case "number":
+                                break;
+                            case "customer_name":
+                                break;
+                            case "startdate":
+                                break;
+                            case "status":
+                                break;
+                            case "totalhours":
+                                value = recordsList.Sum(x => Math.Round(x.TotalHours, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "hourscost":
+                                value = recordsList.Sum(x => Math.Round(x.HoursCost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "materialcost":
+                                value = recordsList.Sum(x => Math.Round(x.MaterialCost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "invoiced_excl_vat":
+                                value = recordsList.Sum(x => Math.Round(x.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "invoiced_incl_vat":
+                                value = recordsList.Sum(x => Math.Round(x.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "total_uninvoiced_cost":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "total_cost":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "totalcostonlysupplierinvoiceandhours":
+                                value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "total_db":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "createdbyinitial":
+                                break;
+                        }
+
+                        Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+
+                        excelColumnIndex++;
+                    }
+                }
+
+                for (int i = 1; i <= columns.Count; i++)
+                {
+                    worksheet.Column(i).Width = 20;
+                }
+
                 package.Save();
             }
             return filePath;
         }
 
-        public string GenerateProjectReportExcel(string reportName, List<OrderReportResult> records)
+        public string GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
@@ -667,85 +829,265 @@ namespace Avalia.Urdal.API.Services
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Projectnr";
-                worksheet.Cells[$"B{row}"].Value = "Projectname";
-                worksheet.Cells[$"C{row}"].Value = "Project leader";
-                worksheet.Cells[$"D{row}"].Value = "Actual sale";
-                worksheet.Cells[$"E{row}"].Value = "All sup.inv + hours";
-                worksheet.Cells[$"F{row}"].Value = "Actual earning (Actual sale - from All sup.inv + hours)";
-                var header = worksheet.Cells[$"A{row}:F{row}"];
-                header.Style.Font.Bold = true;
+
+                int excelColumnIndex = 0;
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    if (columns.Contains(columns[i]))
+                    {
+                        string title = string.Empty;
+                        switch (columns[i])
+                        {
+                            case "number":
+                                title = "Projectnr";
+                                break;
+                            case "customer_name":
+                                title = "Kunde";
+                                break;
+                            case "startdate":
+                                title = "Startdato";
+                                break;
+                            case "status":
+                                title = "Status";
+                                break;
+                            case "totalhours":
+                                title = "Timer logget";
+                                break;
+                            case "hourscost":
+                                title = "Timekostnad";
+                                break;
+                            case "materialcost":
+                                title = "Materialkostnad";
+                                break;
+                            case "invoiced_excl_vat":
+                                title = "Faktura eks. MVA";
+                                break;
+                            case "invoiced_incl_vat":
+                                title = "Faktura ink. MVA";
+                                break;
+                            case "total_uninvoiced_cost":
+                                title = "Total ufakturert kostnad";
+                                break;
+                            case "total_cost":
+                                title = "Total kostnad";
+                                break;
+                            case "totalcostonlysupplierinvoiceandhours":
+                                title = "Faktisk kost (bare lev. faktura og timer)";
+                                break;
+                            case "total_db":
+                                title = "Total DB";
+                                break;
+                            case "createdbyinitial":
+                                title = "Laget av";
+                                break;
+                        }
+
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                        excelColumnIndex++;
+                    }
+                }
 
                 foreach (var item in records)
                 {
+
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Number;
-                    worksheet.Cells[$"A{row}"].AutoFitColumns();
-                    worksheet.Cells[$"B{row}"].Value = item.Name;
-                    worksheet.Cells[$"B{row}"].AutoFitColumns();
-                    worksheet.Cells[$"C{row}"].Value = item.ProjectLeadName;
-                    worksheet.Cells[$"C{row}"].AutoFitColumns();
+                    excelColumnIndex = 0;
+                    for (int i = 0; i < columns.Count; i++)
                     {
-                        var value = Math.Round(item.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
+                        if (columns.Contains(columns[i]))
                         {
-                            worksheet.Cells[$"D{row}"].Value = value;
-                            worksheet.Cells[$"D{row}"].AutoFitColumns();
-                            worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"E{row}"].Value = value;
-                            worksheet.Cells[$"E{row}"].AutoFitColumns();
-                            worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var actualSale = item.Invoiced_Excl_Vat - item.TotalCostOnlySupplierInvoiceAndHours;
-                        var value = Math.Round(actualSale, 2, MidpointRounding.AwayFromZero);
-                        if (value != 0)
-                        {
-                            worksheet.Cells[$"F{row}"].Value = value;
-                            worksheet.Cells[$"F{row}"].AutoFitColumns();
-                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
+                            object value = string.Empty;
+                            switch (columns[i])
+                            {
+                                case "number":
+                                    value = item.Number;
+                                    break;
+                                case "customer_name":
+                                    value = item.Customer_Name;
+                                    break;
+                                case "startdate":
+                                    value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
+                                    break;
+                                case "status":
+                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0);
+                                    break;
+                                case "totalhours":
+                                    {
+                                        var totalHours = Math.Round(item.TotalHours, 2, MidpointRounding.AwayFromZero);
+                                        if (totalHours != 0)
+                                        {
+                                            value = totalHours;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
 
-                    //var orderCell = worksheet.Cells[$"A{row}:F{row}"];
-                    //Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
-                    //orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
-                    //orderCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
+                                    }
+                                    break;
+                                case "hourscost":
+                                    {
+                                        var hourcost = Math.Round(item.HoursCost, 2, MidpointRounding.AwayFromZero);
+                                        if (hourcost != 0)
+                                        {
+                                            value = hourcost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
 
-                    /*row++;
-                    var productCell = worksheet.Cells[$"A{row}:B{row}"];
-                    productCell.Merge = true;
-                    worksheet.Cells[$"A{row}"].Value = "Product";
-                    var qtyCell = worksheet.Cells[$"C{row}:D{row}"];
-                    qtyCell.Merge = true;
-                    worksheet.Cells[$"C{row}"].Value = "Qty";
-                    var dateCell = worksheet.Cells[$"E{row}:F{row}"];
-                    dateCell.Merge = true;
-                    worksheet.Cells[$"E{row}"].Value = "Date Used";
-                    foreach (var product in item.Products)
-                    {
-                        row++;
-                        var productValue = worksheet.Cells[$"A{row}:B{row}"];
-                        productValue.Merge = true;
-                        worksheet.Cells[$"A{row}"].Value = product.Name;
-                        worksheet.Cells[$"A{row}"].AutoFitColumns();
-                        var qtyValue = worksheet.Cells[$"C{row}:D{row}"];
-                        qtyValue.Merge = true;
-                        worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(product.Qty, 2, MidpointRounding.AwayFromZero));
-                        worksheet.Cells[$"C{row}"].AutoFitColumns();
-                        var dateValue = worksheet.Cells[$"E{row}:F{row}"];
-                        dateValue.Merge = true;
-                        worksheet.Cells[$"E{row}"].Value = product.Used != null ? Convert.ToDateTime(product.Used).ToString("dd.MM.yyyy") : string.Empty;
-                        worksheet.Cells[$"E{row}"].AutoFitColumns();
-                    }*/
+                                        }
+                                    }
+                                    break;
+                                case "materialcost":
+                                    {
+                                        var materialcost = Math.Round(item.MaterialCost, 2, MidpointRounding.AwayFromZero);
+                                        if (materialcost != 0)
+                                        {
+                                            value = materialcost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "invoiced_excl_vat":
+                                    {
+                                        var exclVat = Math.Round(item.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
+                                        if (exclVat != 0)
+                                        {
+                                            value = exclVat;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "invoiced_incl_vat":
+                                    {
+                                        var inclVat = Math.Round(item.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero);
+                                        if (inclVat != 0)
+                                        {
+                                            value = inclVat;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "total_uninvoiced_cost":
+                                    {
+                                        var totalUninvoicedCost = Math.Round(item.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero);
+                                        if (totalUninvoicedCost != 0)
+                                        {
+                                            value = totalUninvoicedCost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "total_cost":
+                                    {
+                                        var totalCost = Math.Round(item.Total_Cost, 2, MidpointRounding.AwayFromZero);
+                                        if (totalCost != 0)
+                                        {
+                                            value = totalCost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "totalcostonlysupplierinvoiceandhours":
+                                    {
+                                        var totalcostonlysupplierinvoiceandhours = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
+                                        if (totalcostonlysupplierinvoiceandhours != 0)
+                                        {
+                                            value = totalcostonlysupplierinvoiceandhours;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                case "total_db":
+                                    {
+                                        var total_db = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
+
+                                        if (total_db != 0)
+                                        {
+                                            value = total_db;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "createdbyinitial":
+                                    value = item.CreatedByInitial;
+                                    break;
+                            }
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            excelColumnIndex++;
+                        }
+                    }
                 }
+
+                row++;
+                row++;
+                excelColumnIndex = 0;
+                var recordsList = records.ToList();
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    if (columns.Contains(columns[i]))
+                    {
+                        decimal value = 0;
+                        switch (columns[i])
+                        {
+                            case "number":
+                                break;
+                            case "customer_name":
+                                break;
+                            case "startdate":
+                                break;
+                            case "status":
+                                break;
+                            case "totalhours":
+                                value = recordsList.Sum(x => Math.Round(x.TotalHours, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "hourscost":
+                                value = recordsList.Sum(x => Math.Round(x.HoursCost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "materialcost":
+                                value = recordsList.Sum(x => Math.Round(x.MaterialCost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "invoiced_excl_vat":
+                                value = recordsList.Sum(x => Math.Round(x.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "invoiced_incl_vat":
+                                value = recordsList.Sum(x => Math.Round(x.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "total_uninvoiced_cost":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "total_cost":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "totalcostonlysupplierinvoiceandhours":
+                                value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "total_db":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "createdbyinitial":
+                                break;
+                        }
+
+                        Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+
+                        excelColumnIndex++;
+                    }
+                }
+
+                for (int i = 1; i <= columns.Count; i++)
+                {
+                    worksheet.Column(i).Width = 20;
+                }
+
                 package.Save();
             }
             return filePath;
@@ -970,7 +1312,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (order.Number == 0)
                     {
-                        order.Number = getOrderNumber(allOrders.ToList());
+                        order.Number = OrderHelper.GetNextOrderNumber(allOrders.ToList());
                     }
                 }
                 else
@@ -1045,20 +1387,6 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(order);
                 }
             }
-        }
-
-        private int getOrderNumber(List<Order> allRecords)
-        {
-            int numStarts = 10000;
-
-            if (allRecords != null && allRecords.Count > 0)
-            {
-                numStarts = allRecords.Max(x => x.Number ?? numStarts);
-            }
-
-            numStarts = numStarts + 1;
-
-            return numStarts;
         }
 
         public async Task<List<Order>> extractValuesFromXlsx(string filePath)
@@ -1285,6 +1613,5 @@ namespace Avalia.Urdal.API.Services
             var list = await _customerNetpricessRepository.GetMultiple(x => x.CustomerId == orderObj.CustomerId && x.ProductId == productid && x.ValidUntil >= DateTime.Now.Date);
             return list.OrderByDescending(x => x.ValidUntil).FirstOrDefault();
         }
-
     }
 }

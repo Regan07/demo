@@ -1226,7 +1226,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             outgoingInvoice.Lines = lines;
-            var invoicenNew = api.Voucher.OutgoingInvoice.Save(outgoingInvoice);
+            var invoicenNew = api.Voucher.OutgoingInvoice.Save(outgoingInvoice); 
 
             invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
             invoiceObj = await _invoicesRepository.Update(invoiceObj);
@@ -1237,6 +1237,17 @@ namespace Avalia.Urdal.API.Services
             //}
 
             return invoiceObj;
+        }
+
+        public async Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool)
+        {
+            var api = await Authenticate();
+            var voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo > lastInvoiceNumberInDigitool).ToList();
+            if(voucher != null)
+            {
+                return (int)voucher.Max(x =>x.InvoiceNo);
+            }
+            return 0;
         }
 
         private async Task<string> getInvoiceItemExternal_IdFromProductOrWorkType(int? Id)
@@ -1257,7 +1268,7 @@ namespace Avalia.Urdal.API.Services
                     if (string.IsNullOrEmpty(External_Id))
                     {
                         //then try sync the product now
-                        var poProduct = CreateProduct(productObj);
+                        var poProduct = await CreateProduct(productObj);
                         if (poProduct != null)
                         {
                             External_Id = poProduct.Id.ToString();

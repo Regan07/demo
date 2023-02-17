@@ -1641,7 +1641,7 @@ namespace Avalia.Urdal.API.Services
             tripletexOrder.reference = order.Your_Reference;
             tripletexOrder.number = order.Number != null ? order.Number.ToString() : string.Empty;
 
-            tripletexOrder.invoiceComment = order.Description ?? string.Empty;
+            //tripletexOrder.invoiceComment = order.Description ?? string.Empty; // 16.2.23 commenting this for case #17982
             tripletexOrder.invoicesDueIn = order.Payment_Term ?? 14;
             if (order.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
             {
@@ -2056,8 +2056,9 @@ namespace Avalia.Urdal.API.Services
             var tripletexConfiguration = await getTripletexConfiguration();
             string _sessionToken = await returnSessionToken();
 
-            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
-            {
+            //if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            //{
+            // 8.02.23 - commenting this logic to create as invoice on tripletex for creditenote as well
                 var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
                 var vatIdAndPercentageMappings = section.Get<List<TripletexVatIdAndPercentageMapping>>();
 
@@ -2118,28 +2119,28 @@ namespace Avalia.Urdal.API.Services
 
                     return await _invoicesRepository.Update(invoice);
                 }
-            }
-            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-            {
-                if (invoice.Invoice_Ref != null)
-                {
-                    var respectiveInvoiceObj = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
-                    if (respectiveInvoiceObj != null)
-                    {
-                        string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
-                        string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}";
-                        string response = MakePOSTORPUTRequest(url, _sessionToken, null, true);
-                        var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
-                        if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
-                        {
-                            var tripletexInvoiceObj = tripleTexResponseObj.value;
-                            invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
-                            invoice.Tripletex_Url = tripletexInvoiceObj.url;
-                            return await _invoicesRepository.Update(invoice);
-                        }
-                    }
-                }
-            }
+            //}
+            //else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            //{
+            //    if (invoice.Invoice_Ref != null)
+            //    {
+            //        var respectiveInvoiceObj = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
+            //        if (respectiveInvoiceObj != null)
+            //        {
+            //            string date = invoice.Invoice_Date.Value.ToString(_tripletexDateFormat);
+            //            string url = $"{tripletexConfiguration.Api_Url}/invoice/{respectiveInvoiceObj.Tripletex_Id}/:createCreditNote?date={date}";
+            //            string response = MakePOSTORPUTRequest(url, _sessionToken, null, true);
+            //            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+            //            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            //            {
+            //                var tripletexInvoiceObj = tripleTexResponseObj.value;
+            //                invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+            //                invoice.Tripletex_Url = tripletexInvoiceObj.url;
+            //                return await _invoicesRepository.Update(invoice);
+            //            }
+            //        }
+            //    }
+            //}
 
             throw new Exception("Something went wrong during tripletex sync");
         }

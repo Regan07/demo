@@ -23,6 +23,8 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
         private readonly IDBRepository<OfferOrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly ITenantProvider _tenantProvider;
+        private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
+        private readonly IDBRepository<OfferProduct> _offerProductsRepository;
         private IDbConnection _con;
         public OfferOrderOverviewService(
             IConfiguration configuration,
@@ -33,7 +35,9 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             IDBRepository<OfferOrderOverview> orderOverviewRepository,
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<ProductUnit> unitsRepository,
-            ITenantProvider tenantProvider)
+            ITenantProvider tenantProvider,
+            IDBRepository<EquipmentProduct> equipmentProductsRepository,
+            IDBRepository<OfferProduct> offerProductsRepository)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -42,6 +46,8 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
             _orderOverviewRepository = orderOverviewRepository;
             _productTaxRepository = productTaxRepository;
             _unitsRepository = unitsRepository;
+            _equipmentProductsRepository = equipmentProductsRepository;
+            _offerProductsRepository = offerProductsRepository;
 
             _tenantProvider = tenantProvider;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
@@ -379,6 +385,43 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
                 record.Order_Index = orderIndex;
                 await _orderOverviewRepository.Update(record);
                 orderIndex++;
+            }
+        }
+
+        public async Task AddProductsToOfferFromEquipment(int equipmentId, int offerId, int userId)
+        {
+            var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
+            var orderObj = await _ordersRepository.GetById(offerId);
+            var allProducts = await _productsRepository.GetAll();
+
+            if (equipmentProducts != null && equipmentProducts.Count() > 0)
+            {
+                List<OfferProduct> offerProducts = new List<OfferProduct>();
+                foreach (var equipmentProduct in equipmentProducts)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == equipmentProduct.ProductId);
+                    if (productObj != null)
+                    {
+                        OfferProduct offerProduct = new OfferProduct();
+                        offerProduct.ProductId = productObj.Id;
+                        offerProduct.Cost = productObj.CostPrice;
+                        offerProduct.DateUsed = DateTime.Now;
+                        offerProduct.OrderId = offerId;
+                        offerProduct.Price = productObj.SalesPrice;
+                        offerProduct.UserId = userId;
+                        offerProduct.Supplier_Id = productObj.Supplier_Id;
+                        offerProduct.Qty = equipmentProduct.Qty ?? 0;
+
+                        offerProduct.Comments = equipmentProduct.Comments;
+                        offerProduct = await _offerProductsRepository.Add(offerProduct);
+                        offerProducts.Add(offerProduct);
+                    }
+                }
+                //add to the overview
+                if (offerProducts.Count > 0)
+                {
+                    await AddOrUpdateFromProduct(offerProducts);
+                }
             }
         }
     }
