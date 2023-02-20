@@ -651,6 +651,8 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                bool isExternalEmployee = user.IsExternalEmployee ?? false;
+
                 var claims = new[]
                 {
                     new Claim(Constants.USERNAME, user.UserName),
@@ -663,6 +665,7 @@ namespace Avalia.Urdal.API.Controllers
                     new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
                     new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
                     new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
+                    new Claim(Constants.IS_EXTERNAL_EMPLOYEE, isExternalEmployee.ToString()),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
                 };
 
