@@ -193,8 +193,6 @@ namespace Avalia.Urdal.API.Controllers
 
             if (isExternalUser)//if the user is an external user, need to do restriction from seeing all orders
             {
-                paginationRequest.ResponsibleId = new List<int> { userId };
-                paginationRequest.ProjectLeadId = userId;
                 paginationRequest.OnlyMyOrders = true;
             }
 
