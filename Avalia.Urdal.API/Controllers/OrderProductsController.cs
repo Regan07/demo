@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
@@ -368,7 +369,7 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             fileName += ".xlsx";
-            return Path.GetFileName(GenerateExcel(await results, fileName));
+            return Path.GetFileName(GenerateExcel(await results, fileName, filter.SelectedColumns));
         }
 
         [HttpPost]
@@ -387,7 +388,7 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             fileName += ".xlsx";
-            return Path.GetFileName(GenerateExcelForProductUsage(results, fileName));
+            return Path.GetFileName(GenerateExcelForProductUsage(results, fileName, filter.SelectedColumns));
         }
 
         [HttpPost]
@@ -418,7 +419,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
                 else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
                 fileName += ".xlsx";
-                string xlsxFile = GenerateExcel(results, fileName);
+                string xlsxFile = GenerateExcel(results, fileName, shareReportModel.Request.SelectedColumns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -437,7 +438,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await GetReportResult(shareReportModel.Request);
-                string xlsxFile = GenerateExcel(results, fileNameExcel);
+                string xlsxFile = GenerateExcel(results, fileNameExcel, shareReportModel.Request.SelectedColumns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -473,7 +474,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var results = await GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
-                string xlsxFile = GenerateExcelForProductUsage(results, fileNameExcel);
+                string xlsxFile = GenerateExcelForProductUsage(results, fileNameExcel, shareReportModel.Request.SelectedColumns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -487,7 +488,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await GetProductUsagePerEmployeeReportResult(shareReportModel.Request);
-                string xlsxFile = GenerateExcelForProductUsage(results, fileNameExcel);
+                string xlsxFile = GenerateExcelForProductUsage(results, fileNameExcel, shareReportModel.Request.SelectedColumns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -784,10 +785,11 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private string GenerateExcel(List<OrderProductReportResult> records, string fileName)
+        private string GenerateExcel(List<OrderProductReportResult> records, string fileName, List<string> selectedColumns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName;
+            selectedColumns = selectedColumns.Where(x => x != "producttype").ToList();
             if (System.IO.File.Exists(filePath))
             {
                 System.IO.File.Delete(filePath);
@@ -798,128 +800,176 @@ namespace Avalia.Urdal.API.Controllers
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Kunde";
-                worksheet.Cells[$"B{row}"].Value = "Ordre";
-                worksheet.Cells[$"C{row}"].Value = "Produkt";
-                worksheet.Cells[$"D{row}"].Value = "Antall brukt";
-                worksheet.Cells[$"E{row}"].Value = "Kost";
-                worksheet.Cells[$"F{row}"].Value = "Salgspris";
-                worksheet.Cells[$"G{row}"].Value = "DB";
-                worksheet.Cells[$"H{row}"].Value = "Brukt av";
-                worksheet.Cells[$"I{row}"].Value = "Dato";
+                foreach (var column in selectedColumns.Select((value, index) => (value, index)))
+                {
+                    string title = string.Empty;
+                    switch (column.value)
+                    {
+                        case "customername":
+                            title = "Kunde";
+                            break;
+                        case "ordernumber":
+                            title = "Ordre";
+                            break;
+                        case "productnumber":
+                            title = "Produkt";
+                            break;
+                        case "usedqty":
+                            title = "Antall brukt";
+                            break;
+                        case "cost":
+                            title = "Kost";
+                            break;
+                        case "sale_price":
+                            title = "Salgspris";
+                            break;
+                        case "db":
+                            title = "DB";
+                            break;
+                        case "usedby":
+                            title = "Brukt av";
+                            break;
+                        case "useddate":
+                            title = "Dato";
+                            break;
+                    }
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = title;
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+                }
 
                 foreach (var item in records)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = item.CustomerName;
-                    worksheet.Cells[$"A{row}"].AutoFitColumns();
-                    worksheet.Cells[$"B{row}"].Value = $"{item.OrderNumber}";
-                    worksheet.Cells[$"B{row}"].AutoFitColumns();
-                    string productName = item.ProductName;
-                    if (!string.IsNullOrEmpty(item.ProductNumber))
+                    foreach (var column in selectedColumns.Select((headerName, index) => (headerName, index)))
                     {
-                        productName = $"{item.ProductNumber} - {item.ProductName}";
-                    }
-                    worksheet.Cells[$"C{row}"].Value = productName;
-                    worksheet.Cells[$"C{row}"].AutoFitColumns();
-                    {
-                        var value = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
-                        if(value != 0)
+                        object value = string.Empty;
+                        switch (column.headerName)
                         {
-                            worksheet.Cells[$"D{row}"].Value = value;
-                            worksheet.Cells[$"D{row}"].AutoFitColumns();
-                            worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                            case "customername":
+                                value = item.CustomerName;
+                                break;
+                            case "ordernumber":
+                                value = $"{item.OrderNumber}"; ;
+                                break;
+                            case "productnumber":
+                                string productName = item.ProductName;
+                                if (!string.IsNullOrEmpty(item.ProductNumber))
+                                {
+                                    productName = $"{item.ProductNumber} - {item.ProductName}";
+                                }
+                                value = productName;
+                                break;
+                            case "usedqty":
+                                {
+                                    var usedQty = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
+                                    if (usedQty != 0)
+                                    {
+                                        value = usedQty;
+                                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                    }
+
+                                }
+                                break;
+                            case "cost":
+                                {
+                                    var cost = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
+                                    if (cost != 0)
+                                    {
+                                        value = cost;
+                                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                    }
+                                }
+                                break;
+                            case "sale_price":
+                                {
+                                    var saleprice = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
+                                    if (saleprice != 0)
+                                    {
+                                        value = saleprice;
+                                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                    }
+
+                                }
+                                break;
+                            case "db":
+                                {
+                                    var db = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
+                                    if (db != 0)
+                                    {
+                                        value = db;
+                                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                    }
+
+                                }
+                                break;
+                            case "usedby":
+                                value = item.UsedBy;
+                                break;
+                            case "useddate":
+                                value = item.UsedDate != null ? Convert.ToDateTime(item.UsedDate).ToString("dd.MM.yyyy") : string.Empty; ;
+                                break;
                         }
-                        
+                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = value;
+                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
                     }
-                    {
-                        var value = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
-                        if(value != 0)
-                        {
-                            worksheet.Cells[$"E{row}"].Value = value;
-                            worksheet.Cells[$"E{row}"].AutoFitColumns();
-                            worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                    }
-                    {
-                        var value = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
-                        if(value != 0)
-                        {
-                            worksheet.Cells[$"F{row}"].Value = value;
-                            worksheet.Cells[$"F{row}"].AutoFitColumns();
-                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                       
-                    }
-                    {
-                        var value = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
-                        if(value != 0)
-                        {
-                            worksheet.Cells[$"G{row}"].Value = value;
-                            worksheet.Cells[$"G{row}"].AutoFitColumns();
-                            worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
-                        }
-                        
-                    }
-                   
-                    worksheet.Cells[$"H{row}"].Value = item.UsedBy;
-                    worksheet.Cells[$"H{row}"].AutoFitColumns();
-                    worksheet.Cells[$"I{row}"].Value = item.UsedDate != null ? Convert.ToDateTime(item.UsedDate).ToString("dd.MM.yyyy") : string.Empty;
-                    worksheet.Cells[$"I{row}"].AutoFitColumns();
                 }
                 row++;
+                /* Sum row */
+                foreach (var column in selectedColumns.Select((headerName, index) => (headerName, index)))
                 {
-                    var value = Math.Round(records.Sum(x => x.UsedQty), 2, MidpointRounding.AwayFromZero);
-                    if(value != 0)
+                    object value = string.Empty;
+                    switch (column.headerName)
                     {
-                        worksheet.Cells[$"D{row}"].Value = value;
-                        worksheet.Cells[$"D{row}"].AutoFitColumns();
-                        worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
+                        case "usedqty":
+                            {
+                                var usedQty= Math.Round(records.Sum(x => x.UsedQty), 2, MidpointRounding.AwayFromZero);
+                                if (usedQty != 0)
+                                {
+                                    value = usedQty;
+                                }
+                            }
+                            break;
+                        case "cost":
+                            {
+                                var cost = Math.Round(records.Sum(x => x.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
+                                if (cost != 0)
+                                {
+                                    value = cost;
+                                }
+                            }
+                            break;
+                        case "sale_price":
+                            {
+                                var salePrice = Math.Round(records.Sum(x => x.Sale_Price ?? 0), 2, MidpointRounding.AwayFromZero);
+                                if (salePrice != 0)
+                                {
+                                    value = salePrice;
+                                }
+                            }
+                            break;
+                        case "db":
+                            {
+                                var db = Math.Round(records.Sum(x => x.Db ?? 0), 2, MidpointRounding.AwayFromZero);
+                                if (db != 0)
+                                {
+                                    value = db;
+                                }
+                            }
+                            break;
                     }
-                    
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = value;
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
                 }
-                {
-                    var value = Math.Round(records.Sum(x => x.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
-                    if(value != 0)
-                    {
-                        worksheet.Cells[$"E{row}"].Value = value;
-                        worksheet.Cells[$"E{row}"].AutoFitColumns();
-                        worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
-                    }
-                    
-                }
-                {
-                    var value = Math.Round(records.Sum(x => x.Sale_Price ?? 0), 2, MidpointRounding.AwayFromZero);
-                    if(value != 0)
-                    {
-                        worksheet.Cells[$"F{row}"].Value = value;
-                        worksheet.Cells[$"F{row}"].AutoFitColumns();
-                        worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
-                    }
-                    
-                }
-                {
-                    var value = Math.Round(records.Sum(x => x.Db ?? 0), 2, MidpointRounding.AwayFromZero);
-                    if(value != 0)
-                    {
-                        worksheet.Cells[$"G{row}"].Value = value;
-                        worksheet.Cells[$"G{row}"].AutoFitColumns();
-                        worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                        worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
-                    }
-                    
-                }
-                
 
                 package.Save();
             }
             return filePath;
         }
 
-        private string GenerateExcelForProductUsage(List<ProductUsagePerEmployeeReportResult> records, string fileName)
+        private string GenerateExcelForProductUsage(List<ProductUsagePerEmployeeReportResult> records, string fileName, List<string> selectedColumns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName;
@@ -933,14 +983,40 @@ namespace Avalia.Urdal.API.Controllers
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Brukt av";
-                worksheet.Cells[$"B{row}"].Value = "Vareforbruk Nummer";
-                worksheet.Cells[$"C{row}"].Value = "Vareforbruk";
-                worksheet.Cells[$"D{row}"].Value = "Produkttype";
-                worksheet.Cells[$"E{row}"].Value = "Antall brukt";
-                worksheet.Cells[$"F{row}"].Value = "Kost";
-                worksheet.Cells[$"G{row}"].Value = "Salgspris";
-                worksheet.Cells[$"H{row}"].Value = "DB";
+                foreach (var column in selectedColumns.Select((value, index) => (value, index)))
+                {
+                    string title = string.Empty;
+                    switch (column.value)
+                    {
+                        case "employeename":
+                            title = "Brukt av";
+                            break;
+                        case "productnumber":
+                            title = "Vareforbruk Nummer";
+                            break;
+                        case "productname":
+                            title = "Vareforbruk";
+                            break;
+                        case "producttype":
+                            title = "Produkttype";
+                            break;
+                        case "usedqty":
+                            title = "Antall brukt";
+                            break;
+                        case "cost":
+                            title = "Kost";
+                            break;
+                        case "sale_price":
+                            title = "Salgspris";
+                            break;
+                        case "db":
+                            title = "DB";
+                            break;
+                    }
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = title;
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+                }
 
                 foreach (var record in records)
                 {
@@ -949,97 +1025,126 @@ namespace Avalia.Urdal.API.Controllers
                         foreach (var item in record.Products)
                         {
                             row++;
-                            worksheet.Cells[$"A{row}"].Value = record.EmployeeName;
-                            worksheet.Cells[$"A{row}"].AutoFitColumns();
-                            worksheet.Cells[$"B{row}"].Value = $"{item.ProductNumber}";
-                            worksheet.Cells[$"B{row}"].AutoFitColumns();
-                            worksheet.Cells[$"C{row}"].Value = item.ProductName;
-                            worksheet.Cells[$"C{row}"].AutoFitColumns();
-                            worksheet.Cells[$"D{row}"].Value = item.ProductType;
-                            worksheet.Cells[$"D{row}"].AutoFitColumns();
-
+                            foreach (var column in selectedColumns.Select((headerName, index) => (headerName, index)))
                             {
-                                var value = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
-                                if (value != 0)
+                                object value = string.Empty;
+                                switch (column.headerName)
                                 {
-                                    worksheet.Cells[$"E{row}"].Value = value;
-                                    worksheet.Cells[$"E{row}"].AutoFitColumns();
-                                    worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
-                                }
+                                    case "employeename":
+                                        value = record.EmployeeName;
+                                        break;
+                                    case "productnumber":
+                                        value = $"{item.ProductNumber}";
+                                        break;
+                                    case "productname":
+                                        value = item.ProductName;
+                                        break;
+                                    case "producttype":
+                                        value = item.ProductType;
+                                        break;
+                                    case "usedqty":
+                                        value = "Antall brukt";
+                                        {
+                                            var usedQty = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
+                                            if (usedQty != 0)
+                                            {
+                                                value = usedQty;
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
+                                        }
+                                        break;
+                                    case "cost":
+                                        {
+                                            var cost = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            if (cost != 0)
+                                            {
+                                                value = cost;
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
+                                        }
+                                        break;
+                                    case "sale_price":
+                                        {
+                                            var saleprice = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            if (saleprice != 0)
+                                            {
+                                                value = saleprice;
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
 
-                            }
-                            {
-                                var value = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
-                                if (value != 0)
-                                {
-                                    worksheet.Cells[$"F{row}"].Value = value;
-                                    worksheet.Cells[$"F{row}"].AutoFitColumns();
-                                    worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
-                                }
-                            }
-                            {
-                                var value = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
-                                if (value != 0)
-                                {
-                                    worksheet.Cells[$"G{row}"].Value = value;
-                                    worksheet.Cells[$"G{row}"].AutoFitColumns();
-                                    worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
-                                }
+                                        }
+                                        break;
+                                    case "db":
+                                        {
+                                            var db = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            if (db != 0)
+                                            {
+                                                value = db;
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
 
-                            }
-                            {
-                                var value = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
-                                if (value != 0)
-                                {
-                                    worksheet.Cells[$"H{row}"].Value = value;
-                                    worksheet.Cells[$"H{row}"].AutoFitColumns();
-                                    worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                        break;
                                 }
-
+                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = value;
+                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
                             }
+                            
+                            
                         }
                         //total
                         row++;
-                        worksheet.Cells[$"D{row}"].Value = "Total:";
-
+                        // worksheet.Cells[$"D{row}"].Value = "Total:";
+                        foreach (var column in selectedColumns.Select((headerName, index) => (headerName, index)))
                         {
-                            var value = Math.Round(record.Products.Sum(x => x.UsedQty), 2, MidpointRounding.AwayFromZero);
-                            if (value != 0)
+                            object value = string.Empty;
+                            switch (column.headerName)
                             {
-                                worksheet.Cells[$"E{row}"].Value = value;
-                                worksheet.Cells[$"E{row}"].AutoFitColumns();
-                                worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
+                                case "usedqty":
+                                    {
+                                        var usedQty = Math.Round(record.Products.Sum(x => x.UsedQty), 2, MidpointRounding.AwayFromZero);
+                                        if (usedQty != 0)
+                                        {
+                                            value = usedQty;
+                                        }
+                                    }
+                                    break;
+                                case "cost":
+                                    {
+                                        var cost = Math.Round(record.Products.Sum(x => x.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
+                                        if (cost != 0)
+                                        {
+                                            value = cost;
+                                        }
+                                    }
+                                    break;
+                                case "sale_price":
+                                    {
+                                        var salePrice = Math.Round(record.Products.Sum(x => x.Sale_Price ?? 0), 2, MidpointRounding.AwayFromZero);
+                                        if (salePrice != 0)
+                                        {
+                                            value = salePrice;
+                                        }
+                                    }
+                                    break;
+                                case "db":
+                                    {
+                                        var db = Math.Round(record.Products.Sum(x => x.Db ?? 0), 2, MidpointRounding.AwayFromZero);
+                                        if (db != 0)
+                                        {
+                                            value = db;
+                                        }
+                                    }
+                                    break;
                             }
-
-                        }
-                        {
-                            var value = Math.Round(record.Products.Sum(x => x.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
-                            if (value != 0)
-                            {
-                                worksheet.Cells[$"F{row}"].Value = value;
-                                worksheet.Cells[$"F{row}"].AutoFitColumns();
-                                worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
-                            }
-                        }
-                        {
-                            var value = Math.Round(record.Products.Sum(x => x.Sale_Price ?? 0), 2, MidpointRounding.AwayFromZero);
-                            if (value != 0)
-                            {
-                                worksheet.Cells[$"G{row}"].Value = value;
-                                worksheet.Cells[$"G{row}"].AutoFitColumns();
-                                worksheet.Cells[$"G{row}"].Style.Numberformat.Format = "# ###.00";
-                            }
-
-                        }
-                        {
-                            var value = Math.Round(record.Products.Sum(x => x.Db ?? 0), 2, MidpointRounding.AwayFromZero);
-                            if (value != 0)
-                            {
-                                worksheet.Cells[$"H{row}"].Value = value;
-                                worksheet.Cells[$"H{row}"].AutoFitColumns();
-                                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
-                            }
-
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = value;
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Font.Bold = true;
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
                         }
                     }
                 }

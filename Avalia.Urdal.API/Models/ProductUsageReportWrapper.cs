@@ -16,6 +16,7 @@ namespace Avalia.Urdal.API.Models
         public List<int> Products { get; set; }
         public DateTime? Start { get; set; }
         public DateTime? End { get; set; }
+        public List<string> SelectedColumns { get; set; }
     }
 
 
