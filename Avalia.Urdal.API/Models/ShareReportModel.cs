@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Models
         public List<string> To { get; set; }
         public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
         public string Content { get; set; }
+        public bool IsLandscape { get; set; }
 
     }
 
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Models
         public List<string> To { get; set; }
         public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
         public string Content { get; set; }
+        public bool IsLandscape { get; set; }
     }
     public class DateStartEnd
     {

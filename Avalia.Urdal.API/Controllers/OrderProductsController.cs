@@ -406,7 +406,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
                 else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
                 fileName += ".pdf";
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileName, shareReportModel.IsLandscape);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -432,7 +432,7 @@ namespace Avalia.Urdal.API.Controllers
                 else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
                 string fileNameExcel = fileName + ".xlsx";
                 string fileNamePdf = fileName + ".pdf";
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf, shareReportModel.IsLandscape);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -465,7 +465,7 @@ namespace Avalia.Urdal.API.Controllers
             string fileNamePdf = fileName + ".pdf";
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf, shareReportModel.IsLandscape);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -482,7 +482,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf);
+                string pdfFile = GeneratePdfReport(shareReportModel.Content, fileNamePdf, shareReportModel.IsLandscape);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -1153,7 +1153,7 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        private string GeneratePdfReport(string content, string fileName)
+        private string GeneratePdfReport(string content, string fileName, bool isLandscape)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName;
@@ -1164,9 +1164,9 @@ namespace Avalia.Urdal.API.Controllers
                 Title = $"{_configuration["SystemName"]} Rapport",
                 Content = htmlContent,
                 OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                Orientation = isLandscape ? PdfPageOrientation.Landscape : PdfPageOrientation.Portrait
             });
-
             return filePath;
         }
     }
