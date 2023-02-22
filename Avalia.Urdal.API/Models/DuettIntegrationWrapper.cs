@@ -84,7 +84,8 @@ namespace Avalia.Urdal.API.Models
 
     }
 
-    public class DuettVoucher {
+    public class DuettVoucher 
+    {
         public int id { get; set; }
         public List<DuettAttachemnts> attachemnts { get; set; }
         public bool lockVoucher { get; set; }
@@ -92,6 +93,12 @@ namespace Avalia.Urdal.API.Models
         public List<DuettVoucherLines> voucherList { get; set; }
         public int? voucherNumber { get; set; }
         public int voucherYear { get; set; }
+        public DuettVoucherConfig config { get; set; }
+    }
+
+    public class DuettVoucherConfig
+    {
+        public bool automatedLedgerPosting { get; set; }
     }
 
     public class DuettVoucherLines
