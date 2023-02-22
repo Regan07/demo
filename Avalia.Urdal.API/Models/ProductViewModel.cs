@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -31,5 +32,12 @@ namespace Avalia.Urdal.API.Models
         public int Invoice_Id { get; set; }
         public int? Order_Index { get; set; }
         public bool? Is_Excluded { get; set; }
+    }
+
+    public class ProductsOnBulkSave
+    {
+        public Product Product { get; set; }
+        public ProductGroup ProductGroup { get; set; }
+        public Customer Supplier { get; set; }
     }
 }

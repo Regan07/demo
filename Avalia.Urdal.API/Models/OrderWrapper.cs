@@ -17,4 +17,16 @@ namespace Avalia.Urdal.API.Models
         public int CCSheetTotal { get; set; }
         public int StoreSaleTotal { get; set; }
     }
+    public class OrdersOnBulkSave
+    {
+        public Customer Customer { get; set; }
+        public Order Order { get; set; }
+        public List<OrderLines> OrderLines { get; set; }
+        public User Supplier { get; set; }
+    }
+    public class OrderLines
+    {
+        public OrderProduct OrderProduct { get; set; }
+        public Product Product { get; set; }
+    }
 }

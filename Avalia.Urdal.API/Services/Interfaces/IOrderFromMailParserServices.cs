@@ -9,5 +9,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IOrderFromMailParserServices
     {
         Task<bool> CreateOrderFromMailParser(SolheimMailParserModel model, List<OrderProduct> products);
+        Task<bool> AddOrUpdateBulkProducts(List<ProductsOnBulkSave> products);
     }
 }

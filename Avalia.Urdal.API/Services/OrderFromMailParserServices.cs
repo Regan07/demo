@@ -5,10 +5,12 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using HtmlAgilityPack;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -22,13 +24,22 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
+        private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
         private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
+        private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
+        private readonly IDBRepository<SalesAccount> _salesAccountRepository;
+        private readonly IDBRepository<Warehouse> _warehouseRepository;
+        private readonly IDBRepository<WarehouseLocation> _warehouseLocationRepository;
+        private readonly IDBRepository<ProductWarehouseLocation> _productDefaultWarehouseRepository;
+        private readonly IDBRepository<ProductGroup> _productGroupRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSalesTypeRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
 
         private readonly IOrderOverviewServices _orderOverViewService;
+        private readonly IProductPriceHistoryServices _productPriceHistoryServices;
 
         public OrderFromMailParserServices(IConfiguration configuration, string dbName,
             IOrderOverviewServices orderOverViewService)
@@ -40,12 +51,21 @@ namespace Avalia.Urdal.API.Services
             _orderProductRepository = new DBRepository<OrderProduct>(configuration, dbName);
             _orderOverviewRepository = new DBRepository<OrderOverview>(configuration, dbName);
             _productUnitRepository = new DBRepository<ProductUnit>(configuration, dbName);
+            _warehouseRepository = new DBRepository<Warehouse>(configuration, dbName);
+            _warehouseLocationRepository = new DBRepository<WarehouseLocation>(configuration, dbName);
+            _productDefaultWarehouseRepository = new DBRepository<ProductWarehouseLocation>(configuration, dbName);
+            _unitMatrixRepository = new DBRepository<UnitMatrix>(configuration, dbName);
             _productRepository = new DBRepository<Product>(configuration, dbName);
+            _productGroupRepository = new DBRepository<ProductGroup>(configuration, dbName);
             _customerSalesTypeRepository = new DBRepository<CustomerSaleType>(configuration, dbName);
             _systemConfigRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
             _orderCategoryRepository = new DBRepository<OrderCategory>(configuration, dbName);
             _orderTypeRepository = new DBRepository<OrderType>(configuration, dbName);
+            _productSupplierRepository = new DBRepository<ProductSupplier>(configuration, dbName);
+            _productPriceHistoryRepository = new DBRepository<ProductPriceHistory>(configuration, dbName);
+            _salesAccountRepository = new DBRepository<SalesAccount>(configuration, dbName);
 
+            _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, dbName);
             _orderOverViewService = orderOverViewService;
         }
 
@@ -80,7 +100,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                List<Customer> allCustomers = (List<Customer>)await _customerRepository.GetAll();
+                IEnumerable<Customer> allCustomers = await _customerRepository.GetAll();
                 customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(allCustomers);
                 var createdCustomer = await _customerRepository.Add(customer);
                 await createMainAddressAndFacilityAddress(createdCustomer);
@@ -142,6 +162,245 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<bool> AddOrUpdateBulkProducts(List<ProductsOnBulkSave> products)
+        {
+            var allProducts = await _productRepository.GetAll();
+            var defaultProductUnit = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            var defaultWarehouse = await _warehouseRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            var defaultWarehouseLocation = await _warehouseLocationRepository.GetSingle(x => x.IsDefault);
+            var allCustomers = await _customerRepository.GetMultiple(x => x.IsSupplier != null && (bool)x.IsSupplier);
+            var allCustomerAddresses = await _customerAddressRepository.GetAll();
+            var defaultSaleAccount = await _salesAccountRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+
+            if (products == null) return false;
+            foreach (var productModel in products)
+            {
+                var allProductGroups = await _productGroupRepository.GetAll();
+
+                var pcKasseGroup = productModel.ProductGroup;
+                var pcKasseProduct = productModel.Product;
+                var pcKasseSupplier = productModel.Supplier;
+                // Check ProductGroup, if available use the ID or create new
+                if (pcKasseGroup != null)
+                {
+                    var productGroupObj = allProductGroups.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == pcKasseGroup.PcKasse_Id);
+                    var addedOrUpdatedGroupId = 0;
+                    if (productGroupObj != null)
+                    {
+                        // update product group!
+                        productGroupObj.Name = pcKasseGroup.Name;
+                        var updatedGroup = await _productGroupRepository.Update(productGroupObj);
+                        addedOrUpdatedGroupId = updatedGroup.Id;
+                    } else
+                    {
+                        // add product group!
+                        ProductGroup productGroup = new ProductGroup();
+                        productGroup.Name = pcKasseGroup.Name;
+                        productGroup.IsActive = true;
+                        productGroup.PcKasse_Id = pcKasseGroup.PcKasse_Id;
+                        var newlyAddedGroup = await _productGroupRepository.Add(productGroup);
+                        addedOrUpdatedGroupId = newlyAddedGroup.Id;
+                    }
+                    pcKasseProduct.Group_Id = addedOrUpdatedGroupId;
+                }
+
+                // Check Product, if available use the ID or create new
+                if (pcKasseProduct != null)
+                {
+                    var productObj = allProducts.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == pcKasseProduct.PcKasse_Id);
+                    if (productObj != null)
+                    {
+                        var oldProduct = CommonHelper.Clone(productObj);
+                        // update product!
+                        productObj.Name = pcKasseProduct.Name;
+                        productObj.Number = pcKasseProduct.Number;
+                        productObj.SalesPrice = pcKasseProduct.SalesPrice;
+                        productObj.VATId = pcKasseProduct.VATId;
+                        // calculate gross margin & salesprice inc vat
+                        var costPrice = productObj.CostPrice;
+                        var salesPrice = pcKasseProduct.SalesPrice;
+                        float grossMargin = 0;
+                        if (costPrice != 0 && salesPrice != 0)
+                        {
+                            grossMargin = (float)((salesPrice - costPrice) / costPrice * 100);
+                            productObj.GrosMargin = grossMargin;
+                        }
+                        if (salesPrice != 0)
+                        {
+                            // just check if we get the VAT also from DB and set it!
+                            float salesIncVat = ((float)(salesPrice * (productObj.VATId + 100) / 100));
+                            productObj.SalesPriceIncVat = salesIncVat;
+                        }
+                        productObj.Group_Id = pcKasseProduct.Group_Id;
+                        var updatedObj = await _productRepository.Update(productObj);
+                        // update price history as well
+                        await _productPriceHistoryServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldProduct, updatedObj, "by_pckasse", 0);
+                    }
+                    else
+                    {
+                        // add product!
+                        Product product = new Product();
+                        product.IsActive = true;
+                        product.Name = pcKasseProduct.Name;
+                        product.Number = pcKasseProduct.Number;
+                        product.SalesPrice = pcKasseProduct.SalesPrice;
+                        product.SalesPriceIncVat = pcKasseProduct.SalesPrice;
+                        product.CostPrice = 0;
+                        product.GrosMargin = 0;
+                        product.StockItem = true;
+                        product.Group_Id = pcKasseProduct.Group_Id;
+                        product.Type = Constants.PRODUCT_TYPE_PRODUCT;
+                        product.PriceValidFrom = DateTime.Now;
+                        product.VATId = pcKasseProduct.VATId;
+                        if (defaultSaleAccount != null)
+                        {
+                            product.SalesAccountId = defaultSaleAccount.Id;
+                        }
+                        if (defaultProductUnit != null)
+                        {
+                            product.UnitId = defaultProductUnit.Id;
+                        }
+                        product.PcKasse_Id = pcKasseProduct.PcKasse_Id;
+
+                        var addedProductObj = await _productRepository.Add(product);
+                        if (defaultProductUnit != null)
+                        {
+                            UnitMatrix matrix = new UnitMatrix();
+                            matrix.ProductId = addedProductObj.Id;
+                            matrix.UnitId = product.UnitId;
+                            matrix.Qty = 1;
+                            matrix.OrderQty = 1;
+                            matrix.MinQty = 1;
+                            matrix.IsSaleUnit = true;
+                            matrix.IsSupplier = true;
+                            await _unitMatrixRepository.Add(matrix);
+                        }
+
+                        if (defaultWarehouse != null && defaultWarehouseLocation != null)
+                        {
+                            ProductWarehouseLocation defaultLocation = new ProductWarehouseLocation();
+                            defaultLocation.ProductId = addedProductObj.Id;
+                            defaultLocation.WarehouseId = defaultWarehouse.Id;
+                            defaultLocation.LocationId = defaultWarehouseLocation.Id;
+                            await _productDefaultWarehouseRepository.Add(defaultLocation);
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        public async Task<bool> AddOrUpdateBulkOrders(List<OrdersOnBulkSave> orders)
+        {
+            //var allProducts = await _productRepository.GetAll();
+            //var defaultProductUnit = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            //var defaultWarehouse = await _warehouseRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+            //var defaultWarehouseLocation = await _warehouseLocationRepository.GetSingle(x => x.IsDefault);
+            //var allProductGroups = await _productGroupRepository.GetAll();
+            //var allCustomers = await _customerRepository.GetMultiple(x => x.IsSupplier != null && (bool)x.IsSupplier);
+            //var allCustomerAddresses = await _customerAddressRepository.GetAll();
+
+            //if (orders == null) return false;
+            //foreach (var orderModel in orders)
+            //{
+            //    var pcKasseCustomer = orderModel.Customer;
+            //    var pcKasseCustomerAddress = orderModel.Custom;
+            //    var pcKasseSupplier = productModel.Supplier;
+            //    // Check Customer, if available use the ID or create new
+            //    var productGroupObj = allProductGroups.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == pcKasseGroup.PcKasse_Id);
+            //    var addedOrUpdatedGroupId = 0;
+            //    if (productGroupObj != null)
+            //    {
+            //        // update product group!
+            //        productGroupObj.Name = pcKasseGroup.Name;
+            //        var updatedGroup = await _productGroupRepository.Update(productGroupObj);
+            //        addedOrUpdatedGroupId = updatedGroup.Id;
+            //    }
+            //    else
+            //    {
+            //        // add product group!
+            //        ProductGroup productGroup = new ProductGroup();
+            //        productGroup.Name = pcKasseGroup.Name;
+            //        productGroup.IsActive = true;
+            //        var newlyAddedGroup = await _productGroupRepository.Add(productGroup);
+            //        addedOrUpdatedGroupId = newlyAddedGroup.Id;
+            //    }
+            //    pcKasseProduct.Group_Id = addedOrUpdatedGroupId;
+
+            //    // Check Product, if available use the ID or create new
+            //    var productObj = allProducts.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == pcKasseProduct.PcKasse_Id);
+            //    if (productObj != null)
+            //    {
+            //        var oldProduct = CommonHelper.Clone(productObj);
+            //        // update product!
+            //        productObj.Name = pcKasseProduct.Name;
+            //        productObj.Number = pcKasseProduct.Number;
+            //        productObj.SalesPrice = pcKasseProduct.SalesPrice;
+            //        // calculate gross margin & salesprice inc vat
+            //        var costPrice = pcKasseProduct.CostPrice;
+            //        var salesPrice = pcKasseProduct.SalesPrice;
+            //        float grossMargin = 0;
+            //        if (costPrice != 0 && salesPrice != 0)
+            //        {
+            //            grossMargin = (float)((salesPrice - costPrice) / costPrice * 100);
+            //            productObj.GrosMargin = grossMargin;
+            //        }
+            //        if (salesPrice != 0)
+            //        {
+            //            // just check if we get the VAT also from DB and set it!
+            //            float salesIncVat = ((float)(salesPrice * (productObj.VATId + 100) / 100));
+            //            productObj.SalesPriceIncVat = salesIncVat;
+            //        }
+            //        productObj.Group_Id = pcKasseProduct.Group_Id;
+            //        var updatedObj = await _productRepository.Update(productObj);
+            //        // update price history as well
+            //        await ProductHelper.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldProduct, updatedObj, "By PcKasse", 0, _productSupplierRepository,
+            //            _productRepository, _productPriceHistoryRepository);
+            //    }
+            //    else
+            //    {
+            //        // add product!
+            //        Product product = new Product();
+            //        product.IsActive = true;
+            //        product.Name = pcKasseProduct.Name;
+            //        product.Number = pcKasseProduct.Number;
+            //        product.SalesPrice = pcKasseProduct.SalesPrice;
+            //        product.SalesPriceIncVat = pcKasseProduct.SalesPriceIncVat;
+            //        product.CostPrice = pcKasseProduct.CostPrice;
+            //        product.GrosMargin = 0;
+            //        product.StockItem = true;
+            //        product.Group_Id = pcKasseProduct.Group_Id;
+            //        if (defaultProductUnit != null)
+            //        {
+            //            product.UnitId = defaultProductUnit.Id;
+            //        }
+            //        var addedProductObj = await _productRepository.Add(product);
+            //        if (defaultProductUnit != null)
+            //        {
+            //            UnitMatrix matrix = new UnitMatrix();
+            //            matrix.ProductId = addedProductObj.Id;
+            //            matrix.UnitId = product.UnitId;
+            //            matrix.Qty = 1;
+            //            matrix.OrderQty = 1;
+            //            matrix.MinQty = 1;
+            //            matrix.IsSaleUnit = true;
+            //            matrix.IsSupplier = true;
+            //            await _unitMatrixRepository.Add(matrix);
+            //        }
+
+            //        if (defaultWarehouse != null && defaultWarehouseLocation != null)
+            //        {
+            //            ProductWarehouseLocation defaultLocation = new ProductWarehouseLocation();
+            //            defaultLocation.ProductId = addedProductObj.Id;
+            //            defaultLocation.WarehouseId = defaultWarehouse.Id;
+            //            defaultLocation.LocationId = defaultWarehouseLocation.Id;
+            //            await _productDefaultWarehouseRepository.Add(defaultLocation);
+            //        }
+            //    }
+            //}
+            return true;
+        }
+
         private async Task createMainAddressAndFacilityAddress(Customer customer)
         {
             if (!string.IsNullOrEmpty(customer.Address))
@@ -187,10 +446,10 @@ namespace Avalia.Urdal.API.Services
             await _orderHistoryRepository.Add(orderHistory);
 
             // add orderlines
-            await AddOrUpdateFromProduct(orderProducts, newObj);
+            await AddOrUpdateOrderLines(orderProducts, newObj);
         }
 
-        private async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, Order order)
+        private async Task<List<OrderOverview>> AddOrUpdateOrderLines(List<OrderProduct> orderProducts, Order order)
         {
             if (orderProducts != null)
             {

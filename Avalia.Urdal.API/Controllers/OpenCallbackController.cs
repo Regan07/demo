@@ -43,12 +43,12 @@ namespace Avalia.Urdal.API.Controllers
 
             _logger.LogInfo("sensors_data event is called, Domain : " + domain);
             _logger.LogInfo("sensors_data event is called, Data: " + JsonConvert.SerializeObject(model));
-            if(domain == "avalia")
+            if (domain == "avalia")
             {
                 domain = "avalia_no";
             }
             var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
-            if(tenantObj != null)
+            if (tenantObj != null)
             {
                 IEquipmentSensorServices equipmentSensorServices = new EquipmentSensorServices(_configuration, tenantObj.DBName);
                 await equipmentSensorServices.RegisterSensorData(model);
@@ -64,7 +64,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("receive_from_mailparser")]
         public async Task<ActionResult<bool>> ReceiveFromMailParser(
             SolheimMailParserModel model, string domain,
-            [FromServices] IAdminDBRepository<Tenant> adminRepository)
+            [FromServices] IAdminDBRepository<Tenant> adminRepository,
+            [FromServices] IOpenCallbackServices openCallbackServices)
         {
             _logger.LogInfo("receive_from_mailparser event is called, Domain : " + domain);
             _logger.LogInfo("receive_from_mailparser event is called, Data: " + JsonConvert.SerializeObject(model));
@@ -73,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             List<OrderProduct> products = new List<OrderProduct>();
             if (model != null && model.OrderProductsHtml != null)
             {
-                products = constructOrderProducts(model.OrderProductsHtml);
+                products = openCallbackServices.ConstructOrderProducts(model.OrderProductsHtml);
                 _logger.LogInfo("Processed Data: " + JsonConvert.SerializeObject(products));
             }
 
@@ -102,77 +103,37 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private List<OrderProduct> constructOrderProducts(string productsHtml)
+        [HttpPost]
+        [Route("products_bulk_save")]
+        public async Task<ActionResult<bool>> SaveProductsAsBulk(
+            List<ProductsOnBulkSave> model, string domain,
+            [FromServices] IAdminDBRepository<Tenant> adminRepository)
         {
-            List<OrderProduct> products = new List<OrderProduct>();
+            _logger.LogInfo("products_bulk_save event is called, Domain : " + domain);
 
-            HtmlDocument htmlDoc = new HtmlDocument();
-            htmlDoc.LoadHtml(productsHtml);
-            var rows = htmlDoc.DocumentNode.SelectNodes("//table//tr");
-
-            var lastRowIndex = rows.Count - 1;
-            var lastInvoiceRowIndex = lastRowIndex - 1;
-
-            for (int j = 0; j < rows.Count; j++)
+            if (domain == "avalia")
             {
-                OrderProduct product = new OrderProduct();
-                if (j == 0 || j == lastRowIndex) continue; // Skipping the header section and total row!
-                var row = rows[j];
-                var cells = row.SelectNodes("td");
-                if (j == lastInvoiceRowIndex && cells != null && cells.Count <= 2) // Frakt row, adding cells.Count <= 2 since that row will only have 2 columns(it uses colspan)
+                domain = "avalia_no";
+            }
+            if (domain != null)
+            {
+                var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
+                if (tenantObj != null)
                 {
-                    for (int i = 0; i < cells.Count; i++)
-                    {
-                        switch (i)
-                        {
-                            case 0:
-                                product.Product_Text = cells[i].InnerText;
-                                break;
-                            case 1:
-                                string totalPrice = cells[i].InnerText;
-                                product.Price = removeCharactersFromString(totalPrice);
-                                break;
-                        }
-                        product.Qty = 1;
-                    }
-                    products.Add(product);
+                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
+                    await orderFromMailServices.AddOrUpdateBulkProducts(model);
+                    return true;
                 }
                 else
                 {
-                    if (cells != null)
-                    {
-                        for (int i = 0; i < cells.Count; i++)
-                        {
-                            switch (i)
-                            {
-                                case 0:
-                                    product.Product_Text = cells[i].InnerText;
-                                    break;
-                                case 1:
-                                    string totalQty = cells[i].InnerText;
-                                    product.Qty = removeCharactersFromString(totalQty);
-                                    break;
-                                case 2:
-                                    string totalPrice = cells[i].InnerText;
-                                    product.Price = removeCharactersFromString(totalPrice);
-                                    break;
-                            }
-                        }
-                        products.Add(product);
-                    }
+                    throw new Exception($"No such tenant ({domain}) found!");
                 }
             }
-
-            return products;
-        }
-
-        private float removeCharactersFromString(string value)
-        {
-            string priceNumberOnly = Regex.Replace(value, "[^0-9.,+-]", "");
-            priceNumberOnly = Regex.Replace(priceNumberOnly, "[,]", ".");
-            priceNumberOnly = Regex.Replace(priceNumberOnly, "[.-]", "");
-            float formattedPrice = float.Parse(priceNumberOnly);
-            return formattedPrice;
+            else
+            {
+                return false;
+            }
         }
     }
 }
