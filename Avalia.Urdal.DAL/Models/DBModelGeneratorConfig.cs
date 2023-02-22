@@ -261,6 +261,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OfferEarningAndDiscount table.
+    /// </summary>
+    [Table("OfferEarningAndDiscount", Schema = "dbo")]
+    public partial class OfferEarningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OfferId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+        public virtual decimal? PercentageValue { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderEearningAndDiscount table.
     /// </summary>
     [Table("OrderEearningAndDiscount", Schema = "dbo")]

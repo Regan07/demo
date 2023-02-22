@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
+        private readonly IMapper _mapper;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
@@ -50,7 +52,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
-            IDBRepository<OfferHistory> offerHistoriesRepository
+            IDBRepository<OfferHistory> offerHistoriesRepository,
+            IMapper mapper
             )
         {
             _configuration = configuration;
@@ -62,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
             _offerOrderOverviewService = offerOrderOverviewService;
             _hostingEnvironment = hostingEnvironment;
             _offerHistoriesRepository = offerHistoriesRepository;
+            _mapper = mapper;
 
             userId = _authServices.GetUserId();
         }
@@ -348,6 +352,8 @@ namespace Avalia.Urdal.API.Controllers
            [FromServices] IOfferServices offerServices,
            [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepo,
            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+           [FromServices] IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepo,
+        [FromServices] IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepo,
            int order_id, bool copyFoldersAndDocuments, bool copyProducts, bool copy_images)
         {
             var nextOfferNumber = await getNumber();
@@ -360,13 +366,29 @@ namespace Avalia.Urdal.API.Controllers
                 List<OfferEquipment> offerEquipments = new List<OfferEquipment>();
                 foreach (OrderEquipment orderEquipment in orderEquipments)
                 {
-                    OfferEquipment offerEquipment = new OfferEquipment();
+                    var offerEquipment = _mapper.Map<OfferEquipment>(orderEquipment);
+                    offerEquipment.Id = 0;
                     offerEquipment.Offer_Id = newObj.Id;
-                    offerEquipment.Equipment_Id = orderEquipment.Equipment_Id;
                     offerEquipments.Add(offerEquipment);
                 }
                 await offerEquipmentRepo.AddMultiple(offerEquipments);
             }
+
+            // Copy Offer Earning and Discount data to order
+            var orderEarningAndDiscounts = await orderEarningAndDiscountRepo.GetMultiple(x => x.OrderId == order_id);
+            if (orderEarningAndDiscounts != null && orderEarningAndDiscounts.Count() > 0)
+            {
+                List<OfferEarningAndDiscount> offerEarningAndDiscounts = new List<OfferEarningAndDiscount>();
+                foreach (OrderEearningAndDiscount orderEarningAndDiscount in orderEarningAndDiscounts)
+                {
+                    var offerEarningAndDiscount = _mapper.Map<OfferEarningAndDiscount>(orderEarningAndDiscount);
+                    offerEarningAndDiscount.Id = 0;
+                    offerEarningAndDiscount.OfferId = newObj.Id;
+                    offerEarningAndDiscounts.Add(offerEarningAndDiscount);
+                }
+                await offerEarningAndDiscountRepo.AddMultiple(offerEarningAndDiscounts);
+            }
+
             //add history
             await addHistory(newObj, "Created from order");
 
