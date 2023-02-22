@@ -2576,7 +2576,7 @@ namespace Avalia.Urdal.API.Controllers
                     htmlContent = htmlContent.Replace("{{supplier_country}}", supplierObj.Country ?? String.Empty);
 
                     share.To = new List<string> { supplierObj.Email };
-                    string filePath = GeneratePdfReport(htmlContent, false, "Price_request_"+ DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
+                    string filePath = GeneratePdfReport(htmlContent, false, "Prisforespørsel_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
                     if (System.IO.File.Exists(filePath))
                     {
                         List<AttachmentModel> currentAttachments = new List<AttachmentModel>();
