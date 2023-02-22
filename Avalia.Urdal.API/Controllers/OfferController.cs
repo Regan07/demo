@@ -563,7 +563,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 //add history
-                await addHistory(obj, "Sent");
+                string receipents = model.To != null ? JsonConvert.SerializeObject(model.To) : null;
+                await addHistory(obj, "Sent", receipents);
                 
                 return true;
             }
@@ -732,14 +733,19 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        private async Task addHistory(Offer obj, string comments = null)
+        private async Task addHistory(Offer obj, string comments = null, string receipents = null)
         {
             OfferHistory offerHistory = new OfferHistory();
             offerHistory.OfferId = obj.Id;
             offerHistory.Status = obj.Status;
             offerHistory.UpdatedOn = DateTime.Now;
             offerHistory.UpdatedBy = _authServices.GetUserId();
-            if(!string.IsNullOrEmpty(comments))
+            if (!string.IsNullOrEmpty(receipents))
+            {
+                offerHistory.Recipients = receipents;
+            }
+
+            if (!string.IsNullOrEmpty(comments))
             {
                 offerHistory.Comments = comments;
             }
