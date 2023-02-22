@@ -43,6 +43,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
+        private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
+        private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IMapper _mapper;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
@@ -53,6 +55,8 @@ namespace Avalia.Urdal.API.Controllers
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<OfferHistory> offerHistoriesRepository,
+            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IMapper mapper
             )
         {
@@ -65,6 +69,8 @@ namespace Avalia.Urdal.API.Controllers
             _offerOrderOverviewService = offerOrderOverviewService;
             _hostingEnvironment = hostingEnvironment;
             _offerHistoriesRepository = offerHistoriesRepository;
+            _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
+            _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
             _mapper = mapper;
 
             userId = _authServices.GetUserId();
@@ -271,6 +277,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj = await _sharePointFolderServices.SyncOfferFolder(obj);
 
                 var newObj = await _offerRepository.Add(obj);
+
+                // clone the earnings and discounts from customer
+                cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id);
 
                 //add history
                 await addHistory(newObj, "Created");
@@ -770,6 +779,26 @@ namespace Avalia.Urdal.API.Controllers
                 offerHistory.Comments = "Updated";
             }
             await _offerHistoriesRepository.Add(offerHistory);
+        }
+
+        private async void cloneEarningAndDiscountsFromCustomer(int offerId, int? customerId)
+        {
+            if (customerId > 0)
+            {
+                var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var offerEarningAndDiscounts = new List<OfferEarningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        var offerEarningAndDiscount = _mapper.Map<OfferEarningAndDiscount>(item);
+                        offerEarningAndDiscount.Id = 0;
+                        offerEarningAndDiscount.OfferId = offerId;
+                        offerEarningAndDiscounts.Add(offerEarningAndDiscount);
+                    }
+                    await _offerEarningAndDiscountRepository.AddMultiple(offerEarningAndDiscounts);
+                }
+            }
         }
     }
 }

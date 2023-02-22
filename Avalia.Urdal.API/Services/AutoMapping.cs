@@ -54,6 +54,8 @@ namespace Avalia.Urdal.API.Services
             CreateMap<OrderEearningAndDiscount, OfferEarningAndDiscount> ();
             CreateMap<OrderEquipment, OfferEquipment>();
             CreateMap<OfferEquipment, OrderEquipment>();
+            CreateMap<CustomerEearningAndDiscount, OfferEarningAndDiscount>();
+            CreateMap<OfferEarningAndDiscount, CustomerEearningAndDiscount>();
         }
     }
 }
