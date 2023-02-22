@@ -394,7 +394,6 @@ namespace Avalia.Urdal.API.Controllers
                 generalSetting = new CommonSetting();
             }
 
-
             /*Adding Terms content header part*/
             var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
             string headerString = string.Empty;
@@ -423,7 +422,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
             string invoiceTemplateFooterFileName = "PerformaInvoiceFooterTemplate.txt";
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateFooterFileName;
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
