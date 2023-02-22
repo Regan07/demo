@@ -492,7 +492,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Equipment> pDOData, PDOQuery query)//, Query query
-        {
+            {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
