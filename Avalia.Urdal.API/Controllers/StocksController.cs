@@ -280,9 +280,10 @@ namespace Avalia.Urdal.API.Controllers
             var defaultWarehouseLocation = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id && x.WarehouseId == warehouse_id);
             if (stocks != null && stocks.Count() > 0)
             {
-                //var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
                 if (allWarehouseLocations.Count() > 0)
                 {
+                    var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null 
+                                                        && x.WarehouseId != null && x.WarehouseId == warehouse_id);
                     foreach (var location in allWarehouseLocations)
                     {
                         ProductInStockModel productInStock = new ProductInStockModel();
@@ -293,6 +294,7 @@ namespace Avalia.Urdal.API.Controllers
                         productInStock.IsDefault = location.IsDefault;
                         var productStockInLocation = stocks.FirstOrDefault(x => x.LocationId == location.Id);
                         productInStock.On_Stock = productStockInLocation != null ? productStockInLocation.OnStock : 0;
+
                         if (defaultWarehouseLocation != null && defaultWarehouseLocation.LocationId > 0)
                         {
                             productInStock.IsDefault = false;
@@ -301,6 +303,14 @@ namespace Avalia.Urdal.API.Controllers
                                 productInStock.IsDefault = true;
                             }
                         }
+
+                        var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == product_id && x.WarehouseId == warehouse_id && x.LocationId == productInStock.LocationId);
+                        if(getListOnCustomerOrder != null && getListOnCustomerOrder.Count() > 0)
+                        {
+                            var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
+                            productInStock.On_Stock = productInStock.On_Stock - (float)onCustomerQty;
+                        }
+                        
                         productInStockModel.Add(productInStock);
                     }
                 }

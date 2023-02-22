@@ -572,7 +572,7 @@ namespace Avalia.Urdal.API.Controllers
             string pdfPath = Path.Combine(tempDir, invoiceParams.Attachment_FileName);
             if (System.IO.File.Exists(pdfPath))
             {
-                invoiceParams.AttachmentContent = CommonHelper.ConvertFileToBase64(pdfPath);
+                invoiceParams.AttachmentContent = await CommonHelper.ConvertFileToBase64(pdfPath);
             }
 
             var recordsCount = await procedureRepo.GetInvoiceEHFResult(parameters);

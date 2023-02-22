@@ -533,7 +533,7 @@ namespace Avalia.Urdal.API.Services
                             //    }
                             //    System.IO.File.Copy(filePath, destFilePath);
                             //}
-                            string AttachmentContent = await Task.Run(() => CommonHelper.ConvertFileToBase64(filePath));
+                            string AttachmentContent = await CommonHelper.ConvertFileToBase64(filePath);
                             var _data = new XElement(cacXmlns + "AdditionalDocumentReference",
                                        new XElement(cbcXmlns + "ID", item.FileName),
                                        new XElement(cacXmlns + "Attachment",
