@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Shark.PdfConvert;
+using System.Text.RegularExpressions;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -358,6 +359,180 @@ namespace Avalia.Urdal.API.Controllers
                 sharePointOrAzurePath = orderObj.AzureSharePath;
             }
             if(!string.IsNullOrEmpty(sharePointOrAzurePath))
+            {
+                await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
+            }
+            return Path.GetFileName(pdfPath);
+        }
+
+        [HttpPost]
+        [Route("generate_proforma_invoice_report_pdf/{id}")]
+        public async Task<ActionResult<string>> GenerateProformaInvoiceOrderReportPdf(
+           int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
+            [FromServices] IPdfMergerServices pdfMergerServices,
+            [FromServices] IDocumentManagementServices documentManagementServices)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (!string.IsNullOrEmpty(model.FileName))
+            {
+                reportFileName = model.FileName;
+            }
+            string pdfPath = tempDir + reportFileName;
+
+            if (System.IO.File.Exists(pdfPath))
+            {
+                System.IO.File.Delete(pdfPath);
+            }
+
+            string htmlContent = CommonHelper.Base64Decode(model.Content);
+            PdfConvert pdfConvert = new PdfConvert();
+
+            var generalSetting = await _settingsRepository.GetSingle(x => x.Id != 0);
+            if (generalSetting == null)
+            {
+                generalSetting = new CommonSetting();
+            }
+
+
+            /*Adding Terms content header part*/
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+            string headerString = string.Empty;
+            if (System.IO.File.Exists(headerTemplatepath))
+            {
+                headerString = System.IO.File.ReadAllText(headerTemplatepath);
+            }
+            var orderObj = await _ordersRepository.GetById(id);
+            if (!string.IsNullOrEmpty(headerString))
+            {
+                if (orderObj != null)
+                {
+                    string label = string.Empty;
+                    string customerName = string.Empty;
+                    var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    if (customerObj != null)
+                    {
+                        customerName = customerObj.Name;
+                    }
+                    headerString = headerString.Replace("{{number_label}}", "Ordrenummer");
+                    headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
+                    headerString = headerString.Replace("{{customer_name}}", customerName);
+                }
+                headerString = headerString.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
+            }
+
+
+            string invoiceTemplateFooterFileName = "PerformaInvoiceFooterTemplate.txt";
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateFooterFileName;
+            var footerText = string.Empty;
+            //Read License template file 
+            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+            {
+                footerText = sr.ReadToEnd();
+            }
+            if (generalSetting == null)
+            {
+                generalSetting = new CommonSetting();
+            }
+            var postAddress = string.Empty;
+            if (!string.IsNullOrEmpty(generalSetting.Post_Address))
+            {
+                postAddress = Regex.Replace(generalSetting.Post_Address, @"\r\n?|\n", "<br />");
+            }
+            // Get invoice total
+            footerText = footerText.Replace("{{standard_invoice_text}}", generalSetting.Standard_Invoice_Text);
+            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
+            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
+            footerText = footerText.Replace("{{post_address}}", postAddress);
+            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
+            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
+            footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
+            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
+            footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url ?? string.Empty);
+            footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International ?? string.Empty);
+            footerText = footerText.Replace("{{SWIFT}}", generalSetting.Swift ?? string.Empty);
+            footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(generalSetting.Standard_Invoice_Text) ? string.Empty : "bordertop");
+
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = pdfPath,
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageFooterHtml = footerText,
+                PageHeaderHtml = headerString
+            });
+
+            if (include_checklists)
+            {
+                var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == id && !string.IsNullOrEmpty(x.SharePoint_Id));
+                var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == id);
+                if ((orderChecklists != null && orderChecklists.Count() > 0) ||
+                    (equipmentChecklists != null && equipmentChecklists.Count() > 0))
+                {
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    string filesLocation = tempPath + $"order_{id}/";
+                    if (!Directory.Exists(filesLocation))
+                    {
+                        Directory.CreateDirectory(filesLocation);
+                    }
+                    if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
+                    {
+                        System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                    }
+                    System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                    foreach (var item in orderChecklists)
+                    {
+                        string docSharePointId = item.SharePoint_Id;
+                        string azureFilePath = item.AzureSharePath;
+
+                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                        {
+                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
+                            if (System.IO.File.Exists(filePath))
+                            {
+                                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                if (System.IO.File.Exists(destFilePath))
+                                {
+                                    System.IO.File.Delete(destFilePath);
+                                }
+                                System.IO.File.Copy(filePath, destFilePath);
+                            }
+                        }
+                    }
+
+                    foreach (var item in equipmentChecklists)
+                    {
+                        string docSharePointId = item.SharePoint_Id;
+                        string azureFilePath = item.AzureSharePath;
+
+                        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                        {
+                            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
+                            if (System.IO.File.Exists(filePath))
+                            {
+                                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                                if (System.IO.File.Exists(destFilePath))
+                                {
+                                    System.IO.File.Delete(destFilePath);
+                                }
+                                System.IO.File.Copy(filePath, destFilePath);
+                            }
+                        }
+                    }
+
+                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+                }
+            }
+
+            //need to upload the file to sharepoint/azure
+            string sharePointOrAzurePath = orderObj.SharePoint_Id;
+            if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(orderObj.AzureSharePath))
+            {
+                sharePointOrAzurePath = orderObj.AzureSharePath;
+            }
+            if (!string.IsNullOrEmpty(sharePointOrAzurePath))
             {
                 await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
             }
