@@ -109,3 +109,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'expen
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'expenses', N'paidWith', N'Paid with', N'Betalt med')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'sentto')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'sentto', N'Sent to', N'Sent to')
+END;
