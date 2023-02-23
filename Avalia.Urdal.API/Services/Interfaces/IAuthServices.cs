@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool IsAdmin();
         bool IsSharePointUser();
         bool IsSharePointUserFromAnotherDomain();
+        bool IsExternalEmployee();
         string GetDbName();
         string GetDomain();
     }

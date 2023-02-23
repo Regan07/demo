@@ -193,6 +193,14 @@ namespace Avalia.Urdal.API.Controllers
                 searchTerm = paginationRequest.search;
             }
 
+
+            bool isExternalUser = _authServices.IsExternalEmployee();
+
+            if (isExternalUser)//if the user is an external user, need to do restriction from seeing all orders
+            {
+                paginationRequest.OnlyMyOrders = true;
+            }
+
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@customerid", paginationRequest.CustomerId);
             string responsible = string.Empty;

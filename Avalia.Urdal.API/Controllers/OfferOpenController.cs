@@ -77,6 +77,10 @@ namespace Avalia.Urdal.API.Controllers
                 offerObj.IsUserActionSubmitted = true;
                 await offersRepository.Update(offerObj);
 
+                //add history
+                IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, tenant.DbName);
+                await addHistory(offersHistoryRepository, offerObj);
+
                 //notify the offer creater on acceptance
                 if (offerObj.Created_By != null)
                 {
@@ -113,6 +117,10 @@ namespace Avalia.Urdal.API.Controllers
                 offerObj.DeclinedComments = model.DeclinedComments;
                 offerObj.IsUserActionSubmitted = true;
                 await offersRepository.Update(offerObj);
+
+                //add history
+                IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, tenant.DbName);
+                await addHistory(offersHistoryRepository, offerObj);
 
                 //notify the offer creater on declined
                 if (offerObj.Created_By != null)
@@ -174,6 +182,30 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return null;
+        }
+
+        private async Task addHistory(
+            IDBRepository<OfferHistory> _offerHistoriesRepository,
+            Offer obj, string comments = null, string receipents = null)
+        {
+            OfferHistory offerHistory = new OfferHistory();
+            offerHistory.OfferId = obj.Id;
+            offerHistory.Status = obj.Status;
+            offerHistory.UpdatedOn = DateTime.Now;
+            if (!string.IsNullOrEmpty(receipents))
+            {
+                offerHistory.Recipients = receipents;
+            }
+
+            if (!string.IsNullOrEmpty(comments))
+            {
+                offerHistory.Comments = comments;
+            }
+            else
+            {
+                offerHistory.Comments = "Updated";
+            }
+            await _offerHistoriesRepository.Add(offerHistory);
         }
     }
 }

@@ -598,6 +598,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual double? Cost_Per_Hour { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual long? PowerOfficeCode { get; set; }
+        public virtual bool? IsExternalEmployee { get; set; }
     }
 
     /// <summary>
@@ -3497,6 +3498,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int EquipmentId { get; set; }
         public virtual DateTime? DateOn { get; set; }
         public virtual string Data { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferBuilding table.
+    /// </summary>
+    [Table("OfferBuilding", Schema = "dbo")]
+    public partial class OfferBuilding
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Offer_Id { get; set; }
+        public virtual int Building_Id { get; set; }
     }
 
     /// <summary>
