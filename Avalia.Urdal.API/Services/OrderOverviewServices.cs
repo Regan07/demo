@@ -428,7 +428,11 @@ namespace Avalia.Urdal.API.Services
                 var productObj = await _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
                 if (productObj != null)
                 {
-                    
+                    if (productObj.SetNoDiscountAndEarning != null && (bool)productObj.SetNoDiscountAndEarning)//#18080
+                    {
+                        return orderProduct;
+                    }
+
                     var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderProduct.OrderId
                                                                                                         && x.ModuleType == Constants.PRODUCT);
 
@@ -497,6 +501,8 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
+
+                   
                 }
             }
             return orderProduct;
