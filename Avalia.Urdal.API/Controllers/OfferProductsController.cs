@@ -3,7 +3,6 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Offers;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;

@@ -4,7 +4,7 @@ using Dapper;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
+namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOfferOrderOverviewService
     {
