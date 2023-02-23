@@ -433,9 +433,9 @@ namespace Avalia.Urdal.API.Services
                                                                                                         && x.ModuleType == Constants.PRODUCT);
 
                     var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
-                                                                    && string.IsNullOrEmpty(x.GroupIds) && x.PercentageValue != null);
+                                                                    && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
                     var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
-                                                                    && string.IsNullOrEmpty(x.GroupIds) && x.PercentageValue != null);
+                                                                    && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
 
 
                     orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
@@ -482,7 +482,6 @@ namespace Avalia.Urdal.API.Services
                             var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
                             try
                             {
-
                                 if (productEarnGroups.Count > 0)
                                 {
                                     var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
