@@ -3466,19 +3466,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the OfferBuilding table.
-    /// </summary>
-    [Table("OfferBuilding", Schema = "dbo")]
-    public partial class OfferBuilding
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int Offer_Id { get; set; }
-        public virtual int Building_Id { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the OrderEquipment table.
     /// </summary>
     [Table("OrderEquipment", Schema = "dbo")]
@@ -3911,7 +3898,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AutoAddToOrder { get; set; }
         public virtual string AutoAddOrderTypes { get; set; }
         public virtual string EarningGroups { get; set; }
-        public virtual bool? SetNoDiscount { get; set; }
+        public virtual bool? SetNoDiscountAndEarning { get; set; }
     }
 
     /// <summary>
@@ -3964,6 +3951,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Date_End { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferBuilding table.
+    /// </summary>
+    [Table("OfferBuilding", Schema = "dbo")]
+    public partial class OfferBuilding
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Offer_Id { get; set; }
+        public virtual int Building_Id { get; set; }
     }
 
     /// <summary>

@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             string productnumber)
         {
             var _enabledIntegrations = _configuration.GetSection("EnabledIntegrations").Get<List<string>>();
-            if(_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            if (_enabledIntegrations != null && _enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 var result = await powerOfficeServices.checkProductNumberExist(productnumber);
                 return result;
@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_gastype_products")]
         public async Task<IEnumerable<Product>> GetGasTypeProducts(
-            [FromServices]IDBRepository<ProductType> productTypesRepository
+            [FromServices] IDBRepository<ProductType> productTypesRepository
             )
         {
             var productTypes = await productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
@@ -201,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Product>> Post([FromServices] IAuthServices authServices, 
+        public async Task<ActionResult<Product>> Post([FromServices] IAuthServices authServices,
                 [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
                                         Product obj)
         {
@@ -239,7 +239,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Product>> Put([FromServices] IProductServices productServices,
             [FromServices] IAuthServices authServices,
-           // [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
+            // [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -506,7 +506,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var item in products)
                     {
-                       await canDeleteProduct(item);
+                        await canDeleteProduct(item);
                     }
 
                     await _syncForIntegrations.On_ProductDelete(products.ToList());
@@ -570,7 +570,7 @@ namespace Avalia.Urdal.API.Controllers
             IEnumerable<ProductWithSupplierModel> productSearchModels = new List<ProductWithSupplierModel>();
             productSearchModels = await dBProcedureRepository.SearchProductWithSupplier(parameters);
 
-            if(filter.Group_Ids != null && filter.Group_Ids.Count > 0)
+            if (filter.Group_Ids != null && filter.Group_Ids.Count > 0)
             {
                 productSearchModels = productSearchModels.Where(x => x.Group_Id != null && filter.Group_Ids.Contains((int)x.Group_Id));
             }
@@ -625,68 +625,71 @@ namespace Avalia.Urdal.API.Controllers
                             product.EarningPercentageValue = 0;
                             product.DiscountPercentageValue = 0;
 
-                            var productEarnGroups = string.IsNullOrEmpty(product.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(product.EarningGroups);
-
-                            //set earning
-                            var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
-                            bool isOrderEarningSet = false;
-                            try
+                            if (product.SetNoDiscountAndEarning == null || !(bool)product.SetNoDiscountAndEarning)
                             {
+                                var productEarnGroups = string.IsNullOrEmpty(product.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(product.EarningGroups);
 
-                                if (productEarnGroups.Count > 0)
+                                //set earning
+                                var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                                bool isOrderEarningSet = false;
+                                try
                                 {
-                                    var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                    if (earningPercentageObj != null)
+
+                                    if (productEarnGroups.Count > 0)
                                     {
-                                        product.EarningPercentageValue = earningPercentageObj.PercentageValue;
-                                        isOrderEarningSet = true;
+                                        var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                        if (earningPercentageObj != null)
+                                        {
+                                            product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                            isOrderEarningSet = true;
+                                        }
+                                    }
+                                }
+                                catch
+                                {
+                                    //
+                                }
+
+                                if (!isOrderEarningSet)
+                                {
+                                    if (earningWithoutGroupSelected != null)
+                                    {
+                                        product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
+                                    }
+                                }
+
+                                //set discount
+                                bool isOrderDiscountSet = false;
+                                var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
+                                try
+                                {
+
+                                    if (productEarnGroups.Count > 0)
+                                    {
+                                        var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                        if (discountPercentageObj != null)
+                                        {
+                                            product.DiscountPercentageValue = discountPercentageObj.PercentageValue;
+                                            isOrderDiscountSet = true;
+                                        }
+                                    }
+                                }
+                                catch
+                                {
+                                    //
+                                }
+                                if (!isOrderDiscountSet)
+                                {
+                                    if (discountWithoutGroupSelected != null)
+                                    {
+                                        product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
                                     }
                                 }
                             }
-                            catch
-                            {
-                                //
-                            }
-
-                            if (!isOrderEarningSet)
-                            {
-                                if (earningWithoutGroupSelected != null)
-                                {
-                                    product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
-                                }
-                            }
-
-                            //set discount
-                            bool isOrderDiscountSet = false;
-                            var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
-                            try
-                            {
-
-                                if (productEarnGroups.Count > 0)
-                                {
-                                    var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                    if (discountPercentageObj != null)
-                                    {
-                                        product.DiscountPercentageValue = discountPercentageObj.PercentageValue;
-                                        isOrderDiscountSet = true;
-                                    }
-                                }
-                            }
-                            catch
-                            {
-                                //
-                            }
-                            if (!isOrderDiscountSet)
-                            {
-                                if (discountWithoutGroupSelected != null)
-                                {
-                                    product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
-                                }
-                            }
-
                         }
                     }
-                } else if (offerid > 0)
+                }
+                else if (offerid > 0)
                 {
                     var offerEarningAndDiscounts = await _offerEarningAndDiscountRepository.GetMultiple(x => x.OfferId == offerid
                                                                                                                 && x.ModuleType == Constants.PRODUCT);
@@ -703,26 +706,51 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var product in productSearchModels)
                         {
-                            var productEarnGroups = string.IsNullOrEmpty(product.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(product.EarningGroups);
-                            //set earning
-                            /*product.EarningPercentageValue = 0;
-                            if (earningWithoutGroupSelected != null)
+                            if (product.SetNoDiscountAndEarning == null || !(bool)product.SetNoDiscountAndEarning)
                             {
-                                product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
-                            }
-                            else
-                            {
-                                var offerEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                                var productEarnGroups = string.IsNullOrEmpty(product.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(product.EarningGroups);
+                                //set earning
+                                /*product.EarningPercentageValue = 0;
+                                if (earningWithoutGroupSelected != null)
+                                {
+                                    product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
+                                }
+                                else
+                                {
+                                    var offerEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
 
+                                    try
+                                    {
+
+                                        if (productEarnGroups.Count > 0)
+                                        {
+                                            var earningPercentageObj = offerEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                            if (earningPercentageObj != null)
+                                            {
+                                                product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                            }
+                                        }
+                                    }
+                                    catch
+                                    {
+                                        //
+                                    }
+                                }*/
+
+                                //set discount
+                                product.DiscountPercentageValue = 0;
+                                bool isOfferDiscountSet = false;
+                                var offerDiscountPercentages = offerEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
                                 try
                                 {
 
                                     if (productEarnGroups.Count > 0)
                                     {
-                                        var earningPercentageObj = offerEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                        if (earningPercentageObj != null)
+                                        var discountPercentageObj = offerDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                        if (discountPercentageObj != null)
                                         {
-                                            product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                            product.DiscountPercentageValue = discountPercentageObj.PercentageValue;
+                                            isOfferDiscountSet = true;
                                         }
                                     }
                                 }
@@ -730,37 +758,15 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     //
                                 }
-                            }*/
-
-                            //set discount
-                            product.DiscountPercentageValue = 0;
-                            bool isOfferDiscountSet = false;
-                            var offerDiscountPercentages = offerEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
-                            try
-                            {
-
-                                if (productEarnGroups.Count > 0)
+                                if (!isOfferDiscountSet)
                                 {
-                                    var discountPercentageObj = offerDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                    if (discountPercentageObj != null)
+                                    if (discountWithoutGroupSelected != null)
                                     {
-                                        product.DiscountPercentageValue = discountPercentageObj.PercentageValue;
-                                        isOfferDiscountSet = true;
+                                        product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
                                     }
                                 }
-                            }
-                            catch
-                            {
-                                //
-                            }
-                            if (!isOfferDiscountSet)
-                            {
-                                if (discountWithoutGroupSelected != null)
-                                {
-                                    product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
-                                }
-                            }
 
+                            }
                         }
                     }
                 }
@@ -977,19 +983,19 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<bool> canDeleteProduct(Product obj)
         {
             var stocks = await _stocksRepository.GetMultiple(x => x.ProductId == obj.Id);
-            if(stocks != null && stocks.Count() > 0 && stocks.Any(x => x.OnStock > 0))
+            if (stocks != null && stocks.Count() > 0 && stocks.Any(x => x.OnStock > 0))
             {
                 throw new Exception("Product is in stock!");
             }
 
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Product_Id != null && x.Product_Id == obj.Id);
-            if(orderOverviews != null && orderOverviews.Count() > 0)
+            if (orderOverviews != null && orderOverviews.Count() > 0)
             {
                 throw new Exception("Product is in use!");
             }
 
             var warehouseItems = await _warehouseOrderItemsRepository.GetMultiple(x => x.ProductId == obj.Id);
-            if(orderOverviews != null && orderOverviews.Count() > 0)
+            if (orderOverviews != null && orderOverviews.Count() > 0)
             {
                 throw new Exception("Product is in use!");
             }
