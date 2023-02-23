@@ -87,6 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+
         [HttpGet]
         [Route("get_unrelated_by_customer/{customer_id}")]
         public async Task<IEnumerable<Building>> GetUnrelatedByCustomer(
@@ -97,6 +98,36 @@ namespace Avalia.Urdal.API.Controllers
             var buildingIds = customerBuildings.Select(x => x.Building_Id);
             var result =await _dBRepository.GetMultiple(x => !buildingIds.Contains(x.Id));
             return result.OrderBy(x => x.Short_Name).ToList();
+        }
+
+        [HttpGet]
+        [Route("get_unrelated_by_offer/{offer_id}")]
+        public async Task<IEnumerable<Building>> GetUnrelated(
+            [FromServices] IDBRepository<OfferBuilding> offerBuildingsRepo,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
+            [FromServices] IDBRepository<Offer> offersRepo,
+            int offer_id, bool show_all = false)
+        {
+            IEnumerable<Building> buildings = new List<Building>();
+            var offerObj = await offersRepo.GetById(offer_id);
+            if (offerObj != null)
+            {
+                buildings = await _dBRepository.GetAll();
+                var relatedObjs = await offerBuildingsRepo.GetMultiple(x => x.Offer_Id == offer_id);
+                if (relatedObjs != null && relatedObjs.Count() > 0)
+                {
+                    var relatedIds = relatedObjs.Select(x => x.Building_Id);
+                    buildings = buildings.Where(x => !relatedIds.Contains(x.Id));
+                }
+                if (!show_all && offerObj.Customer_Id != 0)
+                {
+                    var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == offerObj.Customer_Id);
+                    var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
+                    buildings = buildings.Where(x => buildingIds.Contains(x.Id)).ToList();
+                }
+
+            }
+            return buildings;
         }
 
         [HttpGet]

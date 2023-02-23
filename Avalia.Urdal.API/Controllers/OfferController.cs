@@ -3,7 +3,6 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -43,6 +42,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
+        private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
+        private readonly IDBRepository<OfferBuilding> _offerBuildingRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IMapper _mapper;
@@ -55,6 +56,8 @@ namespace Avalia.Urdal.API.Controllers
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<OfferHistory> offerHistoriesRepository,
+            IDBRepository<OfferBuilding> offerBuildingRepository,
+            IDBRepository<OfferEquipment> offerEquipmentsRepository,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
             IMapper mapper
@@ -68,6 +71,8 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _offerOrderOverviewService = offerOrderOverviewService;
             _hostingEnvironment = hostingEnvironment;
+            _offerBuildingRepository = offerBuildingRepository;
+            _offerEquipmentsRepository = offerEquipmentsRepository;
             _offerHistoriesRepository = offerHistoriesRepository;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
@@ -258,8 +263,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Offer>> Post(
+            [FromServices] IOfferOrderOverviewService offerOverviewServices,
             [FromServices] IDBRepository<Event> eventsRepository,
-            Offer obj)
+            Offer obj, int equipment_id, int building_id)
         {
             try
             {
@@ -284,8 +290,29 @@ namespace Avalia.Urdal.API.Controllers
                 //add history
                 await addHistory(newObj, "Created");
 
+                if (equipment_id > 0)
+                {
+                    //add orderequipment relation
+                    OfferEquipment offerEquipment = new OfferEquipment();
+                    offerEquipment.Offer_Id = newObj.Id;
+                    offerEquipment.Equipment_Id = equipment_id;
+                    await _offerEquipmentsRepository.Add(offerEquipment);
+
+                    //include the equipment products to orderoverview
+                    await offerOverviewServices.AddProductsToOfferFromEquipment(equipment_id, newObj.Id, userId);
+                }
+
+                if (building_id > 0)
+                {
+                    //add orderequipment relation
+                    OfferBuilding offerBuilding = new OfferBuilding();
+                    offerBuilding.Offer_Id = newObj.Id;
+                    offerBuilding.Building_Id = building_id;
+                    await _offerBuildingRepository.Add(offerBuilding);
+                }
+
                 //set offer reference to deviation
-                if(newObj.DeviationId != null && newObj.DeviationId != 0)
+                if (newObj.DeviationId != null && newObj.DeviationId != 0)
                 {
                     var deviationObj = await eventsRepository.GetById((int)newObj.DeviationId);
                     if(deviationObj != null)
@@ -742,26 +769,7 @@ namespace Avalia.Urdal.API.Controllers
                     return _list.Where(x => x.Invoiced == null).ToList();
                 }
             }
-            return _list;//ALL
-            //return _orderOverviewServices.GetOverView(order_id);
-        }
-        private string GeneratePdfReport(HtmlContentModel contentModel, string headerString = "")
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
-            string filePath = tempDir + fileNameWrapper + ".pdf";
-
-            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"],
-                PageHeaderHtml = headerString,
-            });
-
-            return filePath;
+            return _list;
         }
 
         private async Task addHistory(Offer obj, string comments = null, string receipents = null)

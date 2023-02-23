@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Offer;
 using Dapper;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -11,7 +13,7 @@ using System.Data.SqlClient;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
+namespace Avalia.Urdal.API.Services
 {
     public class OfferOrderOverviewService : IOfferOrderOverviewService
     {
@@ -205,6 +207,7 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
                 //SetOrderIndex(orderOverviews);
             }
         }
+
         private async Task<Customer> getInvoiceCustomer(int offer_id)
         {
             var order = await _ordersRepository.GetById(offer_id);
