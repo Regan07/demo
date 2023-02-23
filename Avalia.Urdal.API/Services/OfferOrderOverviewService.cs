@@ -24,7 +24,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _unitsRepository;
         private readonly IDBRepository<OfferOrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
-        private readonly ITenantProvider _tenantProvider;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
@@ -37,7 +36,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OfferOrderOverview> orderOverviewRepository,
             IDBRepository<ProductTax> productTaxRepository,
             IDBRepository<ProductUnit> unitsRepository,
-            ITenantProvider tenantProvider,
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
             IDBRepository<OfferProduct> offerProductsRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository)
@@ -52,8 +50,6 @@ namespace Avalia.Urdal.API.Services
             _equipmentProductsRepository = equipmentProductsRepository;
             _offerProductsRepository = offerProductsRepository;
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
-
-            _tenantProvider = tenantProvider;
         }
 
         public void AdddOrUpdateFromHour(List<Hour> hours)

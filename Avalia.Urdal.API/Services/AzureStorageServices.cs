@@ -198,24 +198,68 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ShareFileClient> UploadFile(string destPath, string filePath, Dictionary<string, string> properties)
         {
-
             var setting = await getSetting();
 
+            long length = new System.IO.FileInfo(filePath).Length;
+            if (length < 4 * 1024)
+            {
+                //this is a small size file
+                ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
+                shareDirectoryClient.CreateIfNotExists();
+
+                // Get a reference to a file and upload it
+                string fileName = Path.GetFileName(filePath);
+                ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
+                using (FileStream stream = File.OpenRead(filePath))
+                {
+                    file.Create(stream.Length);
+                    file.UploadRange(
+                        new HttpRange(0, stream.Length),
+                        stream);
+                }
+                file.SetMetadata(properties);
+                return file;
+            }
+            else
+            {
+                return UploadFileAsChunks(destPath, File, properties);
+            }
+        }
+
+        public async Task<ShareFileClient> UploadFileAsChunks(string destPath, string filePath, Dictionary<string, string> properties)
+        {
+            var setting = await getSetting();
 
             ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
             shareDirectoryClient.CreateIfNotExists();
 
-            // Get a reference to a file and upload it
             string fileName = Path.GetFileName(filePath);
-            ShareFileClient file = shareDirectoryClient.GetFileClient(fileName);
+            var file = shareDirectoryClient.GetFileClient(fileName);
+
             using (FileStream stream = File.OpenRead(filePath))
             {
                 file.Create(stream.Length);
-                file.UploadRange(
-                    new HttpRange(0, stream.Length),
-                    stream);
+                int blockSize = 1 * 1024;
+                long offset = 0;//Define http range offset
+                BinaryReader reader = new BinaryReader(stream);
+                while (true)
+                {
+                    byte[] buffer = reader.ReadBytes(blockSize);
+                    if (buffer.Length == 0)
+                        break;
+
+                    MemoryStream uploadChunk = new MemoryStream();
+                    uploadChunk.Write(buffer, 0, buffer.Length);
+                    uploadChunk.Position = 0;
+
+                    HttpRange httpRange = new HttpRange(offset, buffer.Length);
+                    var resp = file.UploadRange(httpRange, uploadChunk);
+                    offset += buffer.Length;//Shift the offset by number of bytes already written
+                }
+
+                reader.Close();
             }
-            file.SetMetadata(properties);
+
             return file;
         }
 
