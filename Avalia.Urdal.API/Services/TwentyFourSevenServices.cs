@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Services
 
             var sp = new SyncSearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
             var companiesResult = await companyClient.GetCompanySyncListAsync(sp);
-            companiesResult.
+            //companiesResult.
         }
 
         public async Task<TaxCodeElement[]> GetTaxCodes()

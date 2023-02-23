@@ -203,7 +203,7 @@ namespace Avalia.Urdal.API.Services
             long length = new System.IO.FileInfo(filePath).Length;
             if (length < 4 * 1024)
             {
-                //this is a small size file
+
                 ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, destPath);
                 shareDirectoryClient.CreateIfNotExists();
 
@@ -222,7 +222,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                return UploadFileAsChunks(destPath, File, properties);
+                return await UploadFileAsChunks(destPath, filePath, properties);
             }
         }
 

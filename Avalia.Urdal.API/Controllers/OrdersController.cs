@@ -1775,24 +1775,33 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepo,
             [FromServices] IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepo,
-            int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images)
+            int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images, bool copy_equipments, bool copy_buildings)
         {
             var nextOrderNumber = await getNumber();
             var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
 
-            // copy offer equipments to order
-            var offerEquipments = await offerEquipmentRepo.GetMultiple(x => x.Offer_Id == offer_id);
-            if (offerEquipments != null && offerEquipments.Count() > 0)
+            if(copy_equipments)
             {
-                List<OrderEquipment> orderEquipments = new List<OrderEquipment>();
-                foreach(OfferEquipment offerEquipment in offerEquipments)
+                // copy offer equipments to order
+                var offerEquipments = await offerEquipmentRepo.GetMultiple(x => x.Offer_Id == offer_id);
+                if (offerEquipments != null && offerEquipments.Count() > 0)
                 {
-                    var orderEquipment = _mapper.Map<OrderEquipment>(offerEquipment);
-                    orderEquipment.Id = 0;
-                    orderEquipment.Order_Id = newObj.Id;
-                    orderEquipments.Add(orderEquipment);
+                    List<OrderEquipment> orderEquipments = new List<OrderEquipment>();
+                    foreach (OfferEquipment offerEquipment in offerEquipments)
+                    {
+                        var orderEquipment = _mapper.Map<OrderEquipment>(offerEquipment);
+                        orderEquipment.Id = 0;
+                        orderEquipment.Order_Id = newObj.Id;
+                        orderEquipments.Add(orderEquipment);
+                    }
+                    await orderEquipmentRepo.AddMultiple(orderEquipments);
                 }
-                await orderEquipmentRepo.AddMultiple(orderEquipments);
+            }
+            
+            if(copy_buildings)
+            {
+                //copy buildings
+
             }
 
             // Copy Offer Earning and Discount data to order
