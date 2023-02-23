@@ -269,8 +269,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_product_by_warehouse_for_orderoverview")]
-        public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForOrderOverview(int product_id, int warehouse_id,
-            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations
+        public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForOrderOverview(
+            [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
+            [FromServices] IDBRepository<Invoice> invoicesRepository,
+            int product_id, int warehouse_id
             )
         {
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
@@ -282,8 +284,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (allWarehouseLocations.Count() > 0)
                 {
-                    var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null 
-                                                        && x.WarehouseId != null && x.WarehouseId == warehouse_id);
+                    var invoicesInDraft = await invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+                    List<int> draftInvoices = new List<int>();
+                    if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
+                    {
+                        draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
+                    }
+                    var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
+                                                                                && ( (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                                                    || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
+
                     foreach (var location in allWarehouseLocations)
                     {
                         ProductInStockModel productInStock = new ProductInStockModel();
@@ -409,12 +419,21 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_product_stock_count")]
         public async Task<ActionResult<List<ProductInStockModel>>> GetProductStock(
             [FromServices]IDBRepository<Warehouse> warehouseRepository,
+            [FromServices]IDBRepository<Invoice> invoicesRepository,
             [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             int product_id, int? warehouse_id, int? location_id)
         {
             List<ProductInStockModel> productInStockModels = new List<ProductInStockModel>();
             var stocks = await _commonManipulations.GetMultiple(x => x.ProductId == product_id);
-            var orderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
+            var invoicesInDraft = await invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
+            List<int> draftInvoices = new List<int>();
+            if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
+            {
+                draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
+            }
+            var orderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && ( (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                                        || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))) );
+
             var warehouses = await warehouseRepository.GetMultiple(x => x.IsActive);
             var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id);
             
