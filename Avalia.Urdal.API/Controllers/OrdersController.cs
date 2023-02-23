@@ -1775,14 +1775,16 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepo,
             [FromServices] IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepo,
+            [FromServices] IDBRepository<OfferBuilding> offerBuildingRepo,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepo,
             int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images, bool copy_equipments, bool copy_buildings)
         {
             var nextOrderNumber = await getNumber();
             var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
 
-            if(copy_equipments)
+            // copy offer equipments to order
+            if (copy_equipments)
             {
-                // copy offer equipments to order
                 var offerEquipments = await offerEquipmentRepo.GetMultiple(x => x.Offer_Id == offer_id);
                 if (offerEquipments != null && offerEquipments.Count() > 0)
                 {
@@ -1797,11 +1799,23 @@ namespace Avalia.Urdal.API.Controllers
                     await orderEquipmentRepo.AddMultiple(orderEquipments);
                 }
             }
-            
-            if(copy_buildings)
-            {
-                //copy buildings
 
+            if (copy_buildings)
+            {
+                // copy offer buildings to order
+                var offerBuildings = await offerBuildingRepo.GetMultiple(x => x.Offer_Id == offer_id);
+                if (offerBuildings != null && offerBuildings.Count() > 0)
+                {
+                    List<OrderBuilding> orderBuildings = new List<OrderBuilding>();
+                    foreach (OfferBuilding offerBuilding in offerBuildings)
+                    {
+                        var orderBuilding = _mapper.Map<OrderBuilding>(offerBuilding);
+                        orderBuilding.Id = 0;
+                        orderBuilding.Order_Id = newObj.Id;
+                        orderBuildings.Add(orderBuilding);
+                    }
+                    await orderBuildingRepo.AddMultiple(orderBuildings);
+                }
             }
 
             // Copy Offer Earning and Discount data to order
