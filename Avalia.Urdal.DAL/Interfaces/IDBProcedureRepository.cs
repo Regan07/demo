@@ -2,6 +2,7 @@
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
+using Avalia.Urdal.DTO.Offer;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
@@ -48,6 +49,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OrderPaginationModel>> GetOrders(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModelWithCompleted>> GetMyOrdersIncludingCompleted(DynamicParameters parameters);
         Task<IEnumerable<OrderOverviewViewModel>> GetOrderOverviewView(DynamicParameters parameters);
+        Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters);
         Task<IEnumerable<CustomerRelateBuildingModel>> GetCustomerRelateBuildings(DynamicParameters parameters);
         Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter);
         Task<IEnumerable<EquipmentImageModel>> GetEquipmentImages(EquipmentImageSearchFilter filter);

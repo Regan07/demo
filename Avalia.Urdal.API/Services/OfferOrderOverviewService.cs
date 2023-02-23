@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ITenantProvider _tenantProvider;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
-        private IDbConnection _con;
+        private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         public OfferOrderOverviewService(
             IConfiguration configuration,
             IDBRepository<Offer> ordersRepository,
@@ -39,7 +39,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> unitsRepository,
             ITenantProvider tenantProvider,
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
-            IDBRepository<OfferProduct> offerProductsRepository)
+            IDBRepository<OfferProduct> offerProductsRepository,
+            IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -50,12 +51,9 @@ namespace Avalia.Urdal.API.Services
             _unitsRepository = unitsRepository;
             _equipmentProductsRepository = equipmentProductsRepository;
             _offerProductsRepository = offerProductsRepository;
+            _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
 
             _tenantProvider = tenantProvider;
-            string connString = _configuration.GetConnectionString("DatabaseConnString");
-            string dbName = _tenantProvider.GetDBName();
-            connString = string.Format(connString, dbName);
-            _con = new SqlConnection(connString);
         }
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
@@ -284,10 +282,6 @@ namespace Avalia.Urdal.API.Services
         {
             throw new NotImplementedException();
         }
-        public List<OfferOrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters)
-        {
-            return _con.Query<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure).ToList();
-        }
 
         public async Task SetOrderIndexForNewRows(OfferOrderOverview item)
         {
@@ -408,6 +402,8 @@ namespace Avalia.Urdal.API.Services
                         offerProduct.Supplier_Id = productObj.Supplier_Id;
                         offerProduct.Qty = equipmentProduct.Qty ?? 0;
 
+                        offerProduct = await getProductEarningAndDiscount(offerProduct);
+
                         offerProduct.Comments = equipmentProduct.Comments;
                         offerProduct = await _offerProductsRepository.Add(offerProduct);
                         offerProducts.Add(offerProduct);
@@ -419,6 +415,94 @@ namespace Avalia.Urdal.API.Services
                     await AddOrUpdateFromProduct(offerProducts);
                 }
             }
+        }
+
+        private async Task<OfferProduct> getProductEarningAndDiscount(OfferProduct orderProduct)
+        {
+            if (orderProduct.OrderId > 0 && orderProduct.ProductId != null && orderProduct.ProductId > 0)
+            {
+
+                var productObj = await _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
+                if (productObj != null)
+                {
+                    if (productObj.SetNoDiscountAndEarning != null && (bool)productObj.SetNoDiscountAndEarning)//#18080
+                    {
+                        return orderProduct;
+                    }
+
+                    var orderEarningAndDiscounts = await _offerEarningAndDiscountRepository.GetMultiple(x => x.OfferId == orderProduct.OrderId
+                                                                                                        && x.ModuleType == Constants.PRODUCT);
+
+                    var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
+                                                                    && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
+                    var discountWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
+                                                                    && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
+
+
+                    orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
+                    if (orderEarningAndDiscounts.Count() > 0
+                        || earningWithoutGroupSelected != null
+                        || discountWithoutGroupSelected != null)
+                    {
+                        var productEarnGroups = string.IsNullOrEmpty(productObj.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(productObj.EarningGroups);
+
+                        ////set earning
+                        //if (earningWithoutGroupSelected != null)
+                        //{
+                        //    orderProduct.Earning_Percentage = earningWithoutGroupSelected.PercentageValue;
+                        //}
+                        //else
+                        //{
+                        //    var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+
+                        //    try
+                        //    {
+
+                        //        if (productEarnGroups.Count > 0)
+                        //        {
+                        //            var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                        //            if (earningPercentageObj != null)
+                        //            {
+                        //                orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
+                        //            }
+                        //        }
+                        //    }
+                        //    catch
+                        //    {
+                        //        //
+                        //    }
+                        //}
+
+                        //set discount
+                        if (discountWithoutGroupSelected != null)
+                        {
+                            orderProduct.Discount = discountWithoutGroupSelected.PercentageValue;
+                        }
+                        else
+                        {
+                            var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
+                            try
+                            {
+                                if (productEarnGroups.Count > 0)
+                                {
+                                    var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                    if (discountPercentageObj != null)
+                                    {
+                                        orderProduct.Discount = discountPercentageObj.PercentageValue;
+                                    }
+                                }
+                            }
+                            catch
+                            {
+                                //
+                            }
+                        }
+                    }
+
+
+                }
+            }
+            return orderProduct;
         }
     }
 }

@@ -17,7 +17,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         Task SetOrderIndexForNewRows(OfferOrderOverview orderOverview);
         bool ImportFromEHFXml(int offer_id, string filePath, int userId);
-        List<OfferOrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters);
         Task AddProductsToOfferFromEquipment(int equipmentId, int offerId, int userId);
     }
 }

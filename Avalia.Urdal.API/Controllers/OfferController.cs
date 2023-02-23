@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IConfiguration _configuration;
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
             IModuleFolderServices sharePointFolderServices,
             IOfferOrderOverviewService offerOrderOverviewService,
+            IDBProcedureRepository dBProcedureRepository,
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _usersRepository = usersRepository;
             _sharePointFolderServices = sharePointFolderServices;
             _offerOrderOverviewService = offerOrderOverviewService;
+            _dBProcedureRepository = dBProcedureRepository;
             _hostingEnvironment = hostingEnvironment;
             _offerBuildingRepository = offerBuildingRepository;
             _offerEquipmentsRepository = offerEquipmentsRepository;
@@ -448,7 +451,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_offer_in_detail/{id}")]
         public async Task<ActionResult<OfferDetailViewModel>> GetOfferDetail(
-            [FromServices] IOfferOrderOverviewService dBProcedureRepository,
             [FromServices] IDBRepository<Customer> customersRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
             [FromServices] IDBRepository<CustomerAddress> customersAddressRepository,
@@ -470,7 +472,7 @@ namespace Avalia.Urdal.API.Controllers
             //get the orderoverview from proc
             DynamicParameters dynamicParameters = new DynamicParameters();
             dynamicParameters.Add("@Offer_Id", id);
-            viewModel.OfferOverviews = dBProcedureRepository.GetOrderOverviewView(dynamicParameters);
+            viewModel.OfferOverviews = await _dBProcedureRepository.GetOfferOverviewView(dynamicParameters);
             if (offer.Customer_Id != null)
             {
                 viewModel.Customer = await customersRepository.GetById(offer.Customer_Id ?? 0);
@@ -752,21 +754,21 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpGet]
         [Route("get_view/{order_id}/{invoicedFilter}")]
-        public ActionResult<List<OfferOrderOverviewViewModel>> GetView(
+        public async Task<IEnumerable<OfferOrderOverviewViewModel>> GetView(
          int offer_Id, int invoicedFilter)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@Offer_Id", offer_Id);
-            var _list = _offerOrderOverviewService.GetOrderOverviewView(parameters);
+            var _list = await _dBProcedureRepository.GetOfferOverviewView(parameters);
             if (_list != null)
             {
                 if (invoicedFilter == 1)//Invoiced
                 {
-                    return _list.Where(x => x.Invoiced != null).ToList();
+                    return _list.Where(x => x.Invoiced != null);
                 }
                 else if (invoicedFilter == 2)//Not Invoiced
                 {
-                    return _list.Where(x => x.Invoiced == null).ToList();
+                    return _list.Where(x => x.Invoiced == null);
                 }
             }
             return _list;
