@@ -492,7 +492,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Equipment> pDOData, PDOQuery query)//, Query query
-        {
+            {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
@@ -994,7 +994,7 @@ namespace Avalia.Urdal.API.Controllers
                 searchTerm = paginationRequest.search;
             }
             DynamicParameters parameters = new DynamicParameters();
-            
+
             if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
@@ -1027,6 +1027,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@typeId", paginationRequest.TypeId ?? 0);
             parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
             parameters.Add("@modelId", paginationRequest.ModelId ?? 0);
+
 
             bool filterServiceAgreement = (paginationRequest.ServiceAgreement != null && paginationRequest.ServiceAgreement == true);
             parameters.Add("@serviceagreement", filterServiceAgreement); // for now it added only for paginate equipments alone

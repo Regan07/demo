@@ -68,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
-            [FromServices]ITenantProvider tenantProvider,
+            [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Stock> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(async () => await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query)));
@@ -315,12 +315,12 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == product_id && x.WarehouseId == warehouse_id && x.LocationId == productInStock.LocationId);
-                        if(getListOnCustomerOrder != null && getListOnCustomerOrder.Count() > 0)
+                        if (getListOnCustomerOrder != null && getListOnCustomerOrder.Count() > 0)
                         {
                             var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
                             productInStock.On_Stock = productInStock.On_Stock - (float)onCustomerQty;
                         }
-                        
+
                         productInStockModel.Add(productInStock);
                     }
                 }
@@ -378,7 +378,7 @@ namespace Avalia.Urdal.API.Controllers
                     productInStockModel.Add(productInStock);
                 }
             }
-            
+
 
             return productInStockModel;
         }
@@ -436,14 +436,14 @@ namespace Avalia.Urdal.API.Controllers
 
             var warehouses = await warehouseRepository.GetMultiple(x => x.IsActive);
             var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id);
-            
+
             if (warehouse_id != null && warehouse_id != 0)
             {
                 stocks = stocks.Where(x => x.WarehouseId == warehouse_id).ToList();
                 orderMaterials = orderMaterials.Where(x => x.WarehouseId == warehouse_id).ToList();
             }
 
-            if(location_id !=null && location_id != 0)
+            if (location_id != null && location_id != 0)
             {
                 stocks = stocks.Where(x => x.LocationId == location_id).ToList();
                 orderMaterials = orderMaterials.Where(x => x.LocationId == location_id).ToList();
@@ -453,13 +453,13 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var warehouse in warehouses)
             {
                 ProductInStockModel stockModel = new ProductInStockModel();
-                
+
                 stockModel.Warehouse_Name = warehouse.Name;
                 stockModel.Warehouse_Id = warehouse.Id;
                 stockModel.IsDefault = warehouse.IsDefault;
                 stockModel.Id = product_id;
                 var warehouseStocks = stocks.Where(x => x.WarehouseId == warehouse.Id).ToList();
-                if(warehouseStocks == null)
+                if (warehouseStocks == null)
                 {
                     warehouseStocks = new List<Stock>();
                 }
@@ -487,14 +487,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_warehouse_locations_with_stock")]
-        public async Task<ActionResult<List<ProductInStockModel>>> GetWarehouseWithLocations(int product_id, 
+        public async Task<ActionResult<List<ProductInStockModel>>> GetWarehouseWithLocations(int product_id,
             int warehouse_id, string search_term)
         {
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var stockObj = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
             var allLocations = new List<WarehouseLocation>();
-            
-            if(!string.IsNullOrEmpty(search_term))
+
+            if (!string.IsNullOrEmpty(search_term))
             {
                 var allLocationsEnumList = await _warehouseLocationManipulations.GetMultiple(x => x.WarehouseId == warehouse_id
                     && x.Name != null && x.Name.ToLower().Contains(search_term.ToLower()));
@@ -519,7 +519,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (getStock != null)
                     {
                         productInStock.On_Stock = getStock.OnStock;
-                    } 
+                    }
                     else
                     {
                         productInStock.On_Stock = 0;
