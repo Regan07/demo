@@ -649,13 +649,10 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     //
                                 }
-
-                                if (!isOrderEarningSet)
+                                
+                                if (!isOrderEarningSet && earningWithoutGroupSelected != null)
                                 {
-                                    if (earningWithoutGroupSelected != null)
-                                    {
-                                        product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
-                                    }
+                                    product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
                                 }
 
                                 //set discount
@@ -678,12 +675,9 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     //
                                 }
-                                if (!isOrderDiscountSet)
+                                if (!isOrderDiscountSet && discountWithoutGroupSelected != null)
                                 {
-                                    if (discountWithoutGroupSelected != null)
-                                    {
-                                        product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
-                                    }
+                                    product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
                                 }
                             }
                         }
@@ -758,14 +752,10 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     //
                                 }
-                                if (!isOfferDiscountSet)
+                                if (!isOfferDiscountSet && discountWithoutGroupSelected != null)
                                 {
-                                    if (discountWithoutGroupSelected != null)
-                                    {
-                                        product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
-                                    }
+                                    product.DiscountPercentageValue = discountWithoutGroupSelected.PercentageValue;
                                 }
-
                             }
                         }
                     }
