@@ -36,5 +36,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string FacilityBuildingAddress_Postcode { get; set; }
         public int Total { get; set; }
 
+        public decimal? WarehouseOrderTotalSum { get; set; }
     }
 }
