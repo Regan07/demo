@@ -25,6 +25,7 @@ using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -63,6 +64,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IOrderServices _orderServices;
+
+        private readonly IMapper _mapper;
         private int userId = 0;
 
         public OrdersController(IDBRepository<Order> dBRepository,
@@ -93,7 +96,8 @@ namespace Avalia.Urdal.API.Controllers
             ICommonSettingService commonSettingService,
             IOrderOverviewServices orderOverviewServices,
             ISmtpMailboxServices smtpMailboxServices,
-            IOrderServices orderServices
+            IOrderServices orderServices,
+            IMapper mapper
            )
         {
             _projectRepository = projectRepository;
@@ -124,6 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewRepository = orderOverviewRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
+            _mapper = mapper;
         }
 
         [HttpGet]
@@ -1760,6 +1765,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOfferServices offerServices,
             [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepo,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
+            [FromServices] IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepo,
+            [FromServices] IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepo,
             int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images)
         {
             var nextOrderNumber = await getNumber();
@@ -1772,12 +1779,27 @@ namespace Avalia.Urdal.API.Controllers
                 List<OrderEquipment> orderEquipments = new List<OrderEquipment>();
                 foreach(OfferEquipment offerEquipment in offerEquipments)
                 {
-                    OrderEquipment orderEquipment = new OrderEquipment();
+                    var orderEquipment = _mapper.Map<OrderEquipment>(offerEquipment);
+                    orderEquipment.Id = 0;
                     orderEquipment.Order_Id = newObj.Id;
-                    orderEquipment.Equipment_Id = offerEquipment.Equipment_Id;
                     orderEquipments.Add(orderEquipment);
                 }
                 await orderEquipmentRepo.AddMultiple(orderEquipments);
+            }
+
+            // Copy Offer Earning and Discount data to order
+            var offerEarningAndDiscounts = await offerEarningAndDiscountRepo.GetMultiple(x => x.OfferId == offer_id);
+            if (offerEarningAndDiscounts != null && offerEarningAndDiscounts.Count() > 0)
+            {
+                List<OrderEearningAndDiscount> orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
+                foreach (OfferEarningAndDiscount offerEarningAndDiscount in offerEarningAndDiscounts)
+                {
+                    var orderEarningAndDiscount = _mapper.Map<OrderEearningAndDiscount>(offerEarningAndDiscount);
+                    orderEarningAndDiscount.Id = 0;
+                    orderEarningAndDiscount.OrderId = newObj.Id;
+                    orderEarningAndDiscounts.Add(orderEarningAndDiscount);
+                }
+                await orderEarningAndDiscountRepo.AddMultiple(orderEarningAndDiscounts);
             }
 
             //auto add products
@@ -2554,7 +2576,7 @@ namespace Avalia.Urdal.API.Controllers
                     htmlContent = htmlContent.Replace("{{supplier_country}}", supplierObj.Country ?? String.Empty);
 
                     share.To = new List<string> { supplierObj.Email };
-                    string filePath = GeneratePdfReport(htmlContent, false, "Price_request_"+ DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
+                    string filePath = GeneratePdfReport(htmlContent, false, "Prisforespørsel_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
                     if (System.IO.File.Exists(filePath))
                     {
                         List<AttachmentModel> currentAttachments = new List<AttachmentModel>();

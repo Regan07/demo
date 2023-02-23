@@ -22,5 +22,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProductGroupName { get; set; }
         public string ExpenseTitle { get; set; }
         public string ExpenseSharePointId { get; set; }
+        public string SupplierArticleNumber { get; set; }
+
     }
 }

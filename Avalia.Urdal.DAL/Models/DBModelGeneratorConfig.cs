@@ -261,6 +261,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OfferEarningAndDiscount table.
+    /// </summary>
+    [Table("OfferEarningAndDiscount", Schema = "dbo")]
+    public partial class OfferEarningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OfferId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+        public virtual decimal? PercentageValue { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderEearningAndDiscount table.
     /// </summary>
     [Table("OrderEearningAndDiscount", Schema = "dbo")]
@@ -691,6 +707,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
+        public virtual string Recipients { get; set; }
     }
 
     /// <summary>
@@ -905,6 +922,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float OnStock { get; set; }
         public virtual float? Counted { get; set; }
         public virtual float? SalesPrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferEquipment table.
+    /// </summary>
+    [Table("OfferEquipment", Schema = "dbo")]
+    public partial class OfferEquipment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Offer_Id { get; set; }
+        public virtual int Equipment_Id { get; set; }
     }
 
     /// <summary>
@@ -1323,6 +1353,25 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the DashboardWidget table.
+    /// </summary>
+    [Table("DashboardWidget", Schema = "dbo")]
+    public partial class DashboardWidget
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ActionFor { get; set; }
+        public virtual string BackgroundColor { get; set; }
+        public virtual string Icon { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string RoutePath { get; set; }
+        public virtual bool? IsEnabled { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? SortOrder { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CommonChecklist table.
     /// </summary>
     [Table("CommonChecklist", Schema = "dbo")]
@@ -1549,27 +1598,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModuleId { get; set; }
         public virtual int? RecordId { get; set; }
     }
-
-
-    /// <summary>
-    /// A class which represents the DashboardWidget table.
-    /// </summary>
-    [Table("DashboardWidget", Schema = "dbo")]
-    public partial class DashboardWidget
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string ActionFor { get; set; }
-        public virtual string BackgroundColor { get; set; }
-        public virtual string Icon { get; set; }
-        public virtual string Module { get; set; }
-        public virtual string RoutePath { get; set; }
-        public virtual bool? IsEnabled { get; set; }
-        public virtual string Title { get; set; }
-        public virtual int? SortOrder { get; set; }
-    }
-
 
     /// <summary>
     /// A class which represents the WarehouseOrderItem table.
@@ -3469,19 +3497,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int EquipmentId { get; set; }
         public virtual DateTime? DateOn { get; set; }
         public virtual string Data { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the OfferEquipment table.
-    /// </summary>
-    [Table("OfferEquipment", Schema = "dbo")]
-    public partial class OfferEquipment
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int Offer_Id { get; set; }
-        public virtual int Equipment_Id { get; set; }
     }
 
     /// <summary>
