@@ -256,6 +256,24 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryMultipleAsync($"P_GetDashboardDataForPcKasse", parameters, commandType: CommandType.StoredProcedure);
+                var salesByEmployees = await result.ReadAsync<PcKasseSalesDashboard>();
+                var salesByProducts = await result.ReadAsync<PcKasseSalesDashboard>();
+                var salesByProductGroups = await result.ReadAsync<PcKasseSalesDashboard>();
+
+                PcKasseDashboard pcKasseDashboard = new PcKasseDashboard();
+                pcKasseDashboard.SalesByEmployees = salesByEmployees;
+                pcKasseDashboard.SalesByProducts = salesByProducts;
+                pcKasseDashboard.SalesByProductGroup = salesByProductGroups;
+                return pcKasseDashboard;
+            }
+        }
+
         public async Task<int> GetBuildingPaginationCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

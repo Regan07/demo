@@ -566,6 +566,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual double? Cost_Per_Hour { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual long? PowerOfficeCode { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
         public virtual bool? IsExternalEmployee { get; set; }
     }
 
@@ -891,6 +892,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float OnStock { get; set; }
         public virtual float? Counted { get; set; }
         public virtual float? SalesPrice { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferEquipment table.
+    /// </summary>
+    [Table("OfferEquipment", Schema = "dbo")]
+    public partial class OfferEquipment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Offer_Id { get; set; }
+        public virtual int Equipment_Id { get; set; }
     }
 
     /// <summary>
@@ -1309,6 +1323,25 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the DashboardWidget table.
+    /// </summary>
+    [Table("DashboardWidget", Schema = "dbo")]
+    public partial class DashboardWidget
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ActionFor { get; set; }
+        public virtual string BackgroundColor { get; set; }
+        public virtual string Icon { get; set; }
+        public virtual string Module { get; set; }
+        public virtual string RoutePath { get; set; }
+        public virtual bool? IsEnabled { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int? SortOrder { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CommonChecklist table.
     /// </summary>
     [Table("CommonChecklist", Schema = "dbo")]
@@ -1642,6 +1675,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Country { get; set; }
         public virtual int? ResponsibleId { get; set; }
         public virtual int? SaleTypeId { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
     }
 
     /// <summary>
@@ -1766,6 +1800,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual bool? IsMain { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
     }
 
     /// <summary>
@@ -3343,6 +3378,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceReference { get; set; }
         public virtual string ExpenseSharepoint_Id { get; set; }
         public virtual string ExpenseSharepoint_Link { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
     }
 
     /// <summary>
@@ -3566,6 +3602,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InternalComments { get; set; }
         public virtual bool? IsSentForPriceRequest { get; set; }
         public virtual int? ExpenseId { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
     }
 
     /// <summary>
@@ -3717,6 +3754,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string BatchNumber { get; set; }
         public virtual int? ProductGroupId { get; set; }
         public virtual string InternalComments { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
         public virtual int? ExpenseId { get; set; }
     }
 
@@ -3900,6 +3938,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AutoAddToOrder { get; set; }
         public virtual string AutoAddOrderTypes { get; set; }
         public virtual string EarningGroups { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
         public virtual bool? SetNoDiscountAndEarning { get; set; }
     }
 
@@ -4007,6 +4046,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? TwentyFour7Id { get; set; }
         public virtual bool? IsDefaultForSupplierInvoice { get; set; }
         public virtual bool? IsDefaultForApprovedHours { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
     }
 
     /// <summary>
