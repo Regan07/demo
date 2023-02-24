@@ -49,11 +49,11 @@ namespace Avalia.Urdal.API.Controllers
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test([FromServices] IPowerOfficeServices powerOfficeServices)//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
+        public async Task<ActionResult<bool>> Test([FromServices] ITwentyFourSevenServices twentyFourSevenServices)//
         {
             // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
             // var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
-
+            await twentyFourSevenServices.SyncAllCustomersFrom24_7IntoDigitool();
 
             return true;
         }
