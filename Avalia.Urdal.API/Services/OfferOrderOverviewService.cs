@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.To_Invoice = (decimal)orderProduct.Qty;
                     orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
                     orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
-                    orderOverview.Discount = orderProduct.Discount;
+                    orderOverview.Discount = orderProduct.Discount ?? 0;
                     //if it is not a rate then set discount #8869
                     if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
                     {
