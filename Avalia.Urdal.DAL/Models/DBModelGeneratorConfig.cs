@@ -3206,19 +3206,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the OfferEquipment table.
-    /// </summary>
-    [Table("OfferEquipment", Schema = "dbo")]
-    public partial class OfferEquipment
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int Offer_Id { get; set; }
-        public virtual int Equipment_Id { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the InvoiceSetting table.
     /// </summary>
     [Table("InvoiceSetting", Schema = "dbo")]
@@ -3756,25 +3743,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InternalComments { get; set; }
         public virtual int? PcKasse_Id { get; set; }
         public virtual int? ExpenseId { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the DashboardWidget table.
-    /// </summary>
-    [Table("DashboardWidget", Schema = "dbo")]
-    public partial class DashboardWidget
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string ActionFor { get; set; }
-        public virtual string BackgroundColor { get; set; }
-        public virtual string Icon { get; set; }
-        public virtual string Module { get; set; }
-        public virtual string RoutePath { get; set; }
-        public virtual bool? IsEnabled { get; set; }
-        public virtual string Title { get; set; }
-        public virtual int? SortOrder { get; set; }
     }
 
     /// <summary>
