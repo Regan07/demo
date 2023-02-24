@@ -4,7 +4,7 @@ using Dapper;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
+namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IOfferOrderOverviewService
     {
@@ -17,7 +17,6 @@ namespace Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
         Task SetOrderIndexForNewRows(OfferOrderOverview orderOverview);
         bool ImportFromEHFXml(int offer_id, string filePath, int userId);
-        List<OfferOrderOverviewViewModel> GetOrderOverviewView(DynamicParameters parameters);
         Task AddProductsToOfferFromEquipment(int equipmentId, int offerId, int userId);
     }
 }

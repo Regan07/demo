@@ -21,13 +21,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly ILoggerManager _logger;
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Customer> customerRepository,
-            IDBRepository<SystemConfiguration> systemConfigurationRepository)
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            ILoggerManager logger)
         {
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
@@ -35,6 +37,7 @@ namespace Avalia.Urdal.API.Services
             _productUnitRepository = productUnitRepository;
             _customerRepository = customerRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _logger = logger;
         }
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
         {
@@ -120,6 +123,7 @@ namespace Avalia.Urdal.API.Services
             var postModel = new List<DuettVoucher>();
 
             postModel = await mapDuettVoucher(new List<DuettVoucher>(), invoice);
+            _logger.LogInfo("Duett model: " + JsonConvert.SerializeObject(postModel));
             response = await MakeAPIRequest("POST", url, postModel);
             try
             {
@@ -149,6 +153,7 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
             duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
             duettVoucherItem.lockVoucher = true;
+            duettVoucherItem.config = new DuettVoucherConfig() { automatedLedgerPosting = true };
 
             var customerRef = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
 

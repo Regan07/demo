@@ -14,7 +14,6 @@ using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL.AllChartsDAL;
-using Avalia.Urdal.API.Services.OfferServcies.OfferOrderOverviewServices;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
 {

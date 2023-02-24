@@ -3,6 +3,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
+using Avalia.Urdal.DTO.Offer;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
@@ -353,6 +354,16 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<OrderOverviewViewModel>("P_GetOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+
+        public async Task<IEnumerable<OfferOrderOverviewViewModel>> GetOfferOverviewView(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return _con.Query<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

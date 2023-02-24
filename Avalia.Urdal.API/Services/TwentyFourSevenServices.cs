@@ -206,8 +206,20 @@ namespace Avalia.Urdal.API.Services
 
             var sp = new CompanySearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
             var companies = await companyClient.GetCompaniesAsync(sp, new string[] { "Name", "Type", "Id" });
+            
 
             return companies;
+        }
+
+        public async Task SyncAllCustomersFrom24_7IntoDigitool()
+        {
+            string sessionId = await getTwenty4SevenSessionId();
+            var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
+            companyClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, companyClient.Endpoint.Address.Uri)));
+
+            var sp = new SyncSearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
+            var companiesResult = await companyClient.GetCompanySyncListAsync(sp);
+            //companiesResult.
         }
 
         public async Task<TaxCodeElement[]> GetTaxCodes()

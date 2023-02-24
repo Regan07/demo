@@ -50,6 +50,14 @@ namespace Avalia.Urdal.API.Services
             CreateMap<PackingList, PackingListViewModel>();
             CreateMap<OrderImage, OfferImage>();
             CreateMap<OfferImage, OrderImage>();
+            CreateMap<OfferEarningAndDiscount, OrderEearningAndDiscount>();
+            CreateMap<OrderEearningAndDiscount, OfferEarningAndDiscount> ();
+            CreateMap<OrderEquipment, OfferEquipment>();
+            CreateMap<OfferEquipment, OrderEquipment>();
+            CreateMap<CustomerEearningAndDiscount, OfferEarningAndDiscount>();
+            CreateMap<OfferEarningAndDiscount, CustomerEearningAndDiscount>();
+            CreateMap<OrderBuilding, OfferBuilding>();
+            CreateMap<OfferBuilding, OrderBuilding>();
         }
     }
 }

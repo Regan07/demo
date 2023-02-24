@@ -13,7 +13,7 @@ namespace Avalia.Urdal.API.Models
     public class OfferDetailViewModel
     {
         public Offer Offer { get; set; }
-        public List<OfferOrderOverviewViewModel> OfferOverviews { get; set; }
+        public IEnumerable<OfferOrderOverviewViewModel> OfferOverviews { get; set; }
         public Customer Customer { get; set; }
         public Contact Contact { get; set; }
         public CustomerAddress CustomerAddress { get; set; }
