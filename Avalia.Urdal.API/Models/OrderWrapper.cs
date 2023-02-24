@@ -4,10 +4,6 @@ using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
-    public class OrderWrapper
-    {
-    }
-
     public class OrdersTotal
     {
         public int CustomerOrderTotal { get; set; }
@@ -17,16 +13,24 @@ namespace Avalia.Urdal.API.Models
         public int CCSheetTotal { get; set; }
         public int StoreSaleTotal { get; set; }
     }
+
     public class OrdersOnBulkSave
     {
         public Customer Customer { get; set; }
-        public Order Order { get; set; }
-        public List<OrderLines> OrderLines { get; set; }
-        public User Supplier { get; set; }
+        public OrderWrapper Order { get; set; }
+        public List<OrderLineWrapper> OrderProduct { get; set; }
     }
-    public class OrderLines
+
+    public class OrderWrapper
+    {
+        public Order Order { get; set; }
+        public virtual string EmployeeEmail { get; set; }
+    }
+
+    public class OrderLineWrapper
     {
         public OrderProduct OrderProduct { get; set; }
-        public Product Product { get; set; }
+        public virtual string EmployeeEmail { get; set; }
+        public virtual decimal VatPercentage { get; set; }
     }
 }

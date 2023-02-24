@@ -64,6 +64,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertCustomerForTripletex(string tripletexId);
 
         Task<int> GetLastEquipmentNumber();
+        Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters);
 
         #region WarehouseProcedures
 

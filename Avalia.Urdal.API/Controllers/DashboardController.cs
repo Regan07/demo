@@ -182,6 +182,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_pckasse_dashboard_result")]
+        public async Task<PcKasseDashboard> GetPcKasseDashboardResult()
+        {
+            var result = await _dashboardServices.GetPcKasseDashboardAsync();
+            return result;
+        }
+
+        [HttpPost]
         [Route("get_order_dashboard_widget_chart_data")]
         public async Task<ActionResult<OrderDashboardWidgetChartResult>> GetOrderDashboardWidgetData(
             [FromServices] IOrderDashboardServices orderDashboardServices, OrderDashboardRequest model)

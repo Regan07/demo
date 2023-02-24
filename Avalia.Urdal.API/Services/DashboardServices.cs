@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using Newtonsoft.Json;
@@ -270,6 +271,13 @@ namespace Avalia.Urdal.API.Services
                 return await Task.Run(() => getOrderByDay(allOrders, start, end));
             }
 
+        }
+
+        public async Task<PcKasseDashboard> GetPcKasseDashboardAsync()
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            var records = await _dBProcedureRepository.GetDashboardDataForPcKasse(parameters);
+            return records;
         }
 
         private BarChart getOrderByDay(IEnumerable<Order> orders, DateTime start, DateTime end)

@@ -135,5 +135,38 @@ namespace Avalia.Urdal.API.Controllers
                 return false;
             }
         }
+
+        [HttpPost]
+        [Route("orders_bulk_save")]
+        public async Task<ActionResult<bool>> SaveOrdersAsBulk(
+            List<OrdersOnBulkSave> model, string domain,
+            [FromServices] IAdminDBRepository<Tenant> adminRepository)
+        {
+            _logger.LogInfo("orders_bulk_save event is called, Domain : " + domain);
+
+            if (domain == "avalia")
+            {
+                domain = "avalia_no";
+            }
+            if (domain != null)
+            {
+                var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
+                if (tenantObj != null)
+                {
+                    IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
+                    IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
+                    await orderFromMailServices.AddOrUpdateBulkOrders(model);
+                    return true;
+                }
+                else
+                {
+                    throw new Exception($"No such tenant ({domain}) found!");
+                }
+            }
+            else
+            {
+                return false;
+            }
+        }
     }
 }
