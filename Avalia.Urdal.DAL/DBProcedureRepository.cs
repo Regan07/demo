@@ -85,6 +85,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<ExpensePaginationModel>> PaginateExpenses(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ExpensePaginationModel>("P_PaginateExpenses", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<int> GetProjectsPaginationCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
