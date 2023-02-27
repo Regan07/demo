@@ -690,8 +690,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     var discountWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
-                    /*var earningWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
-                                                                    && string.IsNullOrEmpty(x.GroupIds) && x.PercentageValue != null);*/
+                    var earningWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
+                                                                    && string.IsNullOrEmpty(x.GroupIds) && x.PercentageValue != null);
 
 
                     offerEarningAndDiscounts = offerEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
@@ -704,14 +704,14 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var productEarnGroups = string.IsNullOrEmpty(product.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(product.EarningGroups);
                                 //set earning
-                                /*product.EarningPercentageValue = 0;
+                                product.EarningPercentageValue = 0;
                                 if (earningWithoutGroupSelected != null)
                                 {
                                     product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
                                 }
                                 else
                                 {
-                                    var offerEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                                    var offerEarnPercentages = offerEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
 
                                     try
                                     {
@@ -729,7 +729,7 @@ namespace Avalia.Urdal.API.Controllers
                                     {
                                         //
                                     }
-                                }*/
+                                }
 
                                 //set discount
                                 product.DiscountPercentageValue = 0;
