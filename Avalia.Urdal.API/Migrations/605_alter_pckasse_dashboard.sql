@@ -16,6 +16,6 @@ BEGIN
 	  select SUM(Price) as Sales, ProductGroup.Name as Label from [OrderOverview]
 	  left join Product ON Product.Id = Product_Id
 	  left join ProductGroup ON ProductGroup.Id = Product.Group_Id
-	  where Group_Id is not null and [OrderOverview].PcKasse_Id is not null
+	  where Group_Id is not null and [OrderOverview].PcKasse_Id is not null and ProductGroup.Name is not null
 	  group by Product.Group_Id, ProductGroup.Name;
 END
