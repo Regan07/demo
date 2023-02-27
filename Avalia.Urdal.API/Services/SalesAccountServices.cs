@@ -116,6 +116,11 @@ namespace Avalia.Urdal.API.Services
                             {
                             }
                             model.AccountNumber = parsedValue;
+
+                            if (model.AccountNumber > 9999)
+                            {
+                                throw new Exception($"Validation issue Row {row}: Account no must be less than 10000.");
+                            }
                         }
                         {
                             model.Name = cells[$"C{row}"].Text;
