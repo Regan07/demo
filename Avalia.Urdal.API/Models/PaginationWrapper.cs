@@ -114,6 +114,13 @@ namespace Avalia.Urdal.API.Models
         public List<int> Status { get; set; }
     }
 
+    public class ExpensePaginationRequest : PaginationRequest
+    {
+        public DateTime? DateFrom { get; set; }
+        public DateTime? DateTil { get; set; }
+        public int CreatedBy { get; set; }
+    }
+
     public class CustomerPaginationRequest : PaginationRequest
     {
         public int ContactType { get; set; } // -1 - All, 1 - Customer, 2 - Supplier
