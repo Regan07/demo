@@ -805,3 +805,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashb
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'dashboardWidget', N'manageWidgets', N'Manage Widgets', N'Manage Widgets')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'forExpense')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'forExpense', N'For expense', N'For expense')
+END;

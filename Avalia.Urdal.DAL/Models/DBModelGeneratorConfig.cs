@@ -2216,6 +2216,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool ForExpense { get; set; }
     }
 
     /// <summary>
