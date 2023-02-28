@@ -1777,6 +1777,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual int? ProductGroupId { get; set; }
+        public virtual decimal? Earning_Percentage { get; set; }
     }
 
     /// <summary>
@@ -1866,6 +1867,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual int? ProductGroupId { get; set; }
         public virtual decimal? Discount { get; set; }
+        public virtual decimal? Earning_Percentage { get; set; }
     }
 
     /// <summary>
