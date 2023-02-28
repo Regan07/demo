@@ -200,6 +200,52 @@ namespace Avalia.Urdal.API.Controllers
             return paginationResult;
         }
 
+        [HttpGet]
+        [Route("generate_number")]
+        public async Task<string> GetNextProductNumber(
+            [FromServices] IDBRepository<ProductSetting> productSettingRepository
+            )
+        {
+            var setting = await productSettingRepository.GetSingle(x => x.Id != 0);
+            decimal nextNumber = 1000;
+            string prefix = string.Empty;
+            if (setting != null)
+            {
+                nextNumber = setting.Number ?? nextNumber;
+                prefix = setting.Prefix ?? string.Empty;
+            }
+            else
+            {
+                setting = new ProductSetting();
+                setting.Number = nextNumber;
+                setting.Prefix = prefix;
+                setting = await productSettingRepository.Add(setting);
+            }
+
+            bool canLoop = true;
+            var allProducts = await _dBRepository.GetAll();
+
+            string number = $"{prefix}{nextNumber}";
+            while (canLoop)
+            {
+                number = $"{prefix}{nextNumber}";
+                if(allProducts.Any(x => x.Number != null && x.Number == number))
+                {
+                    nextNumber++;
+                }
+                else
+                {
+                    canLoop = false;
+                    break;
+                }
+            }
+
+            setting.Number = nextNumber + 1;
+            await productSettingRepository.Update(setting);
+
+            return number;
+        }
+
         [HttpPost]
         public async Task<ActionResult<Product>> Post([FromServices] IAuthServices authServices,
                 [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
