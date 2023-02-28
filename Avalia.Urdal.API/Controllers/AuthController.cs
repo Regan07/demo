@@ -53,7 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
             // var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
-            await twentyFourSevenServices.SyncAllCustomersFrom24_7IntoDigitool();
+            await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
 
             return true;
         }

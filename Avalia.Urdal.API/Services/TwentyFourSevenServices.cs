@@ -387,6 +387,82 @@ namespace Avalia.Urdal.API.Services
             }
             //companiesResult.
         }
+        public async Task SyncAllProductsFrom24_7IntoDigitool()
+        {
+            var allProducts = await _productsRepository.GetAll();
+            var allGroups = await _productGroupsRepository.GetAll();
+
+            string sessionId = await getTwenty4SevenSessionId();
+            var productClient = new ProductServiceSoapClient(ProductServiceSoapClient.EndpointConfiguration.ProductServiceSoap);
+            productClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, productClient.Endpoint.Address.Uri)));
+
+            var tsCategories = await productClient.GetCategoriesAsync(new string[] {"Id", "No", "Name" });
+
+            foreach (var tsCategory in tsCategories)
+            {
+                var groupObj = allGroups.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsCategory.Id);
+                if (groupObj == null)
+                {
+                    groupObj = new ProductGroup();
+                    groupObj.TwentyFour7Id = tsCategory.Id;
+                    groupObj.Name = tsCategory.Name;
+                    groupObj.Number = tsCategory.No;
+                    groupObj.IsActive = true;
+                    groupObj = await _productGroupsRepository.Add(groupObj);
+                }
+            }
+
+            allGroups = await _productGroupsRepository.GetAll();
+
+            string[] propertiesToReturn = new string[]
+                                                {
+                                                    "Id", "Name", "No",
+                                                    "Cost",
+                                                    "Price",
+                                                    "TaxRate",
+                                                    "Description",
+                                                    "Weight",
+                                                    "ProductCode",
+                                                    "CategoryId"
+                                                };
+
+            var sp = new ProductSearchParameters();
+            sp.DateChanged = new DateTime(2000, 1, 1);
+            var productsResult = await productClient.GetProductsAsync(sp, propertiesToReturn);
+
+            if(productsResult != null && productsResult.Count() > 0)
+            {
+                foreach(var tsProduct in productsResult)
+                {
+                    var product = allProducts.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsProduct.Id);
+                    if(product == null)
+                    {
+                        product = new DAL.Models.Product();
+                        product.TwentyFour7Id = tsProduct.Id;
+                        product.Name = tsProduct.Name;
+                        product.Number = tsProduct.No;
+                        product.CostPrice = (float)tsProduct.Cost;
+                        product.SalesPrice = (float)tsProduct.Price;
+                        product.VATId = (int)tsProduct.TaxRate;
+                        product.Description = tsProduct.Description;
+                        product.Weight = (float)tsProduct.Weight;
+
+                        if(product.VATId != 0)
+                        {
+                            product.SalesPriceIncVat = product.SalesPrice + (product.SalesPrice * product.VATId / 100);
+                        }
+
+                        var groupObj = allGroups.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsProduct.CategoryId);
+                        if(groupObj != null)
+                        {
+                            product.Group_Id = groupObj.Id;
+                        }
+                        product.IsActive = true;
+                        await _productsRepository.Add(product);
+                    }
+                }
+            }
+        }
 
         public async Task<TaxCodeElement[]> GetTaxCodes()
         {

@@ -67,20 +67,24 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_sale_types")]
-        public async Task<List<AccountingGroup>> GetSaleTypes(
-            [FromServices] ITwentyFourSevenServices twentyFourSevenServices
-            )
+        public async Task<List<AccountingGroup>> GetSaleTypes()
         {
-            return await twentyFourSevenServices.GetSaleTypes();
+            return await _twentyFourSevenServices.GetSaleTypes();
         }
 
         [HttpGet]
         [Route("import_all_customers_from_24_7")]
-        public async Task<bool> ImportAllCustomers(
-            [FromServices] ITwentyFourSevenServices twentyFourSevenServices
-            )
+        public async Task<bool> ImportAllCustomers()
         {
-            twentyFourSevenServices.SyncAllCustomersFrom24_7IntoDigitool();
+            _twentyFourSevenServices.SyncAllCustomersFrom24_7IntoDigitool();
+            return true;
+        }
+
+        [HttpGet]
+        [Route("import_all_products_from_24_7")]
+        public async Task<bool> ImportAllProducts()
+        {
+            _twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
             return true;
         }
     }

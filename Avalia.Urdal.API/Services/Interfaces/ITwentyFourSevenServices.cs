@@ -28,5 +28,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<int> GetLastInvoiceNumber();
 
         Task SyncAllCustomersFrom24_7IntoDigitool();
+        Task SyncAllProductsFrom24_7IntoDigitool();
     }
 }
