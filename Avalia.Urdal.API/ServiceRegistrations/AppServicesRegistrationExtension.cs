@@ -33,11 +33,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IUniMicroReportServices, UniMicroReportServices>();
             services.AddScoped<ISpireDocServices, SpireDocServices>();
             services.AddScoped<IProductServices, ProductServices>();
-            services.AddScoped<ICustomerService, CustomerService>();
+            services.AddScoped<ISalesAccountServices, SalesAccountServices>();
             services.AddScoped<IInvoiceServices, InvoiceServices>();
             services.AddScoped<IEquipmentReportServices, EquipmentReportServices>();
             services.AddScoped<IEHFServices, EHFServices>();
             services.AddScoped<IPdfMergerServices, PdfMergerServices>();
+            services.AddScoped<ISalesAccountServices, SalesAccountServices>();
             services.AddScoped<IOrderOverviewServices, OrderOverviewServices>();
             services.AddScoped<IHolidaysServices, HolidaysServices>();
             services.AddScoped<IUserStatusReportServices, UserStatusReportServices>();
@@ -85,7 +86,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
 
             //offer
-            services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>(); 
+            services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>();
             services.AddScoped<IOfferServices, OfferServices>();
 
             services.AddScoped<IStockServices, StockServices>();
@@ -97,6 +98,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IBinServices, BinServices>();
 
             services.AddScoped<ISensorDashboardServices, SensorDashboardServices>();
+            services.AddScoped<IOpenCallbackServices, OpenCallbackServices>();
+
+            services.AddScoped<IProductPriceHistoryServices, ProductPriceHistoryServices>();
+            services.AddScoped<IPcKasseDashboardServices, PcKasseDashboardServices>();
+
+            services.AddScoped<IDeviationServices, DeviationServices>();
         }
- }
+    }
 }

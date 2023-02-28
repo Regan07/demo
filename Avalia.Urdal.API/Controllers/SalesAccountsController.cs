@@ -11,6 +11,10 @@ using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
+using System.IO;
+using Avalia.Urdal.API.Helpers;
+using System.Net.Http.Headers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -91,6 +95,51 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<ActionResult<string>> Export([FromServices] ISalesAccountServices salesAccountServices, MultipleIntIds ids)
+        {
+            string filePath = await salesAccountServices.Export(ids.ids);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_excel")]
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] ISalesAccountServices salesAccountServices)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        await salesAccountServices.Import(fullPath);
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("Import file is missing!");
+            }
+            return true;
         }
 
         [HttpDelete("{id}")]
