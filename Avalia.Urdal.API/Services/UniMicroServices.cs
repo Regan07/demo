@@ -71,21 +71,6 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
         }
 
-        public UniMicroServices(
-            IConfiguration configuration,
-            IUniMicroAPIConfiguration uniMicroAPIConfiguration,
-            ILoggerManager logger,
-            string dbName
-            )
-        {
-            _configuration = configuration;
-            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
-            _logger = logger;
-            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
-            _uniMicroConfigRepository = new DBRepository<UniMicroConfiguration>(_configuration, dbName);
-            _contactRepository = new DBRepository<Contact>(_configuration, dbName);
-        }
-
         private async Task<UniMicroConfiguration> getUniMicroConfiguration()
         {
             var _uniMicroConfiguration = await _uniMicroConfigRepository.GetSingle(x => x.Id != 0);
