@@ -691,7 +691,7 @@ namespace Avalia.Urdal.API.Controllers
                     var discountWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
                     var earningWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
-                                                                    && string.IsNullOrEmpty(x.GroupIds) && x.PercentageValue != null);
+                                                                    && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
 
 
                     offerEarningAndDiscounts = offerEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
