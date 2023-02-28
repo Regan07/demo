@@ -705,30 +705,29 @@ namespace Avalia.Urdal.API.Controllers
                                 var productEarnGroups = string.IsNullOrEmpty(product.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(product.EarningGroups);
                                 //set earning
                                 product.EarningPercentageValue = 0;
-                                if (earningWithoutGroupSelected != null)
-                                {
-                                    product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
-                                }
-                                else
-                                {
-                                    var offerEarnPercentages = offerEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                                bool isOfferEarningSet = false;
+                                var offerEarnPercentages = offerEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
 
-                                    try
+                                try
+                                {
+
+                                    if (productEarnGroups.Count > 0)
                                     {
-
-                                        if (productEarnGroups.Count > 0)
+                                        var earningPercentageObj = offerEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                        if (earningPercentageObj != null)
                                         {
-                                            var earningPercentageObj = offerEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                            if (earningPercentageObj != null)
-                                            {
-                                                product.EarningPercentageValue = earningPercentageObj.PercentageValue;
-                                            }
+                                            product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                            isOfferEarningSet = true;
                                         }
                                     }
-                                    catch
-                                    {
-                                        //
-                                    }
+                                }
+                                catch
+                                {
+                                    //
+                                }
+                                if (!isOfferEarningSet && earningWithoutGroupSelected != null)
+                                {
+                                    product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
                                 }
 
                                 //set discount
