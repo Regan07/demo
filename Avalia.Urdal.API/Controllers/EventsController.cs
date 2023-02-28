@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IWebHostEnvironment _env;
+        private readonly IDeviationServices _deviationServices;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
             IDBRepository<Order> orderRepository,
@@ -55,7 +56,8 @@ namespace Avalia.Urdal.API.Controllers
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
             IErrorTrackerService errorTrackerService,
-            IWebHostEnvironment env)
+            IWebHostEnvironment env,
+            IDeviationServices deviationServices)
         {
             _configuration = configuration;
             _eventLocationRepository = eventLocationRepository;
@@ -68,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewServices = orderOverviewServices;
             _errorTrackerService = errorTrackerService;
             _env = env;
+            _deviationServices = deviationServices;
         }
 
         [HttpGet]
@@ -81,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_next_number/{type}")]
         public async Task<ActionResult<long>> GetNextNumber(int type)
         {
-            return await getNextEventNumber(type);
+            return await _deviationServices.GetNextEventNumber(type);
         }
 
 
@@ -336,8 +339,7 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 //set auto-incre number
-                obj.AutoNumber = await getNextEventNumber((int)obj.Type);
-
+                obj.AutoNumber = await _deviationServices.GetNextEventNumber((int)obj.Type);
 
                 //relate building/facility address
                 if (obj.ProjectId != null && obj.ProjectId != 0)
@@ -556,20 +558,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-
-        private async Task<long> getNextEventNumber(int type)
-        {
-            var allRecordsWithType = await _dBRepository.GetMultiple(x => x.Type != null && x.Type == type && x.AutoNumber != null);
-            long nextNumber = 1;
-
-            if (allRecordsWithType != null && allRecordsWithType.Count() > 0)
-            {
-                var lastNumber = allRecordsWithType.Max(x => x.AutoNumber ?? 0);
-                nextNumber = lastNumber + 1;
-            }
-
-            return nextNumber;
         }
     }
 }

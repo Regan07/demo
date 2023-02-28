@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly ILoggerManager _logger;
         private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
 
         public UniMicroServices(
@@ -50,7 +51,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Order> orderRepository,
             IDBRepository<Project> projectRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
-            IDBRepository<Product> productsRepository)
+            IDBRepository<Product> productsRepository,
+            ILoggerManager logger)
         {
             _configuration = configuration;
             _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
@@ -66,19 +68,7 @@ namespace Avalia.Urdal.API.Services
             _projectRepository = projectRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
             _productsRepository = productsRepository;
-        }
-
-        public UniMicroServices(
-            IConfiguration configuration,
-            IUniMicroAPIConfiguration uniMicroAPIConfiguration,
-            string dbName
-            )
-        {
-            _configuration = configuration;
-            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
-            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
-            _uniMicroConfigRepository = new DBRepository<UniMicroConfiguration>(_configuration, dbName);
-            _contactRepository = new DBRepository<Contact>(_configuration, dbName);
+            _logger = logger;
         }
 
         private async Task<UniMicroConfiguration> getUniMicroConfiguration()
@@ -107,6 +97,7 @@ namespace Avalia.Urdal.API.Services
             var content = new FormUrlEncodedContent(pairs);
             var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
             var resposnseText = await result.Content.ReadAsStringAsync();
+            _logger.LogInfo("UNI Response in GetAccessTokenFromCode() : " + resposnseText);
             var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
             return await updateTokenValues(model, tokenObj);
         }
@@ -128,6 +119,7 @@ namespace Avalia.Urdal.API.Services
                 var content = new FormUrlEncodedContent(pairs);
                 var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
                 var resposnseText = await result.Content.ReadAsStringAsync();
+                _logger.LogInfo("UNI Response in GetAccessTokenFromRefreshToken() : " + resposnseText);
                 var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
                 return await updateTokenValues(model, tokenObj);
             }

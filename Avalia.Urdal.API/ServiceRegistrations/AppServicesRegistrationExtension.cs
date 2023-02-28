@@ -86,7 +86,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //services.AddSingleton<INotificationTypesService, NotificationTypesService>();// Iho
 
             //offer
-            services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>(); 
+            services.AddScoped<IOfferOrderOverviewService, OfferOrderOverviewService>();
             services.AddScoped<IOfferServices, OfferServices>();
 
             services.AddScoped<IStockServices, StockServices>();
@@ -102,6 +102,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IProductPriceHistoryServices, ProductPriceHistoryServices>();
             services.AddScoped<IPcKasseDashboardServices, PcKasseDashboardServices>();
+
+            services.AddScoped<IDeviationServices, DeviationServices>();
         }
- }
+    }
 }
