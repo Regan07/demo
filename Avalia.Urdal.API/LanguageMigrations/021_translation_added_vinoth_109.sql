@@ -1056,8 +1056,6 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'product', N'generateNewNumber', N'Generate new number', N'Generate new number')
 END;
 
-/* Budget Translations*/
-
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'budget' AND [Key] = 'budgetType')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'budget', N'budgetType', N'Budget type', N'Budget type')
@@ -1123,4 +1121,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'budget', N'difference', N'Difference', N'Differanse')
 END;
 
-/* -- */
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'budget' AND [Key] = 'lastUpdatedBy')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'budget', N'lastUpdatedBy', N'Last updated by', N'Sist oppdatert av')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'budget' AND [Key] = 'on')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'budget', N'on', N'on', N'den')
+END;
