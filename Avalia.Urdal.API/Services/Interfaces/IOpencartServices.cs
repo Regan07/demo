@@ -1,0 +1,29 @@
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using static Avalia.Urdal.API.Models.OpencartWrapper;
+
+namespace Avalia.Urdal.API.Services.Interfaces
+{
+    public interface IOpencartServices
+    {
+        Task<List<OpencartCustomer>> GetCustomers();
+        Task<List<OpencartProduct>> GetProducts();
+        Task<List<OpencartCategory>> GetCategories();
+
+        Task<int> CreateOrUpdateCustomer(Customer customer);
+        Task<OpencartProduct> CreateOrUpdateProduct(Product product);
+        Task CreateOrUpdateMultipleProducts(List<Product> products);
+        Task<int> CreateOrUpdateCategory(ProductCategory category);
+
+        Task DeleteCustomer(int opencartId);
+        Task DeleteProduct(int opencartId);
+        Task DeleteCategory(int opencartId);
+        Task AdjustStock(int productId, int quantity);
+
+        Task<OpencartProduct> GetOpencartProduct(int opencartId);
+        Task<bool> OnProduct_ImportOpencart(List<Product> products);
+        Task OnStock_UpdateOpencart(int productId, int whsIdToSyncWithOcAndSb);
+        Task<Product> SyncFromOpencartProduct(Product product);
+    }
+}

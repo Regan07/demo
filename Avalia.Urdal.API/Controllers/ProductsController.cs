@@ -601,6 +601,38 @@ namespace Avalia.Urdal.API.Controllers
             return productSearchModels;
         }
 
+        [HttpGet]
+        [Route("sync_from_shopbox_product/{id}")] // id is productId
+        public async Task<ActionResult<Product>> SyncFromShopboxProduct(int id,
+           [FromServices] IShopboxServices shopboxServices)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && obj.Shopbox_Id != null && obj.Shopbox_Id != 0)
+            {
+                return await shopboxServices.SyncFromShopboxProduct(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("sync_from_opencart_product/{id}")] // id is productId
+        public async Task<ActionResult<Product>> SyncFromOpencartProduct(int id,
+            [FromServices] IOpencartServices opencartServices)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && obj.Opencart_Id != null && obj.Opencart_Id != 0)
+            {
+                return await opencartServices.SyncFromOpencartProduct(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         private async Task<IEnumerable<ProductSearchModel>> setOrderEarningAndDiscountsForProducts(int orderid, int offerid, IEnumerable<ProductSearchModel> productSearchModels)
         {
             if (productSearchModels.Count() > 0)
