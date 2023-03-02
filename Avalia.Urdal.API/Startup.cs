@@ -201,7 +201,7 @@ namespace Avalia.Urdal.API
             app.UseDeveloperExceptionPage();
             app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", $" API ({env.EnvironmentName})"));
 
-            app.UseResponseCompression();
+            app.UseResponseCompression(); // it always use before serving static files
 
             app.UseMiddleware(typeof(ExceptionMiddlewareExtensions));
             app.UseStaticFiles(new StaticFileOptions()
