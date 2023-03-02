@@ -1015,6 +1015,34 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        // <summary>
+        /// To get supplier article number of list of products
+        /// </summary>
+        /// <param name="product_ids">List of product ids</param>
+        /// <param name="supplier_id">supplier id</param>
+        [HttpPost]
+        [Route("get_products_supplier_info")]
+        public async Task<List<ProductWithSupplierModel>> GetProductsSupplierInfo (
+            List<int> product_ids, int supplier_id) // , params 
+        {
+            List<ProductWithSupplierModel> productWithSuppliers = new List<ProductWithSupplierModel>();
+            if (supplier_id > 0 && product_ids != null && product_ids.Count > 0)
+            {
+                foreach (var productId in product_ids)
+                {
+                    var productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == productId && x.SupplierId == supplier_id);
+                    if(productSupplier != null)
+                    {
+                        ProductWithSupplierModel productWithSupplier = new ProductWithSupplierModel();
+                        productWithSupplier.Id = productId;
+                        productWithSupplier.SupplierArticleNumber = productSupplier.ArticleNumber;
+                        productWithSuppliers.Add(productWithSupplier);
+                    }
+                }
+            }
+            return productWithSuppliers;
+        }
+
         private async Task<bool> canDeleteProduct(Product obj)
         {
             var stocks = await _stocksRepository.GetMultiple(x => x.ProductId == obj.Id);
