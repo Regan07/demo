@@ -68,6 +68,8 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<int> GetLastEquipmentNumber();
         Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters);
+        Task<IEnumerable<OpencartSaleOrderPaginationModel>> PaginateOpencartSalesOrder(DynamicParameters parameters);
+        Task<IEnumerable<ShopboxBasketsPaginationModel>> PaginateShopboxBaskets(DynamicParameters parameters);
 
         #region WarehouseProcedures
 

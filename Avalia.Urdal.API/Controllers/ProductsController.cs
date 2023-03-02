@@ -647,6 +647,38 @@ namespace Avalia.Urdal.API.Controllers
             return productSearchModels;
         }
 
+        [HttpGet]
+        [Route("sync_from_shopbox_product/{id}")] // id is productId
+        public async Task<ActionResult<Product>> SyncFromShopboxProduct(int id,
+           [FromServices] IShopboxServices shopboxServices)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && obj.Shopbox_Id != null && obj.Shopbox_Id != 0)
+            {
+                return await shopboxServices.SyncFromShopboxProduct(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("sync_from_opencart_product/{id}")] // id is productId
+        public async Task<ActionResult<Product>> SyncFromOpencartProduct(int id,
+            [FromServices] IOpencartServices opencartServices)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && obj.Opencart_Id != null && obj.Opencart_Id != 0)
+            {
+                return await opencartServices.SyncFromOpencartProduct(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         private async Task<IEnumerable<ProductSearchModel>> setOrderEarningAndDiscountsForProducts(int orderid, int offerid, IEnumerable<ProductSearchModel> productSearchModels)
         {
             if (productSearchModels.Count() > 0)
@@ -1013,6 +1045,34 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("No ids found!");
             }
+        }
+
+        // <summary>
+        /// To get supplier article number of list of products
+        /// </summary>
+        /// <param name="product_ids">List of product ids</param>
+        /// <param name="supplier_id">supplier id</param>
+        [HttpPost]
+        [Route("get_products_supplier_info")]
+        public async Task<List<ProductWithSupplierModel>> GetProductsSupplierInfo (
+            List<int> product_ids, int supplier_id) // , params 
+        {
+            List<ProductWithSupplierModel> productWithSuppliers = new List<ProductWithSupplierModel>();
+            if (supplier_id > 0 && product_ids != null && product_ids.Count > 0)
+            {
+                foreach (var productId in product_ids)
+                {
+                    var productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == productId && x.SupplierId == supplier_id);
+                    if(productSupplier != null)
+                    {
+                        ProductWithSupplierModel productWithSupplier = new ProductWithSupplierModel();
+                        productWithSupplier.Id = productId;
+                        productWithSupplier.SupplierArticleNumber = productSupplier.ArticleNumber;
+                        productWithSuppliers.Add(productWithSupplier);
+                    }
+                }
+            }
+            return productWithSuppliers;
         }
 
         private async Task<bool> canDeleteProduct(Product obj)
