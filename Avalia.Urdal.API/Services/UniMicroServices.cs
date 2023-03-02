@@ -95,6 +95,7 @@ namespace Avalia.Urdal.API.Services
             };
 
             var content = new FormUrlEncodedContent(pairs);
+            _logger.LogInfo("UNI model passed in GetAccessTokenFromCode() : " + JsonConvert.SerializeObject(content));
             var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
             var resposnseText = await result.Content.ReadAsStringAsync();
             _logger.LogInfo("UNI Response in GetAccessTokenFromCode() : " + resposnseText);
@@ -117,6 +118,7 @@ namespace Avalia.Urdal.API.Services
                 };
 
                 var content = new FormUrlEncodedContent(pairs);
+                _logger.LogInfo("UNI model passed in GetAccessTokenFromCode() : " + JsonConvert.SerializeObject(content));
                 var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
                 var resposnseText = await result.Content.ReadAsStringAsync();
                 _logger.LogInfo("UNI Response in GetAccessTokenFromRefreshToken() : " + resposnseText);
