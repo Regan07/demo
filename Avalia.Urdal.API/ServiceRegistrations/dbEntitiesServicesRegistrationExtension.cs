@@ -502,6 +502,27 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ExpenseHistory>, DBRepository<ExpenseHistory>>();
             services.AddScoped<IPDOData<ExpenseHistory>, PDOData<ExpenseHistory>>();
 
+            services.AddScoped<IDBRepository<ProductCategory>, DBRepository<ProductCategory>>();
+            services.AddScoped<IPDOData<ProductCategory>, PDOData<ProductCategory>>();
+
+            services.AddScoped<IDBRepository<ShopboxConfiguration>, DBRepository<ShopboxConfiguration>>();
+            services.AddScoped<IPDOData<ShopboxConfiguration>, PDOData<ShopboxConfiguration>>();
+
+            services.AddScoped<IDBRepository<OpencartConfiguration>, DBRepository<OpencartConfiguration>>();
+            services.AddScoped<IPDOData<OpencartConfiguration>, PDOData<OpencartConfiguration>>();
+
+            services.AddScoped<IDBRepository<ShopboxBasket>, DBRepository<ShopboxBasket>>();
+            services.AddScoped<IPDOData<ShopboxBasket>, PDOData<ShopboxBasket>>();
+
+            services.AddScoped<IDBRepository<ShopboxBasketItem>, DBRepository<ShopboxBasketItem>>();
+            services.AddScoped<IPDOData<ShopboxBasketItem>, PDOData<ShopboxBasketItem>>();
+
+            services.AddScoped<IDBRepository<OpencartSaleOrder>, DBRepository<OpencartSaleOrder>>();
+            services.AddScoped<IPDOData<OpencartSaleOrder>, PDOData<OpencartSaleOrder>>();
+
+            services.AddScoped<IDBRepository<OpencartSaleOrderItem>, DBRepository<OpencartSaleOrderItem>>();
+            services.AddScoped<IPDOData<OpencartSaleOrderItem>, PDOData<OpencartSaleOrderItem>>();
+
             #region warehouse_related
 
             services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();
@@ -594,6 +615,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<ProductWarehouseLocation>, DBRepository<ProductWarehouseLocation>>();
             services.AddScoped<IPDOData<ProductWarehouseLocation>, PDOData<ProductWarehouseLocation>>();
             #endregion warehouse_related
+
+            services.AddScoped<IDBRepository<ProductSetting>, DBRepository<ProductSetting>>();
+            services.AddScoped<IPDOData<ProductSetting>, PDOData<ProductSetting>>();
         }
     }
 }

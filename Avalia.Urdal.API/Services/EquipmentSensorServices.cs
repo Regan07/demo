@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentModel> _equipmentModelsRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypesRepository;
         private readonly IDBRepository<EquipmentCategory> _equipmentCategoriesRepository;
+        private readonly IDeviationServices _deviationServices;
         public EquipmentSensorServices(IConfiguration configuration, string dbName)
         {
             _equipmentsRepository = new DBRepository<Equipment>(configuration, dbName);
@@ -28,6 +29,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentModelsRepository = new DBRepository<EquipmentModel>(configuration, dbName);
             _equipmentTypesRepository = new DBRepository<EquipmentType>(configuration, dbName);
             _equipmentCategoriesRepository = new DBRepository<EquipmentCategory>(configuration, dbName);
+            _deviationServices = new DeviationServices(configuration, dbName);
         }
 
         public async Task<bool> RegisterSensorData(SensorCallbackPostModel postModel)
@@ -94,6 +96,8 @@ namespace Avalia.Urdal.API.Services
                     deviation.Date = sensorData.DateOn;
                     deviation.ModifiedAt = DateTime.Now;
                     deviation.Description = $"Temperature reached {sensorReadingData.temperature}";
+                    //set auto-incre number
+                    deviation.AutoNumber = await _deviationServices.GetNextEventNumber((int)deviation.Type);
                     await _deviationRepository.Add(deviation);
                 }
             }

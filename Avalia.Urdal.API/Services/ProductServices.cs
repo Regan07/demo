@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Dapper;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerNetPrice> _customerNetPricesRepository;
         private readonly IAuthServices _authServices;
         private readonly IProductPriceHistoryServices _productPriceServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
 
         public ProductServices(IDBRepository<Product> productRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
@@ -53,7 +55,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
             IDBRepository<CustomerNetPrice> customerNetPricesRepository,
             IAuthServices authServices,
-            IProductPriceHistoryServices productPriceServices)
+            IProductPriceHistoryServices productPriceServices,
+            ISyncForIntegrations syncForIntegrations)
         {
             _productRepository = productRepository;
             _productSupplierRepository = productSupplierRepository;
@@ -73,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             _customerNetPricesRepository = customerNetPricesRepository;
             _authServices = authServices;
             _productPriceServices = productPriceServices;
+            _syncForIntegrations = syncForIntegrations;
         }
         public async Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
         {
@@ -165,6 +169,7 @@ namespace Avalia.Urdal.API.Services
             var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
             return ConstructSupplierPricesXlsx(suppliers.ToList(), products.ToList());
         }
+
         public async Task<string> ExportForCustomer(int customerId)
         {
             var customerObj = await _customersRepository.GetById(customerId);
@@ -754,6 +759,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task importProducts(List<ProductWithSupplier> productsWithSupliers)
         {
+            List<Product> importedProducts = new List<Product>();
             var existingObjs = await _productRepository.GetAll();
             var productSuppliers = await _productSupplierRepository.GetAll();
             var currencyHistories = await _currencyManipulations.GetAll();
@@ -853,6 +859,8 @@ namespace Avalia.Urdal.API.Services
                         existingObj.UpdatedBy = userId;
                         existingObj = await _productRepository.Update(existingObj);
                     }
+
+                    importedProducts.Add(existingObj);
 
                     await addOrUpdateProductUnitMatrix(existingObj, allUnitMatrices.ToList());
                     ProductPriceHistory productPriceHistory = new ProductPriceHistory();
@@ -954,6 +962,12 @@ namespace Avalia.Urdal.API.Services
                 catch (Exception ex)
                 {
                     _logger.LogError($"ImportProducts - P.No:{product.Number} -{ex.ToString()}");
+                }
+
+                //sync to shopbox and opencart
+                if (importedProducts != null && importedProducts.Count > 0)
+                {
+                    Task.Run(() => _syncForIntegrations.On_ProductImport(importedProducts));
                 }
             }
         }

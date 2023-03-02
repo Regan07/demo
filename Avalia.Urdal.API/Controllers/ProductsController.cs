@@ -200,6 +200,52 @@ namespace Avalia.Urdal.API.Controllers
             return paginationResult;
         }
 
+        [HttpGet]
+        [Route("generate_number")]
+        public async Task<string> GetNextProductNumber(
+            [FromServices] IDBRepository<ProductSetting> productSettingRepository
+            )
+        {
+            var setting = await productSettingRepository.GetSingle(x => x.Id != 0);
+            decimal nextNumber = 1000;
+            string prefix = string.Empty;
+            if (setting != null)
+            {
+                nextNumber = setting.Number ?? nextNumber;
+                prefix = setting.Prefix ?? string.Empty;
+            }
+            else
+            {
+                setting = new ProductSetting();
+                setting.Number = nextNumber;
+                setting.Prefix = prefix;
+                setting = await productSettingRepository.Add(setting);
+            }
+
+            bool canLoop = true;
+            var allProducts = await _dBRepository.GetAll();
+
+            string number = $"{prefix}{nextNumber}";
+            while (canLoop)
+            {
+                number = $"{prefix}{nextNumber}";
+                if(allProducts.Any(x => x.Number != null && x.Number == number))
+                {
+                    nextNumber++;
+                }
+                else
+                {
+                    canLoop = false;
+                    break;
+                }
+            }
+
+            setting.Number = nextNumber + 1;
+            await productSettingRepository.Update(setting);
+
+            return number;
+        }
+
         [HttpPost]
         public async Task<ActionResult<Product>> Post([FromServices] IAuthServices authServices,
                 [FromServices] IDBRepository<SystemConfiguration> _systemConfigurationRepository,
@@ -601,6 +647,38 @@ namespace Avalia.Urdal.API.Controllers
             return productSearchModels;
         }
 
+        [HttpGet]
+        [Route("sync_from_shopbox_product/{id}")] // id is productId
+        public async Task<ActionResult<Product>> SyncFromShopboxProduct(int id,
+           [FromServices] IShopboxServices shopboxServices)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && obj.Shopbox_Id != null && obj.Shopbox_Id != 0)
+            {
+                return await shopboxServices.SyncFromShopboxProduct(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("sync_from_opencart_product/{id}")] // id is productId
+        public async Task<ActionResult<Product>> SyncFromOpencartProduct(int id,
+            [FromServices] IOpencartServices opencartServices)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && obj.Opencart_Id != null && obj.Opencart_Id != 0)
+            {
+                return await opencartServices.SyncFromOpencartProduct(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         private async Task<IEnumerable<ProductSearchModel>> setOrderEarningAndDiscountsForProducts(int orderid, int offerid, IEnumerable<ProductSearchModel> productSearchModels)
         {
             if (productSearchModels.Count() > 0)
@@ -690,8 +768,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     var discountWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
-                    /*var earningWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
-                                                                    && string.IsNullOrEmpty(x.GroupIds) && x.PercentageValue != null);*/
+                    var earningWithoutGroupSelected = offerEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
+                                                                    && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
 
 
                     offerEarningAndDiscounts = offerEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds));
@@ -704,32 +782,31 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 var productEarnGroups = string.IsNullOrEmpty(product.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(product.EarningGroups);
                                 //set earning
-                                /*product.EarningPercentageValue = 0;
-                                if (earningWithoutGroupSelected != null)
+                                product.EarningPercentageValue = 0;
+                                bool isOfferEarningSet = false;
+                                var offerEarnPercentages = offerEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+
+                                try
+                                {
+
+                                    if (productEarnGroups.Count > 0)
+                                    {
+                                        var earningPercentageObj = offerEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                        if (earningPercentageObj != null)
+                                        {
+                                            product.EarningPercentageValue = earningPercentageObj.PercentageValue;
+                                            isOfferEarningSet = true;
+                                        }
+                                    }
+                                }
+                                catch
+                                {
+                                    //
+                                }
+                                if (!isOfferEarningSet && earningWithoutGroupSelected != null)
                                 {
                                     product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
                                 }
-                                else
-                                {
-                                    var offerEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
-
-                                    try
-                                    {
-
-                                        if (productEarnGroups.Count > 0)
-                                        {
-                                            var earningPercentageObj = offerEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                            if (earningPercentageObj != null)
-                                            {
-                                                product.EarningPercentageValue = earningPercentageObj.PercentageValue;
-                                            }
-                                        }
-                                    }
-                                    catch
-                                    {
-                                        //
-                                    }
-                                }*/
 
                                 //set discount
                                 product.DiscountPercentageValue = 0;
@@ -968,6 +1045,34 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("No ids found!");
             }
+        }
+
+        // <summary>
+        /// To get supplier article number of list of products
+        /// </summary>
+        /// <param name="product_ids">List of product ids</param>
+        /// <param name="supplier_id">supplier id</param>
+        [HttpPost]
+        [Route("get_products_supplier_info")]
+        public async Task<List<ProductWithSupplierModel>> GetProductsSupplierInfo (
+            List<int> product_ids, int supplier_id) // , params 
+        {
+            List<ProductWithSupplierModel> productWithSuppliers = new List<ProductWithSupplierModel>();
+            if (supplier_id > 0 && product_ids != null && product_ids.Count > 0)
+            {
+                foreach (var productId in product_ids)
+                {
+                    var productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == productId && x.SupplierId == supplier_id);
+                    if(productSupplier != null)
+                    {
+                        ProductWithSupplierModel productWithSupplier = new ProductWithSupplierModel();
+                        productWithSupplier.Id = productId;
+                        productWithSupplier.SupplierArticleNumber = productSupplier.ArticleNumber;
+                        productWithSuppliers.Add(productWithSupplier);
+                    }
+                }
+            }
+            return productWithSuppliers;
         }
 
         private async Task<bool> canDeleteProduct(Product obj)
