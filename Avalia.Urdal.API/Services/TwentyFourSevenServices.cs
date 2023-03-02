@@ -196,8 +196,6 @@ namespace Avalia.Urdal.API.Services
             return 0;
         }
 
-
-
         public async Task<Company[]> GetCompanies()
         {
             string sessionId = await getTwenty4SevenSessionId();
@@ -213,13 +211,257 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncAllCustomersFrom24_7IntoDigitool()
         {
+            var allCustomers = await _customerRepository.GetAll();
+
             string sessionId = await getTwenty4SevenSessionId();
             var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
             companyClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, companyClient.Endpoint.Address.Uri)));
 
-            var sp = new SyncSearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
-            var companiesResult = await companyClient.GetCompanySyncListAsync(sp);
+            string[] propertiesToReturn = new string[]
+                                                {
+                                                    "Name", "Type", "Id",
+                                                    "OrganizationNumber",
+                                                    "Addresses",
+                                                    "PhoneNumbers",
+                                                    "EmailAddresses",
+                                                    "Country",
+                                                    "Note",
+                                                    "Status",
+                                                    "PaymentTime"
+                                                };
+ 
+            int page = 1;
+            bool canRead = true;
+            while(canRead)
+            {
+                var sp = new SyncSearchParameters() { Page = page};
+                var companiesResult = await companyClient.GetCompanySyncListAsync(sp);
+                var items = companiesResult.Items;
+
+                if(items != null && items.Count() > 0)
+                {
+                    var ids = items.Select(x => x.CompanyId);
+                    var companies = await companyClient.GetCompaniesAsync(new CompanySearchParameters() {CompanyIds = ids.ToArray() }, propertiesToReturn);
+                    if(companies != null && companies.Count() > 0)
+                    {
+                        foreach (var company in companies)
+                        {
+                            Customer customer = allCustomers.FirstOrDefault(x =>x.TwentyFour7Id != null && x.TwentyFour7Id == company.Id);
+                            if(customer == null)
+                            {
+                                customer = new Customer();
+                                customer.TwentyFour7Id = company.Id;
+                                customer.Custom_Number = company.Id;
+                                customer.Name = company.Name;
+                                customer.PaymentTerm = company.PaymentTime;
+                                customer.IsActive = true;
+                                if(company.EmailAddresses != null)
+                                {
+                                    if(company.EmailAddresses.Work != null)
+                                    {
+                                        customer.Email = company.EmailAddresses.Work.Value;
+                                    }
+                                    if(company.EmailAddresses.Invoice != null)
+                                    {
+                                        customer.Invoice_Email = company.EmailAddresses.Invoice.Value;
+                                    }
+                                }
+                                if(company.PhoneNumbers != null)
+                                {
+                                    if(company.PhoneNumbers.Work != null)
+                                    {
+                                        customer.Phone = company.PhoneNumbers.Work.Value;
+                                    }
+                                    else if(company.PhoneNumbers.Mobile != null)
+                                    {
+                                        customer.Phone = company.PhoneNumbers.Mobile.Value;
+                                    }
+                                }
+
+                                customer.OrganizationNumber = company.OrganizationNumber;
+
+                                if(company.Type == CompanyType.Business)
+                                {
+                                    customer.IsCustomer = true;
+                                }
+                                else if(company.Type == CompanyType.Supplier)
+                                {
+                                    customer.IsSupplier = true;
+                                }
+                                else if(company.Type == CompanyType.Consumer)
+                                {
+                                    customer.IsPrivateCustomer = true;
+                                }
+
+                                List<CustomerAddress> customerAddresses = new List<CustomerAddress>();
+
+                                if(company.Addresses != null)
+                                {
+                                    if(company.Addresses.Post != null && !string.IsNullOrEmpty(company.Addresses.Post.Street))
+                                    {
+                                        CustomerAddress customerAddress = new CustomerAddress();
+                                        customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
+                                        customerAddress.Address1 = company.Addresses.Post.Street;
+                                        customerAddress.City = company.Addresses.Post.City;
+                                        customerAddress.Country = company.Addresses.Post.Country;
+                                        customerAddress.PostCode = company.Addresses.Post.PostalCode;
+                                        customerAddress.Address2 = company.Addresses.Post.PostalArea;
+
+                                        customerAddresses.Add(customerAddress);
+                                    }
+                                    else if (company.Addresses.Delivery != null && !string.IsNullOrEmpty(company.Addresses.Delivery.Street))
+                                    {
+                                        CustomerAddress customerAddress = new CustomerAddress();
+                                        customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
+                                        customerAddress.Address1 = company.Addresses.Delivery.Street;
+                                        customerAddress.City = company.Addresses.Delivery.City;
+                                        customerAddress.Country = company.Addresses.Delivery.Country;
+                                        customerAddress.PostCode = company.Addresses.Delivery.PostalCode;
+                                        customerAddress.Address2 = company.Addresses.Delivery.PostalArea;
+
+                                        customerAddresses.Add(customerAddress);
+                                    }
+
+                                    if (company.Addresses.Invoice != null && !string.IsNullOrEmpty(company.Addresses.Invoice.Street))
+                                    {
+                                        CustomerAddress customerAddress = new CustomerAddress();
+                                        customerAddress.Type = Constants.CUSTOMER_INVOICE_ADDRESS;
+                                        customerAddress.Address1 = company.Addresses.Invoice.Street;
+                                        customerAddress.City = company.Addresses.Invoice.City;
+                                        customerAddress.Country = company.Addresses.Invoice.Country;
+                                        customerAddress.PostCode = company.Addresses.Invoice.PostalCode;
+                                        customerAddress.Address2 = company.Addresses.Invoice.PostalArea;
+
+                                        customerAddresses.Add(customerAddress);
+                                    }
+
+                                    if (company.Addresses.Visit != null && !string.IsNullOrEmpty(company.Addresses.Visit.Street))
+                                    {
+                                        CustomerAddress customerAddress = new CustomerAddress();
+                                        customerAddress.Type = Constants.CUSTOMER_VISITING_ADDRESS;
+                                        customerAddress.Address1 = company.Addresses.Visit.Street;
+                                        customerAddress.City = company.Addresses.Visit.City;
+                                        customerAddress.Country = company.Addresses.Visit.Country;
+                                        customerAddress.PostCode = company.Addresses.Visit.PostalCode;
+                                        customerAddress.Address2 = company.Addresses.Visit.PostalArea;
+
+                                        customerAddresses.Add(customerAddress);
+                                    }
+                                }
+
+                                if(customerAddresses.Count > 0)
+                                {
+                                    var firstAddress = customerAddresses.FirstOrDefault();
+                                    if(firstAddress != null)
+                                    {
+                                        customer.Address = firstAddress.Address1 ?? firstAddress.Address2;
+                                        customer.City = firstAddress.City;
+                                        customer.PostCode = firstAddress.PostCode;
+                                        customer.Country = firstAddress.Country;
+                                    }
+                                }
+
+                                customer = await _customerRepository.Add(customer);
+
+                                if (customerAddresses.Count > 0)
+                                {
+                                    foreach (var item in customerAddresses)
+                                    {
+                                        item.Customer_Id = customer.Id;
+                                        await _customerAddressRepository.Add(item);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                else
+                {
+                    canRead = false;
+                }
+                page++;
+                if(page > companiesResult.TotalPages)
+                {
+                    canRead = false;
+                }
+            }
             //companiesResult.
+        }
+        public async Task SyncAllProductsFrom24_7IntoDigitool()
+        {
+            var allProducts = await _productsRepository.GetAll();
+            var allGroups = await _productGroupsRepository.GetAll();
+
+            string sessionId = await getTwenty4SevenSessionId();
+            var productClient = new ProductServiceSoapClient(ProductServiceSoapClient.EndpointConfiguration.ProductServiceSoap);
+            productClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, productClient.Endpoint.Address.Uri)));
+
+            var tsCategories = await productClient.GetCategoriesAsync(new string[] {"Id", "No", "Name" });
+
+            foreach (var tsCategory in tsCategories)
+            {
+                var groupObj = allGroups.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsCategory.Id);
+                if (groupObj == null)
+                {
+                    groupObj = new ProductGroup();
+                    groupObj.TwentyFour7Id = tsCategory.Id;
+                    groupObj.Name = tsCategory.Name;
+                    groupObj.Number = tsCategory.No;
+                    groupObj.IsActive = true;
+                    groupObj = await _productGroupsRepository.Add(groupObj);
+                }
+            }
+
+            allGroups = await _productGroupsRepository.GetAll();
+
+            string[] propertiesToReturn = new string[]
+                                                {
+                                                    "Id", "Name", "No",
+                                                    "Cost",
+                                                    "Price",
+                                                    "TaxRate",
+                                                    "Description",
+                                                    "Weight",
+                                                    "ProductCode",
+                                                    "CategoryId"
+                                                };
+
+            var sp = new ProductSearchParameters();
+            sp.DateChanged = new DateTime(2000, 1, 1);
+            var productsResult = await productClient.GetProductsAsync(sp, propertiesToReturn);
+
+            if(productsResult != null && productsResult.Count() > 0)
+            {
+                foreach(var tsProduct in productsResult)
+                {
+                    var product = allProducts.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsProduct.Id);
+                    if(product == null)
+                    {
+                        product = new DAL.Models.Product();
+                        product.TwentyFour7Id = tsProduct.Id;
+                        product.Name = tsProduct.Name;
+                        product.Number = tsProduct.No;
+                        product.CostPrice = (float)tsProduct.Cost;
+                        product.SalesPrice = (float)tsProduct.Price;
+                        product.VATId = (int)tsProduct.TaxRate;
+                        product.Description = tsProduct.Description;
+                        product.Weight = (float)tsProduct.Weight;
+
+                        if(product.VATId != 0)
+                        {
+                            product.SalesPriceIncVat = product.SalesPrice + (product.SalesPrice * product.VATId / 100);
+                        }
+
+                        var groupObj = allGroups.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsProduct.CategoryId);
+                        if(groupObj != null)
+                        {
+                            product.Group_Id = groupObj.Id;
+                        }
+                        product.IsActive = true;
+                        await _productsRepository.Add(product);
+                    }
+                }
+            }
         }
 
         public async Task<TaxCodeElement[]> GetTaxCodes()
