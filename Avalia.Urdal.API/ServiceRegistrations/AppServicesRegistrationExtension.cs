@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IUniMicroReportServices, UniMicroReportServices>();
             services.AddScoped<ISpireDocServices, SpireDocServices>();
             services.AddScoped<IProductServices, ProductServices>();
+            services.AddScoped<ICustomerService, CustomerService>();
             services.AddScoped<ISalesAccountServices, SalesAccountServices>();
             services.AddScoped<IInvoiceServices, InvoiceServices>();
             services.AddScoped<IEquipmentReportServices, EquipmentReportServices>();
