@@ -24,6 +24,7 @@ using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DAL.ViewModels;
 using Microsoft.AspNetCore.Http;
 using System.Net.Http.Headers;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,11 +35,14 @@ namespace Avalia.Urdal.API.Controllers
     public class BudgetsController : ControllerBase
     {
         private readonly IDBRepository<Budget> _budgetsRepository;
+        private readonly IMapper _mapper;
 
-        public BudgetsController(IDBRepository<Budget> budgetsRepository)
+        public BudgetsController(IDBRepository<Budget> budgetsRepository,
+            IMapper mapper)
         {
             _budgetsRepository = budgetsRepository;
-        }
+            _mapper = mapper;
+    }
 
         [HttpGet]
         [Route("get_view/{module}/{id}/{year}")]
@@ -52,11 +56,32 @@ namespace Avalia.Urdal.API.Controllers
                 var obj = await _budgetsRepository.GetSingle(x => x.ProjectId != null && x.ProjectId == id && x.Year == year);
                 if(obj != null)
                 {
-
+                    viewModel = _mapper.Map<BudgetViewModel>(obj);
                 }
             }
 
             return viewModel;
+        }
+
+        [HttpPost]
+        [Route("save/{module}/{id}/{year}")]
+        public async Task<Budget> Save(int module, int id, int year, Budget model)
+        {
+            if (module == (int)ModuleIdConstants.PROJECT)
+            {
+                var obj = await _budgetsRepository.GetSingle(x => x.ProjectId != null && x.ProjectId == id && x.Year == year);
+                if (obj != null)
+                {
+                    
+                    model.Id = obj.Id;
+                    return await _budgetsRepository.Update(model);
+                }
+                else
+                {
+                    return await _budgetsRepository.Add(model);
+                }
+            }
+            return null;
         }
     }
 }
