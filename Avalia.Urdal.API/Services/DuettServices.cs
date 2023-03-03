@@ -164,6 +164,14 @@ namespace Avalia.Urdal.API.Services
             productLines.description = invoice.Comments;
             productLines.amount = (double)invoice.Grand_Total;
             productLines.dueDate = duettVoucherItem.voucherDate;
+
+
+            if (invoice.Number != null)
+            {
+                productLines.refNumber = invoice.Number.Value.ToString();
+            }
+
+
             if (customerRef != null && customerRef.Duett_Id > 0)
             {
                 string customerResponse = await MakeAPIRequest("GET", $"api.duett.no/customer/v1/{customerRef.Duett_Id}", null);
@@ -181,8 +189,19 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             duettVouchers.Add(productLines);
+
+            //add the saleaccount voucher item
+            var saleAccountLine = new DuettVoucherLines();
+            saleAccountLine.accountNumber = "3000";
+            saleAccountLine.voucherType = 1;
+            saleAccountLine.amount = (double)invoice.Grand_Total;
+
+            duettVouchers.Add(saleAccountLine);
+
             duettVoucherItem.voucherList = duettVouchers;
             duettVoucher.Add(duettVoucherItem);
+
+
             return duettVoucher;
         }
 

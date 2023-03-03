@@ -2548,7 +2548,7 @@ namespace Avalia.Urdal.API.Controllers
              int order_id,
              OrderPriceRequestShare share)
         {
-            if(share.SupplierIds == null || share.SupplierIds.Count == 0)
+            if(share.SupplierId == 0)
             {
                 return false;
             }
