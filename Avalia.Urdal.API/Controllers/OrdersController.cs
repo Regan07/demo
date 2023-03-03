@@ -2672,16 +2672,36 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var getOrder = await _dBRepository.GetById(order_id);
-
+            string parentId = null;
             if (getOrder != null)
             {
+
+                if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
+                {
+                    parentId = getOrder.SharePoint_Id;
+                }
+                else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                {
+                    parentId = getOrder.AzureSharePath;
+                }
+                Dictionary<string, object> props = new Dictionary<string, object>();
+                props.Add("Name", "FileLeafRef");
+                if (System.IO.File.Exists(filePath))
+                {
+                    //upload the pdf to sharepoint/azure
+                    var fileUploadResult = await documentManagementServices.UploadFile(parentId, filePath, props);
+                    if (fileUploadResult != null)
+                    {
+                        orderPriceRequest.SharePointId = fileUploadResult.SharePointId;
+                        orderPriceRequest.AzurePath = fileUploadResult.AzurePath;
+                    }
+                }
+
                 await addHistory(getOrder, "Price request sent");
 
                 if (filePaths != null && filePaths.Count() > 0)
                 {
                     var userId = _authServices.GetUserId();
-                    Dictionary<string, object> props = new Dictionary<string, object>();
-                    props.Add("Name", "FileLeafRef");
 
                     // If not already folder created
                     getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
@@ -2689,27 +2709,7 @@ namespace Avalia.Urdal.API.Controllers
                     // Task.Run(() =>
                     //{
                     // Upload files to order sharepoint folder
-                    string parentId = null;
-                    if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
-                    {
-                        parentId = getOrder.SharePoint_Id;
-                    }
-                    else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
-                    {
-                        parentId = getOrder.AzureSharePath;
-                    }
-
-                    if(System.IO.File.Exists(filePath))
-                    {
-                        //upload the pdf to sharepoint/azure
-                        var fileUploadResult = await documentManagementServices.UploadFile(parentId, filePath, props);
-                        if(fileUploadResult != null)
-                        {
-                            orderPriceRequest.SharePointId = fileUploadResult.SharePointId;
-                            orderPriceRequest.AzurePath = fileUploadResult.AzurePath;
-                        }
-                    }
-
+                    
                     // Sync files to sharepoint/azure
                     foreach (var currentFilePath in filePaths)
                     {
