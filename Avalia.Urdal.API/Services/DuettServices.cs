@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Services
         {
             duettVoucher = new List<DuettVoucher>();
             var duettVoucherItem = new DuettVoucher();
-            duettVoucherItem.voucherNumber = invoice.Number;
+            duettVoucherItem.voucherNumber = null;// invoice.Number;
             duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
             duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
             duettVoucherItem.lockVoucher = true;
