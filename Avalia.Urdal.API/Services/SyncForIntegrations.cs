@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -22,10 +23,13 @@ namespace Avalia.Urdal.API.Services
         private readonly IVismaServices _vismaServices;
         private readonly IDuettServices _duettServices;
         private readonly ITwentyFourSevenServices _twentyFourSevenServices;
+        private readonly IShopboxServices _shopboxServices;
+        private readonly IOpencartServices _opencartServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<ProductCategory> _productCategoryRepository;
         private readonly IDBRepository<Contact> _contactsRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
@@ -42,6 +46,8 @@ namespace Avalia.Urdal.API.Services
             IVismaServices vismaServices,
             IDuettServices duettServices,
             ITwentyFourSevenServices twentyFourSevenServices,
+            IShopboxServices shopboxServices,
+            IOpencartServices opencartServices,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
@@ -51,7 +57,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Project> projectsRepository,
-            IDBRepository<Invoice> invoicesRepository)
+            IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<ProductCategory> productCategoryRepository)
         {
 
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
@@ -64,6 +71,8 @@ namespace Avalia.Urdal.API.Services
             _vismaServices = vismaServices;
             _duettServices = duettServices;
             _twentyFourSevenServices = twentyFourSevenServices;
+            _shopboxServices = shopboxServices;
+            _opencartServices = opencartServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -74,6 +83,7 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = projectsRepository;
             _invoicesRepository = invoicesRepository;
             _ordersRepository = ordersRepository;
+            _productCategoryRepository = productCategoryRepository;
         }
 
         public async Task<List<string>> GetEnabledIntegrations()
@@ -168,6 +178,23 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
+                if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+                {
+                    var shopboxCustomer = await _shopboxServices.CreateOrUpdateCustomer(customer);
+                    if (shopboxCustomer != null)
+                    {
+                        customer.Shopbox_Id = shopboxCustomer.uid;
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.OPENCART))
+                {
+                    var oc_Id = await _opencartServices.CreateOrUpdateCustomer(customer);
+                    if (oc_Id != 0)
+                    {
+                        customer.Opencart_Id = oc_Id;
+                    }
+                }
             }
 
             return customer;
@@ -235,6 +262,26 @@ namespace Avalia.Urdal.API.Services
                     if (newContactObj.Id > 0)
                     {
                         customer.TwentyFour7Id = newContactObj.Id;
+                        updateNeeded = true;
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+                {
+                    var shopboxCustomer = await _shopboxServices.CreateOrUpdateCustomer(customer);
+                    if (shopboxCustomer != null)
+                    {
+                        customer.Shopbox_Id = shopboxCustomer.uid;
+                        updateNeeded = true;
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.OPENCART))
+                {
+                    var oc_Id = await _opencartServices.CreateOrUpdateCustomer(customer);
+                    if (oc_Id != 0)
+                    {
+                        customer.Opencart_Id = oc_Id;
                         updateNeeded = true;
                     }
                 }
@@ -365,6 +412,22 @@ namespace Avalia.Urdal.API.Services
             {
                 _duettServices.DeleteCustomer(customer);
             }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                if (customer.Shopbox_Id != null)
+                {
+                    await _shopboxServices.DeleteCustomer((int)customer.Shopbox_Id);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                if (customer.Opencart_Id != null)
+                {
+                    await _opencartServices.DeleteCustomer((int)customer.Opencart_Id);
+                }
+            }
             return customer;
         }
 
@@ -401,6 +464,28 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
             {
                 await _twentyFourSevenServices.DeleteCustomer(customers);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                foreach (var customer in customers)
+                {
+                    if (customer.Shopbox_Id != null)
+                    {
+                        await _shopboxServices.DeleteCustomer((int)customer.Shopbox_Id);
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                foreach (var customer in customers)
+                {
+                    if (customer.Opencart_Id != null)
+                    {
+                        await _opencartServices.DeleteCustomer((int)customer.Opencart_Id);
+                    }
+                }
             }
             return customers;
         }
@@ -714,6 +799,32 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                if (product.SyncToShopbox != null && (bool)product.SyncToShopbox)
+                {
+                    var shopboxProduct = await _shopboxServices.CreateOrUpdateProduct(product);
+                    if (shopboxProduct != null)
+                    {
+                        product.Shopbox_Id = shopboxProduct.uid;
+                        if (shopboxProduct.tstamp != 0) product.LastModifiedFromSB = CommonHelper.UnixTimeStampToDateTime(shopboxProduct.tstamp);
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                if (product.SyncToOpencart != null && (bool)product.SyncToOpencart)
+                {
+                    var ocProduct = await _opencartServices.CreateOrUpdateProduct(product);
+                    if (ocProduct != null)
+                    {
+                        product.Opencart_Id = ocProduct.id;
+                        if (ocProduct.date_modified != null) product.LastModifiedFromOC = (DateTime)ocProduct.date_modified;
+                    }
+                }
+            }
+
             return product;
         }
 
@@ -783,6 +894,34 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                if (product.SyncToShopbox != null && (bool)product.SyncToShopbox)
+                {
+                    var shopboxProduct = await _shopboxServices.CreateOrUpdateProduct(product);
+                    if (shopboxProduct != null)
+                    {
+                        product.Shopbox_Id = shopboxProduct.uid;
+                        if (shopboxProduct.tstamp != 0) product.LastModifiedFromSB = CommonHelper.UnixTimeStampToDateTime(shopboxProduct.tstamp);
+                        updateNeeded = true;
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                if (product.SyncToOpencart != null && (bool)product.SyncToOpencart)
+                {
+                    var ocProduct = await _opencartServices.CreateOrUpdateProduct(product);
+                    if (ocProduct != null)
+                    {
+                        product.Opencart_Id = ocProduct.id;
+                        if (ocProduct.date_modified != null) product.LastModifiedFromOC = (DateTime)ocProduct.date_modified;
+                        updateNeeded = true;
+                    }
+                }
+            }
+
             if (updateNeeded)
             {
                 product = await _productsRepository.Update(product);
@@ -807,6 +946,22 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
                 await _uniMicroServices.DeleteProduct(product);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                if (product.Shopbox_Id != null && product.Shopbox_Id != 0 && product.SyncToShopbox != null && (bool)product.SyncToShopbox)
+                {
+                    await _shopboxServices.DeleteProduct((int)product.Shopbox_Id);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                if (product.Opencart_Id != null && product.Opencart_Id != 0 && product.SyncToOpencart != null && (bool)product.SyncToOpencart)
+                {
+                    await _opencartServices.DeleteProduct((int)product.Opencart_Id);
+                }
             }
 
             return product;
@@ -836,9 +991,160 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                foreach (var product in products)
+                {
+                    if (product.Shopbox_Id != null && product.Shopbox_Id != 0 && product.SyncToShopbox != null && (bool)product.SyncToShopbox)
+                    {
+                        await _shopboxServices.DeleteProduct((int)product.Shopbox_Id);
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                foreach (var product in products)
+                {
+                    if (product.Opencart_Id != null && product.Opencart_Id != 0 && product.SyncToOpencart != null && (bool)product.SyncToOpencart)
+                    {
+                        await _opencartServices.DeleteProduct((int)product.Opencart_Id);
+                    }
+                }
+            }
+
             return products;
         }
 
+        public async Task<bool> On_ProductImport(List<Product> product)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+               await _shopboxServices.OnProduct_ImportShopBox(product);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+               await _opencartServices.OnProduct_ImportOpencart(product);
+            }
+
+            return true;
+        }
+
+        public async Task<bool> OnStock_Update(int productId, int whsIdToSyncWithSb, int whsIdToSyncWithOc)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                await _shopboxServices.OnStock_UpdateShopBox(productId, whsIdToSyncWithSb);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                await _opencartServices.OnStock_UpdateOpencart(productId, whsIdToSyncWithOc);
+            }
+
+            return true;
+        }
+
+        #endregion
+
+        #region ProductCategory
+        public async Task<ProductCategory> On_ProductCategoryCreate(ProductCategory productCategory)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                var shopboxProductCategory = await _shopboxServices.CreateOrUpdateCategory(productCategory);
+                if (shopboxProductCategory != null)
+                {
+                    productCategory.Shopbox_Id = shopboxProductCategory.uid;
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                var ocProductCategory = await _opencartServices.CreateOrUpdateCategory(productCategory);
+                if (ocProductCategory > 0)
+                {
+                    productCategory.Opencart_Id = ocProductCategory;
+                }
+            }
+
+            return productCategory;
+        }
+
+        public async Task<ProductCategory> On_ProductCategoryUpdate(ProductCategory productCategory)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            bool updateNeeded = false;
+
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                var shopboxProductCategory = await _shopboxServices.CreateOrUpdateCategory(productCategory);
+                if (shopboxProductCategory != null)
+                {
+                    productCategory.Shopbox_Id = shopboxProductCategory.uid;
+                    updateNeeded = true;
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                var ocProductCategory = await _opencartServices.CreateOrUpdateCategory(productCategory);
+                if (ocProductCategory > 0)
+                {
+                    productCategory.Opencart_Id = ocProductCategory;
+                    updateNeeded = true;
+                }
+            }
+
+            if (updateNeeded)
+            {
+                productCategory = await _productCategoryRepository.Update(productCategory);
+            }
+
+            return productCategory;
+        }
+
+        public async Task<ProductCategory> On_ProductCategoryDelete(ProductCategory productCategory)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                   await _shopboxServices.DeleteCategory((int)productCategory.Shopbox_Id);
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+               await _opencartServices.DeleteCategory((int)productCategory.Opencart_Id);
+            }
+
+            return productCategory;
+        }
+
+        public async Task<List<ProductCategory>> On_ProductCategoryDelete(List<ProductCategory> productCategories)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
+            {
+                foreach (var category in productCategories)
+                {
+                    await _shopboxServices.DeleteCategory((int)category.Shopbox_Id);
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                foreach (var category in productCategories)
+                {
+                    await _opencartServices.DeleteCategory((int)category.Opencart_Id);
+                }
+            }
+
+            return productCategories;
+        }
         #endregion
 
         #region Order

@@ -404,6 +404,23 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<OpencartSaleOrderPaginationModel>> PaginateOpencartSalesOrder(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OpencartSaleOrderPaginationModel>("P_PaginateOpencart", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<IEnumerable<ShopboxBasketsPaginationModel>> PaginateShopboxBaskets(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ShopboxBasketsPaginationModel>("P_PaginateShopboxBaskets", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         #region orderimage
         public async Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
         {

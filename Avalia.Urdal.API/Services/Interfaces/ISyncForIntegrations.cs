@@ -40,5 +40,13 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<WorkType> AddUpdateWorkType_As_ProductInPO(WorkType obj);
 
         Task<int> GetLastInvoiceNumberFromERP();
+
+        Task<ProductCategory> On_ProductCategoryCreate(ProductCategory productCategory);
+        Task<ProductCategory> On_ProductCategoryUpdate(ProductCategory productCategory);
+        Task<ProductCategory> On_ProductCategoryDelete(ProductCategory productCategory);
+        Task<List<ProductCategory>> On_ProductCategoryDelete(List<ProductCategory> productCategories);
+
+        Task<bool> On_ProductImport(List<Product> product);
+        Task<bool> OnStock_Update(int productId, int whsIdToSyncWithSb, int whsIdToSyncWithOc);
     }
 }

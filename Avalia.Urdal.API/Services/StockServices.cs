@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
 
         public StockServices(IDBRepository<WarehouseOrder> orderManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
@@ -73,7 +74,8 @@ namespace Avalia.Urdal.API.Services
             IMapper mapper,
             ILoggerManager logger,
             IAuthServices authServices,
-            IOrderOverviewServices orderOverviewServices)
+            IOrderOverviewServices orderOverviewServices,
+            ISyncForIntegrations syncForIntegrations)
         {
             _unitMatrixManipulations = unitMatrixManipulations;
             _orderManipulations = orderManipulations;
@@ -101,6 +103,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _authServices = authServices;
             _orderOverviewServices = orderOverviewServices;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
@@ -2061,6 +2064,22 @@ namespace Avalia.Urdal.API.Services
                 && x.LocationId == item.AdjustOrder.LocationId
                 && x.WarehouseId == order.WarehouseId);
 
+            var whsIdToSyncWithSb = 0;
+            var whsIdToSyncWithOc = 0;
+            /*get warehouseId and set*/
+            var warehouseObj = await _warehouseManipulations.GetSingle(x => x.SyncToShopbox != null && (bool)x.SyncToShopbox);
+            if (warehouseObj != null)
+            {
+                whsIdToSyncWithSb = warehouseObj.Id;
+            }
+            var warehouseObjForOC = await _warehouseManipulations.GetSingle(x => x.SyncToShopbox != null && (bool)x.SyncToOpencart);
+            if (warehouseObjForOC != null)
+            {
+                whsIdToSyncWithOc = warehouseObjForOC.Id;
+            }
+
+            var productObj = await _productManipulations.GetSingle(x => x.Id == item.ProductId);
+
             if (stockObj == null)
             {
                 Stock stock = new Stock();
@@ -2075,6 +2094,17 @@ namespace Avalia.Urdal.API.Services
                 stockObj.OnStock = stockObj.OnStock + (item.ReceivedQty ?? 0);
                 await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
             }
+
+            if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb)) 
+            {
+                await _syncForIntegrations.OnStock_Update(productObj.Id, whsIdToSyncWithSb, 0);
+            }
+
+            if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
+            {
+                await _syncForIntegrations.OnStock_Update(productObj.Id, 0, whsIdToSyncWithOc);
+            }
+
             await AddAdjustReturnHistory(order, item, allProducts);
         }
 
@@ -2087,6 +2117,20 @@ namespace Avalia.Urdal.API.Services
                 var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == productId
                     && x.LocationId == warehouseReceivedOrder.LocationId
                     && x.WarehouseId == order.WarehouseId);
+
+                var whsIdToSyncWithSb = 0;
+                var whsIdToSyncWithOc = 0;
+                /*get warehouseId and set*/
+                var warehouseObj = await _warehouseManipulations.GetSingle(x => x.SyncToShopbox != null && (bool)x.SyncToShopbox);
+                if (warehouseObj != null)
+                {
+                    whsIdToSyncWithSb = warehouseObj.Id;
+                }
+                var warehouseObjForOC = await _warehouseManipulations.GetSingle(x => x.SyncToShopbox != null && (bool)x.SyncToOpencart);
+                if (warehouseObjForOC != null)
+                {
+                    whsIdToSyncWithOc = warehouseObjForOC.Id;
+                }
 
                 if (stockObj == null)
                 {
@@ -2106,6 +2150,16 @@ namespace Avalia.Urdal.API.Services
 
                 await AddSupplierTransferHistory(order.Id, productId, warehouseReceivedOrder, allProducts, productSupplier, true);
                 await trackProductStock(order, warehouseReceivedOrder, allProducts, allCustomers, allCurrencies, true);
+
+                if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, whsIdToSyncWithSb, 0);
+                }
+
+                if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
+                }
             }
         }
 
@@ -2119,6 +2173,20 @@ namespace Avalia.Urdal.API.Services
                 var stockObj = await _stockManipulations.GetSingle(x => x.ProductId == productId
                     && x.LocationId == warehouseReceivedOrder.LocationId
                     && x.WarehouseId == warehouseReceivedOrder.WarehouseId);
+
+                var whsIdToSyncWithSb = 0;
+                var whsIdToSyncWithOc = 0;
+                /*get warehouseId and set*/
+                var warehouseObj = await _warehouseManipulations.GetSingle(x => x.SyncToShopbox != null && (bool)x.SyncToShopbox);
+                if (warehouseObj != null)
+                {
+                    whsIdToSyncWithSb = warehouseObj.Id;
+                }
+                var warehouseObjForOC = await _warehouseManipulations.GetSingle(x => x.SyncToShopbox != null && (bool)x.SyncToOpencart);
+                if (warehouseObjForOC != null)
+                {
+                    whsIdToSyncWithOc = warehouseObjForOC.Id;
+                }
 
                 if (stockObj == null)
                 {
@@ -2137,6 +2205,16 @@ namespace Avalia.Urdal.API.Services
                 await AddSupplierTransferHistory(orderId, productId, warehouseReceivedOrder,
                     allProducts, null, false, fromLocationId);
                 await trackProductStock(order, warehouseReceivedOrder, allProducts, allCustomers, allCurrencies, false, fromLocationId);
+
+                if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, whsIdToSyncWithSb, 0);
+                }
+
+                if (whsIdToSyncWithOc != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithOc))
+                {
+                    await _syncForIntegrations.OnStock_Update(productId, 0, whsIdToSyncWithOc);
+                }
             }
         }
 

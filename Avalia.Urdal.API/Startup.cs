@@ -29,6 +29,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Newtonsoft.Json;
 using Avalia.Urdal.API.SignalR;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.ResponseCompression;
+using System.IO.Compression;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -57,6 +59,13 @@ namespace Avalia.Urdal.API
                .AddDataAnnotationsLocalization();
 
             services.AddHttpContextAccessor();
+            services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
+            services.AddResponseCompression(options =>
+            {
+                options.EnableForHttps = true;
+                options.Providers.Add<GzipCompressionProvider>();
+            });
+
             //CORS
             services.AddCors(options =>
             {
@@ -191,6 +200,8 @@ namespace Avalia.Urdal.API
         {
             app.UseDeveloperExceptionPage();
             app.UseSwaggerUI(c => c.SwaggerEndpoint("/swagger/v1/swagger.json", $" API ({env.EnvironmentName})"));
+
+            app.UseResponseCompression(); // it always use before serving static files
 
             app.UseMiddleware(typeof(ExceptionMiddlewareExtensions));
             app.UseStaticFiles(new StaticFileOptions()
