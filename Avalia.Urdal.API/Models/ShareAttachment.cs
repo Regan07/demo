@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Models
         public int SupplierId { get; set; }
         public List<int> SupplierContactIds { get; set; }
         public List<int> SelectedOrderLineIds { get; set; }
+        public List<string> SelectedDocumentIds { get; set; }
     }
 
 }
