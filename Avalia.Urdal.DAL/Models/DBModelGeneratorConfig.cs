@@ -815,6 +815,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? ExpectedEarning { get; set; }
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
+        public virtual string BudgetType { get; set; }
     }
 
     /// <summary>
@@ -1395,6 +1396,44 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool? SyncToOpencart { get; set; }
         public virtual bool? SyncToShopbox { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Budget table.
+    /// </summary>
+    [Table("Budget", Schema = "dbo")]
+    public partial class Budget
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Year { get; set; }
+        public virtual int? ProjectId { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual decimal? NewSales { get; set; }
+        public virtual decimal? RestFromLastYear { get; set; }
+        public virtual decimal? ExpectedCoveragePercent { get; set; }
+        public virtual decimal? ExpectedCoverage { get; set; }
+        public virtual decimal? Quarter1 { get; set; }
+        public virtual decimal? Quarter2 { get; set; }
+        public virtual decimal? Quarter3 { get; set; }
+        public virtual decimal? Quarter4 { get; set; }
+        public virtual decimal? Turnover { get; set; }
+        public virtual decimal? TotalCoverage { get; set; }
+        public virtual decimal? RestSales { get; set; }
+        public virtual decimal? Quarter1_TotalExVat { get; set; }
+        public virtual decimal? Quarter2_TotalExVat { get; set; }
+        public virtual decimal? Quarter3_TotalExVat { get; set; }
+        public virtual decimal? Quarter4_TotalExVat { get; set; }
+        public virtual decimal? Quarter1_Difference { get; set; }
+        public virtual decimal? Quarter2_Difference { get; set; }
+        public virtual decimal? Quarter3_Difference { get; set; }
+        public virtual decimal? Quarter4_Difference { get; set; }
+        public virtual decimal? TotalDifference { get; set; }
+        public virtual decimal? TotalExVat { get; set; }
+        public virtual decimal? TotalTurnover { get; set; }
     }
 
     /// <summary>
