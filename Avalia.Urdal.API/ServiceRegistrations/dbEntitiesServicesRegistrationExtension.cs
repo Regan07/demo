@@ -522,6 +522,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OpencartSaleOrderItem>, DBRepository<OpencartSaleOrderItem>>();
             services.AddScoped<IPDOData<OpencartSaleOrderItem>, PDOData<OpencartSaleOrderItem>>();
+            
+            services.AddScoped<IDBRepository<OrderPriceRequest>, DBRepository<OrderPriceRequest>>();
+            services.AddScoped<IPDOData<OrderPriceRequest>, PDOData<OrderPriceRequest>>();
 
             #region warehouse_related
 
