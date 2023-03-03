@@ -613,12 +613,12 @@ namespace Avalia.Urdal.API.Helpers
                 case "Q1":
                     startMonth = 1;
                     endMonth = 3;
-                    endDay = 30;
                     break;
 
                 case "Q2":
                     startMonth = 4;
                     endMonth = 6;
+                    endDay = 30;
                     break;
 
                 case "Q3":
