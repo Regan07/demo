@@ -178,19 +178,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the ProductSetting table.
-    /// </summary>
-    [Table("ProductSetting", Schema = "dbo")]
-    public partial class ProductSetting
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Prefix { get; set; }
-        public virtual decimal? Number { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the Refrigerant table.
     /// </summary>
     [Table("Refrigerant", Schema = "dbo")]
@@ -544,6 +531,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Shopbox_Id { get; set; }
         public virtual int? Opencart_Id { get; set; }
         public virtual bool? Want_Newsoffer_Mail { get; set; }
+        public virtual string CreatedFrom { get; set; }
     }
 
     /// <summary>
@@ -1843,6 +1831,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ProductSetting table.
+    /// </summary>
+    [Table("ProductSetting", Schema = "dbo")]
+    public partial class ProductSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Prefix { get; set; }
+        public virtual decimal? Number { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WarehousePurchaseOrder table.
     /// </summary>
     [Table("WarehousePurchaseOrder", Schema = "dbo")]
@@ -2295,6 +2296,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FromLocationName { get; set; }
         public virtual float? CostPrice { get; set; }
         public virtual float? CostPriceNOK { get; set; }
+        public virtual int? OcOrderId { get; set; }
+        public virtual int? SbOrderId { get; set; }
     }
 
     /// <summary>
