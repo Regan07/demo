@@ -127,8 +127,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save/{module}/{id}/{year}")]
-        public async Task<Budget> Save(int module, int id, int year, Budget model)
+        public async Task<Budget> Save(
+            [FromServices] IAuthServices authServices,
+            int module, int id, int year, Budget model)
         {
+            model.UpdatedBy = authServices.GetUserId();
+            model.UpdatedOn = DateTime.Now;
             if (module == (int)ModuleIdConstants.PROJECT)
             {
                 var obj = await _budgetsRepository.GetSingle(x => x.ProjectId != null && x.ProjectId == id && x.Year == year);
