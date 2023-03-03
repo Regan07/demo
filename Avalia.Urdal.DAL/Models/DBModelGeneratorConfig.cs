@@ -1826,6 +1826,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Shopbox_Id { get; set; }
         public virtual int? Opencart_Id { get; set; }
         public virtual bool? Want_Newsoffer_Mail { get; set; }
+        public virtual string CreatedFrom { get; set; }
     }
 
     /// <summary>
@@ -2281,6 +2282,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FromLocationName { get; set; }
         public virtual float? CostPrice { get; set; }
         public virtual float? CostPriceNOK { get; set; }
+        public virtual int? OcOrderId { get; set; }
+        public virtual int? SbOrderId { get; set; }
     }
 
     /// <summary>
