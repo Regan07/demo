@@ -46,7 +46,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_view/{module}/{id}/{year}")]
-        public async Task<BudgetViewModel> GetView(int module, int id, int year)
+        public async Task<BudgetViewModel> GetView(
+            [FromServices] IDBRepository<Invoice> invoicesRepository,
+            [FromServices] IDBRepository<Order> ordersRepository,
+            [FromServices] IDBRepository<User> usersRepository,
+            int module, int id, int year)
         {
 
             BudgetViewModel viewModel = new BudgetViewModel();
@@ -57,6 +61,64 @@ namespace Avalia.Urdal.API.Controllers
                 if(obj != null)
                 {
                     viewModel = _mapper.Map<BudgetViewModel>(obj);
+
+                    var orders = await ordersRepository.GetMultiple(x =>x.Project_Id != null && x.Project_Id == id);
+                    if(orders != null && orders.Count() > 0)
+                    {
+                        var orderIds = orders.Select(x => x.Id);
+                        var invoices = await invoicesRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+                        if(invoices != null && invoices.Count() > 0)
+                        {
+                            DateTime startDate = DateTime.Now;
+                            DateTime endDate = DateTime.Now;
+                            //calculate Q1 invoices 
+                            {
+                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
+                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
+                                if(currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
+                                {
+                                    viewModel.Quarter1_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
+                                }
+                            }
+                            //calculate Q2 invoices 
+                            {
+                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
+                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
+                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
+                                {
+                                    viewModel.Quarter2_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
+                                }
+                            }
+                            //calculate Q3 invoices 
+                            {
+                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
+                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
+                                {
+                                    viewModel.Quarter3_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
+                                }
+                            }
+                            //calculate Q4 invoices 
+                            {
+                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
+                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
+                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
+                                {
+                                    viewModel.Quarter4_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
+                                }
+                            }
+                        }
+                    }
+                    
+                }
+            }
+
+            if(viewModel.UpdatedBy != null)
+            {
+                var userObj = await usersRepository.GetById((int)viewModel.UpdatedBy);
+                if(userObj != null)
+                {
+                    viewModel.UpdatedBy_Username = userObj.Name;
                 }
             }
 
@@ -78,6 +140,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else
                 {
+                    model.ProjectId = id;
+                    model.Year = year;
                     return await _budgetsRepository.Add(model);
                 }
             }

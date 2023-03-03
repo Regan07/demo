@@ -600,5 +600,41 @@ namespace Avalia.Urdal.API.Helpers
             dtDateTime = dtDateTime.AddSeconds(unixTimeStamp).ToLocalTime();
             return dtDateTime;
         }
+
+        public static void SetQuarterDates(string quarter, int year, out DateTime startDate, out DateTime endDate)
+        {
+            int startMonth = 0;
+            int startDay = 1;
+            int endMonth = 0;
+            int endDay = 31;
+
+            switch (quarter)
+            {
+                case "Q1":
+                    startMonth = 1;
+                    endMonth = 3;
+                    endDay = 30;
+                    break;
+
+                case "Q2":
+                    startMonth = 4;
+                    endMonth = 6;
+                    break;
+
+                case "Q3":
+                    startMonth = 7;
+                    endMonth = 9;
+                    endDay = 30;
+                    break;
+
+                case "Q4":
+                    startMonth = 10;
+                    endMonth = 12;
+                    break;
+            }
+
+            startDate = new DateTime(year, startMonth, startDay);
+            endDate = new DateTime(year, endMonth, endDay);
+        }
     }
 }
