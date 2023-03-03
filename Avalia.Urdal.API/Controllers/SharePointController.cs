@@ -500,7 +500,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("download_for_preview/{sharepint_id}")]
+        [Route("download_for_preview/{sharepoint_id}")]
         public async Task<ActionResult<string>> GetWebURLForExpense(string sharepoint_id,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IWebHostEnvironment _env)
