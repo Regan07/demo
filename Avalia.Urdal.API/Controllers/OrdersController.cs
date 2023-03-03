@@ -2548,7 +2548,7 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IDBRepository<Contact> contactsRepository,
              [FromServices] IDBRepository<OrderPriceRequest> orderPriceRequestRepository,
              int order_id,
-             OrderPriceRequestShare share)
+             OrderPriceRequestShare share, bool isresend)
         {
             if(share.SupplierId == 0)
             {
@@ -2747,9 +2747,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            orderPriceRequest.Attachments = JsonConvert.SerializeObject(share.SelectedDocumentIds);
+            if(!isresend)
+            {
+                orderPriceRequest.Attachments = JsonConvert.SerializeObject(share.SelectedDocumentIds);
 
-            orderPriceRequest = await orderPriceRequestRepository.Add(orderPriceRequest);
+                orderPriceRequest = await orderPriceRequestRepository.Add(orderPriceRequest);
+            }
 
             //need to set the orderlines as price request sent
             if (share.SelectedOrderLineIds != null && share.SelectedOrderLineIds.Count > 0)

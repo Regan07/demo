@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using Microsoft.AspNetCore.Hosting;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -496,6 +497,39 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return null;
+        }
+
+        [HttpPost]
+        [Route("download_for_preview/{sharepint_id}")]
+        public async Task<ActionResult<string>> GetWebURLForExpense(string sharepoint_id,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IWebHostEnvironment _env)
+        {
+            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id);
+
+            string fileName = Path.GetFileName(spFilePath);
+            string mainPath = Path.Combine(_env.WebRootPath, "preview", sharepoint_id);
+            if (!Directory.Exists(mainPath))
+            {
+                Directory.CreateDirectory(mainPath);
+            }
+            string path = Path.Combine(mainPath, fileName);
+            System.IO.File.Move(spFilePath, path, true);
+
+            return Path.Combine("preview", sharepoint_id, fileName);
+        }
+
+        [HttpDelete]
+        [Route("delete_preview_file/{sharepoint_id}")]
+        public bool DeleteExpenseImage(string sharepoint_id,
+            [FromServices] IWebHostEnvironment _env)
+        {
+            string mainPath = Path.Combine(_env.WebRootPath, "preview", sharepoint_id);
+            if(System.IO.File.Exists(mainPath))
+            {
+                Directory.Delete(mainPath, true);
+            }
+            return true;
         }
 
         [HttpPost]
