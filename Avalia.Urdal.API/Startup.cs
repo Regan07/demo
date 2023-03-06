@@ -59,6 +59,7 @@ namespace Avalia.Urdal.API
                .AddDataAnnotationsLocalization();
 
             services.AddHttpContextAccessor();
+
             services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
             services.AddResponseCompression(options =>
             {

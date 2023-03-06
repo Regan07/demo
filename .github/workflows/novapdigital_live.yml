@@ -42,4 +42,6 @@ jobs:
         Copy-Item -Path $adminMigrationFilesPath\* -Destination $pathToAppAdminMigrations -Recurse -Force
         Copy-Item -Path $languageMigrationFilesPath\* -Destination $pathToAppLanguageMigrations -Recurse -Force
         Copy-Item -Path $buildPath\$envFile -Destination $pathToApp\appsettings.json -Recurse -Force
+        Copy-Item -Path $buildPath\Avalia.Urdal.API.runtimeconfig.json -Destination $pathToApp\Avalia.Urdal.API.runtimeconfig.json -Recurse -Force
+        Copy-Item -Path $buildPath\Avalia.Urdal.API.deps.json -Destination $pathToApp\Avalia.Urdal.API.deps.json -Recurse -Force
         Remove-Item -Path $pathToApp\app_offline.htm
