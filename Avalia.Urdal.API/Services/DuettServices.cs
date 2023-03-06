@@ -160,7 +160,7 @@ namespace Avalia.Urdal.API.Services
             List<DuettVoucherLines> duettVouchers = new List<DuettVoucherLines>();
             var productLines = new DuettVoucherLines();
             productLines.kid = InvoiceHelper.CreateInvoiceKIDNumber(Convert.ToString(invoice.Number), Convert.ToString(customerRef.Custom_Number), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
-            productLines.voucherType = 0; // 0 for now, Need to confirm
+            productLines.voucherType = 3; // 0 for now, Need to confirm
             productLines.description = invoice.Comments;
             productLines.amount = (double)invoice.Grand_Total;
             productLines.dueDate = duettVoucherItem.voucherDate;
@@ -170,7 +170,6 @@ namespace Avalia.Urdal.API.Services
             {
                 productLines.refNumber = invoice.Number.Value.ToString();
             }
-
 
             if (customerRef != null && customerRef.Duett_Id > 0)
             {
@@ -193,7 +192,7 @@ namespace Avalia.Urdal.API.Services
             //add the saleaccount voucher item
             var saleAccountLine = new DuettVoucherLines();
             saleAccountLine.accountNumber = "3000";
-            saleAccountLine.voucherType = 1;
+            saleAccountLine.voucherType = 3; // 3 - invoice, 4 - credit note
             saleAccountLine.amount = (double)invoice.Grand_Total;
 
             duettVouchers.Add(saleAccountLine);
