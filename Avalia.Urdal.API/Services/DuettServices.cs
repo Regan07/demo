@@ -192,8 +192,8 @@ namespace Avalia.Urdal.API.Services
             //add the saleaccount voucher item
             var saleAccountLine = new DuettVoucherLines();
             saleAccountLine.accountNumber = "3000";
-            saleAccountLine.voucherType = 3; // 3 - invoice, 4 - credit note
-            saleAccountLine.amount = (double)invoice.Grand_Total;
+            saleAccountLine.voucherType = 1; // 3 - invoice, 4 - credit note
+            saleAccountLine.amount = (double)invoice.Grand_Total * -1;
 
             duettVouchers.Add(saleAccountLine);
 
