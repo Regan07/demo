@@ -3,8 +3,8 @@
 	[ClientId] [varchar](1000),
 	[ClientSecret] [varchar](1000),
 	[DatabaseId] [varchar](1000),
-	[Token] [varchar] (max),
-	[TokenExpiresAt] [DateTime]
+	[AccessToken] [varchar] (max),
+	[ExpiresAt] [DateTime]
   CONSTRAINT [PK_VismaBusinessApiConfiguration] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC

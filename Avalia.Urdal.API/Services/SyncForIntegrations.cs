@@ -195,6 +195,11 @@ namespace Avalia.Urdal.API.Services
                         customer.Opencart_Id = oc_Id;
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
+                {
+                   //
+                }
             }
 
             return customer;
@@ -284,6 +289,11 @@ namespace Avalia.Urdal.API.Services
                         customer.Opencart_Id = oc_Id;
                         updateNeeded = true;
                     }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
+                {
+                    //
                 }
             }
             if (updateNeeded)
@@ -428,6 +438,11 @@ namespace Avalia.Urdal.API.Services
                     await _opencartServices.DeleteCustomer((int)customer.Opencart_Id);
                 }
             }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
+            {
+                //
+            }
             return customer;
         }
 
@@ -487,6 +502,12 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
+            {
+                //
+            }
+
             return customers;
         }
 

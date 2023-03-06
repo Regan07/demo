@@ -3427,8 +3427,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ClientId { get; set; }
         public virtual string ClientSecret { get; set; }
         public virtual string DatabaseId { get; set; }
-        public virtual string Token { get; set; }
-        public virtual DateTime? TokenExpiresAt { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual DateTime? ExpiresAt { get; set; }
     }
 
     /// <summary>
