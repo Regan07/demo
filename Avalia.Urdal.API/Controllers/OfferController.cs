@@ -634,8 +634,13 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, model.To, null, null,
-                                subject, bodyContent, attachments);
+                var fromUser = model.FromMailAddress;
+                if (string.IsNullOrEmpty(fromUser))
+                {
+                    fromUser = smtpConfiguration.From;
+                }
+
+                MailSender.SendMailAsync(smtpConfiguration, fromUser, model.To, null, null, subject, bodyContent, attachments);
 
                 if (model.ForApproval)
                 {

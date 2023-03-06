@@ -1682,6 +1682,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeviationId { get; set; }
         public virtual int? ProjectLead_Id { get; set; }
         public virtual string Comments { get; set; }
+        public virtual int? Type { get; set; }
     }
 
     /// <summary>
@@ -3347,6 +3348,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string External_Id { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string ProductUnitName { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferType table.
+    /// </summary>
+    [Table("OfferType", Schema = "dbo")]
+    public partial class OfferType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
