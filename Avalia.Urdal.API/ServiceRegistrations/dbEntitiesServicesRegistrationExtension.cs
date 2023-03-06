@@ -290,6 +290,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<Invoice>, DBRepository<Invoice>>();
             services.AddScoped<IPDOData<Invoice>, PDOData<Invoice>>();
 
+            services.AddScoped<IDBRepository<OfferType>, DBRepository<OfferType>>();
+            services.AddScoped<IPDOData<OfferType>, PDOData<OfferType>>();
+
             services.AddScoped<IDBRepository<InvoiceItem>, DBRepository<InvoiceItem>>();
             services.AddScoped<IPDOData<InvoiceItem>, PDOData<InvoiceItem>>();
 
