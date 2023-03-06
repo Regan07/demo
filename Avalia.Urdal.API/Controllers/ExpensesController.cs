@@ -4,8 +4,10 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Azure;
 using Azure.AI.FormRecognizer.DocumentAnalysis;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -108,6 +110,56 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<ExpensePaginationModel>>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
+         ExpensePaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+
+            PaginationResponse<ExpensePaginationModel> orderPaginationResult = new PaginationResponse<ExpensePaginationModel>();
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+
+            parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@tilldate", paginationRequest.DateTil != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTil) : "9999-01-01 00:00:00");
+
+            parameters.Add("@createdBy", paginationRequest.CreatedBy);
+
+
+            orderPaginationResult.items = await dBProcedureRepository.PaginateExpenses(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+            return orderPaginationResult;
         }
 
         [HttpDelete("{id}")]

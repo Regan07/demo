@@ -10,5 +10,7 @@
         public const string VISMA = "visma";
         public const string DUETT = "duett";
         public const string TWENTY_FOUR_SEVEN = "twentyfourseven";
+        public const string SHOPBOX = "shopbox";
+        public const string OPENCART = "opencart";
     }
 }

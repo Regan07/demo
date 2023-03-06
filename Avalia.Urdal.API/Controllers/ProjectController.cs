@@ -226,6 +226,22 @@ namespace Avalia.Urdal.API.Controllers
 
             return numStarts;
         }
+        [HttpPut("update_budget_type/{id}/{budget_type}")]
+        public async Task<ActionResult<bool>> Put(int id, string budget_type)
+        {
+            bool isUpdated = false;
+            if (!string.IsNullOrEmpty(budget_type))
+            {
+                var existingObj = await _dBRepository.GetById(id);
+                if (existingObj != null)
+                {
+                    existingObj.BudgetType = budget_type;
+                    await _dBRepository.Update(existingObj);
+                    isUpdated = true;
+                }
+            }
+            return isUpdated;
+        }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Project>> Put(int id, Project obj)

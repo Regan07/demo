@@ -85,6 +85,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<ExpensePaginationModel>> PaginateExpenses(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ExpensePaginationModel>("P_PaginateExpenses", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<int> GetProjectsPaginationCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -256,6 +265,24 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryMultipleAsync($"P_GetDashboardDataForPcKasse", parameters, commandType: CommandType.StoredProcedure);
+                var salesByEmployees = await result.ReadAsync<PcKasseSalesDashboard>();
+                var salesByProducts = await result.ReadAsync<PcKasseSalesDashboard>();
+                var salesByProductGroups = await result.ReadAsync<PcKasseSalesDashboard>();
+
+                PcKasseDashboard pcKasseDashboard = new PcKasseDashboard();
+                pcKasseDashboard.SalesByEmployees = salesByEmployees;
+                pcKasseDashboard.SalesByProducts = salesByProducts;
+                pcKasseDashboard.SalesByProductGroup = salesByProductGroups;
+                return pcKasseDashboard;
+            }
+        }
+
         public async Task<int> GetBuildingPaginationCount(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -374,6 +401,23 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
                 return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<IEnumerable<OpencartSaleOrderPaginationModel>> PaginateOpencartSalesOrder(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OpencartSaleOrderPaginationModel>("P_PaginateOpencart", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<IEnumerable<ShopboxBasketsPaginationModel>> PaginateShopboxBaskets(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ShopboxBasketsPaginationModel>("P_PaginateShopboxBaskets", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

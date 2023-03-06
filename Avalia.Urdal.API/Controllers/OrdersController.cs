@@ -2545,10 +2545,12 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IModuleFolderServices moduleFolderServices,
              [FromServices] IDocumentManagementServices documentManagementServices,
              [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+             [FromServices] IDBRepository<Contact> contactsRepository,
+             [FromServices] IDBRepository<OrderPriceRequest> orderPriceRequestRepository,
              int order_id,
-             OrderPriceRequestShare share)
+             OrderPriceRequestShare share, bool isresend)
         {
-            if(share.SupplierIds == null || share.SupplierIds.Count == 0)
+            if(share.SupplierId == 0)
             {
                 return false;
             }
@@ -2592,22 +2594,45 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
             string tempDir = CommonHelper.GetTempFolderPath();
-            
-            foreach (var item in share.SupplierIds)
+
+            var supplierObj = await _customerRepository.GetById(share.SupplierId);
+
+            share.To = new List<string>();
+
+            //take emails from contacts of the supplier
+            if (supplierObj != null && share.SupplierContactIds != null && share.SupplierContactIds.Count > 0)
             {
-                var supplierObj = await _customerRepository.GetById(item);
+                var contacts = await contactsRepository.GetMultiple(x => x.Customer_Id == supplierObj.Id);
+                if(contacts != null && contacts.Count() > 0)
+                {
+                    contacts = contacts.Where(x => share.SupplierContactIds.Contains(x.Id));
+                    foreach (var contact in contacts)
+                    {
+                        if(!string.IsNullOrEmpty(contact.Email))
+                        {
+                            share.To.Add(contact.Email);
+                        }
+                    }
+                }
+            }
+            string filePath = string.Empty;
+            if ((supplierObj != null && !string.IsNullOrEmpty(supplierObj.Email)) || share.To.Count > 0)
+            {
+                string htmlContent = CommonHelper.Base64Decode(share.HtmlContent);
+                //need to replace the placeholders
+                htmlContent = htmlContent.Replace("{{supplier_name}}", supplierObj.Name ?? String.Empty);
+                htmlContent = htmlContent.Replace("{{supplier_address}}", supplierObj.Address ?? String.Empty);
+                htmlContent = htmlContent.Replace("{{supplier_postcode}}", supplierObj.PostCode ?? String.Empty);
+                htmlContent = htmlContent.Replace("{{supplier_city}}", supplierObj.City ?? String.Empty);
+                htmlContent = htmlContent.Replace("{{supplier_country}}", supplierObj.Country ?? String.Empty);
+
                 if(supplierObj != null && !string.IsNullOrEmpty(supplierObj.Email))
                 {
-                    string htmlContent = CommonHelper.Base64Decode(share.HtmlContent);
-                    //need to replace the placeholders
-                    htmlContent = htmlContent.Replace("{{supplier_name}}", supplierObj.Name ?? String.Empty);
-                    htmlContent = htmlContent.Replace("{{supplier_address}}", supplierObj.Address ?? String.Empty);
-                    htmlContent = htmlContent.Replace("{{supplier_postcode}}", supplierObj.PostCode ?? String.Empty);
-                    htmlContent = htmlContent.Replace("{{supplier_city}}", supplierObj.City ?? String.Empty);
-                    htmlContent = htmlContent.Replace("{{supplier_country}}", supplierObj.Country ?? String.Empty);
-
-                    share.To = new List<string> { supplierObj.Email };
-                    string filePath = GeneratePdfReport(htmlContent, false, "Prisforespørsel_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
+                    share.To.Add(supplierObj.Email);
+                }
+                if(share.To.Count > 0)
+                {
+                    filePath = GeneratePdfReport(htmlContent, false, "Prisforespørsel_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
                     if (System.IO.File.Exists(filePath))
                     {
                         List<AttachmentModel> currentAttachments = new List<AttachmentModel>();
@@ -2617,7 +2642,7 @@ namespace Avalia.Urdal.API.Controllers
                         attachment.PhysicalPath = filePath;
                         currentAttachments.Add(attachment);
 
-                        if(attachments != null && attachments.Count > 0)
+                        if (attachments != null && attachments.Count > 0)
                         {
                             currentAttachments.AddRange(attachments);
                         }
@@ -2627,17 +2652,56 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            var getOrder = await _dBRepository.GetById(order_id);
+            OrderPriceRequest orderPriceRequest = new OrderPriceRequest();
+            orderPriceRequest.Subject = share.Subject;
+            orderPriceRequest.DateOn = DateTime.Now;
+            orderPriceRequest.FromEmail = fromUser;
+            orderPriceRequest.OrderId = order_id;
+            orderPriceRequest.SelectedOrderlineIds = JsonConvert.SerializeObject(share.SelectedOrderLineIds);
+            orderPriceRequest.ToEmail = JsonConvert.SerializeObject(share.To);
+            orderPriceRequest.SentBy = userId;
+            orderPriceRequest.SupplierId = share.SupplierId;
+            if(share.SupplierContactIds != null && share.SupplierContactIds.Count > 0)
+            {
+                orderPriceRequest.ContactIds = JsonConvert.SerializeObject(share.SupplierContactIds);
+            }
 
+            if(share.SelectedDocumentIds == null)
+            {
+                share.SelectedDocumentIds = new List<string>();
+            }
+
+            var getOrder = await _dBRepository.GetById(order_id);
+            string parentId = null;
             if (getOrder != null)
             {
+
+                if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
+                {
+                    parentId = getOrder.SharePoint_Id;
+                }
+                else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                {
+                    parentId = getOrder.AzureSharePath;
+                }
+                Dictionary<string, object> props = new Dictionary<string, object>();
+                props.Add("Name", "FileLeafRef");
+                if (System.IO.File.Exists(filePath))
+                {
+                    //upload the pdf to sharepoint/azure
+                    var fileUploadResult = await documentManagementServices.UploadFile(parentId, filePath, props);
+                    if (fileUploadResult != null)
+                    {
+                        orderPriceRequest.SharePointId = fileUploadResult.SharePointId;
+                        orderPriceRequest.AzurePath = fileUploadResult.AzurePath;
+                    }
+                }
+
                 await addHistory(getOrder, "Price request sent");
 
                 if (filePaths != null && filePaths.Count() > 0)
                 {
                     var userId = _authServices.GetUserId();
-                    Dictionary<string, object> props = new Dictionary<string, object>();
-                    props.Add("Name", "FileLeafRef");
 
                     // If not already folder created
                     getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
@@ -2645,19 +2709,22 @@ namespace Avalia.Urdal.API.Controllers
                     // Task.Run(() =>
                     //{
                     // Upload files to order sharepoint folder
-                    string parentId = null;
-                    if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
-                    {
-                        parentId = getOrder.SharePoint_Id;
-                    }
-                    else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
-                    {
-                        parentId = getOrder.AzureSharePath;
-                    }
+                    
                     // Sync files to sharepoint/azure
                     foreach (var currentFilePath in filePaths)
                     {
-                        await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                        var fileUploadResult = await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                        if(fileUploadResult != null)
+                        {
+                            if(!string.IsNullOrEmpty(fileUploadResult.SharePointId))
+                            {
+                                share.SelectedDocumentIds.Add(fileUploadResult.SharePointId);
+                            }
+                            else if(!string.IsNullOrEmpty(fileUploadResult.AzurePath))
+                            {
+                                share.SelectedDocumentIds.Add(fileUploadResult.AzurePath);
+                            }
+                        }
                     }
 
                     // delete files from order after uploading them to sharepoint
@@ -2680,8 +2747,15 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
+            if(!isresend)
+            {
+                orderPriceRequest.Attachments = JsonConvert.SerializeObject(share.SelectedDocumentIds);
+
+                orderPriceRequest = await orderPriceRequestRepository.Add(orderPriceRequest);
+            }
+
             //need to set the orderlines as price request sent
-            if(share.SelectedOrderLineIds != null && share.SelectedOrderLineIds.Count > 0)
+            if (share.SelectedOrderLineIds != null && share.SelectedOrderLineIds.Count > 0)
             {
                 var allOrderLines = await orderOverviewRepository.GetAll();
                 foreach (var item in share.SelectedOrderLineIds)

@@ -58,7 +58,8 @@ namespace Avalia.Urdal.API
             }).AddViewLocalization(LanguageViewLocationExpanderFormat.Suffix, opts => { opts.ResourcesPath = "Resources"; })
                .AddDataAnnotationsLocalization();
 
-            services.AddHttpContextAccessor(); 
+            services.AddHttpContextAccessor();
+
             services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Optimal);
             services.AddResponseCompression(options =>
             {

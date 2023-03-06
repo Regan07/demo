@@ -128,6 +128,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
                     orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
                     orderOverview.Discount = orderProduct.Discount ?? 0;
+                    orderOverview.Earning_Percentage = orderProduct.Earning_Percentage ?? 0;
                     //if it is not a rate then set discount #8869
                     if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
                     {
@@ -149,6 +150,10 @@ namespace Avalia.Urdal.API.Services
 
                     //new calculation from front-end logic
                     var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                    if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
+                    {
+                        sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                    }
                     var sumIncVat = sumExVat * (1 + vat);
                     var sumVat = sumExVat * vat;
                     orderOverview.Sum_Ex_Vat = sumExVat;
@@ -236,6 +241,7 @@ namespace Avalia.Urdal.API.Services
             obj.Net_Price = tax;
             obj.Base_Price = tax;
             obj.Discount = orderOverview.Discount;
+            obj.Earning_Percentage = orderOverview.Earning_Percentage;
             obj.Cost = obj.Qty * obj.Net_Price;
 
             decimal salePrice = obj.Base_Price ?? 0;
@@ -248,7 +254,11 @@ namespace Avalia.Urdal.API.Services
             }
 
             //new calculation from front-end logic
-            var sumExVat = qty * salePrice;//* (1 - obj.Discount / 100)
+            var sumExVat = qty * salePrice * (1 - obj.Discount / 100);
+            if (obj.Earning_Percentage != null && obj.Earning_Percentage > 0)
+            {
+                sumExVat = sumExVat + ((sumExVat * obj.Earning_Percentage) / 100);
+            }
             var sumIncVat = sumExVat * (1 + vat);
             obj.Sum_Ex_Vat = sumExVat;
             obj.Price = sumIncVat;
@@ -442,56 +452,54 @@ namespace Avalia.Urdal.API.Services
                     {
                         var productEarnGroups = string.IsNullOrEmpty(productObj.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(productObj.EarningGroups);
 
-                        ////set earning
-                        //if (earningWithoutGroupSelected != null)
-                        //{
-                        //    orderProduct.Earning_Percentage = earningWithoutGroupSelected.PercentageValue;
-                        //}
-                        //else
-                        //{
-                        //    var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
 
-                        //    try
-                        //    {
-
-                        //        if (productEarnGroups.Count > 0)
-                        //        {
-                        //            var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                        //            if (earningPercentageObj != null)
-                        //            {
-                        //                orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
-                        //            }
-                        //        }
-                        //    }
-                        //    catch
-                        //    {
-                        //        //
-                        //    }
-                        //}
-
-                        //set discount
-                        if (discountWithoutGroupSelected != null)
+                        var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
+                        bool isOfferEarningSet = false;
+                        try
                         {
-                            orderProduct.Discount = discountWithoutGroupSelected.PercentageValue;
-                        }
-                        else
-                        {
-                            var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
-                            try
+
+                            if (productEarnGroups.Count > 0)
                             {
-                                if (productEarnGroups.Count > 0)
+                                var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                if (earningPercentageObj != null)
                                 {
-                                    var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                    if (discountPercentageObj != null)
-                                    {
-                                        orderProduct.Discount = discountPercentageObj.PercentageValue;
-                                    }
+                                    orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
+                                    isOfferEarningSet = true;
                                 }
                             }
-                            catch
+                        }
+                        catch
+                        {
+                            //
+                        }
+                        //set earning
+                        if (!isOfferEarningSet && earningWithoutGroupSelected != null)
+                        {
+                            orderProduct.Earning_Percentage = earningWithoutGroupSelected.PercentageValue;
+                        }
+
+                        var orderDiscountPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
+                        bool isOfferDiscountSet = false;
+                        try
+                        {
+                            if (productEarnGroups.Count > 0)
                             {
-                                //
+                                var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
+                                if (discountPercentageObj != null)
+                                {
+                                    orderProduct.Discount = discountPercentageObj.PercentageValue;
+                                    isOfferDiscountSet = true;
+                                }
                             }
+                        }
+                        catch
+                        {
+                            //
+                        }
+                        //set discount
+                        if (!isOfferDiscountSet && discountWithoutGroupSelected != null)
+                        {
+                            orderProduct.Discount = discountWithoutGroupSelected.PercentageValue;
                         }
                     }
 

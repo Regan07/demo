@@ -21,9 +21,10 @@ namespace Avalia.Urdal.API.Models
     public class OrderPriceRequestShare : ShareAttachment
     {
         public string HtmlContent { get; set; }
-        public List<int> SupplierIds { get; set; }
+        public int SupplierId { get; set; }
         public List<int> SupplierContactIds { get; set; }
         public List<int> SelectedOrderLineIds { get; set; }
+        public List<string> SelectedDocumentIds { get; set; }
     }
 
 }

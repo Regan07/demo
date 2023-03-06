@@ -41,4 +41,17 @@ namespace Avalia.Urdal.DTO
         public string Status { get; set; }
         public int Total { get; set; }
     }
+
+    public class PcKasseSalesDashboard
+    {
+        public decimal Sales { get; set; }
+        public string Label { get; set; }
+    }
+
+    public class PcKasseDashboard
+    {
+        public IEnumerable<PcKasseSalesDashboard> SalesByEmployees { get; set; }
+        public IEnumerable<PcKasseSalesDashboard> SalesByProductGroup { get; set; }
+        public IEnumerable<PcKasseSalesDashboard> SalesByProducts { get; set; }
+    }
 }

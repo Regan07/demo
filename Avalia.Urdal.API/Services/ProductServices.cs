@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Dapper;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
@@ -34,6 +35,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly IDBRepository<CustomerNetPrice> _customerNetPricesRepository;
         private readonly IAuthServices _authServices;
+        private readonly IProductPriceHistoryServices _productPriceServices;
+        private readonly ISyncForIntegrations _syncForIntegrations;
 
         public ProductServices(IDBRepository<Product> productRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
@@ -51,7 +54,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<ProductPriceHistory> productPriceHistoryRepository,
             IDBRepository<CustomerNetPrice> customerNetPricesRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IProductPriceHistoryServices productPriceServices,
+            ISyncForIntegrations syncForIntegrations)
         {
             _productRepository = productRepository;
             _productSupplierRepository = productSupplierRepository;
@@ -70,6 +75,8 @@ namespace Avalia.Urdal.API.Services
             _productPriceHistoryRepository = productPriceHistoryRepository;
             _customerNetPricesRepository = customerNetPricesRepository;
             _authServices = authServices;
+            _productPriceServices = productPriceServices;
+            _syncForIntegrations = syncForIntegrations;
         }
         public async Task<ProductExportResultModel> ExportProductsAsXlsx(bool? isPackage, int? groupId, int? mainSupplierId)
         {
@@ -162,6 +169,7 @@ namespace Avalia.Urdal.API.Services
             var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
             return ConstructSupplierPricesXlsx(suppliers.ToList(), products.ToList());
         }
+
         public async Task<string> ExportForCustomer(int customerId)
         {
             var customerObj = await _customersRepository.GetById(customerId);
@@ -745,62 +753,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Product> HandlePriceHistoryUpdateOnProductOrSupplierUpdate(Product oldObject, Product newObject, string wayOfUpdate)
         {
-            if (newObject.PriceValidFrom != null
-                &&
-                (oldObject.PriceValidFrom != newObject.PriceValidFrom
-                || oldObject.CostPrice != newObject.CostPrice
-                || oldObject.SalesPrice != newObject.SalesPrice
-                || oldObject.GrosMargin != newObject.GrosMargin
-                )
-
-                )//first of all, the pricevalidfrom should have been edited
-            {
-                bool canDoTheUpdateNow = false;
-                if (newObject.PriceValidFrom.Value.Date <= DateTime.Now.Date)
-                { //Update prices
-                    canDoTheUpdateNow = true;
-                }
-
-                ProductPriceHistory productPriceHistory = new ProductPriceHistory();
-                productPriceHistory.ProductId = newObject.Id;
-                productPriceHistory.PriceValidFrom = newObject.PriceValidFrom.Value.Date;
-                productPriceHistory.WayOfUpdate = !string.IsNullOrEmpty(wayOfUpdate) ? wayOfUpdate : Constants.PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE;
-                productPriceHistory.CostPrice = newObject.CostPrice;
-                productPriceHistory.GrosMargin = newObject.GrosMargin;
-                productPriceHistory.SalePrice = newObject.SalesPrice;
-                productPriceHistory.SalesPriceIncVat = newObject.SalesPriceIncVat;
-
-                ProductSupplier supplier = await _productSupplierRepository.GetSingle(x => x.ProductId == newObject.Id && x.IsMain);
-                if (supplier != null && supplier.IsMain)
-                {
-                    productPriceHistory.SupplierId = supplier.SupplierId;
-                    productPriceHistory.SupplierPrice = supplier.SupplierPrice;
-                    productPriceHistory.Discounted = supplier.Discounted;
-                    productPriceHistory.RealCost = supplier.RealCost;
-                    productPriceHistory.RealCostNOK = supplier.RealCostNOK;
-                }
-
-                if (!canDoTheUpdateNow)
-                {
-                    newObject.PriceValidFrom = oldObject.PriceValidFrom;
-                    newObject.CostPrice = oldObject.CostPrice;
-                    newObject.GrosMargin = oldObject.GrosMargin;
-                    newObject.SalesPrice = oldObject.SalesPrice;
-                    newObject.SalesPriceIncVat = oldObject.SalesPriceIncVat;
-                    newObject = await _productRepository.Update(newObject);
-                }
-
-                //add product price history
-                productPriceHistory.IsUpdated = canDoTheUpdateNow;
-                productPriceHistory.UpdatedBy = _authServices.GetUserId();
-                productPriceHistory.CreatedAt = DateTime.Now;
-                await _productPriceHistoryRepository.Add(productPriceHistory);
-            }
-            return newObject;
+            int userId = _authServices.GetUserId();
+            return await _productPriceServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, newObject, wayOfUpdate, userId);
         }
 
         private async Task importProducts(List<ProductWithSupplier> productsWithSupliers)
         {
+            List<Product> importedProducts = new List<Product>();
             var existingObjs = await _productRepository.GetAll();
             var productSuppliers = await _productSupplierRepository.GetAll();
             var currencyHistories = await _currencyManipulations.GetAll();
@@ -900,6 +859,8 @@ namespace Avalia.Urdal.API.Services
                         existingObj.UpdatedBy = userId;
                         existingObj = await _productRepository.Update(existingObj);
                     }
+
+                    importedProducts.Add(existingObj);
 
                     await addOrUpdateProductUnitMatrix(existingObj, allUnitMatrices.ToList());
                     ProductPriceHistory productPriceHistory = new ProductPriceHistory();
@@ -1001,6 +962,12 @@ namespace Avalia.Urdal.API.Services
                 catch (Exception ex)
                 {
                     _logger.LogError($"ImportProducts - P.No:{product.Number} -{ex.ToString()}");
+                }
+
+                //sync to shopbox and opencart
+                if (importedProducts != null && importedProducts.Count > 0)
+                {
+                    Task.Run(() => _syncForIntegrations.On_ProductImport(importedProducts));
                 }
             }
         }
