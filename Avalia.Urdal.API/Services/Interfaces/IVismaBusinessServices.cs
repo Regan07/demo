@@ -7,7 +7,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IVismaBusinessServices
     {
-        Task<VismaBusinessCustomerModel> SyncCustomer(Customer customer);
         Task<VismaBusinessApiConfiguration> GetAccessToken(VismaBusinessApiConfiguration model);
+        Task<Customer> SyncCustomer(Customer customer);
     }
 }

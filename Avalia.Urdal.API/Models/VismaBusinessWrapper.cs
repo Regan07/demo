@@ -36,4 +36,24 @@ namespace Avalia.Urdal.API.Models
         public DateTime? changedDateTime { get; set; }
     }
 
+
+    public class VismaBusinessSupplierModel
+    {
+        public int id { get; set; }
+        public int supplierNo { get; set; }
+        public string companyNo { get; set; }
+        public string name { get; set; }
+        public string addressLine1 { get; set; }
+        public string addressLine2 { get; set; }
+        public string postCode { get; set; }
+        public string postalArea { get; set; }
+        public int countryNo { get; set; }
+        public string phone { get; set; }
+        public string emailAddress { get; set; }
+        public string bankAccount { get; set; }
+        public string iban { get; set; }
+        public string swiftCode { get; set; }
+    }
+
+
 }
