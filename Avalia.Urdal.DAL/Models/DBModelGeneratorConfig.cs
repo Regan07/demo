@@ -1423,10 +1423,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Turnover { get; set; }
         public virtual decimal? TotalCoverage { get; set; }
         public virtual decimal? RestSales { get; set; }
-        public virtual decimal? Quarter1_TotalExVat { get; set; }
-        public virtual decimal? Quarter2_TotalExVat { get; set; }
-        public virtual decimal? Quarter3_TotalExVat { get; set; }
-        public virtual decimal? Quarter4_TotalExVat { get; set; }
         public virtual decimal? Quarter1_Difference { get; set; }
         public virtual decimal? Quarter2_Difference { get; set; }
         public virtual decimal? Quarter3_Difference { get; set; }
@@ -1525,6 +1521,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsActive { get; set; }
         public virtual bool IsDefault { get; set; }
         public virtual int? GroupId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferType table.
+    /// </summary>
+    [Table("OfferType", Schema = "dbo")]
+    public partial class OfferType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -2510,6 +2520,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaBusinessApiConfiguration table.
+    /// </summary>
+    [Table("VismaBusinessApiConfiguration", Schema = "dbo")]
+    public partial class VismaBusinessApiConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string DatabaseId { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual DateTime? ExpiresAt { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ExpertiseAttachment table.
     /// </summary>
     [Table("ExpertiseAttachment", Schema = "dbo")]
@@ -3351,20 +3377,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the OfferType table.
-    /// </summary>
-    [Table("OfferType", Schema = "dbo")]
-    public partial class OfferType
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual bool? IsDefault { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the FikenConfiguration table.
     /// </summary>
     [Table("FikenConfiguration", Schema = "dbo")]
@@ -3413,22 +3425,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Entered_Qty { get; set; }
         public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
         public virtual string Number { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the VismaBusinessApiConfiguration table.
-    /// </summary>
-    [Table("VismaBusinessApiConfiguration", Schema = "dbo")]
-    public partial class VismaBusinessApiConfiguration
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string ClientId { get; set; }
-        public virtual string ClientSecret { get; set; }
-        public virtual string DatabaseId { get; set; }
-        public virtual string AccessToken { get; set; }
-        public virtual DateTime? ExpiresAt { get; set; }
     }
 
     /// <summary>

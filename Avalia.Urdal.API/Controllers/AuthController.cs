@@ -46,14 +46,15 @@ namespace Avalia.Urdal.API.Controllers
             _systemUsersRepository = systemUsersRepository;
         }
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+       // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test([FromServices] ITwentyFourSevenServices twentyFourSevenServices)//
+        public async Task<ActionResult<bool>> Test()//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
         {
+            throw new Exception("Test sentry");
             // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
             // var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
-            await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
+           // await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
 
             return true;
         }
