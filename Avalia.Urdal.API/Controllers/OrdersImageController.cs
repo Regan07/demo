@@ -53,12 +53,14 @@ namespace Avalia.Urdal.API.Controllers
             userId = _authServices.GetUserId();
             _env = env;
         }
+
         [HttpGet]
         public async Task<IEnumerable<OrderImage>> Get()
         {
             var result = await _orderImage.GetAll();
             return result.OrderBy(x => x.Id);
         }
+
         [HttpPost]
         [Route("filter")]
         public async Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
