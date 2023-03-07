@@ -62,6 +62,7 @@ namespace Avalia.Urdal.API.Controllers
                         if(customerObj != null)
                         {
                             viewModel.SupplierName = customerObj.Name;
+                            viewModel.SupplierLanguage = customerObj.Language;
                         }
 
                         if(!string.IsNullOrEmpty(item.ContactIds))

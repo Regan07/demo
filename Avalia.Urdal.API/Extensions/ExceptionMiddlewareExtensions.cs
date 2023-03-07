@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
+using Sentry;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,11 +13,13 @@ namespace Avalia.Urdal.API.Extensions
     {
         private readonly RequestDelegate next;
         private readonly ILoggerManager _logger;
+        private readonly Sentry.IHub _sentryHub;
 
-        public ExceptionMiddlewareExtensions(RequestDelegate next, ILoggerManager logger)
+        public ExceptionMiddlewareExtensions(RequestDelegate next, ILoggerManager logger, IHub sentryHub)
         {
             this.next = next;
             _logger = logger;
+            _sentryHub = sentryHub;
         }
 
         public async Task Invoke(HttpContext context /* other dependencies */)
@@ -28,6 +31,7 @@ namespace Avalia.Urdal.API.Extensions
             catch (Exception ex)
             {
                 _logger.LogError(ex.ToString());
+                _sentryHub.CaptureException(ex);
                 await HandleExceptionAsync(context, ex);
             }
         }
