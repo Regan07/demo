@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferController : Controller
     {
         private readonly IDBRepository<Offer> _offerRepository;
+        private readonly IOfferServices _offerServices;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
             IModuleFolderServices sharePointFolderServices,
+            IOfferServices offerServices,
             IOfferOrderOverviewService offerOrderOverviewService,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<User> usersRepository,
@@ -68,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _offerRepository = offerRepository;
             _authServices = authServices;
+            _offerServices = offerServices;
             _errorTrackerService = errorTrackerService;
             _usersRepository = usersRepository;
             _sharePointFolderServices = sharePointFolderServices;
@@ -714,6 +717,104 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("generate_report")]
+        public async Task<IEnumerable<OrderReportResult>> GetReports(ReportsOfferRequestModel request)
+        {
+            return await _offerServices.GetReportResult(request);
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(ReportsOfferRequestModel filter)
+        {
+            var results = await _offerServices.GetReportResult(filter);
+            return Path.GetFileName(_offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+        }
+
+        [HttpPost]
+        [Route("share")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            ShareOfferReportModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = await _offerServices.GetReportResult(shareReportModel);
+                string xlsxFile = _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = await _offerServices.GetReportResult(shareReportModel);
+                string xlsxFile = _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Tilbud rapport";
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+
+        private string GeneratePdf(string content, bool isLandscape, string fileName = null, bool canDecode = true)
+        {
+            isLandscape = true;
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                filePath = Path.Combine(tempDir, fileName);
+            }
+            string htmlContent = string.Empty;
+            if (canDecode)
+            {
+                htmlContent = CommonHelper.Base64Decode(content);
+            }
+            else
+            {
+                htmlContent = content;
+            }
+
+
+            var settings = new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            };
+            if (isLandscape)
+            {
+                settings.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(settings);
+
+            return filePath;
+        }
+
+
         private string GeneratePdfReport(string content, string offerNumber, string headerString="")//, CommonSetting commonSetting
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -728,15 +829,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 footerHtml = sr.ReadToEnd();
             }
-
-            //footerHtml = footerHtml.Replace("{{company_name}}", commonSetting.PartyName);
-            //footerHtml = footerHtml.Replace("{{contact_telephone}}", commonSetting.ContactTelephone);
-            //footerHtml = footerHtml.Replace("{{street_name}}", commonSetting.StreetName);
-            //footerHtml = footerHtml.Replace("{{city}}", commonSetting.CityName);
-            //footerHtml = footerHtml.Replace("{{post}}", commonSetting.PostalZone);
-            //footerHtml = footerHtml.Replace("{{contact_email}}", commonSetting.ContactEmail);
-            //footerHtml = footerHtml.Replace("{{organization_number}}", commonSetting.OrganizationNumber);
-            //footerHtml = footerHtml.Replace("{{website}}", commonSetting.WebSite_Url);
 
             string htmlContent = CommonHelper.Base64Decode(content);
             PdfConvert.Convert(new PdfConversionSettings
