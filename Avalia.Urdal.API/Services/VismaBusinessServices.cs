@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Services
             return vismaBusinessApiConfig;
         }
 
-        private async Task<VismaBusinessApiConfiguration> GetAccessToken(VismaBusinessApiConfiguration model)
+        public async Task<VismaBusinessApiConfiguration> GetAccessToken(VismaBusinessApiConfiguration model)
         {
 
             if (string.IsNullOrEmpty(model.DatabaseId) || string.IsNullOrEmpty(model.ClientId) || string.IsNullOrEmpty(model.ClientSecret)) throw new Exception("Invalid visma business configuration");
@@ -107,7 +107,7 @@ namespace Avalia.Urdal.API.Services
                 if (tokenObj != null)
                 {
                     model.AccessToken = tokenObj.access_token;
-                    model.ExpiresAt = DateTime.Now.AddHours(24).AddMinutes(10); // reducing 10 mins for safety
+                    model.ExpiresAt = DateTime.Now.AddHours(24).AddMinutes(-10); // reducing 10 mins for safety
                     if (model.Id > 0)
                     {
                         model = await _vismaBusinessApiConfigRepository.Update(model);
