@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ITwentyFourSevenServices _twentyFourSevenServices;
         private readonly IShopboxServices _shopboxServices;
         private readonly IOpencartServices _opencartServices;
+        private readonly IVismaBusinessServices _vismaBusinessServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -48,6 +49,8 @@ namespace Avalia.Urdal.API.Services
             ITwentyFourSevenServices twentyFourSevenServices,
             IShopboxServices shopboxServices,
             IOpencartServices opencartServices,
+            IVismaBusinessServices vismaBusinessServices,
+
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productsRepository,
@@ -73,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             _twentyFourSevenServices = twentyFourSevenServices;
             _shopboxServices = shopboxServices;
             _opencartServices = opencartServices;
+            _vismaBusinessServices = vismaBusinessServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -198,7 +202,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
                 {
-                   //
+                    // customer = await _vismaBusinessServices.SyncCustomer(customer);
                 }
             }
 
@@ -293,7 +297,8 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
                 {
-                    //
+                    // customer = await _vismaBusinessServices.SyncCustomer(customer);
+                    // updateNeeded = true;
                 }
             }
             if (updateNeeded)

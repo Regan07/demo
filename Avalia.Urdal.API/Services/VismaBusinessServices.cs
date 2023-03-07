@@ -20,54 +20,20 @@ namespace Avalia.Urdal.API.Services
 {
     public class VismaBusinessServices : IVismaBusinessServices
     {
-        private readonly IUniMicroAPIConfiguration _uniMicroAPIConfiguration;
-        private readonly IConfiguration _configuration;
         private readonly IDBRepository<VismaBusinessApiConfiguration> _vismaBusinessApiConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
-        private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<User> _userRepository;
-        private readonly IDBRepository<ProductUnit> _productUnitsRepository;
-        private readonly IDBRepository<Invoice> _invoicesRepository;
-        private readonly IDBRepository<Order> _orderRepository;
-        private readonly IDBRepository<Project> _projectRepository;
-        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
-        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
-        private readonly IDBRepository<Product> _productsRepository;
         private readonly ILoggerManager _logger;
-        private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
 
         public VismaBusinessServices(
-            IConfiguration configuration,
-            IUniMicroAPIConfiguration uniMicroAPIConfiguration,
             IDBRepository<VismaBusinessApiConfiguration> vismaBusinessApiConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
-            IDBRepository<Contact> contactRepository,
-            IDBRepository<User> userRepository,
-            IDBRepository<ProductUnit> productUnitsRepository,
-            IDBRepository<OrderOverview> orderOverviewRepository,
-            IDBRepository<Invoice> invoicesRepository,
-            IDBRepository<Order> orderRepository,
-            IDBRepository<Project> projectRepository,
-            IDBRepository<InvoiceItem> invoiceItemsRepository,
-            IDBRepository<Product> productsRepository,
             ILoggerManager logger)
         {
-            _configuration = configuration;
-            _uniMicroAPIConfiguration = uniMicroAPIConfiguration;
             _vismaBusinessApiConfigRepository = vismaBusinessApiConfigRepository;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
-            _userRepository = userRepository;
-            _contactRepository = contactRepository;
-            _orderOverviewRepository = orderOverviewRepository;
-            _productUnitsRepository = productUnitsRepository;
-            _invoicesRepository = invoicesRepository;
-            _orderRepository = orderRepository;
-            _projectRepository = projectRepository;
-            _invoiceItemsRepository = invoiceItemsRepository;
-            _productsRepository = productsRepository;
             _logger = logger;
         }
 
@@ -84,7 +50,7 @@ namespace Avalia.Urdal.API.Services
             return vismaBusinessApiConfig;
         }
 
-        private async Task<VismaBusinessApiConfiguration> GetAccessToken(VismaBusinessApiConfiguration model)
+        public async Task<VismaBusinessApiConfiguration> GetAccessToken(VismaBusinessApiConfiguration model)
         {
 
             if (string.IsNullOrEmpty(model.DatabaseId) || string.IsNullOrEmpty(model.ClientId) || string.IsNullOrEmpty(model.ClientSecret)) throw new Exception("Invalid visma business configuration");
@@ -107,7 +73,7 @@ namespace Avalia.Urdal.API.Services
                 if (tokenObj != null)
                 {
                     model.AccessToken = tokenObj.access_token;
-                    model.ExpiresAt = DateTime.Now.AddHours(24).AddMinutes(10); // reducing 10 mins for safety
+                    model.ExpiresAt = DateTime.Now.AddHours(24).AddMinutes(-10); // reducing 10 mins for safety
                     if (model.Id > 0)
                     {
                         model = await _vismaBusinessApiConfigRepository.Update(model);
@@ -130,18 +96,58 @@ namespace Avalia.Urdal.API.Services
 
         #region Customer
 
-        public async Task<VismaBusinessCustomerModel> SyncCustomer(Customer customer)
+        public async Task<Customer> SyncCustomer(Customer customer)
         {
-            return null;
+            if (customer.IsCustomer == true)
+            {
+                var vismaCustomer = mapCustomerToVismaCustomer(customer);
+
+                var response = await MakeAPIRequest("POST", "Customers", vismaCustomer);
+                vismaCustomer = JsonConvert.DeserializeObject<VismaBusinessCustomerModel>(response);
+                //
+            } else if (customer.IsSupplier == true)
+            {
+                var vismaSupplier = mapCustomerToVismaSupplier(customer);
+                var response = await MakeAPIRequest("POST", "Suppliers", vismaSupplier);
+                vismaSupplier = JsonConvert.DeserializeObject<VismaBusinessSupplierModel>(response);
+            }
+
+            return customer;
         }
 
-        public async Task DeleteCustomer(Customer customer)
+        private VismaBusinessCustomerModel mapCustomerToVismaCustomer(Customer customer)
         {
-            if (customer.UniMicro_Id > 0)
-            {
-                string url = $"api/biz/customers/{customer.UniMicro_Id}";
-                await MakeAPIRequest("DELETE", url, null);
-            }
+            VismaBusinessCustomerModel model = new VismaBusinessCustomerModel();
+            model.customerNo = customer.Custom_Number ?? 0;
+            model.companyNo = customer.OrganizationNumber;
+            model.name = customer.Name;
+            model.addressLine1 = customer.Address;
+            // model.addressLine2 = customer.Address;
+            model.postalArea = customer.City;
+            model.postCode = customer.PostCode;
+            // model.countryNo = customer.Country;
+            model.phone = customer.Phone;
+            // model.mobilePhone = customer.Phone;
+            model.emailAddress = customer.Email;
+
+            return model;
+        }
+
+        private VismaBusinessSupplierModel mapCustomerToVismaSupplier(Customer customer)
+        {
+            VismaBusinessSupplierModel model = new VismaBusinessSupplierModel();
+            model.supplierNo = customer.Custom_Number ?? 0;
+            model.companyNo = customer.OrganizationNumber;
+            model.name = customer.Name;
+            model.addressLine1 = customer.Address;
+            // model.addressLine2 = customer.Address;
+            model.postalArea = customer.City;
+            model.postCode = customer.PostCode;
+            // model.countryNo = customer.Country;
+            model.phone = customer.Phone;
+            model.emailAddress = customer.Email;
+
+            return model;
         }
 
         #endregion Customer
