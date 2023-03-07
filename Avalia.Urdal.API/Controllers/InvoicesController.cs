@@ -1202,14 +1202,16 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
         {
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0);
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 
+                                                                                && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
         }
 
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
         {
 
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0);
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 
+                                                                                && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
         }
 

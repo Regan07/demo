@@ -356,6 +356,7 @@ namespace Avalia.Urdal.API.Controllers
                 IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
                 IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, dbName);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, dbName);
 
                 if (!sharePointConfigDone)
                 {
@@ -450,6 +451,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     permissions = permissionRecords.Select(x => x.Action).ToList();
                 }
+
+                //update last logged in
+                user.LastLoggedInAt = DateTime.Now;
+                await usersRepository.Update(user);
 
                 return Ok(new
                 {
