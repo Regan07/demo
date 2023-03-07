@@ -3416,6 +3416,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaBusinessApiConfiguration table.
+    /// </summary>
+    [Table("VismaBusinessApiConfiguration", Schema = "dbo")]
+    public partial class VismaBusinessApiConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string DatabaseId { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual DateTime? ExpiresAt { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OfferEquipment table.
     /// </summary>
     [Table("OfferEquipment", Schema = "dbo")]
