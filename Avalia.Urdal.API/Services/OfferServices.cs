@@ -627,9 +627,9 @@ namespace Avalia.Urdal.API.Services
                             //case "hourscost":
                             //    title = "Timekostnad";
                             //    break;
-                            case "materialcost":
-                                title = "Materialkostnad";
-                                break;
+                            //case "materialcost":
+                            //    title = "Materialkostnad";
+                            //    break;
                             //case "invoiced_excl_vat":
                             //    title = "Faktura eks. MVA";
                             //    break;
@@ -704,16 +704,16 @@ namespace Avalia.Urdal.API.Services
                                 //        }
                                 //    }
                                 //    break;
-                                case "materialcost":
-                                    {
-                                        var materialcost = Math.Round(item.MaterialCost, 2, MidpointRounding.AwayFromZero);
-                                        if (materialcost != 0)
-                                        {
-                                            value = materialcost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                        }
-                                    }
-                                    break;
+                                //case "materialcost":
+                                //    {
+                                //        var materialcost = Math.Round(item.MaterialCost, 2, MidpointRounding.AwayFromZero);
+                                //        if (materialcost != 0)
+                                //        {
+                                //            value = materialcost;
+                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                //        }
+                                //    }
+                                //    break;
                                 //case "invoiced_excl_vat":
                                 //    {
                                 //        var exclVat = Math.Round(item.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
