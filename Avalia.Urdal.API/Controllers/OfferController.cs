@@ -226,6 +226,7 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@customerid", paginationRequest.CustomerId);
+            parameters.Add("@typeId", paginationRequest.TypeId);
             parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
