@@ -5,8 +5,11 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Hosting;
+using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -20,6 +23,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
 
         private readonly IDBRepository<Project> _projectRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
@@ -36,12 +41,15 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
+        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         private readonly IHostingEnvironment _hostingEnvironment;
 
         public OfferServices(IDBRepository<Offer> offersRepository,
             IDBRepository<OfferOrderOverview> offerOverviewRepository,
             IDBRepository<OfferProduct> offerProductsRepository,
             IDBRepository<Project> projectRepository,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<User> usersRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
@@ -64,8 +72,10 @@ namespace Avalia.Urdal.API.Services
             _offerOverviewRepository = offerOverviewRepository;
             _offerProductsRepository = offerProductsRepository;
             _projectRepository = projectRepository;
+            _customersRepository = customersRepository;
 
             _ordersRepository = ordersRepository;
+            _usersRepository = usersRepository;
             _orderProductsRepository = orderProductsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _orderCategoryRepository = orderCategoryRepository;
@@ -488,6 +498,367 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return result;
+        }
+
+        public async Task<List<OrderReportResult>> GetReportResult(ReportsOfferRequestModel request)
+        {
+            List<OrderReportResult> results = new List<OrderReportResult>();
+
+            var getAllOffers = await _offersRepository.GetAll();
+            var offerOverviewItems = await _offerOverviewRepository.GetAll();
+            var allUsers = await _usersRepository.GetAll();
+            var allCustomers = await _customersRepository.GetAll();
+
+            if (request != null)
+            {
+
+                if (request.Customers != null && request.Customers.Count > 0)
+                {
+                    getAllOffers = getAllOffers.Where(x => request.Customers.Contains(x.Customer_Id ?? 0));
+                }
+                if (request.Status != null && request.Status.Count > 0)
+                {
+                    getAllOffers = getAllOffers.Where(x => x.Status != null && request.Status.Contains((int)x.Status));
+                }
+                if (request.CreatedFrom != null)
+                {
+                    getAllOffers = getAllOffers.Where(x => x.Created_On >= request.CreatedFrom);
+                }
+                if (request.CreatedTo != null)
+                {
+                    getAllOffers = getAllOffers.Where(x => x.Created_On <= request.CreatedTo);
+                }
+                if (request.Type_Id != null && request.Type_Id != 0)
+                {
+                    getAllOffers = getAllOffers.Where(x => x.Type == request.Type_Id);
+                }
+                if (request.ProjectLeadId != null && request.ProjectLeadId != 0)
+                {
+                    getAllOffers = getAllOffers.Where(x => x.ProjectLead_Id == request.ProjectLeadId);
+                }
+            }
+
+            if (getAllOffers != null)
+            {
+                foreach (var offer in getAllOffers)
+                {
+                    OrderReportResult reportItem = new OrderReportResult();
+                    reportItem.Id = offer.Id;
+
+                    reportItem.CreatedBy = offer.Created_By;
+                    var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
+                    if (createdByObj != null)
+                    {
+                        reportItem.CreatedByName = createdByObj.Name;
+                        reportItem.CreatedByInitial = createdByObj.Initial;
+                    }
+
+                    reportItem.Name = offer.Name;
+                    reportItem.Number = offer.Number.ToString();
+                    reportItem.StartDate = offer.StartDate;
+                    reportItem.EndDate = offer.EndDate;
+
+                    reportItem.Status = offer.Status ?? 0;
+                    reportItem.SharePoint_Id = offer.SharePoint_Id;
+                    reportItem.ProjectLead_Id = offer.ProjectLead_Id;
+
+                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == offer.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        reportItem.Customer_Name = customerObj.Name;
+                    }
+
+                    reportItem = calculateReportForOrder(reportItem, offer, offerOverviewItems);
+
+                    // reportItem.Products = new List<ProductView>();
+
+                    results.Add(reportItem);
+                }
+            }
+            return results;
+        }
+
+        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Offer offer, IEnumerable<OfferOrderOverview> offerOverviewItems)
+        {
+            var getOrderOverviews = offerOverviewItems.Where(x => x.Offer_Id == offer.Id);
+
+            // reportItem.Invoiced_Excl_Vat = getOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
+            reportItem.Total_Db = getOrderOverviews.Sum(x => x.DB ?? 0);
+
+            // reportItem.MaterialCost = getOrderOverviews.Sum(x => x.Cost ?? 0);
+            reportItem.Total_Cost = getOrderOverviews.Sum(x => x.Cost ?? 0);
+
+            return reportItem;
+        }
+
+        public string GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 1;
+
+                int excelColumnIndex = 0;
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    if (columns.Contains(columns[i]))
+                    {
+                        string title = string.Empty;
+                        switch (columns[i])
+                        {
+                            case "number":
+                                title = "Nummer";
+                                break;
+                            case "customer_name":
+                                title = "Kunde";
+                                break;
+                            case "startdate":
+                                title = "Startdato";
+                                break;
+                            case "status":
+                                title = "Status";
+                                break;
+                            //case "totalhours":
+                            //    title = "Timer logget";
+                            //    break;
+                            //case "hourscost":
+                            //    title = "Timekostnad";
+                            //    break;
+                            case "materialcost":
+                                title = "Materialkostnad";
+                                break;
+                            //case "invoiced_excl_vat":
+                            //    title = "Faktura eks. MVA";
+                            //    break;
+                            //case "invoiced_incl_vat":
+                            //    title = "Faktura ink. MVA";
+                            //    break;
+                            //case "total_uninvoiced_cost":
+                            //    title = "Total ufakturert kostnad";
+                            //    break;
+                            case "total_cost":
+                                title = "Total kostnad";
+                                break;
+                            //case "totalcostonlysupplierinvoiceandhours":
+                            //    title = "Faktisk kost (bare lev. faktura og timer)";
+                            //    break;
+                            case "total_db":
+                                title = "Total DB";
+                                break;
+                            case "createdbyinitial":
+                                title = "Laget av";
+                                break;
+                        }
+
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                        excelColumnIndex++;
+                    }
+                }
+                foreach (var item in records)
+                {
+                    row++;
+                    excelColumnIndex = 0;
+                    for (int i = 0; i < columns.Count; i++)
+                    {
+                        if (columns.Contains(columns[i]))
+                        {
+                            object value = string.Empty;
+                            switch (columns[i])
+                            {
+                                case "number":
+                                    value = item.Number;
+                                    break;
+                                case "customer_name":
+                                    value = item.Customer_Name;
+                                    break;
+                                case "startdate":
+                                    value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
+                                    break;
+                                case "status":
+                                    value = CommonHelper.GetOfferStatus(item.Status ?? 0);
+                                    break;
+                                //case "totalhours":
+                                //    {
+                                //        var totalHours = Math.Round(item.TotalHours, 2, MidpointRounding.AwayFromZero);
+                                //        if (totalHours != 0)
+                                //        {
+                                //            value = totalHours;
+                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                //        }
+
+                                //    }
+                                //    break;
+                                //case "hourscost":
+                                //    {
+                                //        var hourcost = Math.Round(item.HoursCost, 2, MidpointRounding.AwayFromZero);
+                                //        if (hourcost != 0)
+                                //        {
+                                //            value = hourcost;
+                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+
+                                //        }
+                                //    }
+                                //    break;
+                                case "materialcost":
+                                    {
+                                        var materialcost = Math.Round(item.MaterialCost, 2, MidpointRounding.AwayFromZero);
+                                        if (materialcost != 0)
+                                        {
+                                            value = materialcost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                //case "invoiced_excl_vat":
+                                //    {
+                                //        var exclVat = Math.Round(item.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
+                                //        if (exclVat != 0)
+                                //        {
+                                //            value = exclVat;
+                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                //        }
+
+                                //    }
+                                //    break;
+                                //case "invoiced_incl_vat":
+                                //    {
+                                //        var inclVat = Math.Round(item.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero);
+                                //        if (inclVat != 0)
+                                //        {
+                                //            value = inclVat;
+                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                //        }
+                                //    }
+                                //    break;
+                                //case "total_uninvoiced_cost":
+                                //    {
+                                //        var totalUninvoicedCost = Math.Round(item.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero);
+                                //        if (totalUninvoicedCost != 0)
+                                //        {
+                                //            value = totalUninvoicedCost;
+                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                //        }
+                                //    }
+                                //    break;
+                                case "total_cost":
+                                    {
+                                        var totalCost = Math.Round(item.Total_Cost, 2, MidpointRounding.AwayFromZero);
+                                        if (totalCost != 0)
+                                        {
+                                            value = totalCost;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
+                                //case "totalcostonlysupplierinvoiceandhours":
+                                //    {
+                                //        var totalcostonlysupplierinvoiceandhours = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
+                                //        if (totalcostonlysupplierinvoiceandhours != 0)
+                                //        {
+                                //            value = totalcostonlysupplierinvoiceandhours;
+                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                //        }
+
+                                //    }
+                                //    break;
+                                case "total_db":
+                                    {
+                                        var total_db = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
+                                        if (total_db != 0)
+                                        {
+                                            value = total_db;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+                                    }
+                                    break;
+                                case "createdbyinitial":
+                                    value = item.CreatedByInitial;
+                                    break;
+                            }
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            excelColumnIndex++;
+                        }
+                    }
+                }
+
+                row++;
+                row++;
+                excelColumnIndex = 0;
+                var recordsList = records.ToList();
+                for (int i = 0; i < columns.Count; i++)
+                {
+                    if (columns.Contains(columns[i]))
+                    {
+                        decimal value = 0;
+                        switch (columns[i])
+                        {
+                            case "number":
+                                break;
+                            case "customer_name":
+                                break;
+                            case "startdate":
+                                break;
+                            case "status":
+                                break;
+                            //case "totalhours":
+                            //    value = recordsList.Sum(x => Math.Round(x.TotalHours, 2, MidpointRounding.AwayFromZero));
+                            //    break;
+                            //case "hourscost":
+                            //    value = recordsList.Sum(x => Math.Round(x.HoursCost, 2, MidpointRounding.AwayFromZero));
+                            //    break;
+                            case "materialcost":
+                                value = recordsList.Sum(x => Math.Round(x.MaterialCost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            //case "invoiced_excl_vat":
+                            //    value = recordsList.Sum(x => Math.Round(x.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
+                            //    break;
+                            //case "invoiced_incl_vat":
+                            //    value = recordsList.Sum(x => Math.Round(x.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero));
+                            //    break;
+                            //case "total_uninvoiced_cost":
+                            //    value = recordsList.Sum(x => Math.Round(x.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero));
+                            //    break;
+                            case "total_cost":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            //case "totalcostonlysupplierinvoiceandhours":
+                            //    value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
+                            //    break;
+                            case "total_db":
+                                value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "createdbyinitial":
+                                break;
+                        }
+
+                        Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+
+                        excelColumnIndex++;
+                    }
+                }
+
+                for (int i = 1; i <= columns.Count; i++)
+                {
+                    worksheet.Column(i).Width = 20;
+                }
+
+                package.Save();
+            }
+            return filePath;
         }
     }
 }
