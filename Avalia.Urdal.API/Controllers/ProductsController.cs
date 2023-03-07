@@ -587,10 +587,12 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<ProductSearchModel>> SearchForProduct(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int productId,
+            int excludeProductId,
             string term, int orderid, int offerid, bool excludeopenstructure = false)
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", productId);
+            parameters.Add("@excludeProductId", excludeProductId);
             if (productId > 0) term = term ?? string.Empty;
             parameters.Add("@term", term);
             IEnumerable<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
