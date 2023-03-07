@@ -415,6 +415,37 @@ namespace Avalia.Urdal.API.Helpers
             return stateText;
         }
 
+        public static string GetOfferStatus(int state)
+        {
+            string stateText = "";
+            if (state <= 0)
+            {
+                return string.Empty;
+            }
+
+            if (state == 1) // draft
+            {
+                stateText = "Utkasft";
+            }
+            else if (state == 2) // new
+            {
+                stateText = "Ny";
+            }
+            else if (state == 3) // sent
+            {
+                stateText = "Sendt";
+            }
+            else if (state == 4) // accepted
+            {
+                stateText = "Akseptert";
+            }
+            else if (state == 5) // declined
+            {
+                stateText = "Avslått";
+            }
+            return stateText;
+        }
+
         public static string GetExcelColumnName(int columnNumber)
         {
             int dividend = columnNumber;

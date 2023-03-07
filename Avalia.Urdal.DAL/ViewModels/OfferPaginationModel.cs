@@ -11,6 +11,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Parent_OrderName { get; set; }
         public string Buildings { get; set; }
         public string CreatedBy_Name { get; set; }
+        public string Type_Name { get; set; }
         public string ProjectLead_Name { get; set; }
         public string CreatedBy_Initial { get; set; }
         public string CustomerName { get; set; }

@@ -111,6 +111,7 @@ namespace Avalia.Urdal.API.Models
     public class OfferPaginationRequest : PaginationRequest
     {
         public int CustomerId { get; set; }
+        public int TypeId { get; set; }
         public List<int> Status { get; set; }
     }
 
