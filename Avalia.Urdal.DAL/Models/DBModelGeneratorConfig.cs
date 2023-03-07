@@ -583,6 +583,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? PowerOfficeCode { get; set; }
         public virtual bool? IsExternalEmployee { get; set; }
         public virtual int? PcKasse_Id { get; set; }
+        public virtual DateTime? LastLoggedInAt { get; set; }
     }
 
     /// <summary>
@@ -3645,6 +3646,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string IntegrationKey { get; set; }
         public virtual string ClientKey { get; set; }
+        public virtual int? InvoiceVoucherType { get; set; }
+        public virtual int? CreditNoteVoucherType { get; set; }
+        public virtual int? SaleAccountVoucherType { get; set; }
+        public virtual string SaleAccountCode { get; set; }
     }
 
     /// <summary>

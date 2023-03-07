@@ -48,9 +48,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                existingObj.IntegrationKey = obj.IntegrationKey;
-                existingObj.ClientKey = obj.ClientKey;
-                existingObj = await _commonManipulations.Update(existingObj);
+                obj.Id = existingObj.Id;
+                existingObj = await _commonManipulations.Update(obj);
             }
             return existingObj;
         }

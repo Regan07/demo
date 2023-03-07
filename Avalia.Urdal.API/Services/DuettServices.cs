@@ -17,7 +17,6 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<DuettConfiguration> _duettConfiguration;
         private readonly IDBRepository<Contact> _contactRepository;
-        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
@@ -25,7 +24,6 @@ namespace Avalia.Urdal.API.Services
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<ProductUnit> productUnitRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
@@ -33,7 +31,6 @@ namespace Avalia.Urdal.API.Services
         {
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
-            _customerAddressRepository = customerAddressRepository;
             _productUnitRepository = productUnitRepository;
             _customerRepository = customerRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
@@ -147,6 +144,8 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<DuettVoucher>> mapDuettVoucher(List<DuettVoucher> duettVoucher, Invoice invoice)
         {
+            var duettConfiguration = await getDuettConfiguration();
+
             duettVoucher = new List<DuettVoucher>();
             var duettVoucherItem = new DuettVoucher();
             duettVoucherItem.voucherNumber = null;// invoice.Number;
@@ -155,16 +154,25 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.lockVoucher = true;
             duettVoucherItem.config = new DuettVoucherConfig() { automatedLedgerPosting = true };
 
-            var customerRef = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
 
+            var customerRef = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
+            if(customerRef == null)
+            {
+                throw new Exception("Respective customer is not found!");
+            }
             List<DuettVoucherLines> duettVouchers = new List<DuettVoucherLines>();
             var productLines = new DuettVoucherLines();
             productLines.kid = InvoiceHelper.CreateInvoiceKIDNumber(Convert.ToString(invoice.Number), Convert.ToString(customerRef.Custom_Number), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
-            productLines.voucherType = 3; // 0 for now, Need to confirm
+            productLines.voucherType = duettConfiguration.InvoiceVoucherType ?? 3; // 3 - invoice, 4 - credit note 
+
+            if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                productLines.voucherType = duettConfiguration.CreditNoteVoucherType ?? 4; // 3 - invoice, 4 - credit note 
+            }
+
             productLines.description = invoice.Comments;
             productLines.amount = (double)invoice.Grand_Total;
             productLines.dueDate = duettVoucherItem.voucherDate;
-
 
             if (invoice.Number != null)
             {
@@ -191,8 +199,8 @@ namespace Avalia.Urdal.API.Services
 
             //add the saleaccount voucher item
             var saleAccountLine = new DuettVoucherLines();
-            saleAccountLine.accountNumber = "3000";
-            saleAccountLine.voucherType = 1; // 3 - invoice, 4 - credit note
+            saleAccountLine.accountNumber = duettConfiguration.SaleAccountCode;
+            saleAccountLine.voucherType = duettConfiguration.SaleAccountVoucherType ?? 1; 
             saleAccountLine.amount = (double)invoice.Grand_Total * -1;
 
             duettVouchers.Add(saleAccountLine);
@@ -230,6 +238,7 @@ namespace Avalia.Urdal.API.Services
 
             return duettArtical;
         }
+
         public async Task<DuettCustomerModel> mapDuettCustomer(DuettCustomerModel duettCustomerModel, Customer customer)
         {
             //set customer info
@@ -269,11 +278,11 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                var _uniMicroConfiguration = await getDuettConfiguration();
+                var duettConfiguration = await getDuettConfiguration();
 
                 HttpClient httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Add("X-api-integration-key", $"{_uniMicroConfiguration.IntegrationKey}");
-                httpClient.DefaultRequestHeaders.Add("X-api-client-key", $"{_uniMicroConfiguration.ClientKey}");
+                httpClient.DefaultRequestHeaders.Add("X-api-integration-key", $"{duettConfiguration.IntegrationKey}");
+                httpClient.DefaultRequestHeaders.Add("X-api-client-key", $"{duettConfiguration.ClientKey}");
 
                 HttpResponseMessage response = new HttpResponseMessage();
                 var uri = new Uri("https://" + url);
