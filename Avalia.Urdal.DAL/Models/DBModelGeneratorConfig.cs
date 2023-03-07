@@ -125,6 +125,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? HourValue { get; set; }
         public virtual string SmsContent { get; set; }
         public virtual DateTime? LastNotificationSendAt { get; set; }
+        public virtual bool? IsActive { get; set; }
     }
 
     /// <summary>
