@@ -582,12 +582,11 @@ namespace Avalia.Urdal.API.Services
         {
             var getOrderOverviews = offerOverviewItems.Where(x => x.Offer_Id == offer.Id);
 
-            reportItem.Invoiced_Excl_Vat = getOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
+            // reportItem.Invoiced_Excl_Vat = getOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
             reportItem.Total_Db = getOrderOverviews.Sum(x => x.DB ?? 0);
 
-            reportItem.MaterialCost = getOrderOverviews.Sum(x => x.Net_Price ?? 0);
-            reportItem.Total_Cost = getOrderOverviews.Sum(x => x.Price ?? 0);
-
+            // reportItem.MaterialCost = getOrderOverviews.Sum(x => x.Cost ?? 0);
+            reportItem.Total_Cost = getOrderOverviews.Sum(x => x.Cost ?? 0);
 
             return reportItem;
         }
