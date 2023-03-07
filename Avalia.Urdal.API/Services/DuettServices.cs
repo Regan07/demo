@@ -127,8 +127,6 @@ namespace Avalia.Urdal.API.Services
             response = await MakeAPIRequest("POST", url, postModel);
             try
             {
-                _logger.LogInfo("Duett response: "+ response);
-
                 var duettOverAllVoucher = JsonConvert.DeserializeObject<List<DuettVoucher>>(response);
                 if (duettOverAllVoucher != null && duettOverAllVoucher.Count > 0)
                 {
@@ -140,9 +138,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 return duettOverAllVoucher;
             }
-            catch(Exception ex)
+            catch(Exception)
             {
-                throw new Exception(ex.ToString());
+                throw new Exception(response);
             }
 
         }
