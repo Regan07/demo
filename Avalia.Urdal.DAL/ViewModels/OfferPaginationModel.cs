@@ -9,6 +9,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Child_OrderName { get; set; }
         public int Parent_OrderNumber { get; set; }
         public string Parent_OrderName { get; set; }
+        public string Buildings { get; set; }
         public string CreatedBy_Name { get; set; }
         public string ProjectLead_Name { get; set; }
         public string CreatedBy_Initial { get; set; }
@@ -17,9 +18,9 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool IsActive { get; set; }
         public float? Total_Ex_Vat { get; set; }
         public float? Total_Incl_Vat { get; set; }
-        public int? Total { get; set; }
-
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
+        
+        public int? Total { get; set; }
     }
 }
