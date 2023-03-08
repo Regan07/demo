@@ -1977,6 +1977,14 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("modify_orderoverview_from_checklist/{orderId}")]
+        public async Task ModifyOrderOverviewFromChecklist([FromServices] IOrderOverviewServices orderOverviewServices,
+            int orderId, List<ChecklistOrderOverviewModel> models)
+        {
+            await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(orderId, models);
+        }
+
 
         #region Private_Methods
 

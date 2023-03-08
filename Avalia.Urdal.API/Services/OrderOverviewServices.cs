@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -76,6 +77,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<CustomerSaleType> customerSaleTypesRepository,
             IDBRepository<ProductGroup> productGroupsRepository,
+            IDBRepository<ProductUnit> productUnitRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -106,6 +108,7 @@ namespace Avalia.Urdal.API.Services
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _customerSaleTypesRepository = customerSaleTypesRepository;
             _productGroupsRepository = productGroupsRepository;
+            _productUnitRepository = productUnitRepository;
             _logger = logger;
             _authServices = authServices;
         }
@@ -873,6 +876,172 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task ModifyOrderOverviewRowsFromChecklist(
+            int orderId,
+            List<ChecklistOrderOverviewModel> checklistOrderOverviews)
+        {
+            if (checklistOrderOverviews != null)
+            {
+                var allOrderProducts = await _orderProductsRepository.GetAll();
+                var allProducts = await _productsRepository.GetAll();
+                foreach (var checklistFormProp in checklistOrderOverviews)
+                {
+                    if (checklistFormProp.ProductIds == null) checklistFormProp.ProductIds = new List<int>();
+
+                    var checklistFormId = checklistFormProp.Form_Id;
+                    var checklistFormPropertyId = checklistFormProp.Form_Property_Id;
+
+                    // Remove already added rows for OrderProduct table
+                    var alreadyAddedOrderProducts = await _orderProductsRepository.GetMultiple(x => x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                    var addedProductIds = alreadyAddedOrderProducts.Select(x => x.ProductId).ToList();
+                    var removeableProducts = addedProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
+                    if (removeableProducts != null && removeableProducts.Count() > 0)
+                    {
+                        foreach (var removeProduct in removeableProducts)
+                        {
+                            if (removeProduct > 0)
+                            {
+                                var removeOrderProduct = alreadyAddedOrderProducts.FirstOrDefault(x => x.ProductId == removeProduct);
+                                if (removeOrderProduct != null)
+                                {
+                                    await _orderProductsRepository.Delete(removeOrderProduct);
+                                }
+                            }
+                        }
+                    }
+
+                    // Remove already added rows for OrderOverview table
+                    var alreadyAddedOverviewProducts = await _orderOverviewRepository.GetMultiple(x => x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                    var addedOverviewProductIds = alreadyAddedOverviewProducts.Select(x => x.Product_Id).ToList();
+                    var removeableOverviewProducts = addedOverviewProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
+                    if (removeableOverviewProducts != null && removeableOverviewProducts.Count() > 0)
+                    {
+                        foreach (var removeProduct in removeableOverviewProducts)
+                        {
+                            if (removeProduct > 0)
+                            {
+                                var removeOrderOverviewProduct = alreadyAddedOverviewProducts.FirstOrDefault(x => x.Product_Id == removeProduct);
+                                if (removeOrderOverviewProduct != null)
+                                {
+                                    await _orderOverviewRepository.Delete(removeOrderOverviewProduct);
+                                }
+                            }
+                        }
+                    }
+
+                    if (checklistFormProp.ProductIds != null && checklistFormProp.ProductIds.Count > 0)
+                    {
+                        foreach (var checklistProduct in checklistFormProp.ProductIds)
+                        {
+                            // Add new products to orderoverview
+                            var entryOrderProductId = 0;
+                            var orderProductObj = allOrderProducts.ToList().Find(x => x.ProductId == checklistProduct && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                            if (orderProductObj == null)
+                            {
+                                OrderProduct product = new OrderProduct();
+                                product.OrderId = orderId;
+                                product.CheckListRowId = checklistFormPropertyId;
+                                product.CheckListFormId = checklistFormId;
+                                product.ProductId = checklistProduct;
+                                var addedEntry = await _orderProductsRepository.Add(product);
+                                entryOrderProductId = addedEntry.Id;
+                            }
+                            else
+                            {
+                                entryOrderProductId = orderProductObj.Id;
+                            }
+
+                            var orderResultedObj = await _ordersRepository.GetById(orderId);
+                            CustomerSaleType customerSaleTypeObj = null;
+
+                            if (orderResultedObj != null && orderResultedObj.CustomerId != 0)
+                            {
+                                var customerObj = await _customersRepository.GetById(orderResultedObj.CustomerId);
+                                if (customerObj != null && customerObj.SaleTypeId != null)
+                                {
+                                    customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                                }
+                            }
+
+                            var employeeIdForOrderLine = _authServices.GetUserId();
+
+                            var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                            var orderOverviews = orderOverviewsAsync.ToList();
+
+                            var lastOrderIndex = orderOverviews.Max(x => x.Order_Index);
+
+                            OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Product_Id == checklistProduct && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                            if (orderOverview == null)
+                            {
+                                orderOverview = new OrderOverview();
+                                orderOverview.CheckListFormId = checklistFormId;
+                                orderOverview.CheckListRowId = checklistFormPropertyId;
+                                orderOverview.Created_On = DateTime.Now.Date;
+                                orderOverview.Created_By = employeeIdForOrderLine;
+
+                                orderOverview.Modified_On = DateTime.Now;
+                                orderOverview.Modified_By = employeeIdForOrderLine;
+                                orderOverview.Order_Id = orderResultedObj.Id;
+                                orderOverview.Entry_Id = entryOrderProductId;
+                                orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+
+
+                                var productObj = allProducts.ToList().Find(x => x.Id == checklistProduct);
+                                //decimal productTax = 0;
+                                if (productObj != null)
+                                {
+                                    orderOverview.Product_Id = productObj.Id;
+                                    orderOverview.Is_Rate = productObj.Is_Rate;
+                                    orderOverview.Number = productObj.Number;
+                                    orderOverview.Description = productObj.Name;
+
+                                    var unitObj = await _productUnitRepository.GetById(productObj.UnitId ?? 0);
+                                    if (unitObj != null)
+                                    {
+                                        orderOverview.Unit_Id = unitObj.Id;
+                                    }
+
+                                    orderOverview.Vat = 25;
+                                    orderOverview.ProductGroupId = productObj.Group_Id;
+
+                                    orderOverview.Net_Price = productObj.CostPrice != null ? (decimal)productObj.CostPrice : 0;
+                                    orderOverview.Base_Price = productObj.SalesPrice != null ? (decimal)productObj.SalesPrice : 0;
+                                }
+
+                                orderOverview.Qty = 1;
+                                orderOverview.Entered_Qty = orderOverview.Qty;
+                                orderOverview.To_Invoice = orderOverview.Qty;
+
+                                orderOverview.Discount = 0;//7.6.2022 changed discount setting as per #15053
+
+                                //orderride the values by customer sale type
+                                if (customerSaleTypeObj != null)
+                                {
+                                    if (customerSaleTypeObj.DefaultVatValue != null)
+                                    {
+                                        orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                                    }
+                                    if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                                    {
+                                        orderOverview.Base_Price = orderOverview.Net_Price;
+                                    }
+                                }
+
+                                orderOverview = DoAllSummingForOrderOverview(orderOverview);
+
+                                if (orderOverview.Id == 0)
+                                {
+                                    orderOverview.Order_Index = lastOrderIndex;
+                                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
+                                    lastOrderIndex++;
+                                    orderOverviews.Add(orderOverview);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         private async Task addOrUpdateProductTaxRow(OrderOverview orderOverview, decimal tax)
         {
