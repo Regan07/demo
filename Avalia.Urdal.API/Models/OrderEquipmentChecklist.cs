@@ -65,6 +65,8 @@ namespace Avalia.Urdal.API.Models
         public int? DeviationId { get; set; }
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
+
+        public bool UpdateOrderOverview { get; set; }
     }
 
 }

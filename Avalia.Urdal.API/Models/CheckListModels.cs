@@ -65,4 +65,10 @@ namespace Avalia.Urdal.API.Models
         public string Cust_Prop3 { get; set; }
     }
 
+    public class ChecklistOrderOverviewModel
+    {
+        public string Form_Id { get; set; }
+        public string Form_Property_Id { get; set; }
+        public List<int> ProductIds { get; set; }
+    }
 }
