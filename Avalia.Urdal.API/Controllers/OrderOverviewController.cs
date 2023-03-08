@@ -294,6 +294,20 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPost]
+        [Route("update_costprices_to_saleprices/{order_id}")]
+        public async Task<bool> UpdateCostPriceToSalePrices(int order_id, [FromBody] List<int> ids)
+        {
+            return await _orderOverviewServices.DoBulkCostPriceToSalePriceUpdate(order_id, ids);
+        }
+
+        [HttpPost]
+        [Route("do_bulk_earning_and_discount_calculation/{order_id}")]
+        public async Task<bool> DoBulkEarningAndDiscountCalculation(int order_id, [FromBody] List<int> ids)
+        {
+            return await _orderOverviewServices.DoBulkEarningAndDiscountCalculation(order_id, ids);
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderOverview>> Put(int id, OrderOverview item)
         {
