@@ -132,6 +132,7 @@ namespace Avalia.Urdal.API.Services
                 invoice.ReferenceComment = order.InvoiceReference;
                 var orderPaymentTerm = order.Payment_Term ?? 0;
 
+                bool isInvoiceToCustomerIsDifferent = false;
                 var customerObj = await _companyRepository.GetById(order.CustomerId);
                 if (customerObj != null)
                 {
@@ -148,6 +149,10 @@ namespace Avalia.Urdal.API.Services
                     if (order.InvoiceTo > 0)
                     {
                         customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                        if(customerObj != null)
+                        {
+                            isInvoiceToCustomerIsDifferent = true;
+                        }
                     }
                     if (customerObj == null)
                     {
@@ -175,6 +180,11 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var customerAddress = await _customerAddressRepository.GetById(order.DeliveryAddress);
+
+                if(isInvoiceToCustomerIsDifferent)//if the invoice to customer is different take the address from him
+                {
+                    customerAddress = null;
+                }
 
                 if(customerAddress == null)
                 {
