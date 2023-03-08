@@ -440,24 +440,6 @@ namespace Avalia.Urdal.API.Services
                     if (addressObj != null)
                     {
                         var physicalAddress = new TripletexCustomerAddress();
-                        if (!string.IsNullOrEmpty(addressObj.Tripletex_Id))
-                        {
-                            if (tripletexCustomer.id != 0)
-                            {
-                                int id = 0;
-                                if (int.TryParse(addressObj.Tripletex_Id, out id))
-                                {
-                                    physicalAddress.id = id;
-                                }
-                            }
-                            else
-                            {
-                                //this address must be having deleted id, so reset it
-                                addressObj.Tripletex_Id = null;
-                                addressObj.Tripletex_Url = null;
-                                await _customerAddressRepository.Update(addressObj);
-                            }
-                        }
                         physicalAddress.addressLine1 = addressObj.Address1;
                         physicalAddress.addressLine2 = addressObj.Address2;
                         physicalAddress.city = addressObj.City;
@@ -471,24 +453,6 @@ namespace Avalia.Urdal.API.Services
                     if (addressObj != null)
                     {
                         var postalAddress = new TripletexCustomerAddress();
-                        if (!string.IsNullOrEmpty(addressObj.Tripletex_Id))
-                        {
-                            if (tripletexCustomer.id != 0)
-                            {
-                                int id = 0;
-                                if (int.TryParse(addressObj.Tripletex_Id, out id))
-                                {
-                                    postalAddress.id = id;
-                                }
-                            }
-                            else
-                            {
-                                //this address must be having deleted id, so reset it
-                                addressObj.Tripletex_Id = null;
-                                addressObj.Tripletex_Url = null;
-                                await _customerAddressRepository.Update(addressObj);
-                            }
-                        }
                         postalAddress.addressLine1 = addressObj.Address1;
                         postalAddress.addressLine2 = addressObj.Address2;
                         postalAddress.city = addressObj.City;

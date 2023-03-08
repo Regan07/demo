@@ -8,6 +8,7 @@
         public const string UNIMICRO = "unimicro";
         public const string FIKEN = "fiken";
         public const string VISMA = "visma";
+        public const string VISMA_BUSINESS = "visma_business";
         public const string DUETT = "duett";
         public const string TWENTY_FOUR_SEVEN = "twentyfourseven";
         public const string SHOPBOX = "shopbox";

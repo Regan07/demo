@@ -125,6 +125,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? HourValue { get; set; }
         public virtual string SmsContent { get; set; }
         public virtual DateTime? LastNotificationSendAt { get; set; }
+        public virtual bool? IsActive { get; set; }
     }
 
     /// <summary>
@@ -582,6 +583,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? PowerOfficeCode { get; set; }
         public virtual bool? IsExternalEmployee { get; set; }
         public virtual int? PcKasse_Id { get; set; }
+        public virtual DateTime? LastLoggedInAt { get; set; }
     }
 
     /// <summary>
@@ -1423,10 +1425,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Turnover { get; set; }
         public virtual decimal? TotalCoverage { get; set; }
         public virtual decimal? RestSales { get; set; }
-        public virtual decimal? Quarter1_TotalExVat { get; set; }
-        public virtual decimal? Quarter2_TotalExVat { get; set; }
-        public virtual decimal? Quarter3_TotalExVat { get; set; }
-        public virtual decimal? Quarter4_TotalExVat { get; set; }
         public virtual decimal? Quarter1_Difference { get; set; }
         public virtual decimal? Quarter2_Difference { get; set; }
         public virtual decimal? Quarter3_Difference { get; set; }
@@ -1525,6 +1523,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsActive { get; set; }
         public virtual bool IsDefault { get; set; }
         public virtual int? GroupId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OfferType table.
+    /// </summary>
+    [Table("OfferType", Schema = "dbo")]
+    public partial class OfferType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -1682,6 +1694,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeviationId { get; set; }
         public virtual int? ProjectLead_Id { get; set; }
         public virtual string Comments { get; set; }
+        public virtual int? Type { get; set; }
     }
 
     /// <summary>
@@ -2506,6 +2519,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int SupplierId { get; set; }
         public virtual float? Shipment { get; set; }
         public virtual float? Other { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the VismaBusinessApiConfiguration table.
+    /// </summary>
+    [Table("VismaBusinessApiConfiguration", Schema = "dbo")]
+    public partial class VismaBusinessApiConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string DatabaseId { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual DateTime? ExpiresAt { get; set; }
     }
 
     /// <summary>
@@ -3617,6 +3646,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string IntegrationKey { get; set; }
         public virtual string ClientKey { get; set; }
+        public virtual int? InvoiceVoucherType { get; set; }
+        public virtual int? CreditNoteVoucherType { get; set; }
+        public virtual int? SaleAccountVoucherType { get; set; }
+        public virtual string SaleAccountCode { get; set; }
     }
 
     /// <summary>

@@ -33,5 +33,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview);
 
         Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews);
+
+        Task<bool> DoBulkCostPriceToSalePriceUpdate(int orderId, List<int> ids);
+        Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids);
     }
 }
