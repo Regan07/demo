@@ -27,6 +27,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
 
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
+            services.AddScoped<IVismaBusinessServices, VismaBusinessServices>();
             services.AddScoped<ITwentyFourSevenServices, TwentyFourSevenServices>();
             services.AddScoped<IDashboardServices, DashboardServices>();
             services.AddScoped<IOrderDashboardServices, OrderDashboardServices>();
@@ -102,10 +103,15 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IProductPriceHistoryServices, ProductPriceHistoryServices>();
             services.AddScoped<IPcKasseDashboardServices, PcKasseDashboardServices>();
+
+            services.AddScoped<IBudgetServices, BudgetServices>();
+
             /* Broderi serices */
             services.AddScoped<IShopboxServices, ShopboxServices>();
             services.AddScoped<IOpencartServices, OpencartServices>();
             services.AddScoped<IDeviationServices, DeviationServices>();
+
+
         }
     }
 }

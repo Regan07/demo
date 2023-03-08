@@ -46,14 +46,15 @@ namespace Avalia.Urdal.API.Controllers
             _systemUsersRepository = systemUsersRepository;
         }
 
-        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+       // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test([FromServices] ITwentyFourSevenServices twentyFourSevenServices)//
+        public async Task<ActionResult<bool>> Test()//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
         {
+            throw new Exception("Test sentry");
             // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
             // var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
-            await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
+           // await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
 
             return true;
         }
@@ -355,6 +356,7 @@ namespace Avalia.Urdal.API.Controllers
                 IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
                 IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, dbName);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, dbName);
 
                 if (!sharePointConfigDone)
                 {
@@ -449,6 +451,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     permissions = permissionRecords.Select(x => x.Action).ToList();
                 }
+
+                //update last logged in
+                user.LastLoggedInAt = DateTime.Now;
+                await usersRepository.Update(user);
 
                 return Ok(new
                 {

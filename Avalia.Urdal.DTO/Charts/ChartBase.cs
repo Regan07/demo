@@ -32,4 +32,13 @@ namespace Avalia.Urdal.DTO.Charts
     {
         public List<Base_DonutChart_SeriesData> series { get; set; }
     }
+
+    public class Budget_ChartJsonData
+    {
+        public List<Base_Chart_SeriesData> series { get; set; }
+        public List<string> categories { get; set; }
+        public decimal sum_budget { get; set; }
+        public decimal sum_earning { get; set; }
+    }
+
 }

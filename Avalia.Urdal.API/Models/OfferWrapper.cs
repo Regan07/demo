@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Models
 
     public class OfferSendModel
     {
+        public string FromMailAddress { get; set; }
         public int OfferId { get; set;}
         public List<string> To { get; set; }
         public string Subject { get; set; }

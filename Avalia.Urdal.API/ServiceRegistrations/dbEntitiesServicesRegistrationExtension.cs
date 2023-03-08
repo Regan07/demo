@@ -25,7 +25,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
-            
+
+            services.AddScoped<IDBRepository<VismaBusinessApiConfiguration>, DBRepository<VismaBusinessApiConfiguration>>();
+            services.AddScoped<IPDOData<VismaBusinessApiConfiguration>, PDOData<VismaBusinessApiConfiguration>>();
+
             services.AddScoped<IDBRepository<DashboardWidget>, DBRepository<DashboardWidget>>();
             services.AddScoped<IPDOData<DashboardWidget>, PDOData<DashboardWidget>>();
 
@@ -289,6 +292,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Invoice>, DBRepository<Invoice>>();
             services.AddScoped<IPDOData<Invoice>, PDOData<Invoice>>();
+
+            services.AddScoped<IDBRepository<OfferType>, DBRepository<OfferType>>();
+            services.AddScoped<IPDOData<OfferType>, PDOData<OfferType>>();
 
             services.AddScoped<IDBRepository<InvoiceItem>, DBRepository<InvoiceItem>>();
             services.AddScoped<IPDOData<InvoiceItem>, PDOData<InvoiceItem>>();
