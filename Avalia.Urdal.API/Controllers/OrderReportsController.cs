@@ -118,13 +118,19 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     
                     Customer invoiceTo = null;
-                    if(customerObj.Company_Id != null && customerObj.Company_Id != 0)
+                    if (orderObj.InvoiceTo > 0)
                     {
-                        invoiceTo = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
-                    }
-                    else
+                        invoiceTo = await _customersRepository.GetById(orderObj.InvoiceTo);
+                    } else
                     {
-                        invoiceTo = await _customersRepository.GetById(orderObj.CustomerId);
+                        if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
+                        {
+                            invoiceTo = await _customersRepository.GetById(customerObj.Company_Id ?? 0);
+                        }
+                        else
+                        {
+                            invoiceTo = await _customersRepository.GetById(orderObj.CustomerId);
+                        }
                     }
                     if(invoiceTo != null)
                     {
