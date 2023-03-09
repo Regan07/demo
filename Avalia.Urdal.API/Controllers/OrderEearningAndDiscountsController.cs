@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_order/{order_id}")]
-        public async Task<IEnumerable<OrderEearningAndDiscount>> GetByCustomer(int order_id)
+        public async Task<IEnumerable<OrderEearningAndDiscount>> GetByOrder(int order_id)
         {
             return await _dBRepository.GetMultiple(x => x.OrderId == order_id);
         }

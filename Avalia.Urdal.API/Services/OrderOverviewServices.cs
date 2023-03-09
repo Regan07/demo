@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
+        private readonly IDBRepository<ProductUnit> _productUnitRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -76,6 +77,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<CustomerSaleType> customerSaleTypesRepository,
             IDBRepository<ProductGroup> productGroupsRepository,
+            IDBRepository<ProductUnit> productUnitRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -106,6 +108,7 @@ namespace Avalia.Urdal.API.Services
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
             _customerSaleTypesRepository = customerSaleTypesRepository;
             _productGroupsRepository = productGroupsRepository;
+            _productUnitRepository = productUnitRepository;
             _logger = logger;
             _authServices = authServices;
         }
@@ -173,6 +176,8 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
                     orderOverview.ProductGroupId = orderProduct.ProductGroupId;
                     orderOverview.ExpenseId = orderProduct.ExpenseId;
+                    orderOverview.CheckListFormId = orderProduct.CheckListFormId;
+                    orderOverview.CheckListRowId = orderProduct.CheckListRowId;
                     var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
                     //decimal productTax = 0;
                     if (productObj != null)
@@ -1015,6 +1020,160 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task ModifyOrderOverviewRowsFromChecklist(
+           int orderId,
+           List<ChecklistOrderOverviewModel> checklistOrderOverviews)
+        {
+            if (checklistOrderOverviews != null)
+            {
+                var allOrderProducts = await _orderProductsRepository.GetAll();
+                var allProducts = await _productsRepository.GetAll();
+                foreach (var checklistFormProp in checklistOrderOverviews)
+                {
+                    if (checklistFormProp.ProductIds == null) checklistFormProp.ProductIds = new List<int>();
+
+                    var checklistFormId = checklistFormProp.Form_Id;
+                    var checklistFormPropertyId = checklistFormProp.Form_Property_Id;
+
+                    // Remove already added rows for OrderProduct table
+                    var alreadyAddedOrderProducts = await _orderProductsRepository.GetMultiple(x => (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                    var addedProductIds = alreadyAddedOrderProducts.Select(x => x.ProductId).ToList();
+                    var removeableProducts = addedProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
+                    if (removeableProducts != null && removeableProducts.Count() > 0)
+                    {
+                        foreach (var removeProduct in removeableProducts)
+                        {
+                            if (removeProduct > 0)
+                            {
+                                var removeOrderProduct = alreadyAddedOrderProducts.FirstOrDefault(x => x.ProductId == removeProduct);
+                                if (removeOrderProduct != null)
+                                {
+                                    await _orderProductsRepository.Delete(removeOrderProduct);
+                                }
+                            }
+                        }
+                    }
+
+                    // Remove already added rows for OrderOverview table
+                    var alreadyAddedOverviewProducts = await _orderOverviewRepository.GetMultiple(x => (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                    var addedOverviewProductIds = alreadyAddedOverviewProducts.Select(x => x.Product_Id).ToList();
+                    var removeableOverviewProducts = addedOverviewProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
+                    if (removeableOverviewProducts != null && removeableOverviewProducts.Count() > 0)
+                    {
+                        foreach (var removeProduct in removeableOverviewProducts)
+                        {
+                            if (removeProduct > 0)
+                            {
+                                var removeOrderOverviewProduct = alreadyAddedOverviewProducts.FirstOrDefault(x => x.Product_Id == removeProduct);
+                                if (removeOrderOverviewProduct != null)
+                                {
+                                    await _orderOverviewRepository.Delete(removeOrderOverviewProduct);
+                                }
+                            }
+                        }
+                    }
+
+                    if (checklistFormProp.ProductIds != null && checklistFormProp.ProductIds.Count > 0)
+                    {
+                        var allWarehouses = await _warehousesRepository.GetAll();
+                        var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+                        var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
+
+                        List<OrderProduct> orderProducts = new List<OrderProduct>();
+                        foreach (var checklistProduct in checklistFormProp.ProductIds)
+                        {
+                            // Product information
+                            var productObj = allProducts.ToList().Find(x => x.Id == checklistProduct);
+                            if (productObj != null) { 
+                                // Add new products to orderoverview
+                                var orderProductObj = allOrderProducts.ToList().Find(x => x.ProductId == checklistProduct && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                                if (orderProductObj == null)
+                                {
+                                    OrderProduct orderProduct = new OrderProduct();
+                                    orderProduct.OrderId = orderId;
+                                    orderProduct.CheckListRowId = checklistFormPropertyId;
+                                    orderProduct.CheckListFormId = checklistFormId;
+                                    orderProduct.ProductId = checklistProduct;
+
+                                    orderProduct.Cost = productObj.CostPrice ?? 0;
+                                    orderProduct.Price = productObj.SalesPrice ?? 0;
+                                    orderProduct.ProductNumber = productObj.Number;
+                                    orderProduct.Product_Text = productObj.Name;
+                                    orderProduct.ProductGroupId = productObj.Group_Id;
+
+                                    orderProduct.Qty = 1;
+
+                                    orderProduct.DateUsed = DateTime.Now;
+                                    orderProduct.UserId = _authServices.GetUserId();
+
+                                    orderProduct = await getProductEarningAndDiscount(orderProduct);
+
+                                    var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == productObj.Id);
+                                    int defaultWarehouseId = 0;
+                                    int defaultLocationId = 0;
+
+                                    if (productWarehouseLocation != null)
+                                    {
+                                        defaultWarehouseId = productWarehouseLocation.WarehouseId;
+                                        defaultLocationId = productWarehouseLocation.LocationId;
+                                    }
+
+
+                                    Warehouse defaultWarehouse = null;
+                                    //set default warehouse and location
+                                    if (allWarehouses != null && allWarehouses.Count() == 1)
+                                    {
+                                        defaultWarehouse = allWarehouses.FirstOrDefault();
+                                    }
+                                    else
+                                    {
+                                        if (defaultWarehouseId != 0)
+                                        {
+                                            defaultWarehouse = allWarehouses.FirstOrDefault(x => x.Id == defaultWarehouseId);
+                                        }
+
+                                        if (defaultWarehouse == null)
+                                        {
+                                            defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                        }
+                                    }
+                                    if (defaultWarehouse != null)
+                                    {
+                                        WarehouseLocation warehouseLocation = null;
+                                        var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                                        if (currentWarehouseLocations != null && currentWarehouseLocations.Count() == 1)
+                                        {
+                                            warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                                        }
+                                        else if (currentWarehouseLocations != null)
+                                        {
+                                            if (defaultLocationId != 0)
+                                            {
+                                                warehouseLocation = currentWarehouseLocations.First(x => x.Id == defaultLocationId);
+                                            }
+
+                                            if (warehouseLocation == null)
+                                            {
+                                                warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
+                                            }
+                                        }
+                                        if (warehouseLocation != null)
+                                        {
+                                            orderProduct.WarehouseId = defaultWarehouse.Id;
+                                            orderProduct.LocationId = warehouseLocation.Id;
+                                        }
+                                    }
+
+                                    orderProduct = await _orderProductsRepository.Add(orderProduct);
+                                    orderProducts.Add(orderProduct);
+                                }
+                            }
+                        }
+                        await AddOrUpdateFromProduct(orderProducts);
+                    }
+                }
+            }
+        }
 
         private async Task addOrUpdateProductTaxRow(OrderOverview orderOverview, decimal tax)
         {

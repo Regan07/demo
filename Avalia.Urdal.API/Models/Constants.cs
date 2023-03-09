@@ -221,6 +221,7 @@ namespace Avalia.Urdal.API.Models
 
         public static string PRODUCT_TYPE_PRODUCT = "product";
         public static string PRODUCT_TYPE_WORK = "work";
+        public static string PRODUCT_TYPE_GAS = "gas";
 
         //public static string CUSTOMER_ORDER_TYPE_REST_ORDER = "rest_order";
 
