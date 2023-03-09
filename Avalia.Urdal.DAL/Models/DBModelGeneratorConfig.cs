@@ -668,8 +668,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual long? PowerOfficeCode { get; set; }
         public virtual int? PcKasse_Id { get; set; }
-        public virtual DateTime? LastLoggedInAt { get; set; }
         public virtual bool? IsExternalEmployee { get; set; }
+        public virtual DateTime? LastLoggedInAt { get; set; }
     }
 
     /// <summary>
@@ -1539,6 +1539,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? GroupId { get; set; }
     }
 
+    /// <summary>
     /// A class which represents the DashboardWidget table.
     /// </summary>
     [Table("DashboardWidget", Schema = "dbo")]
@@ -3298,6 +3299,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the BuildingEarningAndDiscount table.
+    /// </summary>
+    [Table("BuildingEarningAndDiscount", Schema = "dbo")]
+    public partial class BuildingEarningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int BuildingId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+        public virtual decimal? PercentageValue { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WarehouseOrderSegment table.
     /// </summary>
     [Table("WarehouseOrderSegment", Schema = "dbo")]
@@ -3461,6 +3478,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Number { get; set; }
     }
 
+    /// <summary>
     /// A class which represents the BackgroundJob table.
     /// </summary>
     [Table("BackgroundJob", Schema = "dbo")]
@@ -4057,22 +4075,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsServiceType { get; set; }
         public virtual bool ExcludeFromResourceCalendar { get; set; }
         public virtual string UserRolesAccess { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the OfferEarningAndDiscount table.
-    /// </summary>
-    [Table("BuildingEarningAndDiscount", Schema = "dbo")]
-    public partial class BuildingEarningAndDiscount
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int BuildingId { get; set; }
-        public virtual string ModuleType { get; set; }
-        public virtual string EarningOrDiscountType { get; set; }
-        public virtual string GroupIds { get; set; }
-        public virtual decimal? PercentageValue { get; set; }
     }
 
     /// <summary>
