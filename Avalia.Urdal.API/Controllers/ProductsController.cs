@@ -115,12 +115,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_gastype_products")]
         public async Task<IEnumerable<Product>> GetGasTypeProducts(
-            [FromServices] IDBRepository<ProductType> productTypesRepository
+            /*[FromServices] IDBRepository<ProductType> productTypesRepository*/
             )
         {
-            var productTypes = await productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
-            var typeIds = productTypes.Select(x => x.Id).ToList();
-            var products = await _dBRepository.GetMultiple(x => x.TypeId != null && typeIds.Contains((int)x.TypeId));
+            /* var productTypes = await productTypesRepository.GetMultiple(x => x.GasType != null && (bool)x.GasType);
+            var typeIds = productTypes.Select(x => x.Id).ToList(); */
+            var products = await _dBRepository.GetMultiple(x => x.Type == Constants.PRODUCT_TYPE_GAS);
             return products;
         }
 
