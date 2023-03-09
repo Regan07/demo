@@ -1036,7 +1036,7 @@ namespace Avalia.Urdal.API.Services
                     var checklistFormPropertyId = checklistFormProp.Form_Property_Id;
 
                     // Remove already added rows for OrderProduct table
-                    var alreadyAddedOrderProducts = await _orderProductsRepository.GetMultiple(x => (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                    var alreadyAddedOrderProducts = await _orderProductsRepository.GetMultiple(x => x.OrderId == orderId && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
                     var addedProductIds = alreadyAddedOrderProducts.Select(x => x.ProductId).ToList();
                     var removeableProducts = addedProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
                     if (removeableProducts != null && removeableProducts.Count() > 0)
@@ -1055,7 +1055,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // Remove already added rows for OrderOverview table
-                    var alreadyAddedOverviewProducts = await _orderOverviewRepository.GetMultiple(x => (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                    var alreadyAddedOverviewProducts = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId &&  (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
                     var addedOverviewProductIds = alreadyAddedOverviewProducts.Select(x => x.Product_Id).ToList();
                     var removeableOverviewProducts = addedOverviewProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
                     if (removeableOverviewProducts != null && removeableOverviewProducts.Count() > 0)
@@ -1086,7 +1086,7 @@ namespace Avalia.Urdal.API.Services
                             var productObj = allProducts.ToList().Find(x => x.Id == checklistProduct);
                             if (productObj != null) { 
                                 // Add new products to orderoverview
-                                var orderProductObj = allOrderProducts.ToList().Find(x => x.ProductId == checklistProduct && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                                var orderProductObj = allOrderProducts.ToList().Find(x => x.OrderId == orderId && x.ProductId == checklistProduct && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
                                 if (orderProductObj == null)
                                 {
                                     OrderProduct orderProduct = new OrderProduct();
