@@ -2735,10 +2735,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Turnover { get; set; }
         public virtual decimal? TotalCoverage { get; set; }
         public virtual decimal? RestSales { get; set; }
-        public virtual decimal? Quarter1_TotalExVat { get; set; }
-        public virtual decimal? Quarter2_TotalExVat { get; set; }
-        public virtual decimal? Quarter3_TotalExVat { get; set; }
-        public virtual decimal? Quarter4_TotalExVat { get; set; }
         public virtual decimal? Quarter1_Difference { get; set; }
         public virtual decimal? Quarter2_Difference { get; set; }
         public virtual decimal? Quarter3_Difference { get; set; }

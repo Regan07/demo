@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Event> _deviationsRepository;
+        private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
@@ -40,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Order> ordersRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<Event> deviationsRepository,
+            IDBRepository<OrderProduct> orderProductsRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices)
         {
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _ordersRepository = ordersRepository;
             _hoursRepository = hoursRepository;
+            _orderProductsRepository = orderProductsRepository;
             _deviationsRepository = deviationsRepository;
             _syncForIntegrations = syncForIntegrations;
 
@@ -476,6 +479,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 await _dBRepository.Delete(obj);
                 await deleteRelatedTaxRow(obj);
+
+                await deleteRespectiveOrderProducts(new List<OrderOverview> { obj});
+
                 return true;
             }
             else
@@ -491,13 +497,16 @@ namespace Avalia.Urdal.API.Controllers
             var ids = model.ids;
             if (ids != null && ids.Count > 0)
             {
+                List<OrderOverview> deletedLines = new List<OrderOverview>();
                 var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
                     await _dBRepository.Delete(obj);
                     await deleteRelatedTaxRow(obj);
 
-                    if(!model.delete_only_parent_row)
+                    deletedLines.Add(obj);
+
+                    if (!model.delete_only_parent_row)
                     {
                         //then need to delete its children as well
                         var allChildren = await _dBRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
@@ -506,10 +515,13 @@ namespace Avalia.Urdal.API.Controllers
                             foreach (var item in allChildren)
                             {
                                 await _dBRepository.Delete(item);
+
+                                deletedLines.Add(item);
                             }
                         }
                     }
                 }
+                await deleteRespectiveOrderProducts(deletedLines);
             }
             return true;
         }
@@ -561,5 +573,27 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        private async Task deleteRespectiveOrderProducts(List<OrderOverview> orderOverviews)
+        {
+            if(orderOverviews != null && orderOverviews.Count > 0)
+            {
+                List<int> orderProductIds = new List<int>();
+                foreach (var orderOverview in orderOverviews)
+                {
+                    if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && orderOverview.Entry_Id != 0)
+                    {
+                        orderProductIds.Add(orderOverview.Entry_Id);
+                    }
+                }
+                if(orderProductIds.Count > 0)
+                {
+                    var orderProducts = await _orderProductsRepository.GetMultiple(x => orderProductIds.Contains(x.Id));
+                    foreach (var orderProduct in orderProducts)
+                    {
+                        await _orderProductsRepository.Delete(orderProduct);
+                    }
+                }
+            }
+        }
     }
 }
