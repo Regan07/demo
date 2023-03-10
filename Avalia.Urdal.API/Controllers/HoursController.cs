@@ -490,6 +490,12 @@ namespace Avalia.Urdal.API.Controllers
             }
             var newObj = await _dBRepository.Add(obj);
 
+            //notify hr responsible if is a leave
+            if(newObj.Type == Constants.HOUR_TYPE_NON_WORKING)
+            {
+
+            }
+
             //sync to order overview
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
