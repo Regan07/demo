@@ -293,6 +293,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<CommonSetting>, DBRepository<CommonSetting>>();
             services.AddScoped<IPDOData<CommonSetting>, PDOData<CommonSetting>>();
 
+            services.AddScoped<IDBRepository<CordelConfiguration>, DBRepository<CordelConfiguration>>();
+            services.AddScoped<IPDOData<CordelConfiguration>, PDOData<CordelConfiguration>>();
+
             services.AddScoped<IDBRepository<BuildingHistory>, DBRepository<BuildingHistory>>();
             services.AddScoped<IPDOData<BuildingHistory>, PDOData<BuildingHistory>>();
 

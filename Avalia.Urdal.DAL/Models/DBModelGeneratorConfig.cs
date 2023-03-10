@@ -177,6 +177,26 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the CordelConfiguration table.
+    /// </summary>
+    [Table("CordelConfiguration", Schema = "dbo")]
+    public partial class CordelConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string APIKey { get; set; }
+        public virtual string BaseUrl { get; set; }
+        public virtual string TenantId { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string AuthToken { get; set; }
+        public virtual DateTime? LastSyncedAt { get; set; }
+        public virtual DateTime? AuthTokenExpiresAt { get; set; }
+        public virtual DateTime? RefreshTokenExpiresAt { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the AutoGenerateNumber table.
     /// </summary>
     [Table("AutoGenerateNumber", Schema = "dbo")]
