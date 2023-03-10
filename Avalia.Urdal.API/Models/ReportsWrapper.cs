@@ -26,4 +26,38 @@ namespace Avalia.Urdal.API.Models
         public bool IsLandscape { get; set; }
     }
 
+    public class ReportResultOffer
+    {
+        public int Id { get; set; }
+        public string Number { get; set; }
+        public string Name { get; set; }
+
+        public string SharePoint_Id { get; set; }
+        public int? Responsible_Id { get; set; }
+        public string Participant { get; set; }
+        public int? ProjectLead_Id { get; set; }
+        public string ProjectLeadName { get; set; }
+        public int? Status { get; set; }
+        public int? StatusName { get; set; }
+        public string TypeName { get; set; }
+
+        public string Customer_Name { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public decimal TotalHours { get; set; }
+        public decimal HoursCost { get; set; }
+        public decimal MaterialCost { get; set; }
+        public decimal Invoiced_Excl_Vat { get; set; }
+        public decimal Invoiced_Incl_Vat { get; set; }
+        public decimal Total_Uninvoiced_Cost { get; set; }
+        public decimal Total_Cost { get; set; }
+        public decimal TotalCostOnlySupplierInvoiceAndHours { get; set; }
+        public decimal Total_Db { get; set; }
+        //public List<ProductView> Products { get; set; }
+
+        public int? CreatedBy { get; set; }
+        public string CreatedByName { get; set; }
+        public string CreatedByInitial { get; set; }
+    }
+
 }
