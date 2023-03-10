@@ -4061,6 +4061,40 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HSECircle table.
+    /// </summary>
+    [Table("HSECircle", Schema = "dbo")]
+    public partial class HSECircle
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int HSEWheelId { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? DueDate { get; set; }
+        public virtual bool? IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HSEWheel table.
+    /// </summary>
+    [Table("HSEWheel", Schema = "dbo")]
+    public partial class HSEWheel
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual bool? HasFirstReminder { get; set; }
+        public virtual bool? HasPastDueDateReminder { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual string FirstReminderRecepients { get; set; }
+        public virtual string PastDueDateReminderRecepients { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OfferEarningAndDiscount table.
     /// </summary>
     [Table("OfferEarningAndDiscount", Schema = "dbo")]
