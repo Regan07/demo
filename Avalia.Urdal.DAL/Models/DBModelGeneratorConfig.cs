@@ -584,6 +584,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsExternalEmployee { get; set; }
         public virtual int? PcKasse_Id { get; set; }
         public virtual DateTime? LastLoggedInAt { get; set; }
+        public virtual int? HR_ResponsibleId { get; set; }
     }
 
     /// <summary>
@@ -1507,6 +1508,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Created_On { get; set; }
         public virtual int? Updated_By { get; set; }
         public virtual DateTime? Updated_On { get; set; }
+        public virtual bool? UpdateOrderOverview { get; set; }
     }
 
     /// <summary>
@@ -3211,6 +3213,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the BuildingEarningAndDiscount table.
+    /// </summary>
+    [Table("BuildingEarningAndDiscount", Schema = "dbo")]
+    public partial class BuildingEarningAndDiscount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int BuildingId { get; set; }
+        public virtual string ModuleType { get; set; }
+        public virtual string EarningOrDiscountType { get; set; }
+        public virtual string GroupIds { get; set; }
+        public virtual decimal? PercentageValue { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ListConfiguration table.
     /// </summary>
     [Table("ListConfiguration", Schema = "dbo")]
@@ -3831,6 +3849,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsSentForPriceRequest { get; set; }
         public virtual int? ExpenseId { get; set; }
         public virtual int? PcKasse_Id { get; set; }
+        public virtual string CheckListRowId { get; set; }
+        public virtual string CheckListFormId { get; set; }
     }
 
     /// <summary>
@@ -3984,6 +4004,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InternalComments { get; set; }
         public virtual int? ExpenseId { get; set; }
         public virtual int? PcKasse_Id { get; set; }
+        public virtual string CheckListRowId { get; set; }
+        public virtual string CheckListFormId { get; set; }
     }
 
     /// <summary>
