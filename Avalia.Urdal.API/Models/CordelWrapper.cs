@@ -5,10 +5,52 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
-    public class CordelWrapper
+    public static class CordelWrapper
     {
+
     }
-    
+
+    public class CordelCustoerSimplified
+    {
+        public int CustomerNumber { get; set; }
+        public string Name { get; set; }
+        public string Href { get; set; }
+    }
+
+    public class CordelOrderSimplified
+    {
+        public int OrderNumber { get; set; }
+        public string Tag { get; set; }
+        public CordelCustoerSimplified Customer { get; set; }
+        public string Href { get; set; }
+    }
+
+    public class CordelOrder
+    {
+        public int OrderNumber { get; set; }
+        public string OrderType { get; set; }
+        public bool Active { get; set; }
+        public bool InternalOrder { get; set; }
+        public CordelCustomer Customer { get; set; }
+        public CordelContact CustomerContact { get; set; }
+        public CordelCustomer InvoiceCustomer { get; set; }
+        public CordelPostalAddress SiteAddress { get; set; }
+        public string CustomerReference { get; set; }
+        public string OurReference { get; set; }
+        public DateTime OrderDate { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public string Note { get; set; }
+        public string InternalNote { get; set; }
+        public List<CordelWorkingHour> WorkingHours { get; set; }
+        public List<CordelMaterial> Materials { get; set; }
+        // public List<Participant> Participants { get; set; }
+        public CordelLastUpdated LastUpdated { get; set; }
+        public bool IsInvoiced { get; set; }
+        public bool HasDocuments { get; set; }
+
+    }
+
     public class CordelCustomer
     {
         public int CustomerNumber { get; set; }
@@ -24,22 +66,8 @@ namespace Avalia.Urdal.API.Models
         public List<CordelContact> Contacts { get; set; }
         public bool Terminated { get; set; }
         public CordelLastUpdated LastUpdated { get; set; }
-        public List<ConfigurableField> ConfigurableFields { get; set; }
+        public List<CordelConfigurableField> ConfigurableFields { get; set; }
         public int CreditStatus { get; set; }
-    }
-
-    public class CordelProductCatalog
-    {
-        public int Id { get; set; }
-        public string Name { get; set; }
-        public List<CordelPriceColumn> PriceColumns { get; set; }
-        public List<CordelProductGroup> ProductGroups { get; set; }
-    }
-
-    public class ConfigurableField
-    {
-        public int FieldType { get; set; }
-        public string Caption { get; set; }
     }
 
     public class CordelContact
@@ -51,6 +79,22 @@ namespace Avalia.Urdal.API.Models
         public string Email { get; set; }
         public string Telephone { get; set; }
         public string Mobile { get; set; }
+    }
+
+    public class CordelMaterial
+    {
+        public string Id { get; set; }
+        public object ExternalId { get; set; }
+        public DateTime Date { get; set; }
+        public DateTime MaterialSheetDate { get; set; }
+        public double Quantity { get; set; }
+        public string Description { get; set; }
+        public CordelProduct Product { get; set; }
+        public double Price { get; set; }
+        public int WarehouseId { get; set; }
+        public string TaskNumber { get; set; }
+        public CordelEmployee Employee { get; set; }
+        public bool Temporary { get; set; }
     }
 
     public class CordelLastUpdated
@@ -68,43 +112,94 @@ namespace Avalia.Urdal.API.Models
         public string PostalPlace { get; set; }
     }
 
-    public class CordelPriceColumn
+    public class CordelCampaign
     {
-        public int PriceId { get; set; }
-        public string Name { get; set; }
-        public CordelProvider Provider { get; set; }
+        public string CampaignName { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public int Id { get; set; }
+        public float GrossUnitPrice { get; set; }
+        public float NetUnitPrice { get; set; }
+        public float SalesPrice { get; set; }
     }
 
-    public class CordelProductGroup
+    public class CordelConfigurableField
     {
-        public string ProductGroupNr { get; set; }
-        public string Description1 { get; set; }
-        public string Description2 { get; set; }
-        public string Description3 { get; set; }
+        public int FieldType { get; set; }
+        public string Caption { get; set; }
     }
 
-    public class CordelProvider
+    public class CordelEmployee
     {
-        public int ProviderNumber { get; set; }
+        public int EmployeeNumber { get; set; }
         public string ExternalId { get; set; }
         public string Name { get; set; }
-        public CordelSiteAddress SiteAddress { get; set; }
+        public CordelHomeAddress HomeAddress { get; set; }
         public string Telephone { get; set; }
         public string Email { get; set; }
-        public string OrganisationNumber { get; set; }
-        public string BankAccount { get; set; }
-        public List<CordelContact> Contacts { get; set; }
+        public bool ExternalEmployee { get; set; }
+        public float HourBankBalance { get; set; }
+        public bool ResignedEmployee { get; set; }
         public DateTime LastUpdated { get; set; }
     }
 
-   
-
-    public class CordelSiteAddress
+    public class CordelHomeAddress
     {
         public string Street { get; set; }
-        public string Street2 { get; set; }
         public string PostalCode { get; set; }
         public string PostalPlace { get; set; }
+    }
+
+    public class CordelPrice
+    {
+        public int Id { get; set; }
+        public float GrossUnitPrice { get; set; }
+        public float NetUnitPrice { get; set; }
+        public float SalesPrice { get; set; }
+    }
+
+    public class CordelProduct
+    {
+        public string ProductNumber { get; set; }
+        public string ProductNumber2 { get; set; }
+        public string ProductNumber3 { get; set; }
+        public string Gtin { get; set; }
+        public int ProductCatalogId { get; set; }
+        public string ProductGroupNr { get; set; }
+        public string Description { get; set; }
+        public List<CordelPrice> Prices { get; set; }
+        public List<CordelCampaign> Campaigns { get; set; }
+        public List<CordelWarehouseRegistration> WarehouseRegistrations { get; set; }
+        public List<CordelConfigurableField> ConfigurableFields { get; set; }
+    }
+
+    public class CordelWarehouseRegistration
+    {
+        public string WarehouseId { get; set; }
+        public int Stock { get; set; }
+        public int Available { get; set; }
+    }
+    public class CordelWorkingHour
+    {
+        public string Id { get; set; }
+        public double Quantity { get; set; }
+        public CordelWorkingHourCategory WorkingHourCategory { get; set; }
+        public CordelEmployee Employee { get; set; }
+        public string Task { get; set; }
+        public DateTime Date { get; set; }
+        public string Note { get; set; }
+        public string InternalNote { get; set; }
+        public bool Temporary { get; set; }
+    }
+
+    public class CordelWorkingHourCategory
+    {
+        public string Id { get; set; }
+        public string Description { get; set; }
+        public string Unit { get; set; }
+        public double Price { get; set; }
+        public bool AdditionalCost { get; set; }
+        public float HourBankInteraction { get; set; }
     }
 
 }
