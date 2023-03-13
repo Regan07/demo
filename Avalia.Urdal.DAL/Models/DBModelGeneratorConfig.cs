@@ -3649,6 +3649,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ExpenseSharepoint_Id { get; set; }
         public virtual string ExpenseSharepoint_Link { get; set; }
         public virtual int? PcKasse_Id { get; set; }
+        public virtual int? Cordel_Id { get; set; }
     }
 
     /// <summary>
@@ -3879,6 +3880,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PcKasse_Id { get; set; }
         public virtual string CheckListRowId { get; set; }
         public virtual string CheckListFormId { get; set; }
+        public virtual string Cordel_Id { get; set; }
     }
 
     /// <summary>
