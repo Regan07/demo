@@ -177,6 +177,26 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the CordelConfiguration table.
+    /// </summary>
+    [Table("CordelConfiguration", Schema = "dbo")]
+    public partial class CordelConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string APIKey { get; set; }
+        public virtual string BaseUrl { get; set; }
+        public virtual string TenantId { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string AuthToken { get; set; }
+        public virtual DateTime? LastSyncedAt { get; set; }
+        public virtual DateTime? AuthTokenExpiresAt { get; set; }
+        public virtual DateTime? RefreshTokenExpiresAt { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the AutoGenerateNumber table.
     /// </summary>
     [Table("AutoGenerateNumber", Schema = "dbo")]
@@ -1751,6 +1771,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string Fiken_Id { get; set; }
         public virtual string Title { get; set; }
+        public virtual int? Cordel_Id { get; set; }
     }
 
     /// <summary>
@@ -1881,6 +1902,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Opencart_Id { get; set; }
         public virtual bool? Want_Newsoffer_Mail { get; set; }
         public virtual string CreatedFrom { get; set; }
+        public virtual int? Cordel_Id { get; set; }
     }
 
     /// <summary>
@@ -2426,6 +2448,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool ForExpense { get; set; }
+        public virtual int? VatId { get; set; }
+        public virtual string Keywords { get; set; }
     }
 
     /// <summary>
@@ -2586,6 +2610,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Price { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? SalesAccountId { get; set; }
+        public virtual int? VatId { get; set; }
     }
 
     /// <summary>
@@ -4061,6 +4086,40 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HSECircle table.
+    /// </summary>
+    [Table("HSECircle", Schema = "dbo")]
+    public partial class HSECircle
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int HSEWheelId { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? DueDate { get; set; }
+        public virtual bool? IsActive { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HSEWheel table.
+    /// </summary>
+    [Table("HSEWheel", Schema = "dbo")]
+    public partial class HSEWheel
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual bool? HasFirstReminder { get; set; }
+        public virtual bool? HasPastDueDateReminder { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual string FirstReminderRecepients { get; set; }
+        public virtual string PastDueDateReminderRecepients { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OfferEarningAndDiscount table.
     /// </summary>
     [Table("OfferEarningAndDiscount", Schema = "dbo")]
@@ -4201,6 +4260,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? LastModifiedFromSB { get; set; }
         public virtual string ExtendedProperties { get; set; }
         public virtual string Color { get; set; }
+        public virtual string Cordel_Id { get; set; }
     }
 
     /// <summary>

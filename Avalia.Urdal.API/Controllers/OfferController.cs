@@ -720,7 +720,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public async Task<IEnumerable<OrderReportResult>> GetReports(ReportsOfferRequestModel request)
+        public async Task<IEnumerable<ReportResultOffer>> GetReports(ReportsOfferRequestModel request)
         {
             return await _offerServices.GetReportResult(request);
         }
