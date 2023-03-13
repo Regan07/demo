@@ -123,6 +123,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Start { get; set; }
         public DateTime? End { get; set; }
         public List<string> SelectedColumns { get; set; }
+        public bool ShowOnlyUnInvoiced { get; set; }
+        public bool SaveReport { get; set; }
     }
 
     public class OrderProductReportResultView

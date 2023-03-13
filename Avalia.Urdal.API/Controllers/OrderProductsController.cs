@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -51,7 +52,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IConfiguration configuration,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDocumentManagementServices documentManagementServices)
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewRepository = orderOverviewRepository;
             _configuration = configuration;
             _authServices = authServices;
+            _documentManagementServices = documentManagementServices;
         }
 
         [HttpGet]
@@ -152,7 +155,6 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> BulkUpdate(
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IAuthServices authServices,
-            [FromServices] IDocumentManagementServices documentManagementServices,
             [FromServices] IDBRepository<Expense> expenseRepo,
             [FromServices] IDBRepository<ExpenseHistory> expenseHistoryRepo,
             int id, [FromBody] List<OrderProduct> list)
@@ -193,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 System.IO.File.Copy(sourcefullPath, tempFilePath, true);
                                
-                                var spDoc = documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
+                                var spDoc = await _documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
                             }
                         }
                     }
@@ -369,7 +371,9 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             fileName += ".xlsx";
-            return Path.GetFileName(GenerateExcel(await results, fileName, filter.SelectedColumns));
+            var resultFileName = Path.GetFileName(GenerateExcel(await results, fileName, filter.SelectedColumns));
+            if (filter.SaveReport && filter.Order != 0) await uploadReportToStorage(resultFileName, filter.Order);
+            return resultFileName;
         }
 
         [HttpPost]
@@ -525,6 +529,7 @@ namespace Avalia.Urdal.API.Controllers
             orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
             if (request != null)
             {
+                if (request.ShowOnlyUnInvoiced) orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0).ToList();
                 if (request.Products != null && request.Products.Count > 0)
                 {
                   //  getAllOrderProducts = getAllOrderProducts.Where(x => x.ProductId != null && request.Products.Contains((int)x.ProductId)).ToList();
@@ -1168,6 +1173,33 @@ namespace Avalia.Urdal.API.Controllers
                 Orientation = isLandscape ? PdfPageOrientation.Landscape : PdfPageOrientation.Portrait
             });
             return filePath;
+        }
+        private async Task<bool> uploadReportToStorage(string fileName, int orderId)
+        {
+            bool isUploaded = false;
+            var orderObj = await _orderRepository.GetById(orderId);
+            if (orderObj != null && (!string.IsNullOrEmpty(orderObj.SharePoint_Id) || !string.IsNullOrEmpty(orderObj.AzureSharePath)))
+            {
+                string tempStoragePath = CommonHelper.GetTempFolderPath();
+                string sharePointId = orderObj?.SharePoint_Id ?? "";
+                if (string.IsNullOrEmpty(sharePointId))
+                {
+                    sharePointId = orderObj?.AzureSharePath ?? "";
+                }
+                if (!string.IsNullOrEmpty(sharePointId))
+                {
+                    string tempFilePath = Path.Combine(tempStoragePath, fileName);
+                    /*if (!Directory.Exists(tempStoragePath + "/upload")) Directory.CreateDirectory(tempStoragePath + "/upload");
+                    string fileClonePath = Path.Combine(tempStoragePath + "/upload", fileName);*/
+                    if (System.IO.File.Exists(tempFilePath))
+                    {
+                        // System.IO.File.Copy(tempFilePath, fileClonePath, true);
+                        var spDoc = await _documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
+                        isUploaded = true;
+                    }
+                }
+            }
+            return isUploaded;
         }
     }
 }
