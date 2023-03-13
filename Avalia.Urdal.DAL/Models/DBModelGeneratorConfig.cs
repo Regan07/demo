@@ -2449,6 +2449,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool ForExpense { get; set; }
+        public virtual int? VatId { get; set; }
+        public virtual string Keywords { get; set; }
     }
 
     /// <summary>
@@ -2609,6 +2611,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Price { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? SalesAccountId { get; set; }
+        public virtual int? VatId { get; set; }
     }
 
     /// <summary>
