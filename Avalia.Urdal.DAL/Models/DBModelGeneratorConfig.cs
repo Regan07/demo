@@ -1771,6 +1771,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string Fiken_Id { get; set; }
         public virtual string Title { get; set; }
+        public virtual int? Cordel_Id { get; set; }
     }
 
     /// <summary>
@@ -1901,6 +1902,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Opencart_Id { get; set; }
         public virtual bool? Want_Newsoffer_Mail { get; set; }
         public virtual string CreatedFrom { get; set; }
+        public virtual int? Cordel_Id { get; set; }
     }
 
     /// <summary>
@@ -2446,6 +2448,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool ForExpense { get; set; }
+        public virtual int? VatId { get; set; }
+        public virtual string Keywords { get; set; }
     }
 
     /// <summary>
@@ -2606,6 +2610,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Price { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? SalesAccountId { get; set; }
+        public virtual int? VatId { get; set; }
     }
 
     /// <summary>
@@ -4255,6 +4260,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? LastModifiedFromSB { get; set; }
         public virtual string ExtendedProperties { get; set; }
         public virtual string Color { get; set; }
+        public virtual string Cordel_Id { get; set; }
     }
 
     /// <summary>
