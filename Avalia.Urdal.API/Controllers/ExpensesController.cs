@@ -382,7 +382,7 @@ namespace Avalia.Urdal.API.Controllers
             var allOrders = await orderRepository.GetAll();
             var allUsers = await usersRepository.GetAll();
             var results = await GetReportResult(request, allProjects.ToList(), allOrders.ToList(), allUsers.ToList());
-            return Path.GetFileName(await GenerateReportExcel("Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
+            return Path.GetFileName(GenerateReportExcel("Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
         }
 
         private async Task<List<ExpensesReportResult>> GetReportResult(ExpensesReportRequest request,
@@ -475,7 +475,7 @@ namespace Avalia.Urdal.API.Controllers
             return results;
         }
 
-        private async Task<string> GenerateReportExcel(string reportName, List<ExpensesReportResult> records)
+        private string GenerateReportExcel(string reportName, List<ExpensesReportResult> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
