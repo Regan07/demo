@@ -86,7 +86,7 @@ namespace Avalia.Urdal.API.Services
                 var userIds = JsonConvert.DeserializeObject<List<int>>(userObj.HR_ResponsibleIds);
                 if(userIds != null && userIds.Count > 0)
                 {
-                    var users = await _usersRepository.GetMultiple(x => userIds.Contains(userObj.Id));
+                    var users = await _usersRepository.GetMultiple(x => userIds.Contains(x.Id));
                     foreach (var hrUserObj in users)
                     {
                         if (!string.IsNullOrEmpty(hrUserObj.Email))
