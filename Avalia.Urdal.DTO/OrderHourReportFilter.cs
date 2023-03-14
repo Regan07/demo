@@ -22,5 +22,7 @@ namespace Avalia.Urdal.DTO
         public bool ShowInvoiceGreaterThanHours { get; set; }
         public bool ShowInvoiceLessThanHours { get; set; }
         public List<string> Columns { get; set; }
+        public bool ShowOnlyUnInvoiced { get; set; }
+        public bool SaveReport { get; set; }
     }
 }
