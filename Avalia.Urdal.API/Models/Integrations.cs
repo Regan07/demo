@@ -13,5 +13,6 @@
         public const string TWENTY_FOUR_SEVEN = "twentyfourseven";
         public const string SHOPBOX = "shopbox";
         public const string OPENCART = "opencart";
+        public const string CORDEL = "cordel";
     }
 }
