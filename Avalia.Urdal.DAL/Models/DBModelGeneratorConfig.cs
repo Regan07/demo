@@ -4070,6 +4070,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PcKasse_Id { get; set; }
         public virtual string CheckListRowId { get; set; }
         public virtual string CheckListFormId { get; set; }
+        public virtual decimal? Vat { get; set; }
     }
 
     /// <summary>

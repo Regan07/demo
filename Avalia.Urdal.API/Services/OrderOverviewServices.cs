@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Unit_Id = defaultUnit.Id;
                         }
-                        orderOverview.Vat = 25;
+                        orderOverview.Vat = orderProduct.Vat ?? 25;
                     }
 
                     orderOverview.Comments = orderProduct.Comments;
