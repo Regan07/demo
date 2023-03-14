@@ -16,7 +16,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<AbsenceType> _absencesRepository;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
 
-        private TimeAndLeaveServices(IDBRepository<User> usersRepository,
+        public TimeAndLeaveServices(IDBRepository<User> usersRepository,
             IDBRepository<Translation> translationsRepository,
             IDBRepository<AbsenceType> absencesRepository,
             ISmtpMailboxServices smtpMailboxServices)
