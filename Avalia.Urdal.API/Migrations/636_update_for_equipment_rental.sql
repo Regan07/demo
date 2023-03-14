@@ -24,3 +24,11 @@ INSERT [dbo].[RentalType] ([Name], [Value], [IsActive])
 			(N'Preparation', N'preparation', N'1'),
 			(N'Shipping', N'shipping', N'1'),
 			(N'Others', N'others', N'1')
+
+GO
+
+Alter table OrderType
+Add
+	IsRental bit
+
+GO
