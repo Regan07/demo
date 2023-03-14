@@ -1347,6 +1347,7 @@ namespace Avalia.Urdal.API.Services
                             var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
                             orderOverview.Earning_Percentage = order.Hours_Earning_Percentage;
                             orderOverview.Discount = order.Hours_Discount != null ? (decimal)order.Hours_Discount : (customerObj.Hours_Discount_Rate != null ? (decimal)customerObj.Hours_Discount_Rate : 0);
+                            orderOverview.Vat = 25;
 
                             //orderride the values by customer sale type
                             if (customerSaleTypeObj != null)
@@ -1369,7 +1370,6 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
-                            orderOverview.Vat = 25;
                             decimal salePrice = orderOverview.Base_Price ?? 0;
                             decimal qty = orderOverview.To_Invoice ?? 0;
                             decimal vat = orderOverview.Vat ?? 0;
