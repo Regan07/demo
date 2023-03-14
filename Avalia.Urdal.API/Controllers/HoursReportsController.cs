@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
+        private readonly IDocumentManagementServices _documentManagementServices;
 
         // report header order must be same as web
         private readonly List<string> _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "houradditions", "comments", "updatedbyinitial", "invoicesetbyinitial" };
@@ -47,7 +48,8 @@ namespace Avalia.Urdal.API.Controllers
            IDBRepository<User> userRepository,
            IDBRepository<HourAddition> hourAdditionsRepository,
            IDBRepository<SystemConfiguration> systemConfigRepo,
-           IConfiguration configuration)
+           IConfiguration configuration,
+           IDocumentManagementServices documentManagementServices)
         {
             _systemConfigRepo = systemConfigRepo;
             _hourAdditionsRepository = hourAdditionsRepository;
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _userRepository = userRepository;
             _configuration = configuration;
+            _documentManagementServices = documentManagementServices;
         }
 
 
@@ -94,8 +97,9 @@ namespace Avalia.Urdal.API.Controllers
             var hourAdditionsList = await _hourAdditionsRepository.GetAll();
             var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
-
-            return Path.GetFileName(await GenerateXlsxStandardReport(filter, hourAdditionsList.ToList(), havingProjectModule));
+            var resultFileName = Path.GetFileName(await GenerateXlsxStandardReport(filter, hourAdditionsList.ToList(), havingProjectModule));
+            if (filter.SaveReport && filter.Orders != null && filter.Orders.Count() > 0) await uploadReportToStorage(resultFileName, filter.Orders[0]);
+            return resultFileName;
         }
 
         [HttpPost]
@@ -164,6 +168,7 @@ namespace Avalia.Urdal.API.Controllers
                 filter.Orders = orders.Select(x => x.Id).ToList();
             }
             var hours = await FilterHours(filter);
+            if (filter.ShowOnlyUnInvoiced) hours = hours.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
             var groupedByOrders = hours.GroupBy(x => x.Order_Id);
             foreach (var item in groupedByOrders)
             {
@@ -639,6 +644,33 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             return fileName;
+        }
+        private async Task<bool> uploadReportToStorage(string fileName, int orderId)
+        {
+            bool isUploaded = false;
+            var orderObj = await _dBRepository.GetById(orderId);
+            if (orderObj != null && (!string.IsNullOrEmpty(orderObj.SharePoint_Id) || !string.IsNullOrEmpty(orderObj.AzureSharePath)))
+            {
+                string tempStoragePath = CommonHelper.GetTempFolderPath();
+                string sharePointId = orderObj?.SharePoint_Id ?? "";
+                if (string.IsNullOrEmpty(sharePointId))
+                {
+                    sharePointId = orderObj?.AzureSharePath ?? "";
+                }
+                if (!string.IsNullOrEmpty(sharePointId))
+                {
+                    string tempFilePath = Path.Combine(tempStoragePath, fileName);
+                    /*if (!Directory.Exists(tempStoragePath + "/upload")) Directory.CreateDirectory(tempStoragePath + "/upload");
+                    string fileClonePath = Path.Combine(tempStoragePath + "/upload", fileName);*/
+                    if (System.IO.File.Exists(tempFilePath))
+                    {
+                        // System.IO.File.Copy(tempFilePath, fileClonePath, true);
+                        var spDoc = await _documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
+                        isUploaded = true;
+                    }
+                }
+            }
+            return isUploaded;
         }
     }
 }

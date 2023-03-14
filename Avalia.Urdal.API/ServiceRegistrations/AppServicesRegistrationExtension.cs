@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IUniMicroServices, UniMicroServices>();
             services.AddScoped<IFikenServices, FikenServices>();
             services.AddScoped<IDuettServices, DuettServices>();
+            services.AddScoped<ICordelServices, CordelServices>();
 
             //document management related
             services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
