@@ -121,6 +121,14 @@ namespace Avalia.Urdal.API.Controllers
                 _taskStatus = string.Join(",", paginationRequest.taskStatus);
             }
             parameters.Add("@taskStatus", _taskStatus);
+
+            string _hseCircleIds = string.Empty;
+            if (paginationRequest.HSECircleIds != null && paginationRequest.HSECircleIds.Count > 0)
+            {
+                _hseCircleIds = string.Join(",", paginationRequest.HSECircleIds);
+            }
+            parameters.Add("@hseCircleIds", _hseCircleIds);
+
             if (string.IsNullOrEmpty(paginationRequest.dueDate))
             {
                 parameters.Add("@dueDate", "");
