@@ -31,9 +31,12 @@ namespace Avalia.Urdal.API.Controllers
     public class ExpensesController : Controller
     {
         private readonly IDBRepository<Expense> _commonManipulations;
-        public ExpensesController(IDBRepository<Expense> commonManipulations)
+        private readonly IDBRepository<ExpensePaymentType> _expensePaymentTypeManipulations;
+        public ExpensesController(IDBRepository<Expense> commonManipulations,
+            IDBRepository<ExpensePaymentType> expensePaymentTypeManipulations)
         {
             _commonManipulations = commonManipulations;
+            _expensePaymentTypeManipulations = expensePaymentTypeManipulations;
         }
 
         [HttpGet]
@@ -388,6 +391,7 @@ namespace Avalia.Urdal.API.Controllers
             List<ExpensesReportResult> results = new List<ExpensesReportResult>();
             
             var getAllExpenses = await _commonManipulations.GetAll();
+            var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();
 
             if (request != null)
             {
@@ -453,6 +457,16 @@ namespace Avalia.Urdal.API.Controllers
                         reportItem.CreatedBy_Name = userObj.Name;
                     }
                     reportItem.PaidWith = expense.PaidWith;
+                    if (expense.ExpensePaymentTypeId != null && expense.ExpensePaymentTypeId > 0)
+                    {
+                        reportItem.ExpensePaymentTypeId = expense.ExpensePaymentTypeId ?? 0;
+
+                        var expenseTypeObj = allExpensePaymentTypes.First(x => x.Id == expense.ExpensePaymentTypeId);
+                        if (expenseTypeObj != null)
+                        {
+                            reportItem.ExpensePaymentType_Name = expenseTypeObj.Name;
+                        }
+                    }
                     reportItem.ReceiptLink = expense.Sharepoint_Link;
                     reportItem.Date = expense.Date;
                     results.Add(reportItem);
@@ -499,7 +513,7 @@ namespace Avalia.Urdal.API.Controllers
                             worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
-                    worksheet.Cells[$"F{row}"].Value = GetPaidWithValue(item.PaidWith);
+                    worksheet.Cells[$"F{row}"].Value = item.ExpensePaymentType_Name;// GetPaidWithValue(item.PaidWith);
                     worksheet.Cells[$"F{row}"].AutoFitColumns();
                     worksheet.Cells[$"G{row}"].Value = item.Sharepoint_ReceiptName;
                     if (!string.IsNullOrEmpty(item.ReceiptLink))
