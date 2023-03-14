@@ -7,5 +7,6 @@ namespace Avalia.Urdal.DAL.ViewModels
     {
         public int? Total { get; set; }
         public int? Order_Number { get; set; }
+        public string ExpensePaymentType_Name { get; set; }
     }
 }

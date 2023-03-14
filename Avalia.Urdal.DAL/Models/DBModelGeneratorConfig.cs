@@ -1564,6 +1564,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the ExpensePaymentType table.
+    /// </summary>
+    [Table("ExpensePaymentType", Schema = "dbo")]
+    public partial class ExpensePaymentType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CommonChecklist table.
     /// </summary>
     [Table("CommonChecklist", Schema = "dbo")]
@@ -2532,6 +2546,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual string Sharepoint_ReceiptName { get; set; }
         public virtual string PaidWith { get; set; }
+        public virtual int? ExpensePaymentTypeId { get; set; }
     }
 
     /// <summary>
