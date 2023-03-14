@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Offer> _offersRepository;
         private readonly IDBRepository<OfferOrderOverview> _offerOverviewRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
+        private readonly IDBRepository<OfferType> _offerTypeRepository;
 
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -42,7 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         public OfferServices(IDBRepository<Offer> offersRepository,
             IDBRepository<OfferOrderOverview> offerOverviewRepository,
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
             IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<OfferType> offerTypeRepository,
             IMapper mapper,
             IAuthServices authServices,
             IModuleFolderServices moduleFolderServices,
@@ -65,7 +67,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderImage> orderImagesRepository,
             IDBRepository<OfferImage> offerImagesRepository,
             IDBRepository<Contact> customerContactsRepository,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -73,6 +75,7 @@ namespace Avalia.Urdal.API.Services
             _offerProductsRepository = offerProductsRepository;
             _projectRepository = projectRepository;
             _customersRepository = customersRepository;
+            _offerTypeRepository = offerTypeRepository;
 
             _ordersRepository = ordersRepository;
             _usersRepository = usersRepository;
@@ -500,13 +503,14 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<List<OrderReportResult>> GetReportResult(ReportsOfferRequestModel request)
+        public async Task<List<ReportResultOffer>> GetReportResult(ReportsOfferRequestModel request)
         {
-            List<OrderReportResult> results = new List<OrderReportResult>();
+            List<ReportResultOffer> results = new List<ReportResultOffer>();
 
             var getAllOffers = await _offersRepository.GetAll();
             var offerOverviewItems = await _offerOverviewRepository.GetAll();
             var allUsers = await _usersRepository.GetAll();
+            var allOfferTypes = await _offerTypeRepository.GetAll();
             var allCustomers = await _customersRepository.GetAll();
 
             if (request != null)
@@ -542,7 +546,7 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var offer in getAllOffers)
                 {
-                    OrderReportResult reportItem = new OrderReportResult();
+                    ReportResultOffer reportItem = new ReportResultOffer();
                     reportItem.Id = offer.Id;
 
                     reportItem.CreatedBy = offer.Created_By;
@@ -562,6 +566,24 @@ namespace Avalia.Urdal.API.Services
                     reportItem.SharePoint_Id = offer.SharePoint_Id;
                     reportItem.ProjectLead_Id = offer.ProjectLead_Id;
 
+                    if (offer.Type != null && offer.Type > 0)
+                    {
+                        var typeObj = allOfferTypes.FirstOrDefault(x => x.Id == offer.Type);
+                        if (typeObj != null)
+                        {
+                            reportItem.TypeName = typeObj.Name;
+                        }
+                    }
+
+                    if (offer.ProjectLead_Id != null && offer.ProjectLead_Id > 0)
+                    {
+                        var projectLeaderObj = allUsers.FirstOrDefault(x => x.Id == offer.ProjectLead_Id);
+                        if (projectLeaderObj != null)
+                        {
+                            reportItem.ProjectLeadName = projectLeaderObj.Name;
+                        }
+                    }
+
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == offer.Customer_Id);
                     if (customerObj != null)
                     {
@@ -578,7 +600,7 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
-        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Offer offer, IEnumerable<OfferOrderOverview> offerOverviewItems)
+        private ReportResultOffer calculateReportForOrder(ReportResultOffer reportItem, Offer offer, IEnumerable<OfferOrderOverview> offerOverviewItems)
         {
             var getOrderOverviews = offerOverviewItems.Where(x => x.Offer_Id == offer.Id);
 
@@ -591,7 +613,7 @@ namespace Avalia.Urdal.API.Services
             return reportItem;
         }
 
-        public string GenerateReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
+        public string GenerateReportExcel(string reportName, List<ReportResultOffer> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
@@ -618,33 +640,18 @@ namespace Avalia.Urdal.API.Services
                             case "startdate":
                                 title = "Startdato";
                                 break;
+                            case "projectleadname":
+                                title = "Prosjektleder";
+                                break;
+                            case "typename":
+                                title = "type";
+                                break;
                             case "status":
                                 title = "Status";
                                 break;
-                            //case "totalhours":
-                            //    title = "Timer logget";
-                            //    break;
-                            //case "hourscost":
-                            //    title = "Timekostnad";
-                            //    break;
-                            //case "materialcost":
-                            //    title = "Materialkostnad";
-                            //    break;
-                            //case "invoiced_excl_vat":
-                            //    title = "Faktura eks. MVA";
-                            //    break;
-                            //case "invoiced_incl_vat":
-                            //    title = "Faktura ink. MVA";
-                            //    break;
-                            //case "total_uninvoiced_cost":
-                            //    title = "Total ufakturert kostnad";
-                            //    break;
                             case "total_cost":
                                 title = "Total kostnad";
                                 break;
-                            //case "totalcostonlysupplierinvoiceandhours":
-                            //    title = "Faktisk kost (bare lev. faktura og timer)";
-                            //    break;
                             case "total_db":
                                 title = "Total DB";
                                 break;
@@ -679,72 +686,15 @@ namespace Avalia.Urdal.API.Services
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
+                                case "projectleadname":
+                                    value = item.ProjectLeadName;
+                                    break;
+                                case "typename":
+                                    value = item.TypeName;
+                                    break;
                                 case "status":
                                     value = CommonHelper.GetOfferStatus(item.Status ?? 0);
                                     break;
-                                //case "totalhours":
-                                //    {
-                                //        var totalHours = Math.Round(item.TotalHours, 2, MidpointRounding.AwayFromZero);
-                                //        if (totalHours != 0)
-                                //        {
-                                //            value = totalHours;
-                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                //        }
-
-                                //    }
-                                //    break;
-                                //case "hourscost":
-                                //    {
-                                //        var hourcost = Math.Round(item.HoursCost, 2, MidpointRounding.AwayFromZero);
-                                //        if (hourcost != 0)
-                                //        {
-                                //            value = hourcost;
-                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-
-                                //        }
-                                //    }
-                                //    break;
-                                //case "materialcost":
-                                //    {
-                                //        var materialcost = Math.Round(item.MaterialCost, 2, MidpointRounding.AwayFromZero);
-                                //        if (materialcost != 0)
-                                //        {
-                                //            value = materialcost;
-                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                //        }
-                                //    }
-                                //    break;
-                                //case "invoiced_excl_vat":
-                                //    {
-                                //        var exclVat = Math.Round(item.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
-                                //        if (exclVat != 0)
-                                //        {
-                                //            value = exclVat;
-                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                //        }
-
-                                //    }
-                                //    break;
-                                //case "invoiced_incl_vat":
-                                //    {
-                                //        var inclVat = Math.Round(item.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero);
-                                //        if (inclVat != 0)
-                                //        {
-                                //            value = inclVat;
-                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                //        }
-                                //    }
-                                //    break;
-                                //case "total_uninvoiced_cost":
-                                //    {
-                                //        var totalUninvoicedCost = Math.Round(item.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero);
-                                //        if (totalUninvoicedCost != 0)
-                                //        {
-                                //            value = totalUninvoicedCost;
-                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                //        }
-                                //    }
-                                //    break;
                                 case "total_cost":
                                     {
                                         var totalCost = Math.Round(item.Total_Cost, 2, MidpointRounding.AwayFromZero);
@@ -756,17 +706,6 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
-                                //case "totalcostonlysupplierinvoiceandhours":
-                                //    {
-                                //        var totalcostonlysupplierinvoiceandhours = Math.Round(item.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero);
-                                //        if (totalcostonlysupplierinvoiceandhours != 0)
-                                //        {
-                                //            value = totalcostonlysupplierinvoiceandhours;
-                                //            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                //        }
-
-                                //    }
-                                //    break;
                                 case "total_db":
                                     {
                                         var total_db = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
@@ -800,37 +739,15 @@ namespace Avalia.Urdal.API.Services
                         switch (columns[i])
                         {
                             case "number":
-                                break;
                             case "customer_name":
-                                break;
                             case "startdate":
-                                break;
+                            case "projectleadname":
+                            case "typename":
                             case "status":
                                 break;
-                            //case "totalhours":
-                            //    value = recordsList.Sum(x => Math.Round(x.TotalHours, 2, MidpointRounding.AwayFromZero));
-                            //    break;
-                            //case "hourscost":
-                            //    value = recordsList.Sum(x => Math.Round(x.HoursCost, 2, MidpointRounding.AwayFromZero));
-                            //    break;
-                            case "materialcost":
-                                value = recordsList.Sum(x => Math.Round(x.MaterialCost, 2, MidpointRounding.AwayFromZero));
-                                break;
-                            //case "invoiced_excl_vat":
-                            //    value = recordsList.Sum(x => Math.Round(x.Invoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
-                            //    break;
-                            //case "invoiced_incl_vat":
-                            //    value = recordsList.Sum(x => Math.Round(x.Invoiced_Incl_Vat, 2, MidpointRounding.AwayFromZero));
-                            //    break;
-                            //case "total_uninvoiced_cost":
-                            //    value = recordsList.Sum(x => Math.Round(x.Total_Uninvoiced_Cost, 2, MidpointRounding.AwayFromZero));
-                            //    break;
                             case "total_cost":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Cost, 2, MidpointRounding.AwayFromZero));
                                 break;
-                            //case "totalcostonlysupplierinvoiceandhours":
-                            //    value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
-                            //    break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
                                 break;
