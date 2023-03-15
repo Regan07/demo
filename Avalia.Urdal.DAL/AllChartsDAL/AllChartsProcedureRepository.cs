@@ -95,12 +95,12 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
         public List<DashboardSaleModel> GetDashboardSaleData(List<string> Actions)
         {
             string query = @"
-                    SELECT 	ISNULL(SUM(Grand_Total), 0) AS TotalValue,
+                    SELECT 	ISNULL(SUM(Total_Sum), 0) AS TotalValue,
 	                    1 AS RecordType FROM  [Invoice] AS inv
 	                    WHERE 
 		                    YEAR(inv.CreatedOn) = Year(GETDATE()) UNION ALL
                   
-                    SELECT ISNULL(SUM(Grand_Total), 0) AS TotalValue,		  
+                    SELECT ISNULL(SUM(Total_Sum), 0) AS TotalValue,		  
 	                    2 AS RecordType  FROM  [Invoice] AS inv
                         WHERE 
 		                    MONTH(inv.CreatedOn) = MONTH(GETDATE()) AND YEAR(inv.CreatedOn) = Year(GETDATE()) UNION ALL
