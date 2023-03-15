@@ -31,6 +31,7 @@ using Avalia.Urdal.API.SignalR;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.ResponseCompression;
 using System.IO.Compression;
+using Microsoft.Extensions.FileProviders;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -212,6 +213,20 @@ namespace Avalia.Urdal.API
                     ctx.Context.Response.Headers.Add("Access-Control-Allow-Headers",
                       "Origin, X-Requested-With, Content-Type, Accept");
                 },
+            });
+
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(
+                Path.Combine(Configuration["FilesStorageLocation"], "projects")),
+                RequestPath = "/projects"
+            });
+
+            app.UseStaticFiles(new StaticFileOptions
+            {
+                FileProvider = new PhysicalFileProvider(
+                Path.Combine(Configuration["FilesStorageLocation"], "projects_chunks")),
+                RequestPath = "/projects_chunks"
             });
 
             // Enable middleware to serve generated Swagger as a JSON endpoint.

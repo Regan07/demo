@@ -601,7 +601,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual float? Qty { get; set; }
         public virtual string Comments { get; set; }
-        public virtual int? RentalType { get; set; }
+        public virtual string RentalType { get; set; }
         public virtual bool? IsRecurring { get; set; }
         public virtual string PricePeriod { get; set; }
     }
