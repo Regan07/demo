@@ -240,6 +240,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CustomerId { get; set; }
         public virtual int? EquipmentId { get; set; }
         public virtual string Comments { get; set; }
+        public virtual int? HSECircleId { get; set; }
     }
 
     /// <summary>
@@ -2515,6 +2516,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual string Sharepoint_ReceiptName { get; set; }
         public virtual string PaidWith { get; set; }
+        public virtual int? ExpensePaymentTypeId { get; set; }
     }
 
     /// <summary>
@@ -3651,6 +3653,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual string FirstReminderRecepients { get; set; }
         public virtual string PastDueDateReminderRecepients { get; set; }
+        public virtual string FirstReminderTime { get; set; }
     }
 
     /// <summary>
@@ -3680,6 +3683,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Description { get; set; }
         public virtual DateTime? DueDate { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual DateTime? NextDueDate { get; set; }
     }
 
     /// <summary>
@@ -4342,6 +4346,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Date_End { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ExpensePaymentType table.
+    /// </summary>
+    [Table("ExpensePaymentType", Schema = "dbo")]
+    public partial class ExpensePaymentType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
