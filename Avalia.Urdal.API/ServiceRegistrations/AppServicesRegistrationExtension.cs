@@ -107,6 +107,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IBudgetServices, BudgetServices>();
 
+            services.AddScoped<ITimeAndLeaveServices, TimeAndLeaveServices>();
+
             /* Broderi serices */
             services.AddScoped<IShopboxServices, ShopboxServices>();
             services.AddScoped<IOpencartServices, OpencartServices>();

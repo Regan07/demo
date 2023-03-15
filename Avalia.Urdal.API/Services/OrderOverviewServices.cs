@@ -225,7 +225,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Unit_Id = defaultUnit.Id;
                         }
-                        orderOverview.Vat = 25;
+                        orderOverview.Vat = orderProduct.Vat ?? 25;
                     }
 
                     orderOverview.Comments = orderProduct.Comments;
@@ -1243,8 +1243,8 @@ namespace Avalia.Urdal.API.Services
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Count > 0)
             {
-                var orderObj = hours.FirstOrDefault();
-                int orderId = orderObj.Order_Id != null ? orderObj.Order_Id ?? 0 : 0;
+                var firstHourObj = hours.FirstOrDefault();
+                int orderId = firstHourObj.Order_Id != null ? firstHourObj.Order_Id ?? 0 : 0;
                 var order = await _ordersRepository.GetById(orderId);
                 if (order == null)
                 {
@@ -1260,6 +1260,17 @@ namespace Avalia.Urdal.API.Services
                 if (hourUnitObj != null)
                 {
                     hourUnitId = hourUnitObj.Id;
+                }
+
+                CustomerSaleType customerSaleTypeObj = null;
+
+                if (order != null && order.CustomerId != 0)
+                {
+                    var customerObj = await _customersRepository.GetById(order.CustomerId);
+                    if (customerObj != null && customerObj.SaleTypeId != null)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                    }
                 }
 
                 foreach (var hour in hours)
@@ -1336,6 +1347,20 @@ namespace Avalia.Urdal.API.Services
                             var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
                             orderOverview.Earning_Percentage = order.Hours_Earning_Percentage;
                             orderOverview.Discount = order.Hours_Discount != null ? (decimal)order.Hours_Discount : (customerObj.Hours_Discount_Rate != null ? (decimal)customerObj.Hours_Discount_Rate : 0);
+                            orderOverview.Vat = 25;
+
+                            //orderride the values by customer sale type
+                            if (customerSaleTypeObj != null)
+                            {
+                                if (customerSaleTypeObj.DefaultVatValue != null)
+                                {
+                                    orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                                }
+                                if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                                {
+                                    orderOverview.Base_Price = orderOverview.Net_Price;
+                                }
+                            }
 
                             // get earning and discount from orderEarningAndDiscounts
                             if (hour.Work_Id != null && hour.Work_Id > 0 && hour.Order_Id != null && hour.Order_Id > 0)
@@ -1345,7 +1370,6 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
-                            orderOverview.Vat = 25;
                             decimal salePrice = orderOverview.Base_Price ?? 0;
                             decimal qty = orderOverview.To_Invoice ?? 0;
                             decimal vat = orderOverview.Vat ?? 0;
@@ -1353,7 +1377,6 @@ namespace Avalia.Urdal.API.Services
                             {
                                 vat = vat / 100;
                             }
-
 
                             //new calculation from front-end logic
                             var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);

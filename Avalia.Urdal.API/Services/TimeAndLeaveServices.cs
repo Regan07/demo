@@ -1,6 +1,9 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -9,30 +12,92 @@ namespace Avalia.Urdal.API.Services
     {
 
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<Translation> _translationsRepository;
+        private readonly IDBRepository<AbsenceType> _absencesRepository;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
 
-        private TimeAndLeaveServices(IDBRepository<User> usersRepository)
+        public TimeAndLeaveServices(IDBRepository<User> usersRepository,
+            IDBRepository<Translation> translationsRepository,
+            IDBRepository<AbsenceType> absencesRepository,
+            ISmtpMailboxServices smtpMailboxServices)
         {
             _usersRepository = usersRepository;
+            _translationsRepository = translationsRepository;
+            _absencesRepository = absencesRepository;
+            _smtpMailboxServices = smtpMailboxServices;
         }
 
         public async Task NotifyOnLeaveApply(Hour hourObj)
         {
-            var hrEmail = await getHrResponsibleEmail(hourObj);
+            var userObj = await _usersRepository.GetById(hourObj.User_Id ?? 0);
+            var hrEmails = await getHrResponsibleEmails(userObj);
+            if(hrEmails != null && hrEmails.Count > 0)
+            {
+                string subject = "";
+
+                var subjectTranslation = await _translationsRepository.GetSingle(x => x.SectionKey != null && x.Key != null && x.SectionKey == "timer" && x.Key == "leavenotificationsubject");
+                if(subjectTranslation != null)
+                {
+                    subject = subjectTranslation.No_Value;
+                }
+
+                string body = string.Empty;
+
+                var bodyTranslation = await _translationsRepository.GetSingle(x => x.SectionKey != null && x.Key != null && x.SectionKey == "timer" && x.Key == "leavenotificationbody");
+                if(bodyTranslation != null)
+                {
+                    body = bodyTranslation.No_Value;
+                }
+                string userName = string.Empty;
+                string startDate = string.Empty;
+                string endDate = string.Empty;
+                string type = string.Empty;
+                if (userObj != null)
+                {
+                    userName = userObj.Name;
+                }
+                if(hourObj.Start_Date != null)
+                {
+                    startDate = hourObj.Start_Date.Value.ToString("dd.MM.yyyy");
+                }
+                if(hourObj.End_Date != null)
+                {
+                    endDate = hourObj.End_Date.Value.ToString("dd.MM.yyyy");
+                }
+                if(hourObj.AbsenceType_Id != null)
+                {
+                    var absenceTypeObj = await _absencesRepository.GetSingle(x => x.Id == hourObj.AbsenceType_Id);
+                    if(absenceTypeObj != null)
+                    {
+                        type = absenceTypeObj.Name;
+                    }
+                }
+                body = string.Format(body, userName, startDate, endDate, type, hourObj.Comments ?? string.Empty);
+                var smtpConfig = await _smtpMailboxServices.GetSmtpConfiguration();
+                MailSender.SendMailAsync(smtpConfig, smtpConfig.From, hrEmails, null, null, subject, body, null);
+            }
         }
 
-        private async Task<string> getHrResponsibleEmail(Hour hourObj)
+        private async Task<List<string>> getHrResponsibleEmails(User userObj)
         {
-            string hrEmail = string.Empty;
-            var userObj = await _usersRepository.GetById(hourObj.User_Id ?? 0);
-            if (userObj != null && userObj.HR_ResponsibleId != null && userObj.HR_ResponsibleId != 0)
+            List<string> hrEmails = new List<string>();
+            if (userObj != null && !string.IsNullOrEmpty(userObj.HR_ResponsibleIds))
             {
-                var hrUserObj = await _usersRepository.GetById((int)userObj.HR_ResponsibleId);
-                if (hrUserObj != null && !string.IsNullOrEmpty(hrUserObj.Email))
+                var userIds = JsonConvert.DeserializeObject<List<int>>(userObj.HR_ResponsibleIds);
+                if(userIds != null && userIds.Count > 0)
                 {
-                    hrEmail = hrUserObj.Email;
+                    var users = await _usersRepository.GetMultiple(x => userIds.Contains(x.Id));
+                    foreach (var hrUserObj in users)
+                    {
+                        if (!string.IsNullOrEmpty(hrUserObj.Email))
+                        {
+                            hrEmails.Add(hrUserObj.Email);
+                        }
+                    }
                 }
+                
             }
-            return hrEmail;
+            return hrEmails;
         }
     }
 }

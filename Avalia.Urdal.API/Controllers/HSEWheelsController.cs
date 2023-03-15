@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -22,9 +23,18 @@ namespace Avalia.Urdal.API.Controllers
     public class HSEWheelsController : ControllerBase
     {
         private readonly IDBRepository<HSEWheel> _commonManipulations;
-        public HSEWheelsController(IDBRepository<HSEWheel> commonManipulations)
+        private readonly IDBRepository<HSECircle> _circleManipulations;
+        private readonly IDBRepository<ToDo> _taskManipulations;
+        private readonly IDBRepository<ToDoStatusType> _taskStatusManipulations;
+        public HSEWheelsController(IDBRepository<HSEWheel> commonManipulations,
+            IDBRepository<HSECircle> circleManipulations,
+            IDBRepository<ToDo> taskManipulations,
+            IDBRepository<ToDoStatusType> taskStatusManipulations)
         {
             _commonManipulations = commonManipulations;
+            _circleManipulations = circleManipulations;
+            _taskManipulations = taskManipulations;
+            _taskStatusManipulations = taskStatusManipulations;
         }
 
         [HttpGet]
@@ -40,6 +50,65 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet("get_wheels_with_circles")]
+        public async Task<ActionResult<List<HSEWheelModel>>> GetWheelsWithCircles()
+        {
+            List<HSEWheelModel> hSEWheels = new List<HSEWheelModel>();
+            var listOfWheels = await _commonManipulations.GetAll();
+            var listOfCircles = await _circleManipulations.GetAll();
+            var listOfTasks = await _taskManipulations.GetAll();
+            var completedTaskStatus = await _taskStatusManipulations.GetSingle(x => x.IsClosed != null && (bool)x.IsClosed);
+            if (listOfWheels != null)
+            {
+                foreach (var hSEWheel in listOfWheels)
+                {
+                    HSEWheelModel wheelModel = new HSEWheelModel();
+                    wheelModel.Wheel = new HSEWheel();
+                    wheelModel.Wheel.Name = hSEWheel.Name;
+                    wheelModel.Wheel.Id = hSEWheel.Id;
+                    wheelModel.Circles = new List<HSECircleModel>();
+                    List<HSECircleModel> hSECircles = new List<HSECircleModel>();
+                    var circles = listOfCircles.Where(x => x.HSEWheelId == hSEWheel.Id);
+                    var clonedCircles = JsonConvert.SerializeObject(circles);
+                    List<HSECircleModel> allHSEWheelCircles = JsonConvert.DeserializeObject<List<HSECircleModel>>(clonedCircles);
+
+                    foreach (var circle in allHSEWheelCircles)
+                    {
+                        var beforeDueDate = circle.DueDate != null ? circle.DueDate.Value.AddMonths(-1) : DateTime.MinValue;
+                        var allTasks = listOfTasks.Where(x => x.HSECircleId == circle.Id).ToList();
+                        var completedTasks = new List<ToDo>();
+                        if (completedTaskStatus != null)
+                        {
+                            completedTasks = allTasks.Where(x => x.TaskStatusId == completedTaskStatus.Id).ToList();
+                        }
+
+                        if (completedTasks.Count > 0 && completedTasks.Count == allTasks.Count)
+                        {
+                            circle.Color = "#33ab2f";
+                        }
+                        else if (allTasks.Any(x => x.DueDate < DateTime.Now))
+                        {
+                            circle.Color = "#f84848";
+                        }
+                        else if (allTasks.Any(x => DateTime.Now >= beforeDueDate))
+                        {
+                            circle.Color = "#c6ca2d";
+                        }
+                        hSECircles.Add(circle);
+                    }
+
+                    wheelModel.Circles = hSECircles;
+
+                    hSEWheels.Add(wheelModel);
+                }
+                return hSEWheels;
             }
             else
             {

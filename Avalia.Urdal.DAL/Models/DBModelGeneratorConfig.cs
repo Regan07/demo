@@ -177,26 +177,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the CordelConfiguration table.
-    /// </summary>
-    [Table("CordelConfiguration", Schema = "dbo")]
-    public partial class CordelConfiguration
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string APIKey { get; set; }
-        public virtual string BaseUrl { get; set; }
-        public virtual string TenantId { get; set; }
-        public virtual string UserName { get; set; }
-        public virtual string Password { get; set; }
-        public virtual string AuthToken { get; set; }
-        public virtual DateTime? LastSyncedAt { get; set; }
-        public virtual DateTime? AuthTokenExpiresAt { get; set; }
-        public virtual DateTime? RefreshTokenExpiresAt { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the AutoGenerateNumber table.
     /// </summary>
     [Table("AutoGenerateNumber", Schema = "dbo")]
@@ -260,6 +240,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CustomerId { get; set; }
         public virtual int? EquipmentId { get; set; }
         public virtual string Comments { get; set; }
+        public virtual int? HSECircleId { get; set; }
     }
 
     /// <summary>
@@ -604,7 +585,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsExternalEmployee { get; set; }
         public virtual int? PcKasse_Id { get; set; }
         public virtual DateTime? LastLoggedInAt { get; set; }
-        public virtual int? HR_ResponsibleId { get; set; }
+        public virtual string HR_ResponsibleIds { get; set; }
         public virtual int? Cordel_Id { get; set; }
     }
 
@@ -621,6 +602,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual float? Qty { get; set; }
         public virtual string Comments { get; set; }
+        public virtual string RentalType { get; set; }
+        public virtual bool? IsRecurring { get; set; }
+        public virtual string PricePeriod { get; set; }
     }
 
     /// <summary>
@@ -2532,6 +2516,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual string Sharepoint_ReceiptName { get; set; }
         public virtual string PaidWith { get; set; }
+        public virtual int? ExpensePaymentTypeId { get; set; }
     }
 
     /// <summary>
@@ -3653,6 +3638,25 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HSEWheel table.
+    /// </summary>
+    [Table("HSEWheel", Schema = "dbo")]
+    public partial class HSEWheel
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual bool? HasFirstReminder { get; set; }
+        public virtual bool? HasPastDueDateReminder { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual string FirstReminderRecepients { get; set; }
+        public virtual string PastDueDateReminderRecepients { get; set; }
+        public virtual string FirstReminderTime { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderBuilding table.
     /// </summary>
     [Table("OrderBuilding", Schema = "dbo")]
@@ -3663,6 +3667,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Building_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HSECircle table.
+    /// </summary>
+    [Table("HSECircle", Schema = "dbo")]
+    public partial class HSECircle
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int HSEWheelId { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual DateTime? DueDate { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual DateTime? NextDueDate { get; set; }
     }
 
     /// <summary>
@@ -3714,6 +3735,26 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the CordelConfiguration table.
+    /// </summary>
+    [Table("CordelConfiguration", Schema = "dbo")]
+    public partial class CordelConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string APIKey { get; set; }
+        public virtual string BaseUrl { get; set; }
+        public virtual string TenantId { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string Password { get; set; }
+        public virtual string AuthToken { get; set; }
+        public virtual DateTime? LastSyncedAt { get; set; }
+        public virtual DateTime? AuthTokenExpiresAt { get; set; }
+        public virtual DateTime? RefreshTokenExpiresAt { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the EquipmentImage table.
     /// </summary>
     [Table("EquipmentImage", Schema = "dbo")]
@@ -3762,6 +3803,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasOpenDeviation { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the RentalType table.
+    /// </summary>
+    [Table("RentalType", Schema = "dbo")]
+    public partial class RentalType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Value { get; set; }
+        public virtual bool? IsActive { get; set; }
     }
 
     /// <summary>
@@ -4036,6 +4091,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PcKasse_Id { get; set; }
         public virtual string CheckListRowId { get; set; }
         public virtual string CheckListFormId { get; set; }
+        public virtual decimal? Vat { get; set; }
     }
 
     /// <summary>
@@ -4088,40 +4144,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsServiceType { get; set; }
         public virtual bool ExcludeFromResourceCalendar { get; set; }
         public virtual string UserRolesAccess { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the HSECircle table.
-    /// </summary>
-    [Table("HSECircle", Schema = "dbo")]
-    public partial class HSECircle
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int HSEWheelId { get; set; }
-        public virtual string Name { get; set; }
-        public virtual string Description { get; set; }
-        public virtual DateTime? DueDate { get; set; }
-        public virtual bool? IsActive { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the HSEWheel table.
-    /// </summary>
-    [Table("HSEWheel", Schema = "dbo")]
-    public partial class HSEWheel
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual string Description { get; set; }
-        public virtual bool? HasFirstReminder { get; set; }
-        public virtual bool? HasPastDueDateReminder { get; set; }
-        public virtual bool? IsActive { get; set; }
-        public virtual string FirstReminderRecepients { get; set; }
-        public virtual string PastDueDateReminderRecepients { get; set; }
+        public virtual bool? IsRental { get; set; }
     }
 
     /// <summary>
@@ -4323,6 +4346,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Date_End { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ExpensePaymentType table.
+    /// </summary>
+    [Table("ExpensePaymentType", Schema = "dbo")]
+    public partial class ExpensePaymentType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>

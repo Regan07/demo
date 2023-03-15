@@ -20,5 +20,6 @@ namespace Avalia.Urdal.DAL
         public int? ProjectId { get; set; }
         public int? CustomerId { get; set; }
         public int? EquipmentId { get; set; }
+        public List<int> HSECircleIds { get; set; }
     }
 }
