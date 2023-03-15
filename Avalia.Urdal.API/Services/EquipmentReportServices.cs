@@ -192,9 +192,14 @@ namespace Avalia.Urdal.API.Services
             return equipmentOverAllReportResults;
         }
 
-        public async Task<string> GenerateEquipmentWithBarcodeExcel()
+        public async Task<string> GenerateEquipmentWithBarcodeExcel(MultipleIntIds ids)
         {
             var allEquipments = await _equipmentRepository.GetAll();
+            if (ids != null && ids.ids != null && ids.ids.Count > 0)
+            {
+                allEquipments = allEquipments.Where(x => ids.ids.Contains(x.Id));
+            }
+
             var allModels = await _equipmentModelRepository.GetAll();
             var allFabricates = await _equipmentFabricateRepository.GetAll();
             return await Task.Run(() =>

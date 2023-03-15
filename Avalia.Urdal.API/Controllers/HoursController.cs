@@ -38,6 +38,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Permission> _permissionsRepository;
         private readonly ICommonSettingService _commonSettingService;
+        private readonly ISyncForIntegrations _syncForIntegrations;
+
 
         private readonly List<string> TimerOthersPermissions = new List<string>
         {
@@ -54,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
              IAuthServices authServices, IDBRepository<AbsenceType> absenceTypeRepo,
              IDBRepository<User> usersRepository,
              IDBRepository<Permission> permissionsRepository,
+             ISyncForIntegrations syncForIntegrations,
              ICommonSettingService commonSettingService)
         {
             _dBRepository = commonManipulations;
@@ -65,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             _permissionsRepository = permissionsRepository;
             _holidaysRepository = holidaysRepository;
             _commonSettingService = commonSettingService;
+            _syncForIntegrations = syncForIntegrations;
         }
 
         [HttpGet]
@@ -488,6 +492,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj = await getTotalWorkingHours_After_Holidays(obj);
                 obj.To_Invoice = 0;
             }
+
+            obj = await _syncForIntegrations.On_HourCreate(obj);
+
             var newObj = await _dBRepository.Add(obj);
 
             //notify hr responsible if is a leave
