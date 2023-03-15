@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using Shark.PdfConvert;
 
 namespace Avalia.Urdal.API.Controllers
@@ -31,13 +32,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _userManipulations;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
         public AbsenceTypeReportsController(IDBProcedureRepository dBProcedureRepository,
             IDBRepository<User> userManipulations,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IAuthServices authServices)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _userManipulations = userManipulations;
             _configuration = configuration;
+            _authServices = authServices;
         }
 
         [HttpPost]
@@ -164,10 +168,24 @@ namespace Avalia.Urdal.API.Controllers
                 orders = string.Join(',', filter.Orders);
             }
             string employees = string.Empty;
+
+            List<int> validUsersList = new List<int>();
+            validUsersList.Add(_authServices.GetUserId());
+            var myEmployees = await getUsersForWhomIAmTheHRResponsible();
+            if(myEmployees != null && myEmployees.Count > 0)
+            {
+                validUsersList.AddRange(myEmployees);
+            }
+
             if (filter.Employees != null && filter.Employees.Count > 0)
             {
-                employees = string.Join(',', filter.Employees);
+                validUsersList = validUsersList.Where(x => filter.Employees.Contains(x)).ToList();
             }
+            if(validUsersList == null || validUsersList.Count == 0)
+            {
+                return hours.ToList();
+            }
+            employees = string.Join(',', validUsersList);
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@type", Constants.HOUR_TYPE_NON_WORKING);
@@ -207,6 +225,26 @@ namespace Avalia.Urdal.API.Controllers
             });
 
             return filePath;
+        }
+
+        private async Task<List<int>> getUsersForWhomIAmTheHRResponsible()
+        {
+            List<int> usersList = new List<int>();
+            var currentUserId = _authServices.GetUserId();
+
+            var users = await _userManipulations.GetAll();
+            foreach (var userObj in users)
+            {
+                if (userObj != null && !string.IsNullOrEmpty(userObj.HR_ResponsibleIds))
+                {
+                    var hrIds = JsonConvert.DeserializeObject<List<int>>(userObj.HR_ResponsibleIds);
+                    if (hrIds != null && hrIds.Contains(currentUserId))
+                    {
+                        usersList.Add(userObj.Id);
+                    }
+                }
+            }
+            return usersList;
         }
     }
 }

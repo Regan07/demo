@@ -456,6 +456,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Hour>> Post(
             [FromServices]IOrderOverviewServices orderOverviewServices,
+            [FromServices] ITimeAndLeaveServices timeAndLeaveServices,
             Hour obj)
         {
             if (obj.User_Id == null || obj.User_Id == 0)
@@ -493,7 +494,7 @@ namespace Avalia.Urdal.API.Controllers
             //notify hr responsible if is a leave
             if(newObj.Type == Constants.HOUR_TYPE_NON_WORKING)
             {
-
+                await timeAndLeaveServices.NotifyOnLeaveApply(newObj);
             }
 
             //sync to order overview
@@ -508,6 +509,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Hour>> Put(
             [FromServices]IOrderOverviewServices orderOverviewServices,
+            [FromServices] ITimeAndLeaveServices timeAndLeaveServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -545,6 +547,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 newObj = await _dBRepository.Update(newObj);
+
+                //notify hr responsible if is a leave
+                if (newObj.Type == Constants.HOUR_TYPE_NON_WORKING)
+                {
+                    await timeAndLeaveServices.NotifyOnLeaveApply(newObj);
+                }
 
                 //sync to order overview
                 if (newObj.State == Constants.HOUR_STATE_APPROVED)
