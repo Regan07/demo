@@ -1331,15 +1331,16 @@ namespace Avalia.Urdal.API.Services
                             }
                             else
                             {
-                                if (getHourCostFromEmployee)
+                                if (getHourCostFromEmployee && userObj != null)
                                 {
-                                    orderOverview.Net_Price = userObj != null && userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
+                                    orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
+                                    orderOverview.Base_Price = CommonHelper.ParseStringToDecimal(userObj.Payment);
                                 }
                                 else
                                 {
                                     orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                    orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                                 }
-                                orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                             }
 
                             orderOverview.Unit_Id = hourUnitId;
