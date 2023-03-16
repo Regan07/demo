@@ -1536,7 +1536,47 @@ namespace Avalia.Urdal.API.Services
         }
 
         #endregion
-    
-    
+
+
+        #region Hour
+
+        public async Task<Hour> On_HourCreate(Hour hour)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+                
+            }
+
+            
+            return hour;
+        }
+
+        public async Task<Hour> On_HourUpdate(Hour hour)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+
+            }
+
+
+            return hour;
+        }
+
+        public async Task<Hour> On_HourDelete(Hour hour)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+
+            }
+            
+            return hour;
+        }
+
+        #endregion
+
+
     }
 }
