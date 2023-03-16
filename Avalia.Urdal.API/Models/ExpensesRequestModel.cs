@@ -24,6 +24,8 @@ namespace Avalia.Urdal.API.Models
         public int CreatedBy { get; set; }
         public string CreatedBy_Name { get; set; }
         public string PaidWith { get; set; }
+        public int ExpensePaymentTypeId { get; set; }
+        public string ExpensePaymentType_Name { get; set; }
         public string ReceiptLink { get; set; }
         public string Sharepoint_ReceiptName { get; set; }
         public DateTime? Date { get; set; }
