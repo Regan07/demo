@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     foreach (var circle in allHSEWheelCircles)
                     {
-                        var beforeDueDate = circle.DueDate != null ? circle.DueDate.Value.AddMonths(-1) : DateTime.MinValue;
+                        DateTime? beforeDueDate = circle.DueDate != null ? circle.DueDate.Value.AddMonths(-1) : null;
                         var allTasks = listOfTasks.Where(x => x.HSECircleId == circle.Id).ToList();
                         var completedTasks = new List<ToDo>();
                         if (completedTaskStatus != null)
@@ -93,11 +93,11 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             circle.Color = "#33ab2f";
                         }
-                        else if (allTasks.Any(x => x.DueDate < DateTime.Now))
+                        else if (allTasks.Any(x => x.DueDate < DateTime.Now && x.TaskStatusId != completedTaskStatus.Id))
                         {
                             circle.Color = "#f84848";
                         }
-                        else if (allTasks.Any(x => DateTime.Now >= beforeDueDate))
+                        else if (beforeDueDate != null && allTasks.Any(x => DateTime.Now >= beforeDueDate && x.TaskStatusId != completedTaskStatus.Id))
                         {
                             circle.Color = "#c6ca2d";
                         }
