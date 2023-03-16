@@ -855,6 +855,8 @@ namespace Avalia.Urdal.API.Services
                 var jsonData = JsonConvert.SerializeObject(formData);
                 StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
 
+                _logger.LogInfo($"UNI {method} - ur: {url}, body: {jsonData}");
+
                 switch (method)
                 {
                     case "GET":
@@ -874,7 +876,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                _logger.LogInfo($"UNI {method} - ur: {url}, body: {JsonConvert.SerializeObject(formData)}");
+                
                 throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
