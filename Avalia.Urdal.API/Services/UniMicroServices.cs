@@ -240,7 +240,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                throw new Exception("Something went wrong during UniMicro syncing! Error: " + ex.Message);
+                throw new Exception("Something went wrong during UniMicro syncing! Error: " + ex.Message +$"\n {response}");
             }
         }
 
@@ -855,6 +855,8 @@ namespace Avalia.Urdal.API.Services
                 var jsonData = JsonConvert.SerializeObject(formData);
                 StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
 
+                _logger.LogInfo($"UNI {method} - ur: {url}, body: {jsonData}");
+
                 switch (method)
                 {
                     case "GET":
@@ -874,6 +876,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
+                
                 throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
