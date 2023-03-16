@@ -10,6 +10,7 @@ namespace Avalia.Urdal.DTO.UserAccess
         public string Name{ get; set; }
         public string Name_EN { get; set; }
         public string Name_NO { get; set; }
+        public string Name_PO { get; set; }
         public int? Order_No { get; set; }
         public bool CanAccessPage { get; set; }
         public int Parent_Id { get; set; }
@@ -55,6 +56,7 @@ namespace Avalia.Urdal.DTO.UserAccess
         public string TranslationKey { get; set; }
         public string En_Name { get; set; }
         public string No_Name { get; set; }
+        public string Po_Name { get; set; }
         public List<UserMenus> ChildPages { get; set; }
     }
     public class UserMenusResponse
