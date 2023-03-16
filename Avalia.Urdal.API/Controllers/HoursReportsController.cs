@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<HourAddition> _hourAdditionsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -48,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
            IDBRepository<User> userRepository,
            IDBRepository<HourAddition> hourAdditionsRepository,
            IDBRepository<SystemConfiguration> systemConfigRepo,
+           IDBRepository<CommonSetting> commonSettingRepo,
            IConfiguration configuration,
            IDocumentManagementServices documentManagementServices)
         {
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _userRepository = userRepository;
+            _commonSettingRepo = commonSettingRepo;
             _configuration = configuration;
             _documentManagementServices = documentManagementServices;
         }
@@ -443,26 +446,32 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> GenerateXlsxStandardReport(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
         {
             string file = string.Empty;
+            var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
             if (filter.Type == 0)// Per Project
             {
-                file = await GenerateReportPerProject(filter, hourAdditions);
+                file = await GenerateReportPerProject(filter, hourAdditions, reportLogoUrl);
             }
             else if (filter.Type == 1)// Per Order
             {
-                file = await GenerateReportPerOrder(filter, hourAdditions, havingProjectModule);
+                file = await GenerateReportPerOrder(filter, hourAdditions, havingProjectModule, reportLogoUrl);
             }
             else if (filter.Type == 2)// Per Employee
             {
-                file = await GenerateReportPerEmployee(filter);
+                file = await GenerateReportPerEmployee(filter, reportLogoUrl);
             }
             else if (filter.Type == 3)// Per Customer
             {
-                file = await GenerateReportPerCustomer(filter);
+                file = await GenerateReportPerCustomer(filter, reportLogoUrl);
             }
             return file;
 
         }
-        private async Task<string> GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule)
+        private async Task<string> GenerateReportPerOrder(OrderHourReportFilter filter, List<HourAddition> hourAdditions, bool havingProjectModule, string reportLogoUrl)
         {
             GenerateStandardReportPerOrder generator = new GenerateStandardReportPerOrder();
             var records = await GetStandardReportResultPerOrder(filter);
@@ -470,15 +479,15 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule, fileName);
+                reportFile = await generator.GenerateWithOnlySum(records, hourAdditions, havingProjectModule, fileName, reportLogoUrl);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule, fileName);
+                reportFile = await generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl);
             }
             return reportFile;
         }
-        private async Task<string> GenerateReportPerEmployee(OrderHourReportFilter filter)
+        private async Task<string> GenerateReportPerEmployee(OrderHourReportFilter filter, string reportLogoUrl)
         {
             GenerateStandardReportPerEmployee generator = new GenerateStandardReportPerEmployee();
             var records = await GetStandardReportResultPerEmployee(filter);
@@ -488,24 +497,24 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (filter.ShowOnlySumWithoutOrders)
                 {
-                    reportFile = generator.GenerateWithOnlySumWithoutOrders(records, fileName);
+                    reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl);
                 }
                 else
                 {
-                    reportFile = generator.GenerateWithOnlySum(records, fileName);
+                    reportFile = await generator.GenerateWithOnlySum(records, fileName, reportLogoUrl);
                 }
             }
             else if(filter.ShowOnlySumWithoutOrders)
             {
-                reportFile = generator.GenerateWithOnlySumWithoutOrders(records, fileName);
+                reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName);
+                reportFile = await generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName, reportLogoUrl);
             }
             return reportFile;
         }
-        private async Task<string> GenerateReportPerCustomer(OrderHourReportFilter filter)
+        private async Task<string> GenerateReportPerCustomer(OrderHourReportFilter filter, string reportLogoUrl)
         {
             GenerateStandardReportPerCustomer generator = new GenerateStandardReportPerCustomer();
             var records = await GetStandardReportResultPerCustomer(filter);
@@ -513,16 +522,16 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records, fileName);
+                reportFile = await generator.GenerateWithOnlySum(records, fileName, reportLogoUrl);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName);
+                reportFile = await generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName, reportLogoUrl);
             }
             return reportFile;
         }
 
-        private async Task<string> GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions)
+        private async Task<string> GenerateReportPerProject(OrderHourReportFilter filter, List<HourAddition> hourAdditions, string reportLogoUrl)
         {
             GenerateStandardReportPerProject generator = new GenerateStandardReportPerProject();
             var records = await GetStandardReportResultPerProject(filter);
@@ -530,11 +539,11 @@ namespace Avalia.Urdal.API.Controllers
             string fileName = getReportFileName(filter);
             if (filter.ShowOnlySum)
             {
-                reportFile = generator.GenerateWithOnlySum(records, hourAdditions, fileName);
+                reportFile = await generator.GenerateWithOnlySum(records, hourAdditions, fileName, reportLogoUrl);
             }
             else
             {
-                reportFile = generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, fileName);
+                reportFile = await generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, fileName, reportLogoUrl);
             }
             return reportFile;
         }

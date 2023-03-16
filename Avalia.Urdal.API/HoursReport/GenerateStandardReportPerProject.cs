@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
@@ -17,7 +18,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
-        public string GenerateWithOnlySum(List<HourReportsByProject> records, List<HourAddition> hourAdditions, string fileName)
+        public async Task<string> GenerateWithOnlySum(List<HourReportsByProject> records, List<HourAddition> hourAdditions, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -31,6 +32,27 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+                        
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+                
                 //Headers
                 row++;
                 worksheet.Cells[$"A{row}"].Value = "Prosjekt";
@@ -114,7 +136,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
             return filePath;
         }
 
-        public string GenerateWithDetails(List<HourReportsByProject> records, List<string> reportHeaders, List<string> columns, List<HourAddition> allAdditions, string fileName)
+        public async Task<string> GenerateWithDetails(List<HourReportsByProject> records, List<string> reportHeaders, List<string> columns, List<HourAddition> allAdditions, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -129,6 +151,26 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
                 int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
 
                 double grandSum = 0;
                 double grandBreakSum = 0;

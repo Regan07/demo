@@ -788,7 +788,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"C{row}"].Value = orders[i].SalesReference;
                     worksheet.Cells[$"D{row}"].Value = orders[i].Supplier_Name;
                     worksheet.Cells[$"E{row}"].Value = orders[i].Warehouse_Name;
-                    worksheet.Cells[$"F{row}"].Value = orders[i].OrderDate != null ? orders[i].OrderDate.ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"F{row}"].Value = orders[i].OrderDate.ToString("dd.MM.yyyy");
                     worksheet.Cells[$"G{row}"].Value = orders[i].Estimated_Date != null ? orders[i].Estimated_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                     worksheet.Cells[$"H{row}"].Value = orders[i].Confirmed_Date != null ? orders[i].Confirmed_Date.Value.ToString("dd.MM.yyyy") : string.Empty;
                     worksheet.Cells[$"I{row}"].Value = getOrderPriority(orders[i].Priority);
