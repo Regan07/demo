@@ -29,7 +29,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<WorkType> _workTypeRepository;
-        private readonly IDBRepository<Budget> _budgetRepository;
         public OrderDashboardServices(
             IAuthServices authServices,
             IDBRepository<Hour> hoursRepository,
@@ -42,8 +41,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<User> usersRepository,
-            IDBRepository<WorkType> workTypeRepository,
-            IDBRepository<Budget> budgetRepository)
+            IDBRepository<WorkType> workTypeRepository)
         {
             _orderOverviewRepository = orderOverviewRepository;
             _authServices = authServices;

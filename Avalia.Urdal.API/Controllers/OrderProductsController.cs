@@ -20,6 +20,8 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
 using System.Globalization;
+using System.Drawing;
+using OfficeOpenXml.Drawing;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -36,6 +38,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IConfiguration _configuration;
@@ -49,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Customer> customerRepository,
             IDBRepository<User> userRepository,
             IDBRepository<Order> orderRepository,
+            IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IConfiguration configuration,
@@ -62,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             _customerRepository = customerRepository;
             _userRepository = userRepository;
             _orderRepository = orderRepository;
+            _commonSettingRepo = commonSettingRepo;
             _invoiceItemRepository = invoiceItemRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _configuration = configuration;
@@ -371,7 +376,16 @@ namespace Avalia.Urdal.API.Controllers
             if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
             else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
             fileName += ".xlsx";
-            var resultFileName = Path.GetFileName(GenerateExcel(await results, fileName, filter.SelectedColumns));
+
+            var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            string xlsxFile = await GenerateExcel(await results, fileName, filter.SelectedColumns);
+            var resultFileName = Path.GetFileName(xlsxFile);
             if (filter.SaveReport && filter.Order != 0) await uploadReportToStorage(resultFileName, filter.Order);
             return resultFileName;
         }
@@ -404,6 +418,14 @@ namespace Avalia.Urdal.API.Controllers
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             string nameAppendDateString = string.Empty;
             if (shareReportModel.Start != null && shareReportModel.End != null) nameAppendDateString = $"{shareReportModel.Start.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}-{shareReportModel.End.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}";
+
+            var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
             if (shareReportModel.FileSendType == 1)//pdf only
             {
                 string fileName = "Rapport_Vareforbruk_";
@@ -423,7 +445,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(nameAppendDateString)) fileName += nameAppendDateString;
                 else fileName += DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss");
                 fileName += ".xlsx";
-                string xlsxFile = GenerateExcel(results, fileName, shareReportModel.Request.SelectedColumns);
+                string xlsxFile = await GenerateExcel(results, fileName, shareReportModel.Request.SelectedColumns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -442,7 +464,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await GetReportResult(shareReportModel.Request);
-                string xlsxFile = GenerateExcel(results, fileNameExcel, shareReportModel.Request.SelectedColumns);
+                string xlsxFile = await GenerateExcel(results, fileNameExcel, shareReportModel.Request.SelectedColumns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
@@ -790,7 +812,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private string GenerateExcel(List<OrderProductReportResult> records, string fileName, List<string> selectedColumns)
+        private async Task<string> GenerateExcel(List<OrderProductReportResult> records, string fileName, List<string> selectedColumns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName;
@@ -804,6 +826,33 @@ namespace Avalia.Urdal.API.Controllers
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
+                
+                var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id > 0);
+                var reportLogoUrl = string.Empty;
+                if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+                {
+                    reportLogoUrl = commonSetting.Report_Logo;
+                }
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (System.IO.File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
                 row++;
                 foreach (var column in selectedColumns.Select((value, index) => (value, index)))
                 {
