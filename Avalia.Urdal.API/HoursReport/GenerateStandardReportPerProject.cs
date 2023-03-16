@@ -77,8 +77,8 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         projectTotalAmount = projectTotalAmount + order.Hours.Sum(x => x.Amount) ?? 0;
                         projectTotalToInvoice = projectTotalToInvoice + order.Hours.Sum(x => x.To_Invoice) ?? 0;
 
-
-                        foreach (var hour in order.Hours)
+                        var orderHours = order.Hours.OrderBy(x => x.Start_Date);
+                        foreach (var hour in orderHours)
                         {
                             if (!string.IsNullOrEmpty(hour.HourAdditions))
                             {
@@ -268,7 +268,8 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         }
 
                         //Hours
-                        foreach (var hour in order.Hours)
+                        var orderHours = order.Hours.OrderBy(x => x.Start_Date);
+                        foreach (var hour in orderHours)
                         {
                             row++;
                             excelColumnIndex = 0;

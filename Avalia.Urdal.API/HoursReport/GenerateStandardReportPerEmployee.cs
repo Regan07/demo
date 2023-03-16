@@ -292,6 +292,8 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
 
 
                         //Hours
+                        order.Hours.OrderBy(x => x.Start_Date);
+
                         foreach (var hour in order.Hours)
                         {
                             row++;

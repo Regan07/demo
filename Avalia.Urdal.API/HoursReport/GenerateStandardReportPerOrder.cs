@@ -82,7 +82,9 @@ namespace Avalia.Urdal.API.HoursReport
                     }
 
                     float additionVal = 0;
-                    foreach(var hour in item.Hours)
+                    
+                    item.Hours.OrderBy(x => x.Start_Date);
+                    foreach (var hour in item.Hours)
                     {
                         if (!string.IsNullOrEmpty(hour.HourAdditions))
                         {
@@ -228,6 +230,8 @@ namespace Avalia.Urdal.API.HoursReport
                         }
                     }
                     //Hours
+                    item.Hours.OrderBy(x => x.Start_Date);
+
                     foreach (var hour in item.Hours)
                     {
                         row++;
