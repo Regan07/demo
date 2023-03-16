@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GetBarcodeReport(
             MultipleIntIds ids)
         {
-            string filePath = await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel();
+            string filePath = await _equipmentReportServices.GenerateEquipmentWithBarcodeExcel(ids);
             return Path.GetFileName(filePath);
         }
 
