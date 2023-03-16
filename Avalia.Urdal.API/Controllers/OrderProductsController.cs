@@ -545,7 +545,6 @@ namespace Avalia.Urdal.API.Controllers
             var getAllCustomers = await _customerRepository.GetAll();
             var getAllProducts = await _productRepository.GetAll();
             var getAllUsers = await _userRepository.GetAll();
-            //var getAllOrderProducts = await _dBRepository.GetAll();
             var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
@@ -554,7 +553,6 @@ namespace Avalia.Urdal.API.Controllers
                 if (request.ShowOnlyUnInvoiced) orderOverviewItems = orderOverviewItems.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0).ToList();
                 if (request.Products != null && request.Products.Count > 0)
                 {
-                  //  getAllOrderProducts = getAllOrderProducts.Where(x => x.ProductId != null && request.Products.Contains((int)x.ProductId)).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && request.Products.Contains((int)x.Product_Id)).ToList();
                 }
                 if(request.ProductTypes != null && request.ProductTypes.Count > 0)
@@ -565,130 +563,85 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (request.Order != 0)
                 {
-                  //  getAllOrderProducts = getAllOrderProducts.Where(x => x.OrderId == request.Order).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Order_Id == request.Order).ToList();
                 }
                 if (request.Customer != 0)
                 {
                     var customerOrders = getAllOrders.Where(x => x.CustomerId == request.Customer);
                     var orderIds = customerOrders.Select(x => x.Id);
-                  //  getAllOrderProducts = getAllOrderProducts.Where(x => orderIds.Contains(x.OrderId)).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => orderIds.Contains(x.Order_Id)).ToList();
                 }
 
                 if(request.Start != null)
                 {
-                  //  getAllOrderProducts = getAllOrderProducts.Where(x => x.DateUsed != null && x.DateUsed >= request.Start).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On >= request.Start).ToList();
                 }
 
                 if (request.End != null)
                 {
-                   // getAllOrderProducts = getAllOrderProducts.Where(x => x.DateUsed != null && x.DateUsed <= request.End).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On <= request.End).ToList();
                 }
             }
             
-            //if (getAllOrderProducts != null)
-            //{
-            //    foreach (var orderProduct in getAllOrderProducts)
-            //    {
-            //        var getOrder = getAllOrders.Find(x => x.Id == orderProduct.OrderId);
-            //        Customer getCustomer = null;
-            //        if(getOrder != null)
-            //        {
-            //            getCustomer = getAllCustomers.Find(x => x.Id == getOrder.CustomerId);
-            //        }
-                    
-            //        var getProduct = getAllProducts.Find(x => x.Id == orderProduct.ProductId);
-            //        var getUser = getAllUsers.Find(x => x.Id == orderProduct.UserId);
-
-            //        OrderProductReportResult orderResult = new OrderProductReportResult();
-            //        orderResult.Id = orderProduct.Id;
-            //        orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
-            //        orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
-            //        orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
-            //        orderResult.ProductName = getProduct != null ? getProduct.Name : orderProduct.Product_Text;
-            //        orderResult.ProductNumber = getProduct != null ? getProduct.Number : string.Empty;
-            //        orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
-            //        orderResult.UsedDate = orderProduct.DateUsed;
-            //        orderResult.UsedQty = orderProduct.Qty;
-            //        orderResult.Cost = orderProduct.Qty * orderProduct.Cost;
-            //        orderResult.Sale_Price = orderProduct.Qty * orderProduct.Price;
-            //        if(orderProduct.Invoice_Item_Id != null)
-            //        {
-            //            var invoiceItemObj = getAllInvoiceItems.FirstOrDefault(x => x.Id == orderProduct.Invoice_Item_Id);
-            //            if(invoiceItemObj != null)
-            //            {
-            //                orderResult.Db = (float)invoiceItemObj.DB;
-            //            }
-            //        }
-                    
-            //        if(orderResult.Db == null)
-            //        {
-            //            orderResult.Db = orderResult.Sale_Price - orderResult.Cost;
-            //        }
-                    
-            //        result.Add(orderResult);
-            //    }
-            //}
-
             if(orderOverviewItems != null)
             {
                 var productTypes = await _productTypeRepository.GetAll();
                 foreach (var orderProduct in orderOverviewItems)
                 {
                     var getOrder = getAllOrders.FirstOrDefault(x => x.Id == orderProduct.Order_Id);
-                    Customer getCustomer = null;
                     if (getOrder != null)
                     {
-                        getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.CustomerId);
-                    }
+                        Customer getCustomer = null;
+                        if (getOrder != null)
+                        {
+                            getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.CustomerId);
+                        }
 
-                    var getUser = getAllUsers.FirstOrDefault(x => x.Id == orderProduct.Created_By);
+                        var getUser = getAllUsers.FirstOrDefault(x => x.Id == orderProduct.Created_By);
 
-                    OrderProductReportResult orderResult = new OrderProductReportResult();
-                    orderResult.Id = orderProduct.Id;
-                    orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
-                    orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
+                        OrderProductReportResult orderResult = new OrderProductReportResult();
+                        orderResult.Id = orderProduct.Id;
+                        orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
+                        orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
 
-                    if(getOrder != null)
-                    {
-                        orderResult.OrderId = getOrder.Id;
-                        orderResult.Status = getOrder.Status ?? 0;
-                        orderResult.Responsible_Id = getOrder.Responsible_Id;
-                        orderResult.SharePoint_Id = getOrder.SharePoint_Id;
-                        orderResult.ProjectLead_Id = getOrder.ProjectLead_Id;
-                        orderResult.Participant = getOrder.Participant;
-                    }
+                        if(getOrder != null)
+                        {
+                            orderResult.OrderId = getOrder.Id;
+                            orderResult.Status = getOrder.Status ?? 0;
+                            orderResult.Responsible_Id = getOrder.Responsible_Id;
+                            orderResult.SharePoint_Id = getOrder.SharePoint_Id;
+                            orderResult.ProjectLead_Id = getOrder.ProjectLead_Id;
+                            orderResult.Participant = getOrder.Participant;
+                        }
                     
 
-                    orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
-                    orderResult.ProductName =  orderProduct.Description;
-                    orderResult.ProductNumber = orderProduct.Number;
+                        orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
+                        orderResult.ProductName =  orderProduct.Description;
+                        orderResult.ProductNumber = orderProduct.Number;
 
-                    var productObj = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                    if(productObj != null)
-                    {
-                        var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
-                        if(productType != null)
+                        var productObj = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                        if(productObj != null)
                         {
-                            orderResult.ProductType = productType.Name;
+                            var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
+                            if(productType != null)
+                            {
+                                orderResult.ProductType = productType.Name;
+                            }
                         }
+
+                        orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
+                        orderResult.UsedDate = orderProduct.Created_On;
+                        var qty = orderProduct.Qty ?? 0;
+                        orderResult.UsedQty = (float)qty;
+                        var cost = orderProduct.Net_Price ?? 0;
+                        orderResult.Cost = (float)qty * (float)cost;
+                        var price = orderProduct.Base_Price ?? 0;
+                        orderResult.Sale_Price = (float)qty * (float)price;
+                        var db = orderProduct.DB ?? 0;
+                        orderResult.Db = (float)db;
+
+                        result.Add(orderResult);
                     }
-
-                    orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
-                    orderResult.UsedDate = orderProduct.Created_On;
-                    var qty = orderProduct.Qty ?? 0;
-                    orderResult.UsedQty = (float)qty;
-                    var cost = orderProduct.Net_Price ?? 0;
-                    orderResult.Cost = (float)qty * (float)cost;
-                    var price = orderProduct.Base_Price ?? 0;
-                    orderResult.Sale_Price = (float)qty * (float)price;
-                    var db = orderProduct.DB ?? 0;
-                    orderResult.Db = (float)db;
-
-                    result.Add(orderResult);
                 }
             }
 
