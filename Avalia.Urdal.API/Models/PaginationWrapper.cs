@@ -103,6 +103,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Followup_From { get; set; }
         public DateTime? Followup_To { get; set; }
         public string DistrictSearchTerm { get; set; }
+        public bool AvailableForRental { get; set; }
     }
     public class ToDoPaginationRequest : PaginationRequest
     {

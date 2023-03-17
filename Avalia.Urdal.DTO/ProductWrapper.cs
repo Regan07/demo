@@ -114,4 +114,10 @@ namespace Avalia.Urdal.DTO
         public string AlternativeProductNumber_2 { get; set; }
         public float? SupplierPrice { get; set; }
     }
+
+    public class ProductEarningAndDiscount
+    {
+        public decimal? EarningPercentageValue { get; set; }
+        public decimal? DiscountPercentageValue { get; set; }
+    }
 }

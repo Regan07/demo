@@ -2374,7 +2374,7 @@ namespace Avalia.Urdal.API.Controllers
                                     }
                                 }
                             }
-                            catch (Exception ex)
+                            catch
                             {
 
                             }

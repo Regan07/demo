@@ -37,6 +37,9 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
         }
 
+        // Documentation Link
+        // https://vbapi.ecitapps.com/docs/index.html
+
         private async Task<VismaBusinessApiConfiguration> getVismaBusinessConfiguration()
         {
             var vismaBusinessApiConfig = await _vismaBusinessApiConfigRepository.GetSingle(x => x.Id != 0);
@@ -101,7 +104,7 @@ namespace Avalia.Urdal.API.Services
             if (customer.IsCustomer == true)
             {
                 var vismaCustomer = mapCustomerToVismaCustomer(customer);
-
+                // var customersGetResponse = await MakeAPIRequest("GET", "Customers", vismaCustomer);
                 var response = await MakeAPIRequest("POST", "Customers", vismaCustomer);
                 vismaCustomer = JsonConvert.DeserializeObject<VismaBusinessCustomerModel>(response);
                 //
@@ -119,13 +122,14 @@ namespace Avalia.Urdal.API.Services
         {
             VismaBusinessCustomerModel model = new VismaBusinessCustomerModel();
             model.customerNo = customer.Custom_Number ?? 0;
-            model.companyNo = customer.OrganizationNumber;
+            // model.companyNo = customer.OrganizationNumber;
             model.name = customer.Name;
             model.addressLine1 = customer.Address;
             // model.addressLine2 = customer.Address;
             model.postalArea = customer.City;
             model.postCode = customer.PostCode;
-            // model.countryNo = customer.Country;
+            model.countryNo = 0; // customer.Country
+            model.paymentTermsForCustomer = 0;
             model.phone = customer.Phone;
             // model.mobilePhone = customer.Phone;
             model.emailAddress = customer.Email;

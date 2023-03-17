@@ -63,6 +63,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEvents(string startDate, string endDate);
         Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEventsByUser(string startDate, string endDate,int userId);
         Task<IEnumerable<LeaveList>> GetLeaveList();
+        Task<IEnumerable<OrderEquipmentRental>> PaginateOrderEquipmentRental(DynamicParameters parameters);
 
         Task<int> UpsertCustomerForTripletex(string tripletexId);
 

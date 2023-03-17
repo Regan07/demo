@@ -10,6 +10,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Security.Cryptography;
+using System.Net;
+using System.Drawing;
+using System.Drawing.Imaging;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -142,7 +145,7 @@ namespace Avalia.Urdal.API.Helpers
             return value;
         }
 
-        public static bool ParseInt(string? s, out int result)
+        public static bool ParseInt(string s, out int result)
         {
             int value = 0;
             if (!string.IsNullOrEmpty(s))
@@ -316,6 +319,29 @@ namespace Avalia.Urdal.API.Helpers
         {
             Random random = new Random();
             return random.Next(0, 100000);
+        }
+
+        public static async Task<string> SaveImageFromUrl(string imageUrl)
+        {
+
+            using var httpClient = new HttpClient();
+
+            // Get the file extension
+            var uri = new Uri(imageUrl);
+            var uriWithoutQuery = uri.GetLeftPart(UriPartial.Path);
+            var fileExtension = Path.GetExtension(uriWithoutQuery);
+
+            var directoryPath = GetTempFolderPath();
+            // Create file path and ensure directory exists
+
+            var path = Path.Combine(directoryPath, $"{Guid.NewGuid()}{fileExtension}");
+            Directory.CreateDirectory(directoryPath);
+
+            // Download the image and write to the file
+            var imageBytes = await httpClient.GetByteArrayAsync(uri);
+            await File.WriteAllBytesAsync(path, imageBytes);
+
+            return path;
         }
 
         public static string GenerateCode()

@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
 using OfficeOpenXml;
+using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
@@ -16,7 +17,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
-        public string GenerateWithOnlySum(List<HourReportsByCustomer> records, string fileName)
+        public async Task<string> GenerateWithOnlySum(List<HourReportsByCustomer> records, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -30,6 +31,25 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
                 foreach (var item in records)
                 {
                     //project row
@@ -81,7 +101,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
             return filePath;
         }
 
-        public string GenerateWithDetails(List<HourReportsByCustomer> records, List<string> reportHeaders, List<string> columns, string fileName)
+        public async Task<string> GenerateWithDetails(List<HourReportsByCustomer> records, List<string> reportHeaders, List<string> columns, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -96,6 +116,25 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
                 int row = 0;
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
                 foreach (var item in records)
                 {
                     //customer row
@@ -164,8 +203,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     //Orders
                     foreach (var order in item.Orders)
                     {
-                       
+
                         //Hours
+                        order.Hours.OrderBy(x => x.Start_Date);
                         foreach (var hour in order.Hours)
                         {
                             row++;

@@ -61,8 +61,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<HSEWheelModel>>> GetWheelsWithCircles()
         {
             List<HSEWheelModel> hSEWheels = new List<HSEWheelModel>();
-            var listOfWheels = await _commonManipulations.GetAll();
-            var listOfCircles = await _circleManipulations.GetAll();
+            var listOfWheels = await _commonManipulations.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
+            var listOfCircles = await _circleManipulations.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
             var listOfTasks = await _taskManipulations.GetAll();
             var completedTaskStatus = await _taskStatusManipulations.GetSingle(x => x.IsClosed != null && (bool)x.IsClosed);
             if (listOfWheels != null)

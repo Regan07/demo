@@ -280,5 +280,7 @@ namespace Avalia.Urdal.API.Models
         public static string BG_JOB_ACTION_BULK_DOC_META_UPDATE = "bulk_doc_meta_update";
         public static string BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE = "bulk_doc_header_footer_update";
 
+        public static string BUDGET_TYPE_SIMPLE = "simple";
+        public static string BUDGET_TYPE_QUARTERLY = "quarterly";
     }
 }
