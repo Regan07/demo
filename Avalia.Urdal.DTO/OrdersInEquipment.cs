@@ -27,4 +27,28 @@ namespace Avalia.Urdal.DTO
         public string SharePoint_Link { get; set; }
         public bool? IsActive { get; set; }
     }
+
+    public class OrderEquipmentRental
+    {
+        public int Id { get; set; }
+        public int OrderId { get; set; }
+        public int EquipmentId { get; set; }
+        public string Number { get; set; }
+        public string SerialNumber { get; set; }
+        public DateTime? RentStart { get; set; }
+        public DateTime? RentEnd { get; set; }
+        public string Comments { get; set; }
+        public decimal PriceMonthly { get; set; }
+        public decimal PriceOneTime { get; set; }
+        public bool? IsPaused { get; set; }
+        public DateTime? PausedOn { get; set; }
+        public string ModelName { get; set; }
+        public string Barcode { get; set; }
+        public decimal Total { get; set; }
+    }
+
+    public class OrderEquipmentRentalPaginationRequest : PaginationRequestIntegration
+    {
+        public string OrderId { get; set; }
+    }
 }
