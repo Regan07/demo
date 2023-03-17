@@ -1161,7 +1161,7 @@ namespace Avalia.Urdal.API.Services
                             result.Supplier = new TripletexEntity() { id = supplierResponse.value.id, url = supplierResponse.value.url };
                         }
                     }
-                    catch (Exception ex)
+                    catch
                     {
 
                     }

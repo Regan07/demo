@@ -346,13 +346,13 @@ namespace Avalia.Urdal.API.Controllers
                                     }
                                 }
                             }
-                            catch (Exception ex) { }
+                            catch { }
                         }
                     }
                 }
                 return receipts;
             }
-            catch (Exception ex)
+            catch
             {
                 throw;
             }

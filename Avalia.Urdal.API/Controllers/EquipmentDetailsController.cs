@@ -112,9 +112,9 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task UpdateDefaultListItem(EquipmentDetail obj)
         {
-            if (obj.IsDefault != null && (bool)obj.IsDefault)
+            if ((bool)obj.IsDefault)
             {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allRecords = await _commonManipulations.GetMultiple(x => (bool)x.IsDefault);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)

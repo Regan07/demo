@@ -9,35 +9,25 @@ namespace Avalia.Urdal.API.Models
 {
     public class OrderHourReport
     {
-    }
-
-    public class HourReportsByWorkType
-    {
         public int OrderId { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
         public string CustomerName { get; set; }
-        public string WorkTypeName { get; set; }
         public string SharePoint_Id { get; set; }
         public int? Responsible_Id { get; set; }
         public string Participant { get; set; }
         public int? ProjectLead_Id { get; set; }
         public int? Status { get; set; }
-        
+    }
+
+    public class HourReportsByWorkType : OrderHourReport
+    {
+        public string WorkTypeName { get; set; }
         public List<HoursInDetail> Hours { get; set; }
     }
 
-    public class HourReportsByOrder
+    public class HourReportsByOrder : OrderHourReport
     {
-        public int OrderId { get; set; }
-        public string OrderNumber { get; set; }
-        public string CustomerName { get; set; }
-        public string SharePoint_Id { get; set; }
-        public int? Responsible_Id { get; set; }
-        public string Participant { get; set; }
-        public int? ProjectLead_Id { get; set; }
-        public int? Status { get; set; }
-        // public string OrderName { get; set; }
         public List<HoursInDetail> Hours { get; set; }
     }
 
@@ -129,14 +119,14 @@ namespace Avalia.Urdal.API.Models
 
     public class OrderProductReportResultView
     {
-        public List<OrderProductReportResult> OrderProducts { get; set; }
+        public List<OrderOverviewReportOrder> Orders { get; set; }
         public float Total_UsedQty { get; set; }
         public float? Total_Cost { get; set; }
         public float? Total_Sale_Price { get; set; }
         public float? Total_Db { get; set; }
     }
 
-    public class OrderProductReportResult
+    public class OrderOverviewReportOrder
     {
         public int Id { get; set; }
         public string CustomerName { get; set; }
@@ -149,7 +139,12 @@ namespace Avalia.Urdal.API.Models
         public string Participant { get; set; }
         public int? ProjectLead_Id { get; set; }
         public int? Status { get; set; }
+        public List<OrderOverviewReportProduct> OrderProducts { get; set; }
+    }
 
+    public class OrderOverviewReportProduct
+    {
+        public int Id { get; set; }
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public string ProductType { get; set; }
@@ -159,16 +154,5 @@ namespace Avalia.Urdal.API.Models
         public float? Cost { get; set; }
         public float? Sale_Price { get; set; }
         public float? Db { get; set; }
-    }
-
-    public class ProductView
-    {
-        public int Id { get; set; }
-        public string Number { get; set; }
-        public string Name { get; set; }
-        public float Qty { get; set; }
-        public DateTime? Used { get; set; }
-        public decimal Price { get; set; }
-        public decimal Cost { get; set; }
     }
 }
