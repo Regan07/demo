@@ -83,6 +83,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string Key { get; set; }
         public virtual string En_Value { get; set; }
         public virtual string No_Value { get; set; }
+        public virtual string Po_Value { get; set; }
     }
 
 }

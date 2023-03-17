@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<WorkType> _workTypeRepository;
+        private readonly IDBRepository<Budget> _budgetRepository;
         public OrderDashboardServices(
             IAuthServices authServices,
             IDBRepository<Hour> hoursRepository,
@@ -41,7 +42,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<User> usersRepository,
-            IDBRepository<WorkType> workTypeRepository)
+            IDBRepository<WorkType> workTypeRepository,
+            IDBRepository<Budget> budgetRepository)
         {
             _orderOverviewRepository = orderOverviewRepository;
             _authServices = authServices;
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _usersRepository = usersRepository;
             _workTypeRepository = workTypeRepository;
+            _budgetRepository = budgetRepository;
         }
 
         public async Task<OrderDashboardWidgetChartResult> GetOrderWidgetChartResult(OrderDashboardRequest model)
@@ -108,6 +111,30 @@ namespace Avalia.Urdal.API.Services
                     expectedCost = (decimal)(projectObj.ExpectedCost ?? 0);
                     expectedSale = (decimal)(projectObj.ExpectedSale ?? 0);
                     expectedEarning = (decimal)(projectObj.ExpectedEarning ?? 0);
+                    if (projectObj.BudgetType == Constants.BUDGET_TYPE_QUARTERLY)
+                    {
+                        expectedSale = 0;
+                        expectedCost = 0;
+                        expectedEarning = 0;
+                        var startYear = DateTime.Now.Year; //  projectObj.StartDate != null ? projectObj.StartDate.Value.Year : DateTime.Now.Year;
+                        var endYear = DateTime.Now.Year; // projectObj.EndDate != null ? projectObj.EndDate.Value.Year : DateTime.Now.AddYears(1).Year;
+                        var filterSetYear = 0;
+                        if (model.StartDate != null)
+                        {
+                            startYear = model.StartDate.Value.Year;
+                            filterSetYear = startYear;
+                        }
+                        if (model.EndDate != null)
+                        {
+                            endYear = model.EndDate.Value.Year;
+                        }
+                        IEnumerable<Budget> budgets = await _budgetRepository.GetMultiple(x => x.ProjectId == model.ProjectId && (x.Year >= startYear && x.Year <= endYear));
+                        foreach (Budget budget in budgets)
+                        {
+                            expectedSale += (budget.NewSales ?? 0);
+                            if (budget.Year != filterSetYear) expectedSale += (budget.RestFromLastYear ?? 0);
+                        }
+                    }
                 }
             }
 
