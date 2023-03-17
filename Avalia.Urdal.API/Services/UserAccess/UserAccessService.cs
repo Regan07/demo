@@ -211,7 +211,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 // }
                 // else
                 // {
-                //     query= @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN) as title  from UserAccess as useraccess
+                //     query= @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,IIF(@language='po',wp.Name_PO,wp.Name_EN)) as title  from UserAccess as useraccess
                 //inner join
                 //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1
                 //inner join
@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 //     parameters.Add("@userId", _authServices.GetUserId());
                 // }
 
-                // query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN) as title  from UserAccess as useraccess
+                // query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,IIF(@language='po',wp.Name_PO,wp.Name_EN)) as title  from UserAccess as useraccess
                 //inner join
                 //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1 and useraccess.CanAccessPage=1
                 //inner join
@@ -346,7 +346,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
 
                 string webQuery = string.Empty;
                 DynamicParameters webParameters = new DynamicParameters();
-                webQuery = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title, wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey from WebPage as wp  
+                webQuery = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,IIF(@language='po',wp.Name_PO,wp.Name_EN)) as title, wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey from WebPage as wp  
                     where  Is_Mobile_Page=0 and wp.IsEnabled=1";
 
                 webParameters.Add("@language", language);
@@ -397,7 +397,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 string query = string.Empty;
                 DynamicParameters parameters = new DynamicParameters();
 
-                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,wp.Name_EN ) as title,1 as [type], wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
+                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,IIF(@language='po',wp.Name_PO,wp.Name_EN)) as title,1 as [type], wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
                          union all
                         select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type], '' as en_name, '' as no_name, '' as translationkey from Modules where [Type]=2 and IsEnabled=1  ";
                 parameters.Add("@language", language);
