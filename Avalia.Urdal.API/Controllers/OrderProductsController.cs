@@ -22,6 +22,7 @@ using Shark.PdfConvert;
 using System.Globalization;
 using System.Drawing;
 using OfficeOpenXml.Drawing;
+using OfficeOpenXml.Style;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -350,7 +351,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_report")]
         public async Task<ActionResult<OrderProductReportResultView>> GetReports(OrderProductRequest request)
         {
-            return await GetOrderProductReportResultView(request);
+            return await GetReportResult(request);
         }
 
         [HttpPost]
@@ -364,7 +365,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_xlsx")]
         public async Task<ActionResult<string>> GenerateXlsxReport(OrderProductRequest filter)
         {
-            var results = GetReportResult(filter);
+            var results = await GetReportResult(filter);
             string nameAppendDateString = string.Empty;
             if (filter.Start != null && filter.End != null)
             {
@@ -384,7 +385,7 @@ namespace Avalia.Urdal.API.Controllers
                 reportLogoUrl = commonSetting.Report_Logo;
             }
 
-            string xlsxFile = await GenerateExcel(await results, fileName, filter.SelectedColumns);
+            string xlsxFile = await GenerateExcel(results, fileName, filter.SelectedColumns);
             var resultFileName = Path.GetFileName(xlsxFile);
             if (filter.SaveReport && filter.Order != 0) await uploadReportToStorage(resultFileName, filter.Order);
             return resultFileName;
@@ -525,21 +526,15 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        private async Task<OrderProductReportResultView> GetOrderProductReportResultView(OrderProductRequest request)
+        private async Task<OrderProductReportResultView> GetReportResult(OrderProductRequest request)
         {
-            OrderProductReportResultView view = new OrderProductReportResultView();
-            var orderProducts = await GetReportResult(request);
-            view.OrderProducts = orderProducts;
-            view.Total_Cost = orderProducts.Sum(x => x.Cost);
-            view.Total_Sale_Price = orderProducts.Sum(x => x.Sale_Price);
-            view.Total_Db = orderProducts.Sum(x => x.Db);
-            view.Total_UsedQty = orderProducts.Sum(x => x.UsedQty);
-            return view;
-        }
+            var result = new OrderProductReportResultView();
+            result.Total_Cost = 0;
+            result.Total_Sale_Price = 0;
+            result.Total_Db = 0;
+            result.Total_UsedQty = 0;
 
-        private async Task<List<OrderProductReportResult>> GetReportResult(OrderProductRequest request)
-        {
-            List<OrderProductReportResult> result = new List<OrderProductReportResult>();
+            result.Orders = new List<OrderOverviewReportOrder>();
 
             var getAllOrders = await _orderRepository.GetAll();
             var getAllCustomers = await _customerRepository.GetAll();
@@ -586,61 +581,70 @@ namespace Avalia.Urdal.API.Controllers
             if(orderOverviewItems != null)
             {
                 var productTypes = await _productTypeRepository.GetAll();
-                foreach (var orderProduct in orderOverviewItems)
+                var groupedByOrders = orderOverviewItems.GroupBy(x => x.Order_Id);
+                foreach (var item in groupedByOrders)
                 {
-                    var getOrder = getAllOrders.FirstOrDefault(x => x.Id == orderProduct.Order_Id);
-                    if (getOrder != null)
+                    var orderObj = item.FirstOrDefault();
+                    if (orderObj != null)
                     {
-                        Customer getCustomer = null;
+                        var getOrder = getAllOrders.FirstOrDefault(x => x.Id == orderObj.Order_Id);
+
                         if (getOrder != null)
                         {
-                            getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.CustomerId);
-                        }
-
-                        var getUser = getAllUsers.FirstOrDefault(x => x.Id == orderProduct.Created_By);
-
-                        OrderProductReportResult orderResult = new OrderProductReportResult();
-                        orderResult.Id = orderProduct.Id;
-                        orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
-                        orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
-
-                        if(getOrder != null)
-                        {
+                            OrderOverviewReportOrder orderResult = new OrderOverviewReportOrder();
+                            orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
+                            orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
                             orderResult.OrderId = getOrder.Id;
                             orderResult.Status = getOrder.Status ?? 0;
                             orderResult.Responsible_Id = getOrder.Responsible_Id;
                             orderResult.SharePoint_Id = getOrder.SharePoint_Id;
                             orderResult.ProjectLead_Id = getOrder.ProjectLead_Id;
                             orderResult.Participant = getOrder.Participant;
-                        }
-                    
+                            Customer getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.CustomerId);
+                            orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
 
-                        orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
-                        orderResult.ProductName =  orderProduct.Description;
-                        orderResult.ProductNumber = orderProduct.Number;
+                            orderResult.OrderProducts = new List<OrderOverviewReportProduct>();
 
-                        var productObj = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                        if(productObj != null)
-                        {
-                            var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
-                            if(productType != null)
+
+                            foreach (var orderProduct in item.ToList())
                             {
-                                orderResult.ProductType = productType.Name;
+                                OrderOverviewReportProduct reportOrderProduct = new OrderOverviewReportProduct();
+                                reportOrderProduct.Id = orderProduct.Id;
+                                reportOrderProduct.ProductName = orderProduct.Description;
+                                reportOrderProduct.ProductNumber = orderProduct.Number;
+
+                                var productObj = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                                if (productObj != null)
+                                {
+                                    var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
+                                    if (productType != null)
+                                    {
+                                        reportOrderProduct.ProductType = productType.Name;
+                                    }
+                                }
+
+                                var getUser = getAllUsers.FirstOrDefault(x => x.Id == orderProduct.Created_By);
+                                reportOrderProduct.UsedBy = getUser != null ? getUser.Name : string.Empty;
+                                reportOrderProduct.UsedDate = orderProduct.Created_On;
+                                var qty = orderProduct.Qty ?? 0;
+                                reportOrderProduct.UsedQty = (float)qty;
+                                var cost = orderProduct.Net_Price ?? 0;
+                                reportOrderProduct.Cost = (float)qty * (float)cost;
+                                var price = orderProduct.Base_Price ?? 0;
+                                reportOrderProduct.Sale_Price = (float)qty * (float)price;
+                                var db = orderProduct.DB ?? 0;
+                                reportOrderProduct.Db = (float)db;
+
+                                orderResult.OrderProducts.Add(reportOrderProduct);
                             }
+
+                            result.Total_Cost = result.Total_Cost + orderResult.OrderProducts.Sum(x => x.Cost);
+                            result.Total_Sale_Price = result.Total_Sale_Price + orderResult.OrderProducts.Sum(x => x.Sale_Price);
+                            result.Total_Db = result.Total_Db + orderResult.OrderProducts.Sum(x => x.Db);
+                            result.Total_UsedQty = result.Total_UsedQty + orderResult.OrderProducts.Sum(x => x.UsedQty);
+
+                            result.Orders.Add(orderResult);
                         }
-
-                        orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
-                        orderResult.UsedDate = orderProduct.Created_On;
-                        var qty = orderProduct.Qty ?? 0;
-                        orderResult.UsedQty = (float)qty;
-                        var cost = orderProduct.Net_Price ?? 0;
-                        orderResult.Cost = (float)qty * (float)cost;
-                        var price = orderProduct.Base_Price ?? 0;
-                        orderResult.Sale_Price = (float)qty * (float)price;
-                        var db = orderProduct.DB ?? 0;
-                        orderResult.Db = (float)db;
-
-                        result.Add(orderResult);
                     }
                 }
             }
@@ -765,11 +769,10 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private async Task<string> GenerateExcel(List<OrderProductReportResult> records, string fileName, List<string> selectedColumns)
+        private async Task<string> GenerateExcel(OrderProductReportResultView result, string fileName, List<string> selectedColumns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName;
-            selectedColumns = selectedColumns.Where(x => x != "producttype").ToList();
             if (System.IO.File.Exists(filePath))
             {
                 System.IO.File.Delete(filePath);
@@ -815,11 +818,14 @@ namespace Avalia.Urdal.API.Controllers
                         case "customername":
                             title = "Kunde";
                             break;
-                        case "ordernumber":
-                            title = "Ordre";
-                            break;
+                        //case "ordernumber":
+                        //    title = "Ordre";
+                        //    break;
                         case "productnumber":
                             title = "Produkt";
+                            break;
+                        case "producttype":
+                            title = "Produkttype";
                             break;
                         case "usedqty":
                             title = "Antall brukt";
@@ -844,85 +850,167 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Font.Bold = true;
                     worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
                 }
-
-                foreach (var item in records)
-                {
-                    row++;
-                    foreach (var column in selectedColumns.Select((headerName, index) => (headerName, index)))
+                foreach (var order in result.Orders)
+                { 
+                    if (order.OrderProducts.Count > 0)
                     {
-                        object value = string.Empty;
-                        switch (column.headerName)
+                        //Order row
+                        row++;
+                        var orderCell = worksheet.Cells[$"A{row}:{_excelColumns[selectedColumns.Count - 1]}{row}"];
+                        orderCell.Merge = true;
+                        orderCell.Value = $"Ordre: #{order.OrderNumber} - {order.OrderName}";
+                        Color orderCellColorFromHex = ColorTranslator.FromHtml("#5bc0de");
+                        Color orderCellTextColorFromHex = ColorTranslator.FromHtml("#ffffff");
+                        orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        orderCell.Style.Fill.BackgroundColor.SetColor(orderCellColorFromHex);
+                        orderCell.Style.Font.Color.SetColor(orderCellTextColorFromHex);
+                        
+                        foreach (var item in order.OrderProducts)
                         {
-                            case "customername":
-                                value = item.CustomerName;
-                                break;
-                            case "ordernumber":
-                                value = $"{item.OrderNumber}"; ;
-                                break;
-                            case "productnumber":
-                                string productName = item.ProductName;
-                                if (!string.IsNullOrEmpty(item.ProductNumber))
+                            row++;
+                            foreach (var column in selectedColumns.Select((headerName, index) => (headerName, index)))
+                            {
+                                object value = string.Empty;
+                                switch (column.headerName)
                                 {
-                                    productName = $"{item.ProductNumber} - {item.ProductName}";
-                                }
-                                value = productName;
-                                break;
-                            case "usedqty":
-                                {
-                                    var usedQty = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
-                                    if (usedQty != 0)
-                                    {
-                                        value = usedQty;
-                                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                    }
+                                    case "customername":
+                                        value = order.CustomerName;
+                                        break;
+                                    case "productnumber":
+                                        string productName = item.ProductName;
+                                        if (!string.IsNullOrEmpty(item.ProductNumber))
+                                        {
+                                            productName = $"{item.ProductNumber} - {item.ProductName}";
+                                        }
+                                        value = productName;
+                                        break;
+                                    case "producttype":
+                                        value = item.ProductType;
+                                        break;
+                                    case "usedqty":
+                                        {
+                                            var usedQty = Math.Round(item.UsedQty, 2, MidpointRounding.AwayFromZero);
+                                            if (usedQty != 0)
+                                            {
+                                                value = usedQty;
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
 
-                                }
-                                break;
-                            case "cost":
-                                {
-                                    var cost = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
-                                    if (cost != 0)
-                                    {
-                                        value = cost;
-                                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                    }
-                                }
-                                break;
-                            case "sale_price":
-                                {
-                                    var saleprice = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
-                                    if (saleprice != 0)
-                                    {
-                                        value = saleprice;
-                                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                    }
+                                        }
+                                        break;
+                                    case "cost":
+                                        {
+                                            var cost = Math.Round(item.Cost ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            if (cost != 0)
+                                            {
+                                                value = cost;
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
+                                        }
+                                        break;
+                                    case "sale_price":
+                                        {
+                                            var saleprice = Math.Round(item.Sale_Price ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            if (saleprice != 0)
+                                            {
+                                                value = saleprice;
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
 
-                                }
-                                break;
-                            case "db":
-                                {
-                                    var db = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
-                                    if (db != 0)
-                                    {
-                                        value = db;
-                                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                    }
+                                        }
+                                        break;
+                                    case "db":
+                                        {
+                                            var db = Math.Round(item.Db ?? 0, 2, MidpointRounding.AwayFromZero);
+                                            if (db != 0)
+                                            {
+                                                value = db;
+                                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            }
 
+                                        }
+                                        break;
+                                    case "usedby":
+                                        value = item.UsedBy;
+                                        break;
+                                    case "useddate":
+                                        value = item.UsedDate != null ? Convert.ToDateTime(item.UsedDate).ToString("dd.MM.yyyy") : string.Empty; ;
+                                        break;
                                 }
-                                break;
-                            case "usedby":
-                                value = item.UsedBy;
-                                break;
-                            case "useddate":
-                                value = item.UsedDate != null ? Convert.ToDateTime(item.UsedDate).ToString("dd.MM.yyyy") : string.Empty; ;
-                                break;
+                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = value;
+                                worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+                            }
                         }
-                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = value;
-                        worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+
+                        // ORDER SUM
+                        row++;
+                        var sumTotalCell = worksheet.Cells[$"A{row}:{_excelColumns[selectedColumns.Count - 1]}{row}"];
+                        Color colTotalFromHexForSum = ColorTranslator.FromHtml("#ffbac0");
+                        sumTotalCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        sumTotalCell.Style.Fill.BackgroundColor.SetColor(colTotalFromHexForSum);
+
+
+                        foreach (var column in selectedColumns.Select((headerName, index) => (headerName, index)))
+                        {
+                            object value = string.Empty;
+                            switch (column.headerName)
+                            {
+                                case "usedqty":
+                                    {
+                                        var orderUsedQty = order.OrderProducts.Sum(x => x.UsedQty);
+                                        value = Math.Round(orderUsedQty, 2, MidpointRounding.AwayFromZero);
+                                        if (orderUsedQty != 0)
+                                        {
+                                            value = orderUsedQty;
+                                        }
+                                    }
+                                    break;
+                                case "cost":
+                                    {
+                                        var orderCost = order.OrderProducts.Sum(x => x.Cost);
+                                        value = Math.Round((decimal)orderCost, 2, MidpointRounding.AwayFromZero);
+                                        if (orderCost != 0)
+                                        {
+                                            value = orderCost;
+                                        }
+                                    }
+                                    break;
+                                case "sale_price":
+                                    {
+                                        var orderSalePrice = order.OrderProducts.Sum(x => x.Sale_Price);
+                                        value = Math.Round((decimal)orderSalePrice, 2, MidpointRounding.AwayFromZero);
+                                        if (orderSalePrice != 0)
+                                        {
+                                            value = orderSalePrice;
+                                        }
+                                    }
+                                    break;
+                                case "db":
+                                    {
+                                        var orderDb = order.OrderProducts.Sum(x => x.Db);
+                                        value = Math.Round((decimal)orderDb, 2, MidpointRounding.AwayFromZero);
+                                        if (orderDb != 0)
+                                        {
+                                            value = orderDb;
+                                        }
+                                    }
+                                    break;
+
+                            }
+
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = value;
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Font.Bold = true;
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+                        }
+
                     }
                 }
-                row++;
+
                 /* Sum row */
+                row++;
+                row++;
+
                 foreach (var column in selectedColumns.Select((headerName, index) => (headerName, index)))
                 {
                     object value = string.Empty;
@@ -930,7 +1018,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         case "usedqty":
                             {
-                                var usedQty= Math.Round(records.Sum(x => x.UsedQty), 2, MidpointRounding.AwayFromZero);
+                                var usedQty = Math.Round(result.Total_UsedQty, 2, MidpointRounding.AwayFromZero);
                                 if (usedQty != 0)
                                 {
                                     value = usedQty;
@@ -939,7 +1027,7 @@ namespace Avalia.Urdal.API.Controllers
                             break;
                         case "cost":
                             {
-                                var cost = Math.Round(records.Sum(x => x.Cost ?? 0), 2, MidpointRounding.AwayFromZero);
+                                var cost = Math.Round((decimal)result.Total_Cost, 2, MidpointRounding.AwayFromZero);
                                 if (cost != 0)
                                 {
                                     value = cost;
@@ -948,7 +1036,7 @@ namespace Avalia.Urdal.API.Controllers
                             break;
                         case "sale_price":
                             {
-                                var salePrice = Math.Round(records.Sum(x => x.Sale_Price ?? 0), 2, MidpointRounding.AwayFromZero);
+                                var salePrice = Math.Round((decimal)result.Total_Sale_Price, 2, MidpointRounding.AwayFromZero);
                                 if (salePrice != 0)
                                 {
                                     value = salePrice;
@@ -957,7 +1045,7 @@ namespace Avalia.Urdal.API.Controllers
                             break;
                         case "db":
                             {
-                                var db = Math.Round(records.Sum(x => x.Db ?? 0), 2, MidpointRounding.AwayFromZero);
+                                var db = Math.Round((decimal)result.Total_Db, 2, MidpointRounding.AwayFromZero);
                                 if (db != 0)
                                 {
                                     value = db;
