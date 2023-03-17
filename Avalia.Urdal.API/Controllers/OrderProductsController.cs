@@ -809,47 +809,7 @@ namespace Avalia.Urdal.API.Controllers
                         row = 5;
                     }
                 }
-                row++;
-                foreach (var column in selectedColumns.Select((value, index) => (value, index)))
-                {
-                    string title = string.Empty;
-                    switch (column.value)
-                    {
-                        case "customername":
-                            title = "Kunde";
-                            break;
-                        //case "ordernumber":
-                        //    title = "Ordre";
-                        //    break;
-                        case "productnumber":
-                            title = "Produkt";
-                            break;
-                        case "producttype":
-                            title = "Produkttype";
-                            break;
-                        case "usedqty":
-                            title = "Antall brukt";
-                            break;
-                        case "cost":
-                            title = "Kost";
-                            break;
-                        case "sale_price":
-                            title = "Salgspris";
-                            break;
-                        case "db":
-                            title = "DB";
-                            break;
-                        case "usedby":
-                            title = "Brukt av";
-                            break;
-                        case "useddate":
-                            title = "Dato";
-                            break;
-                    }
-                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = title;
-                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
-                }
+                
                 foreach (var order in result.Orders)
                 { 
                     if (order.OrderProducts.Count > 0)
@@ -864,7 +824,49 @@ namespace Avalia.Urdal.API.Controllers
                         orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                         orderCell.Style.Fill.BackgroundColor.SetColor(orderCellColorFromHex);
                         orderCell.Style.Font.Color.SetColor(orderCellTextColorFromHex);
-                        
+
+                        row++;
+                        foreach (var column in selectedColumns.Select((value, index) => (value, index)))
+                        {
+                            string title = string.Empty;
+                            switch (column.value)
+                            {
+                                case "customername":
+                                    title = "Kunde";
+                                    break;
+                                //case "ordernumber":
+                                //    title = "Ordre";
+                                //    break;
+                                case "productnumber":
+                                    title = "Produkt";
+                                    break;
+                                case "producttype":
+                                    title = "Produkttype";
+                                    break;
+                                case "usedqty":
+                                    title = "Antall brukt";
+                                    break;
+                                case "cost":
+                                    title = "Kost";
+                                    break;
+                                case "sale_price":
+                                    title = "Salgspris";
+                                    break;
+                                case "db":
+                                    title = "DB";
+                                    break;
+                                case "usedby":
+                                    title = "Brukt av";
+                                    break;
+                                case "useddate":
+                                    title = "Dato";
+                                    break;
+                            }
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Value = title;
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].Style.Font.Bold = true;
+                            worksheet.Cells[$"{_excelColumns[column.index]}{row}"].AutoFitColumns();
+                        }
+
                         foreach (var item in order.OrderProducts)
                         {
                             row++;
