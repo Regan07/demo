@@ -525,6 +525,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Parent_Id { get; set; }
         public virtual bool? Is_Setting_Page { get; set; }
         public virtual string TranslationKey { get; set; }
+        public virtual string Name_PO { get; set; }
     }
 
     /// <summary>
@@ -1156,6 +1157,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowEquipmentInfoInOrderConfirmationPdf { get; set; }
         public virtual string DashboardOptions { get; set; }
         public virtual bool? ShowCheckboxToNotifiyAdditionalWork { get; set; }
+        public virtual string LanguageOptions { get; set; }
     }
 
     /// <summary>
@@ -3252,6 +3254,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Key { get; set; }
         public virtual string En_Value { get; set; }
         public virtual string No_Value { get; set; }
+        public virtual string Po_Value { get; set; }
     }
 
     /// <summary>

@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
@@ -17,7 +18,7 @@ namespace Avalia.Urdal.API.HoursReport
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         
-        public string GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName)
+        public async Task<string> GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -30,17 +31,37 @@ namespace Avalia.Urdal.API.HoursReport
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
 
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+                row++;
                 //First add the headers
-                worksheet.Cells["A1"].Value = havingProjectModule ? "Ordre" : "Prosjekt";
-                worksheet.Cells["A1"].Style.Font.Bold = true;
-                worksheet.Cells["B1"].Value = "Totalt";
-                worksheet.Cells["B1"].Style.Font.Bold = true;
-                worksheet.Cells["C1"].Value = "Faktura";
-                worksheet.Cells["C1"].Style.Font.Bold = true;
-                worksheet.Cells["D1"].Value = "Tillegg";
-                worksheet.Cells["D1"].Style.Font.Bold = true;
-                int row = 2;
+                worksheet.Cells[$"A{row}"].Value = havingProjectModule ? "Ordre" : "Prosjekt";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Totalt";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Faktura";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Tillegg";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 foreach (var item in records)
                 {
                     worksheet.Cells[$"A{row}"].Value = $"{item.OrderNumber}";// {item.OrderName}
@@ -61,7 +82,9 @@ namespace Avalia.Urdal.API.HoursReport
                     }
 
                     float additionVal = 0;
-                    foreach(var hour in item.Hours)
+                    
+                    item.Hours.OrderBy(x => x.Start_Date);
+                    foreach (var hour in item.Hours)
                     {
                         if (!string.IsNullOrEmpty(hour.HourAdditions))
                         {
@@ -102,7 +125,7 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public string GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName)
+        public async Task<string> GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -119,6 +142,25 @@ namespace Avalia.Urdal.API.HoursReport
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
 
                 int row = 0;
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+
+                    if (File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
                 //Headers
                 int excelColumnIndex = 0;
                 foreach (var item in records)
@@ -188,6 +230,8 @@ namespace Avalia.Urdal.API.HoursReport
                         }
                     }
                     //Hours
+                    item.Hours.OrderBy(x => x.Start_Date);
+
                     foreach (var hour in item.Hours)
                     {
                         row++;

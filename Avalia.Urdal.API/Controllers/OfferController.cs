@@ -460,6 +460,50 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpGet]
+        [Route("get_equipment_related/{equipment_id}")]
+        public async Task<IEnumerable<OfferPaginationModel>> GetEquipmentRelated(
+            [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
+            [FromServices] IDBRepository<OfferType> offerTypeRepository,
+            [FromServices] IDBRepository<Customer> customerRepository,
+            int equipment_id)
+        {
+            List<OfferPaginationModel> result = new List<OfferPaginationModel>();
+            var offerEquipments = await offerEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
+            var offerIds = offerEquipments.Select(x => x.Offer_Id);
+            var offers = await _offerRepository.GetMultiple(x => offerIds.Contains(x.Id));
+            var offerTypes = await offerTypeRepository.GetAll();
+            var customers = await customerRepository.GetAll();
+
+            foreach (var item in offers.ToList())
+            {
+                OfferPaginationModel model = new OfferPaginationModel();
+                model.Id = item.Id;
+                model.Name = item.Name;
+                model.Number = item.Number;
+                model.Status = item.Status;
+                model.Description = item.Description;
+                model.StartDate = item.StartDate;
+                model.SharePoint_Id = item.SharePoint_Id;
+                model.Customer_Id = item.Customer_Id;
+                model.Type = item.Type;
+
+                var typeObj = offerTypes.FirstOrDefault(x => x.Id == item.Type);
+                if (typeObj != null)
+                {
+                    model.Type_Name = typeObj.Name;
+                }
+
+                var customerObj = customers.FirstOrDefault(x => x.Id == item.Customer_Id);
+                if (customerObj != null)
+                {
+                    model.CustomerName = customerObj.Name;
+                }
+                result.Add(model);
+            }
+            return result;
+        }
+
         [HttpPost]
         [Route("copy_offers")]
         public async Task<ActionResult<bool>> CopyOffers(

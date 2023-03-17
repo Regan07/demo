@@ -77,7 +77,10 @@ namespace Avalia.Urdal.API.Services
 
             DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, toTenant.DBName);
 
-
+            if(model.SpecificChecklistIds != null && model.SpecificChecklistIds.Count > 0)
+            {
+                allChecklists = allChecklists.Where(x => model.SpecificChecklistIds.Contains(x.Id));
+            }
 
             foreach (var checklistObj in allChecklists)
             {
