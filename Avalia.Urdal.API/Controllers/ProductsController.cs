@@ -25,6 +25,7 @@ using System.Net;
 using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Newtonsoft.Json;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -951,6 +952,31 @@ namespace Avalia.Urdal.API.Controllers
                 return getProduct;
             }
             else return null;
+        }
+
+        [HttpGet]
+        [Route("get_earning_and_discount/{id}")]
+        public async Task<ActionResult<ProductEarningAndDiscount>> GetEarningAndAiscount(int id,
+            int orderid,
+            int offerid,
+            [FromServices] IMapper mapper)
+        {
+            ProductEarningAndDiscount productEarningAndDiscount = new ProductEarningAndDiscount();
+            var productObj = await _dBRepository.GetById(id);
+            if (productObj != null)
+            {
+                List<ProductSearchModel> productSearchModels = new List<ProductSearchModel>();
+                var productSearchModel = mapper.Map<ProductSearchModel>(productObj);
+                productSearchModels.Add(productSearchModel);
+                var productSearchModels1 = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels.AsEnumerable());
+                if (productSearchModels1 != null && productSearchModels1.Count() > 0)
+                {
+                    var productItem = productSearchModels1.ToList()[0];
+                    productEarningAndDiscount.EarningPercentageValue = productItem.EarningPercentageValue;
+                    productEarningAndDiscount.DiscountPercentageValue = productItem.DiscountPercentageValue;
+                }
+            }
+            return productEarningAndDiscount;
         }
 
         [HttpPost]

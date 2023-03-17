@@ -60,6 +60,8 @@ namespace Avalia.Urdal.API.Services
             CreateMap<OfferBuilding, OrderBuilding>();
             CreateMap<OrderPriceRequest, OrderPriceRequestViewModel>();
             CreateMap<Budget, BudgetViewModel>();
+            CreateMap<Product, ProductSearchModel>();
+            CreateMap<ProductSearchModel, Product>();
         }
     }
 }
