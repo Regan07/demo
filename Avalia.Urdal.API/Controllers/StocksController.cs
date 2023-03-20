@@ -324,37 +324,6 @@ namespace Avalia.Urdal.API.Controllers
                         productInStockModel.Add(productInStock);
                     }
                 }
-
-                /*foreach (var stock in stocks)
-                {
-                    ProductInStockModel productInStock = new ProductInStockModel();
-                    productInStock.Id = product_id;
-                    productInStock.Warehouse_Id = warehouse_id;
-                    productInStock.LocationId = stock.LocationId;
-                    var getLocation = getAllLocations.FirstOrDefault(x => x.Id == stock.LocationId);
-                    if (getLocation != null)
-                    {
-                        productInStock.Location_Name = getLocation.Name;
-                        productInStock.IsDefault = getLocation.IsDefault;
-                    } else productInStock.Location_Name = "";
-                    // Reduce picked qty from Customer Order
-                    //var getCustomerOrder = getOrderMaterials.Find(x => x.LocationId == stock.LocationId && (x.OrderIndex == null || x.OrderIndex <= 0));
-                    //if (getCustomerOrder != null)
-                    //{
-                    //    var onCustomerQty = getCustomerOrder.Qty ?? 0;
-                    //    decimal onMaterialPickedQty = 0;
-                    //    onMaterialPickedQty += getCustomerOrder.PickedQty ?? 0;
-                    //    var getSplittedItems = getAllOrderMaterials.Where(x => x.OrderIndex == getCustomerOrder.Id).ToList();
-                    //    onMaterialPickedQty += getSplittedItems.Sum(x => x.PickedQty ?? 0);
-
-                    //    var getOnCustomerOrderStock = onCustomerQty - onMaterialPickedQty;
-
-                    //    productInStock.On_Stock = (stock.OnStock - (float)getOnCustomerOrderStock);
-                    //} 
-                    //else productInStock.On_Stock = stock.OnStock;
-                    productInStock.On_Stock = stock.OnStock;
-                    productInStockModel.Add(productInStock);
-                }*/
             }
             else
             {
