@@ -130,6 +130,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                obj.IsPaused = true;
+                await _commonManipulations.Update(obj);
                 RentalPauseAndResume rentalPauseAndResume = new RentalPauseAndResume();
                 rentalPauseAndResume.OrderRentalEquipmentId = obj.Id;
                 rentalPauseAndResume.PausedOn = DateTime.Now;
@@ -152,6 +154,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
+                obj.IsPaused = false;
+                await _commonManipulations.Update(obj);
                 RentalPauseAndResume rentalPauseAndResume = await rentalPauseAndResumeRepository.GetSingle(x =>x.OrderRentalEquipmentId == obj.Id && x.ResumedOn == null);
                 if(rentalPauseAndResume != null)
                 {
