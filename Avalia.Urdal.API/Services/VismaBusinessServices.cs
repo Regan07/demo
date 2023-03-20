@@ -103,8 +103,8 @@ namespace Avalia.Urdal.API.Services
         {
             if (customer.IsCustomer == true)
             {
+                var customersGetResponse = await MakeAPIRequest("GET", "Customers", null);
                 var vismaCustomer = mapCustomerToVismaCustomer(customer);
-                // var customersGetResponse = await MakeAPIRequest("GET", "Customers", vismaCustomer);
                 var response = await MakeAPIRequest("POST", "Customers", vismaCustomer);
                 vismaCustomer = JsonConvert.DeserializeObject<VismaBusinessCustomerModel>(response);
                 //
@@ -122,13 +122,13 @@ namespace Avalia.Urdal.API.Services
         {
             VismaBusinessCustomerModel model = new VismaBusinessCustomerModel();
             model.customerNo = customer.Custom_Number ?? 0;
-            // model.companyNo = customer.OrganizationNumber;
+            model.companyNo = "977097819"; // customer.OrganizationNumber;
             model.name = customer.Name;
             model.addressLine1 = customer.Address;
             // model.addressLine2 = customer.Address;
             model.postalArea = customer.City;
             model.postCode = customer.PostCode;
-            model.countryNo = 0; // customer.Country
+            model.countryNo = 47; // 47 -> Norway
             model.paymentTermsForCustomer = 0;
             model.phone = customer.Phone;
             // model.mobilePhone = customer.Phone;
