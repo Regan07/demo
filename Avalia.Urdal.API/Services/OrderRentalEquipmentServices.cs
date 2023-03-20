@@ -1,0 +1,88 @@
+﻿using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class OrderRentalEquipmentServices : IOrderRentalEquipmentServices
+    {
+        private readonly IDBRepository<OrderRentalEquipment> _rentalEquipmentsRepository;
+        private readonly IDBRepository<OrderRentalEquipmentProduct> _rentalProductsRepository;
+        private readonly IDBRepository<Equipment> _equipmentsRepository;
+        private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
+        private readonly IDBRepository<Product> _productsRepository;
+
+        public OrderRentalEquipmentServices(
+            IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
+            IDBRepository<OrderRentalEquipmentProduct> rentalProductsRepository,
+            IDBRepository<Equipment> equipmentsRepository,
+            IDBRepository<EquipmentProduct> equipmentProductsRepository,
+            IDBRepository<Product> productsRepository)
+        {
+            _rentalEquipmentsRepository = rentalEquipmentsRepository;
+            _rentalProductsRepository = rentalProductsRepository;
+            _equipmentsRepository = equipmentsRepository;
+            _equipmentProductsRepository = equipmentProductsRepository;
+            _productsRepository = productsRepository;
+        }
+
+        public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
+        {
+            var equipmentObj = await _equipmentsRepository.GetSingle(x => x.Id == obj.EquipmentId);
+            if (equipmentObj != null)
+            {
+                obj.Number = equipmentObj.Number;
+                obj.SerialNumber = equipmentObj.Serial_Number;
+                obj.Model = equipmentObj.Model_Id;
+                obj.Barcode = equipmentObj.Barcode;
+                var newObj = await _rentalEquipmentsRepository.Add(obj);
+
+                // Get products!
+                var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == obj.EquipmentId);
+                if (equipmentProducts != null)
+                {
+                    var productIds = equipmentProducts.Select(x => x.ProductId).ToList();
+                    var allProducts = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+                    decimal? totalPriceMonthly = 0;
+                    decimal? totalPriceOneTime = 0;
+                    List<OrderRentalEquipmentProduct> rentalProducts = new List<OrderRentalEquipmentProduct>();
+                    foreach (var product in equipmentProducts)
+                    {
+                        OrderRentalEquipmentProduct rentalProduct = new OrderRentalEquipmentProduct();
+                        var serializedProduct = JsonConvert.SerializeObject(product);
+                        rentalProduct = JsonConvert.DeserializeObject<OrderRentalEquipmentProduct>(serializedProduct);
+                        rentalProduct.RentalId = newObj.Id;
+
+                        // Get product price and set it!
+                        var productObj = allProducts.First(x => x.Id == product.ProductId);
+                        if (productObj != null && productObj.SalesPrice != null)
+                        {
+                            rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
+                            if (product.IsRecurring != null && (bool)product.IsRecurring)
+                            {
+                                totalPriceMonthly += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
+                            }
+                            else
+                            {
+                                totalPriceOneTime += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
+                            }
+                        }
+                        await _rentalProductsRepository.Add(rentalProduct);
+                    }
+                    // Update prices from children!
+                    newObj.PriceMonthly = totalPriceMonthly;
+                    newObj.PriceOneTime = totalPriceOneTime;
+                    await _rentalEquipmentsRepository.Update(newObj);
+                }
+                return newObj;
+            } else
+            {
+                return null;
+            }
+        }
+    }
+}

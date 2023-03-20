@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -97,60 +98,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("rental_with_products")]
         public async Task<ActionResult<OrderRentalEquipment>> BulkSave(OrderRentalEquipment obj,
-            [FromServices] IDBRepository<OrderRentalEquipmentProduct> rentalProductRepo,
-            [FromServices] IDBRepository<Equipment> equipmentRepo,
-            [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepo,
-            [FromServices] IDBRepository<Product> productRepo)
+            [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices)
         {
             if (obj == null) return null;
-            var equipmentObj =  await equipmentRepo.GetSingle(x => x.Id == obj.EquipmentId);
-            if (equipmentObj != null)
-            {
-                obj.Number = equipmentObj.Number;
-                obj.SerialNumber = equipmentObj.Serial_Number;
-                obj.Model = equipmentObj.Model_Id;
-                obj.Barcode = equipmentObj.Barcode;
-                var newObj = await _commonManipulations.Add(obj);
-
-                // Get products!
-                var equipmentProducts = await equipmentProductRepo.GetMultiple(x => x.Equipment_Id == obj.EquipmentId);
-                if (equipmentProducts != null)
-                {
-                    var productIds = equipmentProducts.Select(x => x.ProductId).ToList();
-                    var allProducts = await productRepo.GetMultiple(x => productIds.Contains(x.Id));
-                    decimal? totalPriceMonthly = 0;
-                    decimal? totalPriceOneTime = 0;
-                    List<OrderRentalEquipmentProduct> rentalProducts = new List<OrderRentalEquipmentProduct>();
-                    foreach (var product in equipmentProducts)
-                    {
-                        OrderRentalEquipmentProduct rentalProduct = new OrderRentalEquipmentProduct();
-                        var serializedProduct = JsonConvert.SerializeObject(product);
-                        rentalProduct = JsonConvert.DeserializeObject<OrderRentalEquipmentProduct>(serializedProduct);
-                        rentalProduct.RentalId = newObj.Id;
-
-                        // Get product price and set it!
-                        var productObj = allProducts.First(x => x.Id == product.ProductId);
-                        if (productObj != null && productObj.SalesPrice != null)
-                        {
-                            rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
-                            if (product.IsRecurring != null && (bool)product.IsRecurring)
-                            {
-                                totalPriceMonthly += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
-                            } else
-                            {
-                                totalPriceOneTime += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
-                            }
-                        }
-                        await rentalProductRepo.Add(rentalProduct);
-                    }
-                    // Update prices from children!
-                    newObj.PriceMonthly = totalPriceMonthly;
-                    newObj.PriceOneTime = totalPriceOneTime;
-                    await _commonManipulations.Update(newObj);
-                }
-                return newObj;
-            }
-            else return null;
+            return await orderRentalEquipmentServices.SaveRentalWithRentalProducts(obj);
         }
 
         [HttpPut("{id}")]
