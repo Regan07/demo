@@ -1243,205 +1243,207 @@ namespace Avalia.Urdal.API.Services
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Count > 0)
             {
-                var firstHourObj = hours.FirstOrDefault();
-                int orderId = firstHourObj.Order_Id != null ? firstHourObj.Order_Id ?? 0 : 0;
-                var order = await _ordersRepository.GetById(orderId);
-                if (order == null)
+                var hoursGroupedListByOrder = hours.GroupBy(x => x.Order_Id);
+                foreach (var hoursGrouped in hoursGroupedListByOrder)
                 {
-                    order = new Order();
-                }
-                var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
-                var orderOverviews = orderOverviewsAsync.ToList();
-                //float _breakTime = (float)hours.Where(x => x.Amount <= 0).Sum(s=>s.Amount);//it will be break time
-                //var _maxTime = hours.Where(x => x.To_Invoice>=_breakTime);
-
-                var hourUnitObj = await _unitsRepository.GetSingle(x => x.IsHourUnit != null && (bool)x.IsHourUnit);
-                int? hourUnitId = null;
-                if (hourUnitObj != null)
-                {
-                    hourUnitId = hourUnitObj.Id;
-                }
-
-                CustomerSaleType customerSaleTypeObj = null;
-
-                if (order != null && order.CustomerId != 0)
-                {
-                    var customerObj = await _customersRepository.GetById(order.CustomerId);
-                    if (customerObj != null && customerObj.SaleTypeId != null)
+                    int orderId = hoursGrouped.Key ?? 0;
+                    var order = await _ordersRepository.GetById(orderId);
+                    if (order == null)
                     {
-                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                        order = new Order();
                     }
-                }
+                    var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                    var orderOverviews = orderOverviewsAsync.ToList();
+                    //float _breakTime = (float)hours.Where(x => x.Amount <= 0).Sum(s=>s.Amount);//it will be break time
+                    //var _maxTime = hours.Where(x => x.To_Invoice>=_breakTime);
 
-                foreach (var hour in hours)
-                {
-                    OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
-                    //if (_breakTime != 0)
-                    //{
-                    //    _breakTime = (float)(hour.To_Invoice = hour.To_Invoice - _breakTime);
-                    //    if (_breakTime > 0)
-                    //    {
-                    //        _breakTime = 0;
-                    //    }
-                    //}
-
-                    if (orderOverview == null)
+                    var hourUnitObj = await _unitsRepository.GetSingle(x => x.IsHourUnit != null && (bool)x.IsHourUnit);
+                    int? hourUnitId = null;
+                    if (hourUnitObj != null)
                     {
-                        if (hour.State == Constants.HOUR_STATE_APPROVED && hour.IsAddedToOverview != null && (bool)hour.IsAddedToOverview)
+                        hourUnitId = hourUnitObj.Id;
+                    }
+
+                    CustomerSaleType customerSaleTypeObj = null;
+
+                    if (order != null && order.CustomerId != 0)
+                    {
+                        var customerObj = await _customersRepository.GetById(order.CustomerId);
+                        if (customerObj != null && customerObj.SaleTypeId != null)
                         {
-                            orderOverview = new OrderOverview();
-                            orderOverview.Order_Id = hour.Order_Id ?? 0;
-                            orderOverview.Entry_Id = hour.Id;
-                            orderOverview.Product_Id = hour.Work_Id;
-                            orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR;
-                            var workTypeObj = new WorkType();
-                            if (hour.Work_Id != null && hour.Work_Id > 0)
-                            {
-                                workTypeObj = await _workTypesRepository.GetById(hour.Work_Id ?? 0);
-                                if (workTypeObj == null) workTypeObj = new WorkType();
-                            }
+                            customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+                        }
+                    }
 
-                            orderOverview.Number = workTypeObj.Number;
-                            orderOverview.Description = workTypeObj.Name;
-                            string comments = string.Empty;
-                            string initial = string.Empty;
-                            var userObj = await _usersRepository.GetById(hour.User_Id ?? 0);
-                            if (userObj != null)
-                            {
-                                initial = userObj.Initial;// CommonHelper.GetInitialFromName(userObj.Name);
-                                comments = $"({initial})";
-                            }
-                            if (hour.Start_Date != null)
-                            {
-                                comments = comments + $" ({hour.Start_Date.Value.ToString("dd.MM.yyyy")})";
-                            }
-                            comments = comments + $" {hour.Comments}";
-                            orderOverview.Comments = comments;
-                            orderOverview.InternalComments = hour.InternalComments;
-                            orderOverview.Qty = hour.Amount != null ? (decimal)hour.Amount : 0;
-                            orderOverview.Qty = orderOverview.Qty - (hour.Break_Hr != null ? (decimal)hour.Break_Hr : 0);
-                            orderOverview.Entered_Qty = orderOverview.Qty;
-                            orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
-                            orderOverview.Is_Hour_Or_UsedProduct = true;
+                    foreach (var hour in hoursGrouped)
+                    {
+                        OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                        //if (_breakTime != 0)
+                        //{
+                        //    _breakTime = (float)(hour.To_Invoice = hour.To_Invoice - _breakTime);
+                        //    if (_breakTime > 0)
+                        //    {
+                        //        _breakTime = 0;
+                        //    }
+                        //}
 
-                            if (order.IsHourlyBased == true)
+                        if (orderOverview == null)
+                        {
+                            if (hour.State == Constants.HOUR_STATE_APPROVED && hour.IsAddedToOverview != null && (bool)hour.IsAddedToOverview)
                             {
-                                orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
-                                orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
-                            }
-                            else
-                            {
-                                if (getHourCostFromEmployee && userObj != null)
+                                orderOverview = new OrderOverview();
+                                orderOverview.Order_Id = hour.Order_Id ?? 0;
+                                orderOverview.Entry_Id = hour.Id;
+                                orderOverview.Product_Id = hour.Work_Id;
+                                orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR;
+                                var workTypeObj = new WorkType();
+                                if (hour.Work_Id != null && hour.Work_Id > 0)
                                 {
-                                    orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
-                                    orderOverview.Base_Price = CommonHelper.ParseStringToDecimal(userObj.Payment);
+                                    workTypeObj = await _workTypesRepository.GetById(hour.Work_Id ?? 0);
+                                    if (workTypeObj == null) workTypeObj = new WorkType();
+                                }
+
+                                orderOverview.Number = workTypeObj.Number;
+                                orderOverview.Description = workTypeObj.Name;
+                                string comments = string.Empty;
+                                string initial = string.Empty;
+                                var userObj = await _usersRepository.GetById(hour.User_Id ?? 0);
+                                if (userObj != null)
+                                {
+                                    initial = userObj.Initial;// CommonHelper.GetInitialFromName(userObj.Name);
+                                    comments = $"({initial})";
+                                }
+                                if (hour.Start_Date != null)
+                                {
+                                    comments = comments + $" ({hour.Start_Date.Value.ToString("dd.MM.yyyy")})";
+                                }
+                                comments = comments + $" {hour.Comments}";
+                                orderOverview.Comments = comments;
+                                orderOverview.InternalComments = hour.InternalComments;
+                                orderOverview.Qty = hour.Amount != null ? (decimal)hour.Amount : 0;
+                                orderOverview.Qty = orderOverview.Qty - (hour.Break_Hr != null ? (decimal)hour.Break_Hr : 0);
+                                orderOverview.Entered_Qty = orderOverview.Qty;
+                                orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
+                                orderOverview.Is_Hour_Or_UsedProduct = true;
+
+                                if (order.IsHourlyBased == true)
+                                {
+                                    orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
+                                    orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
                                 }
                                 else
                                 {
-                                    orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
-                                    orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                    if (getHourCostFromEmployee && userObj != null)
+                                    {
+                                        orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
+                                        orderOverview.Base_Price = CommonHelper.ParseStringToDecimal(userObj.Payment);
+                                    }
+                                    else
+                                    {
+                                        orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                        orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                    }
                                 }
-                            }
 
-                            orderOverview.Unit_Id = hourUnitId;
+                                orderOverview.Unit_Id = hourUnitId;
 
-                            var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
-                            orderOverview.Earning_Percentage = order.Hours_Earning_Percentage;
-                            orderOverview.Discount = order.Hours_Discount != null ? (decimal)order.Hours_Discount : (customerObj.Hours_Discount_Rate != null ? (decimal)customerObj.Hours_Discount_Rate : 0);
-                            orderOverview.Vat = 25;
+                                var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
+                                orderOverview.Earning_Percentage = order.Hours_Earning_Percentage;
+                                orderOverview.Discount = order.Hours_Discount != null ? (decimal)order.Hours_Discount : (customerObj.Hours_Discount_Rate != null ? (decimal)customerObj.Hours_Discount_Rate : 0);
+                                orderOverview.Vat = 25;
 
-                            //orderride the values by customer sale type
-                            if (customerSaleTypeObj != null)
-                            {
-                                if (customerSaleTypeObj.DefaultVatValue != null)
+                                //orderride the values by customer sale type
+                                if (customerSaleTypeObj != null)
                                 {
-                                    orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                                    if (customerSaleTypeObj.DefaultVatValue != null)
+                                    {
+                                        orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                                    }
+                                    if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                                    {
+                                        orderOverview.Base_Price = orderOverview.Net_Price;
+                                    }
                                 }
-                                if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+
+                                // get earning and discount from orderEarningAndDiscounts
+                                if (hour.Work_Id != null && hour.Work_Id > 0 && hour.Order_Id != null && hour.Order_Id > 0)
                                 {
-                                    orderOverview.Base_Price = orderOverview.Net_Price;
+                                    int worktypeid = hour.Work_Id ?? 0;
+                                    orderOverview = await getHourEarningAndDiscount(worktypeid, orderOverview);
                                 }
-                            }
 
-                            // get earning and discount from orderEarningAndDiscounts
-                            if (hour.Work_Id != null && hour.Work_Id > 0 && hour.Order_Id != null && hour.Order_Id > 0)
-                            {
-                                int worktypeid = hour.Work_Id ?? 0;
-                                orderOverview = await getHourEarningAndDiscount(worktypeid, orderOverview);
-                            }
-
-                            orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
-                            decimal salePrice = orderOverview.Base_Price ?? 0;
-                            decimal qty = orderOverview.To_Invoice ?? 0;
-                            decimal vat = orderOverview.Vat ?? 0;
-                            if (vat != 0)
-                            {
-                                vat = vat / 100;
-                            }
-
-                            //new calculation from front-end logic
-                            var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
-                            if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
-                            {
-                                sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
-                            }
-                            var sumIncVat = sumExVat * (1 + vat);
-                            var sumVat = sumExVat * vat;
-                            orderOverview.Sum_Ex_Vat = sumExVat;
-                            orderOverview.Price = sumIncVat;
-                            if (orderOverview.Cost != null)
-                            {
-                                orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
-                            }
-                            if (orderOverview.DB != null)
-                            {
-                                if (sumExVat == 0)
+                                orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
+                                decimal salePrice = orderOverview.Base_Price ?? 0;
+                                decimal qty = orderOverview.To_Invoice ?? 0;
+                                decimal vat = orderOverview.Vat ?? 0;
+                                if (vat != 0)
                                 {
-                                    sumExVat = 1;
+                                    vat = vat / 100;
                                 }
-                                orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+
+                                //new calculation from front-end logic
+                                var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                                if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
+                                {
+                                    sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                                }
+                                var sumIncVat = sumExVat * (1 + vat);
+                                var sumVat = sumExVat * vat;
+                                orderOverview.Sum_Ex_Vat = sumExVat;
+                                orderOverview.Price = sumIncVat;
+                                if (orderOverview.Cost != null)
+                                {
+                                    orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
+                                }
+                                if (orderOverview.DB != null)
+                                {
+                                    if (sumExVat == 0)
+                                    {
+                                        sumExVat = 1;
+                                    }
+                                    orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                                }
+                                orderOverview.Created_On = hour.Start_Date;
+                                orderOverview.Created_By = hour.User_Id;
+                                orderOverview.Modified_On = DateTime.Now;
+                                orderOverview.Modified_By = hour.User_Id;
+                                orderOverview.Order_Index = Int32.MaxValue;
+
+
+                                if (defaultGroupId != null && defaultGroupId != 0)
+                                {
+                                    orderOverview.ProductGroupId = defaultGroupId;
+                                }
+
+                                orderOverview = await _orderOverviewRepository.Add(orderOverview);
+
+                                //set order
+                                await SetOrderIndexForNewRows(orderOverview);
+
+                                orderOverviews.Add(orderOverview);
                             }
-                            orderOverview.Created_On = hour.Start_Date;
-                            orderOverview.Created_By = hour.User_Id;
-                            orderOverview.Modified_On = DateTime.Now;
-                            orderOverview.Modified_By = hour.User_Id;
-                            orderOverview.Order_Index = Int32.MaxValue;
-
-
-                            if (defaultGroupId != null && defaultGroupId != 0)
+                        }
+                        else
+                        {
+                            if (hour.State != Constants.HOUR_STATE_APPROVED)
                             {
-                                orderOverview.ProductGroupId = defaultGroupId;
+                                await _orderOverviewRepository.Delete(orderOverview);
+                                orderOverviews.Remove(orderOverview);
                             }
-
-                            orderOverview = await _orderOverviewRepository.Add(orderOverview);
-
-                            //set order
-                            await SetOrderIndexForNewRows(orderOverview);
-
-                            orderOverviews.Add(orderOverview);
+                            else if (hour.IsAddedToOverview != null && (bool)hour.IsAddedToOverview)
+                            {
+                                orderOverview.Created_On = hour.Start_Date;
+                                orderOverview.Created_By = hour.User_Id;
+                                orderOverview.Modified_On = DateTime.Now;
+                                orderOverview.Modified_By = hour.User_Id;
+                                orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
+                                await _orderOverviewRepository.Update(orderOverview);
+                            }
                         }
                     }
-                    else
-                    {
-                        if (hour.State != Constants.HOUR_STATE_APPROVED)
-                        {
-                            await _orderOverviewRepository.Delete(orderOverview);
-                            orderOverviews.Remove(orderOverview);
-                        }
-                        else if (hour.IsAddedToOverview != null && (bool)hour.IsAddedToOverview)
-                        {
-                            orderOverview.Created_On = hour.Start_Date;
-                            orderOverview.Created_By = hour.User_Id;
-                            orderOverview.Modified_On = DateTime.Now;
-                            orderOverview.Modified_By = hour.User_Id;
-                            orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
-                            await _orderOverviewRepository.Update(orderOverview);
-                        }
-                    }
+                    //set order index
+                    //SetOrderIndex(orderOverviews);
                 }
-                //set order index
-                //SetOrderIndex(orderOverviews);
-
             }
         }
 
