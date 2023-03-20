@@ -1297,3 +1297,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appMe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'appMenu', N'poName', N'Po Name', N'Po Name')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'mustCompleteToCloseOrderAndEnterHours')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'mustCompleteToCloseOrderAndEnterHours', N'Must complete to close order & enter hours', N'Must complete to close order & enter hours', N'Must complete to close order & enter hours')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'thereAreIncompleteChecklistsCompleteThemToAddEdithours')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'order', N'thereAreIncompleteChecklistsCompleteThemToAddEdithours', N'Disabled hour add edit actions due to Incomplete checklists!', N'Disabled hour add edit actions due to Incomplete checklists!', N'Disabled hour add edit actions due to Incomplete checklists!')
+END;
