@@ -41,7 +41,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDocumentManagementServices _documentManagementServices;
 
         // report header order must be same as web
-        private readonly List<string> _reportHeaders = new List<string>() { "worktypename", "employeename", "ordernumber", "start_date", "amount", "to_invoice", "state_name", "houradditions", "comments", "updatedbyinitial", "invoicesetbyinitial" };
 
         public HoursReportsController(IDBRepository<Order> dBRepository,
            IDBProcedureRepository dBProcedureRepository,
@@ -483,7 +482,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = await generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, havingProjectModule, fileName, reportLogoUrl);
             }
             return reportFile;
         }
@@ -510,7 +509,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = await generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl);
             }
             return reportFile;
         }
@@ -526,7 +525,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = await generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, fileName, reportLogoUrl);
             }
             return reportFile;
         }
@@ -543,7 +542,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                reportFile = await generator.GenerateWithDetails(records, _reportHeaders, filter.Columns, hourAdditions, fileName, reportLogoUrl);
+                reportFile = await generator.GenerateWithDetails(records, filter.Columns, hourAdditions, fileName, reportLogoUrl);
             }
             return reportFile;
         }

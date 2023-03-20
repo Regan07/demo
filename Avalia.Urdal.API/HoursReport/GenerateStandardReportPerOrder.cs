@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.HoursReport
             return filePath;
         }
 
-        public async Task<string> GenerateWithDetails(List<HourReportsByWorkType> records, List<string> reportHeaders, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl)
+        public async Task<string> GenerateWithDetails(List<HourReportsByWorkType> records, List<string> columns, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + fileName + ".xlsx";
@@ -181,53 +181,50 @@ namespace Avalia.Urdal.API.HoursReport
                     
                     row++;
                     excelColumnIndex = 0;
-                    for (int i = 0; i < reportHeaders.Count; i++)
+                    for (int i = 0; i < columns.Count; i++)
                     {
-                        if (columns.Contains(reportHeaders[i]) && reportHeaders[i] != "ordernumber")
+                        string title = string.Empty;
+                        switch (columns[i])
                         {
-                            string title = string.Empty;
-                            switch (reportHeaders[i])
-                            {
-                                case "worktypename":
-                                    title = "Arbeidstype";
-                                    break;
-                                case "employeename":
-                                    title = "Kunder";
-                                    break;
-                                case "ordernumber":
-                                    title = havingProjectModule ? "Ordre" : "Prosjekt";
-                                    break;
-                                case "start_date":
-                                    title = "Dato";
-                                    break;
-                                case "amount":
-                                    title = "Timer";
-                                    break;
-                                case "to_invoice":
-                                    title = "Faktura";
-                                    break;
-                                case "state_name":
-                                    title = "Status";
-                                    break;
-                                case "houradditions":
-                                    title = "Tillegg";
-                                    break;
-                                case "comments":
-                                    title = "Kommentarer";
-                                    break;
-                                case "updatedbyinitial":
-                                    title = "Oppdatert";
-                                    break;
-                                case "invoicesetbyinitial":
-                                    title = "Avvik faktura";
-                                    break;
-                            }
-
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
-
-                            excelColumnIndex++;
+                            case "worktypename":
+                                title = "Arbeidstype";
+                                break;
+                            case "employeename":
+                                title = "Kunder";
+                                break;
+                            case "start_date":
+                                title = "Dato";
+                                break;
+                            case "startdateweeknr":
+                                title = "Uke";
+                                break;
+                            case "amount":
+                                title = "Timer";
+                                break;
+                            case "to_invoice":
+                                title = "Faktura";
+                                break;
+                            case "state_name":
+                                title = "Status";
+                                break;
+                            case "houradditions":
+                                title = "Tillegg";
+                                break;
+                            case "comments":
+                                title = "Kommentarer";
+                                break;
+                            case "updatedbyinitial":
+                                title = "Oppdatert";
+                                break;
+                            case "invoicesetbyinitial":
+                                title = "Avvik faktura";
+                                break;
                         }
+
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+
+                        excelColumnIndex++;
                     }
                     //Hours
                     item.Hours.OrderBy(x => x.Start_Date);
@@ -236,100 +233,97 @@ namespace Avalia.Urdal.API.HoursReport
                     {
                         row++;
                         excelColumnIndex = 0;
-                        for (int i = 0; i < reportHeaders.Count; i++)
+                        for (int i = 0; i < columns.Count; i++)
                         {
-                            if (columns.Contains(reportHeaders[i]) && reportHeaders[i] != "ordernumber")
+                            object value = string.Empty;
+                            switch (columns[i])
                             {
-                                object value = string.Empty;
-                                switch (reportHeaders[i])
-                                {
-                                    case "worktypename":
-                                        value = string.IsNullOrEmpty(hour.WorkTypeName) ? string.Empty : hour.WorkTypeName;
-                                        break;
-                                    case "employeename":
-                                        value = string.IsNullOrEmpty(hour.EmployeeName) ? string.Empty : hour.EmployeeName; // string.IsNullOrEmpty(item.CustomerName) ? string.Empty : item.CustomerName;
-                                        break;
-                                    case "ordernumber":
-                                        value = string.IsNullOrEmpty(hour.OrderNumber) ? string.Empty : hour.OrderNumber;
-                                        break;
-                                    case "start_date":
-                                        value = hour.Start_Date != null ? Convert.ToDateTime(hour.Start_Date).ToString("dd.MM.yyyy") : string.Empty;
-                                        break;
-                                    case "amount":
+                                case "worktypename":
+                                    value = string.IsNullOrEmpty(hour.WorkTypeName) ? string.Empty : hour.WorkTypeName;
+                                    break;
+                                case "employeename":
+                                    value = string.IsNullOrEmpty(hour.EmployeeName) ? string.Empty : hour.EmployeeName; // string.IsNullOrEmpty(item.CustomerName) ? string.Empty : item.CustomerName;
+                                    break;
+                                case "start_date":
+                                    value = hour.Start_Date != null ? Convert.ToDateTime(hour.Start_Date).ToString("dd.MM.yyyy") : string.Empty;
+                                    break;
+                                case "startdateweeknr":
+                                    value = hour.StartDateWeekNr;
+                                    break;
+                                case "amount":
+                                    {
+                                        var amount = Math.Round(hour.Amount ?? 0, 2, MidpointRounding.AwayFromZero);
+                                        if (amount != 0)
                                         {
-                                            var amount = Math.Round(hour.Amount ?? 0, 2, MidpointRounding.AwayFromZero);
-                                            if (amount != 0)
-                                            {
-                                                value = amount;
-                                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                            }
+                                            value = amount;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
-                                        break;
-                                    case "to_invoice":
+                                    }
+                                    break;
+                                case "to_invoice":
+                                    {
+                                        var to_invoice = Math.Round(hour.To_Invoice ?? 0, 2, MidpointRounding.AwayFromZero);
+                                        if (to_invoice != 0)
                                         {
-                                            var to_invoice = Math.Round(hour.To_Invoice ?? 0, 2, MidpointRounding.AwayFromZero);
-                                            if (to_invoice != 0)
-                                            {
-                                                value = to_invoice;
-                                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                            }
+                                            value = to_invoice;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
-                                        break;
-                                    case "state_name":
-                                        value = CommonHelper.GetHourStateString(hour.State);
-                                        break;
-                                    case "houradditions":
-                                        var hourAdditionString = string.Empty;
-                                        if (!string.IsNullOrEmpty(hour.HourAdditions))
+                                    }
+                                    break;
+                                case "state_name":
+                                    value = CommonHelper.GetHourStateString(hour.State);
+                                    break;
+                                case "houradditions":
+                                    var hourAdditionString = string.Empty;
+                                    if (!string.IsNullOrEmpty(hour.HourAdditions))
+                                    {
+                                        try
                                         {
-                                            try
+                                            var hourAdditionsList = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(hour.HourAdditions);
+                                            if (hourAdditionsList != null && hourAdditionsList.Count > 0)
                                             {
-                                                var hourAdditionsList = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(hour.HourAdditions);
-                                                if (hourAdditionsList != null && hourAdditionsList.Count > 0)
+                                                var firstHourAddition = hourAdditionsList[0];
+                                                if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
                                                 {
-                                                    var firstHourAddition = hourAdditionsList[0];
-                                                    if (firstHourAddition.Addition_Hours > 0 && firstHourAddition.Addition_Id > 0)
+                                                    var hourAdditionObj = hourAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
+                                                    if (hourAdditionObj != null)
                                                     {
-                                                        var hourAdditionObj = hourAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
-                                                        if (hourAdditionObj != null)
-                                                        {
-                                                            additionSum = additionSum + firstHourAddition.Addition_Hours;
-                                                            hourAdditionString = $"{hourAdditionObj.Name} - {CommonHelper.FormatNumberToNorwegianFormat(firstHourAddition.Addition_Hours)}";
-                                                        }
+                                                        additionSum = additionSum + firstHourAddition.Addition_Hours;
+                                                        hourAdditionString = $"{hourAdditionObj.Name} - {CommonHelper.FormatNumberToNorwegianFormat(firstHourAddition.Addition_Hours)}";
                                                     }
                                                 }
                                             }
-                                            catch
-                                            {
-                                            }
                                         }
-                                        value = hourAdditionString;
-                                        break;
-                                    case "comments":
-                                        value = hour.Comments;
-                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.WrapText = true;
-                                        break;
-                                    case "updatedbyinitial":
-                                        string updatedBy = hour.UpdatedByInitial;
-                                        if (string.IsNullOrEmpty(updatedBy))
+                                        catch
                                         {
-                                            updatedBy = hour.CreatedByInitial;
                                         }
-                                        value = updatedBy ?? string.Empty;
-                                        break;
-                                    case "invoicesetbyinitial":
-                                        string invoicedSetBy = string.Empty;
-                                        if (hour.Amount != hour.To_Invoice)
-                                        {
-                                            invoicedSetBy = hour.InvoiceSetByInitial;
-                                        }
-                                        value = invoicedSetBy ?? string.Empty;
-                                        break;
-                                }
-
-                                worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
-                                excelColumnIndex++;
+                                    }
+                                    value = hourAdditionString;
+                                    break;
+                                case "comments":
+                                    value = hour.Comments;
+                                    worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.WrapText = true;
+                                    break;
+                                case "updatedbyinitial":
+                                    string updatedBy = hour.UpdatedByInitial;
+                                    if (string.IsNullOrEmpty(updatedBy))
+                                    {
+                                        updatedBy = hour.CreatedByInitial;
+                                    }
+                                    value = updatedBy ?? string.Empty;
+                                    break;
+                                case "invoicesetbyinitial":
+                                    string invoicedSetBy = string.Empty;
+                                    if (hour.Amount != hour.To_Invoice)
+                                    {
+                                        invoicedSetBy = hour.InvoiceSetByInitial;
+                                    }
+                                    value = invoicedSetBy ?? string.Empty;
+                                    break;
                             }
+
+                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            excelColumnIndex++;
                         }
 
                     }
@@ -342,54 +336,47 @@ namespace Avalia.Urdal.API.HoursReport
                     sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
 
                     excelColumnIndex = 0;
-                    for (int i = 0; i < reportHeaders.Count; i++)
+                    for (int i = 0; i < columns.Count; i++)
                     {
 
                         object value = string.Empty;
-                        if (columns.Contains(reportHeaders[i]) && reportHeaders[i] != "ordernumber")
+                        switch (columns[i])
                         {
-                            switch (reportHeaders[i])
-                            {
-                                case "amount":
+                            case "amount":
+                                {
+                                    var totalAmount = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
+                                    if (totalAmount != 0)
                                     {
-                                        var totalAmount = Math.Round(item.Hours.Sum(x => x.Amount) ?? 0, 2, MidpointRounding.AwayFromZero);
-                                        if (totalAmount != 0)
-                                        {
-                                            value = totalAmount;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                        }
+                                        value = totalAmount;
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                     }
-                                    break;
-                                case "to_invoice":
+                                }
+                                break;
+                            case "to_invoice":
+                                {
+                                    var totalToInvoice = Math.Round(item.Hours.Sum(x => x.To_Invoice) ?? 0, 2, MidpointRounding.AwayFromZero);
+                                    if (totalToInvoice != 0)
                                     {
-                                        var totalToInvoice = Math.Round(item.Hours.Sum(x => x.To_Invoice) ?? 0, 2, MidpointRounding.AwayFromZero);
-                                        if (totalToInvoice != 0)
-                                        {
-                                            value = totalToInvoice;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                        }
+                                        value = totalToInvoice;
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                     }
-                                    break;
-                                case "houradditions":
+                                }
+                                break;
+                            case "houradditions":
+                                {
+                                    additionSum = Math.Round(additionSum, 2, MidpointRounding.AwayFromZero);
+                                    if (additionSum != 0)
                                     {
-                                        additionSum = Math.Round(additionSum, 2, MidpointRounding.AwayFromZero);
-                                        if (additionSum != 0)
-                                        {
-                                            value = additionSum;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
-                                        }
+                                        value = additionSum;
+                                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                     }
-                                    break;
-                            }
-                            
-                            if (reportHeaders.Find(x => columns.Contains(x)) == reportHeaders[i])
-                            {
-                                value = $"Total:  {value}";
-                            }
-
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
-                            excelColumnIndex++;
+                                }
+                                break;
                         }
+                            
+
+                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                        excelColumnIndex++;
                     }
 
                 }

@@ -42,6 +42,9 @@ namespace Avalia.Urdal.DTO
         public decimal PriceOneTime { get; set; }
         public bool? IsPaused { get; set; }
         public DateTime? PausedOn { get; set; }
+        public int PausedBy { get; set; }
+        public DateTime? ResumedOn { get; set; }
+        public int ResumedBy { get; set; }
         public string ModelName { get; set; }
         public string Barcode { get; set; }
         public decimal Total { get; set; }
