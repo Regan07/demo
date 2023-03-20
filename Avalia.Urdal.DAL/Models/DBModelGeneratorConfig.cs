@@ -1624,6 +1624,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Updated_By { get; set; }
         public virtual DateTime? Updated_On { get; set; }
         public virtual bool? UpdateOrderOverview { get; set; }
+        public virtual bool? MustCompleteToCloseOrderAndEnterHours { get; set; }
     }
 
     /// <summary>
