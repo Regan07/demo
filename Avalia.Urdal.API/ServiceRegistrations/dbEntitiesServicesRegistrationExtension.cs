@@ -657,6 +657,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ProductSetting>, DBRepository<ProductSetting>>();
             services.AddScoped<IPDOData<ProductSetting>, PDOData<ProductSetting>>();
+
+            services.AddScoped<IDBRepository<RentalPauseAndResume>, DBRepository<RentalPauseAndResume>>();
+            services.AddScoped<IPDOData<RentalPauseAndResume>, PDOData<RentalPauseAndResume>>();
         }
     }
 }

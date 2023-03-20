@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -112,6 +113,57 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
                 return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("pause/{id}")]
+        public async Task<ActionResult<RentalPauseAndResume>> Pause(
+            [FromServices] IDBRepository<RentalPauseAndResume> rentalPauseAndResumeRepository,
+            [FromServices] IAuthServices authServices,
+            int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                RentalPauseAndResume rentalPauseAndResume = new RentalPauseAndResume();
+                rentalPauseAndResume.OrderRentalEquipmentId = obj.Id;
+                rentalPauseAndResume.PausedOn = DateTime.Now;
+                rentalPauseAndResume.PausedBy = authServices.GetUserId();
+                return await rentalPauseAndResumeRepository.Add(rentalPauseAndResume);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("resume/{id}")]
+        public async Task<ActionResult<RentalPauseAndResume>> Resume(
+            [FromServices] IDBRepository<RentalPauseAndResume> rentalPauseAndResumeRepository,
+            [FromServices] IAuthServices authServices,
+            int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                RentalPauseAndResume rentalPauseAndResume = await rentalPauseAndResumeRepository.GetSingle(x =>x.OrderRentalEquipmentId == obj.Id && x.ResumedOn == null);
+                if(rentalPauseAndResume != null)
+                {
+                    rentalPauseAndResume.OrderRentalEquipmentId = obj.Id;
+                    rentalPauseAndResume.ResumedOn = DateTime.Now;
+                    rentalPauseAndResume.ResumedBy = authServices.GetUserId();
+                    return await rentalPauseAndResumeRepository.Update(rentalPauseAndResume);
+                }
+                else
+                {
+                    return NotFound();
+                }
             }
             else
             {
