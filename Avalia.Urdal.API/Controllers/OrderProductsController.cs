@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepo,
             IConfiguration configuration,
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices)
@@ -72,6 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewRepository = orderOverviewRepository;
             _configuration = configuration;
             _authServices = authServices;
+            _systemConfigRepo = systemConfigRepo;
             _documentManagementServices = documentManagementServices;
         }
 
@@ -777,6 +780,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 System.IO.File.Delete(filePath);
             }
+            var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
+            var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
             FileInfo file = new FileInfo(filePath);
             using (ExcelPackage package = new ExcelPackage(file))
             {
@@ -818,7 +823,7 @@ namespace Avalia.Urdal.API.Controllers
                         row++;
                         var orderCell = worksheet.Cells[$"A{row}:{_excelColumns[selectedColumns.Count - 1]}{row}"];
                         orderCell.Merge = true;
-                        orderCell.Value = $"Ordre: #{order.OrderNumber} - {order.OrderName}";
+                        orderCell.Value = (havingProjectModule ? "Ordre" : "Prosjekt") + $": {order.OrderNumber} {order.OrderName}";
                         Color orderCellColorFromHex = ColorTranslator.FromHtml("#5bc0de");
                         Color orderCellTextColorFromHex = ColorTranslator.FromHtml("#ffffff");
                         orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
@@ -834,11 +839,12 @@ namespace Avalia.Urdal.API.Controllers
                                 case "customername":
                                     title = "Kunde";
                                     break;
-                                //case "ordernumber":
-                                //    title = "Ordre";
-                                //    break;
                                 case "productnumber":
                                     title = "Produkt";
+                                    break;
+                                case "nobbnr":
+                                    // this dummy column added for this case #18341
+                                    title = "NOBBnr";
                                     break;
                                 case "producttype":
                                     title = "Produkttype";
@@ -885,6 +891,9 @@ namespace Avalia.Urdal.API.Controllers
                                             productName = $"{item.ProductNumber} - {item.ProductName}";
                                         }
                                         value = productName;
+                                        break;
+                                    case "nobbnr":
+                                        value = string.Empty;
                                         break;
                                     case "producttype":
                                         value = item.ProductType;
