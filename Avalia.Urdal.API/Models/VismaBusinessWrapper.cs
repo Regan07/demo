@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Models
     public class VismaBusinessCustomerModel
     {
         public int id { get; set; }
-        public int customerNo { get; set; }
+        public int? customerNo { get; set; }
         public string companyNo { get; set; }
         public string name { get; set; }
         public string addressLine1 { get; set; }
@@ -53,6 +53,21 @@ namespace Avalia.Urdal.API.Models
         public string bankAccount { get; set; }
         public string iban { get; set; }
         public string swiftCode { get; set; }
+    }
+
+    public class VismaBusinessErrorExtinfo
+    {
+        public string debug { get; set; }
+    }
+
+    public class VismaBusinessErrorInfoModel
+    {
+        public string type { get; set; }
+        public string title { get; set; }
+        public int status { get; set; }
+        public string detail { get; set; }
+        public VismaBusinessErrorExtinfo extinfo { get; set; }
+        public string traceId { get; set; }
     }
 
 
