@@ -41,12 +41,15 @@ namespace Avalia.Urdal.API.ReportServices
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"C{row}"].Value = "No Value";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Po Value";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 foreach (var record in records)
                 {
                     row++;
                     worksheet.Cells[$"A{row}"].Value = $"message.{record.SectionKey}.{record.Key}";
                     worksheet.Cells[$"B{row}"].Value = record.En_Value;
                     worksheet.Cells[$"C{row}"].Value = record.No_Value;
+                    worksheet.Cells[$"D{row}"].Value = record.Po_Value;
                 }
                 
                 for (int i = 1; i < 4; i++)
@@ -81,11 +84,13 @@ namespace Avalia.Urdal.API.ReportServices
                     {
                         var enValue = cells[$"B{row}"].Text;
                         var noValue = cells[$"C{row}"].Text;
+                        var poValue = cells[$"D{row}"].Text;
                         var translationObj = allTranslations.FirstOrDefault(x => x.SectionKey == keyValues[1] && x.Key == keyValues[2]);
                         if (translationObj != null)
                         {
                             translationObj.No_Value = noValue;
                             translationObj.En_Value = enValue;
+                            translationObj.Po_Value = poValue;
                             await _translationRepository.Update(translationObj);
                         }
                     }
