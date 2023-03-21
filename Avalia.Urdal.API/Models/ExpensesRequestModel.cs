@@ -10,6 +10,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? EndDate { get; set; }
         public List<int> Projects { get; set; }
         public int? Order_Id { get; set; }
+        public int? ExpensePaymentTypeId { get; set; }
     }
 
     public class ExpensesReportResult
