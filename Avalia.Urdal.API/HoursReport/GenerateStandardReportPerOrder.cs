@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.HoursReport
                                 title = "Arbeidstype";
                                 break;
                             case "employeename":
-                                title = "Kunder";
+                                title = "Ansatt";
                                 break;
                             case "start_date":
                                 title = "Dato";
