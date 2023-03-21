@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -68,6 +69,59 @@ namespace Avalia.Urdal.API.Models
         public string detail { get; set; }
         public VismaBusinessErrorExtinfo extinfo { get; set; }
         public string traceId { get; set; }
+    }
+
+    public class VismaBusinessOrderModel
+    {
+        public int orderNumber { get; set; }
+        public int? orderType { get; set; }
+        public int? transactionType { get; set; }
+        public DateTime orderDate { get; set; }
+        public DateTime requiredDeliveryDate { get; set; }
+        public int customerNumber { get; set; }
+        public string name { get; set; }
+        public string addressLine1 { get; set; }
+        public string addressLine2 { get; set; }
+        public string postCode { get; set; }
+        public string postalArea { get; set; }
+        public int? paymentTerms { get; set; }
+        public int? contact1 { get; set; }
+        public string yourReference { get; set; }
+        public string ourReference { get; set; }
+        public string label { get; set; }
+        public string requisitionNumber { get; set; }
+        public int? sellerOrBuyer { get; set; }
+        public string customerOrSupplierOrderNumber { get; set; }
+        public int orderPreferences { get; set; }
+        public string invoiceReference { get; set; }
+        public List<VismaBusinessOrderLine> orderLines { get; set; }
+        public string invoiceNumber { get; set; }
+        public List<int> batchRelatedOrders { get; set; }
+    }
+
+    public class VismaBusinessOrderLine
+    {
+        public int lineNumber { get; set; }
+        public string productNumber { get; set; }
+        public string description { get; set; }
+        public int quantity { get; set; }
+        public int? unit { get; set; }
+        public int? priceInCurrency { get; set; }
+        public int? discountPercent1 { get; set; }
+        public int? discountAmount1InCurrency { get; set; }
+        public int? taxCode { get; set; }
+        public int? orgUnit1 { get; set; }
+        public int? orgUnit2 { get; set; }
+        public int? orgUnit3 { get; set; }
+        public int? orgUnit4 { get; set; }
+        public int? orgUnit5 { get; set; }
+        public int? orgUnit6 { get; set; }
+        public string orgUnit7 { get; set; }
+        public string orgUnit8 { get; set; }
+        public string orgUnit9 { get; set; }
+        public string orgUnit10 { get; set; }
+        public string orgUnit11 { get; set; }
+        public string orgUnit12 { get; set; }
     }
 
 
