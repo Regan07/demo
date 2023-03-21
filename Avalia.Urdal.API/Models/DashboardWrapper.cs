@@ -62,6 +62,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public List<int> Users { get; set; }
+        public int Year { get; set; }
     }
 
     public class OrderDashboardHoursResult

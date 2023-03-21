@@ -116,23 +116,18 @@ namespace Avalia.Urdal.API.Services
                         expectedSale = 0;
                         expectedCost = 0;
                         expectedEarning = 0;
-                        var startYear = DateTime.Now.Year; //  projectObj.StartDate != null ? projectObj.StartDate.Value.Year : DateTime.Now.Year;
-                        var endYear = DateTime.Now.Year; // projectObj.EndDate != null ? projectObj.EndDate.Value.Year : DateTime.Now.AddYears(1).Year;
-                        var filterSetYear = 0;
-                        if (model.StartDate != null)
+                        
+                        if (model.Year > 0)
                         {
-                            startYear = model.StartDate.Value.Year;
-                            filterSetYear = startYear;
-                        }
-                        if (model.EndDate != null)
+                            var budget = await _budgetRepository.GetSingle(x => x.ProjectId == model.ProjectId && x.Year == model.Year);
+                            expectedSale = (budget.NewSales ?? 0) + (budget.RestFromLastYear ?? 0);
+                        } else // all year
                         {
-                            endYear = model.EndDate.Value.Year;
-                        }
-                        IEnumerable<Budget> budgets = await _budgetRepository.GetMultiple(x => x.ProjectId == model.ProjectId && (x.Year >= startYear && x.Year <= endYear));
-                        foreach (Budget budget in budgets)
-                        {
-                            expectedSale += (budget.NewSales ?? 0);
-                            if (budget.Year != filterSetYear) expectedSale += (budget.RestFromLastYear ?? 0);
+                            IEnumerable<Budget> budgets = await _budgetRepository.GetMultiple(x => x.ProjectId == model.ProjectId);
+                            foreach (Budget budget in budgets)
+                            {
+                                expectedSale += (budget.NewSales ?? 0);
+                            }
                         }
                     }
                 }

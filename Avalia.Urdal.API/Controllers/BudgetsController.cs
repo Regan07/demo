@@ -26,6 +26,8 @@ using Microsoft.AspNetCore.Http;
 using System.Net.Http.Headers;
 using AutoMapper;
 using Avalia.Urdal.DTO.Charts;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -88,6 +90,16 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<Budget_ChartJsonData> GetDashboardData(int module, int id, int year)
         {
             return await _budgetServices.GetDashboardData(module, id, year);
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+           [FromServices] ITenantProvider tenantProvider,
+           [FromServices] IPDOData<Budget> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
         }
     }
 }
