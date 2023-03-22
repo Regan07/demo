@@ -104,6 +104,10 @@ namespace Avalia.Urdal.API.Services
             if (customer.IsCustomer == true || customer.IsPrivateCustomer == true)
             {
                 var vismaCustomer = mapCustomerToVismaCustomer(customer);
+
+                //var sresponse = await MakeAPIRequest("GET", $"Customers", null);
+                //var allVismaCustomer = JsonConvert.DeserializeObject<List<VismaBusinessCustomerModel>>(sresponse);
+
                 if (vismaCustomer.id > 0)
                 {
                     var response = await MakeAPIRequest("PUT", $"Customers/{vismaCustomer.id}", vismaCustomer);
@@ -115,10 +119,12 @@ namespace Avalia.Urdal.API.Services
 
                 } else
                 {
+                    vismaCustomer.customerNo = 0;
                     var response = await MakeAPIRequest("POST", "Customers", vismaCustomer);
                     vismaCustomer = JsonConvert.DeserializeObject<VismaBusinessCustomerModel>(response);
                     if (vismaCustomer != null && vismaCustomer.id > 0)
                     {
+                        customer.Custom_Number = vismaCustomer.customerNo;
                         customer.VismaBusiness_Id = vismaCustomer.id;
                     } else
                     {
@@ -145,10 +151,12 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
+                    vismaSupplier.supplierNo = 0;
                     var response = await MakeAPIRequest("POST", "Suppliers", vismaSupplier);
                     vismaSupplier = JsonConvert.DeserializeObject<VismaBusinessSupplierModel>(response);
                     if (vismaSupplier != null && vismaSupplier.id > 0)
                     {
+                        customer.Custom_Number = vismaCustomer.customerNo;
                         customer.VismaBusiness_Id = vismaSupplier.id;
                     }
                     else
@@ -204,6 +212,21 @@ namespace Avalia.Urdal.API.Services
         }
 
         #endregion Customer
+
+        public async Task<VismaBusinessOrderModel> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        {
+            var vismaOrder = mapInvoiceToVismaOrder(invoice);
+
+            return vismaOrder;
+        }
+
+        private VismaBusinessOrderModel mapInvoiceToVismaOrder(Invoice invoice)
+        {
+            var vismaOrder = new VismaBusinessOrderModel();
+            vismaOrder.orderDate = (DateTime)invoice.Invoice_Date;
+
+            return vismaOrder;
+        }
 
         private async Task<string> MakeAPIRequest(string method, string url, object formData)
         {

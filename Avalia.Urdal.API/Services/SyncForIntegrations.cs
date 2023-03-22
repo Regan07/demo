@@ -1365,6 +1365,20 @@ namespace Avalia.Urdal.API.Services
                     string invoiceId = await _fikenServices.SyncInvoice(invoice, invoiceItems);
                 }
 
+                if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
+                {
+                    if (invoice.VismaBusiness_Id != 0)
+                    {
+                        throw new Exception("The invoice is already synced to ERP");
+                    }
+                    var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.VismaBusiness_Id == 0);
+                    if (invoices != null && invoices.Count() > 0)
+                    {
+                        throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
+                    }
+                    var invoiceObj = await _vismaBusinessServices.SyncInvoice(invoice, invoiceItems);
+                }
+
                 if (_enabledIntegrations.Contains(Integrations.VISMA))
                 {
                     invoice = await _vismaServices.Export(invoice, invoiceItems);
