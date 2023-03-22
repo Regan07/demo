@@ -4234,6 +4234,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UserRolesAccess { get; set; }
         public virtual bool? IsRental { get; set; }
         public virtual string AvailableOrderTabs { get; set; }
+        public virtual bool? HasNextServiceCalculation { get; set; }
     }
 
     /// <summary>
