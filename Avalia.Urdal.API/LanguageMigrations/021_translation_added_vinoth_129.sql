@@ -1308,3 +1308,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'order', N'thereAreIncompleteChecklistsCompleteThemToAddEdithours', N'Disabled hour add edit actions due to Incomplete checklists!', N'Disabled hour add edit actions due to Incomplete checklists!', N'Disabled hour add edit actions due to Incomplete checklists!')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'organizationNumberPostFix')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'organizationNumberPostFix', N'Organization number postfix term', N'Organization number postfix term', N'Organization number postfix term')
+END;
