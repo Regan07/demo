@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Services
                     vismaSupplier = JsonConvert.DeserializeObject<VismaBusinessSupplierModel>(response);
                     if (vismaSupplier != null && vismaSupplier.id > 0)
                     {
-                        customer.Custom_Number = vismaCustomer.customerNo;
+                        customer.Custom_Number = vismaSupplier.supplierNo;
                         customer.VismaBusiness_Id = vismaSupplier.id;
                     }
                     else
