@@ -121,7 +121,7 @@
                         <div>
                             <div class="mb-1">
                             <p class="fw-bold mb-0">Orgnr</p>
-                            <p class="fw-bold mb-0">{{organization_number}}MVA</p>
+                            <p class="fw-bold mb-0">{{organization_number}}{{organization_number_postfix}}</p>
                             </div>
                             <div class="mb-1">
                             <p class="fw-bold mb-0">Foretaksregisteret</p>

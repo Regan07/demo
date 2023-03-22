@@ -1075,6 +1075,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DashboardOptions { get; set; }
         public virtual bool? ShowCheckboxToNotifiyAdditionalWork { get; set; }
         public virtual string LanguageOptions { get; set; }
+        public virtual bool? CanAppendOrganizationNumberPostfix { get; set; }
     }
 
     /// <summary>
@@ -1742,6 +1743,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CaseBusinessDepartment { get; set; }
         public virtual string CertificationBody { get; set; }
         public virtual string Swift { get; set; }
+        public virtual string OrganizationNumberPostFix { get; set; }
+        
     }
 
     /// <summary>
