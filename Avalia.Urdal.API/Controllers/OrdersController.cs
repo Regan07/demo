@@ -1337,9 +1337,9 @@ namespace Avalia.Urdal.API.Controllers
         {
             var obj = await _dBRepository.GetById(id);
 
-            var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
             if (obj != null)
             {
+                var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
                 var oldProjectId = obj.Project_Id;
                 int oldCustomerId = obj.CustomerId;
 
@@ -2424,6 +2424,7 @@ namespace Avalia.Urdal.API.Controllers
                                         Form_Id = checklist.Form_Id,
                                         Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
                                         Checklist_Id = checklist._id,
+                                        Checklist_Template_Id = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Id,
                                         Order_Id = order.Id,
                                         Updated_On = DateTime.Now,
                                         Updated_By = userId
