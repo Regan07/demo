@@ -124,7 +124,14 @@ namespace Avalia.Urdal.API.Services
                         } else // all year
                         {
                             IEnumerable<Budget> budgets = await _budgetRepository.GetMultiple(x => x.ProjectId == model.ProjectId);
-                            expectedSale = budgets.Sum(x => x.NewSales ?? 0);
+                            if (budgets != null && budgets.Count() > 0)
+                            {
+                                if (budgets.Count() == 1)
+                                {
+                                    var singleBudget = budgets.ToList()[0];
+                                    expectedSale = (singleBudget.NewSales ?? 0) + (singleBudget.RestFromLastYear ?? 0);
+                                } else expectedSale = budgets.Sum(x => x.NewSales ?? 0);
+                            }
                         }
                     }
                 }
