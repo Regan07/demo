@@ -202,7 +202,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
                 {
-                    // customer = await _vismaBusinessServices.SyncCustomer(customer);
+                    customer = await _vismaBusinessServices.SyncCustomer(customer);
                 }
             }
 
@@ -297,8 +297,8 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
                 {
-                    // customer = await _vismaBusinessServices.SyncCustomer(customer);
-                    // updateNeeded = true;
+                    customer = await _vismaBusinessServices.SyncCustomer(customer);
+                    updateNeeded = true;
                 }
             }
             if (updateNeeded)

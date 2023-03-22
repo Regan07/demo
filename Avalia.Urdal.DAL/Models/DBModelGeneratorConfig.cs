@@ -1969,6 +1969,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CreatedFrom { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string RentalInvoicePeriod { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -3717,6 +3718,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PcKasse_Id { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string RentalInvoicePeriod { get; set; }
+        public virtual int? PaymentMethod { get; set; }
     }
 
     /// <summary>
