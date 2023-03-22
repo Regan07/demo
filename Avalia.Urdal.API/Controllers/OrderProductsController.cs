@@ -259,32 +259,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 for (int i = 0; i < list.Count; i++)
                 {
-                    /*list[i].OrderId = id;
-                    list[i].UserId = _authServices.GetUserId();
-                    var productObj = _productRepository.GetById(list[i].ProductId);
-                    if (productObj != null)
-                    {
-                        productIds.Add(productObj.Number);
-                    }
-
-                    string sharePointId = _orderRepository.GetById(list[i].OrderId).SharePoint_Id ?? "";
-                    shareCoBuilderIdPointId = _orderRepository.GetById(list[i].OrderId).CoBuilder_Folder_SharePoint_Id ?? "";
-                    if (productObj != null && productObj.IsDatasheetIncluded != null
-                        && (bool)productObj.IsDatasheetIncluded)
-                    {
-                        var productAttachmentsObj = _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
-                        for (int j = 0; j < productAttachmentsObj.Count; j++)
-                        {
-                            string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
-                            string tempFilePath = Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
-                            if (System.IO.File.Exists(sourcefullPath))
-                            {
-                                System.IO.File.Copy(sourcefullPath, tempFilePath, true);
-
-                                var spDoc = sharePointGraphServices.UploadFile(sharePointId, new List<string> { tempFilePath }, new Dictionary<string, object>());
-                            }
-                        }
-                    }*/
                     if (list[i].Id != 0)
                     {
                         list[i] = await _dBRepository.Update(list[i]);
@@ -296,8 +270,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenant);
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
-
-                //Sync Documents from Co Builder 
             }
             return true;
         }
