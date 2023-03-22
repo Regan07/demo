@@ -743,6 +743,10 @@ namespace Avalia.Urdal.API.Services
             {
                 orderOverview.Discount = 0;
             }
+            if (orderOverview.Earning_Percentage == null)
+            {
+                orderOverview.Earning_Percentage = 0;
+            }
 
             //new calculation from front-end logic
             var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
@@ -1465,30 +1469,29 @@ namespace Avalia.Urdal.API.Services
                     || earningWithoutGroupSelected != null
                     || discountWithoutGroupSelected != null)
                 {
-                    if(earningWithoutGroupSelected != null)
+                    bool isHourEarningSet = false;
+                    var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
+                    if (earningPercentageObj != null)
+                    {
+                        orderOverview.Earning_Percentage = earningPercentageObj.PercentageValue;
+                        isHourEarningSet = true;
+                    }
+                    if (!isHourEarningSet && earningWithoutGroupSelected != null)
                     {
                         orderOverview.Earning_Percentage = earningWithoutGroupSelected.PercentageValue;
                     }
-                    else
+
+                    bool isHourDiscountSet = false;
+                    var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
+                    if (discountPercentageObj != null)
                     {
-                        var earningPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
-                        if (earningPercentageObj != null)
-                        {
-                            orderOverview.Earning_Percentage = earningPercentageObj.PercentageValue;
-                        }
+                        orderOverview.Discount = discountPercentageObj.PercentageValue;
+                        isHourDiscountSet = true;
                     }
-                    
-                    if(discountWithoutGroupSelected != null)
+
+                    if (!isHourDiscountSet && discountWithoutGroupSelected != null)
                     {
                         orderOverview.Discount = discountWithoutGroupSelected.PercentageValue;
-                    }
-                    else
-                    {
-                        var discountPercentageObj = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.DISCOUNT && JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains(worktypeid));
-                        if (discountPercentageObj != null)
-                        {
-                            orderOverview.Discount = discountPercentageObj.PercentageValue;
-                        }
                     }
                 }
             }
