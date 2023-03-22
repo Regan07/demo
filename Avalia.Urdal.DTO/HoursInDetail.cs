@@ -8,6 +8,7 @@ namespace Avalia.Urdal.DTO
     {
         public int Id { get; set; }
         public string Type { get; set; }
+        public int? StartDateWeekNr { get; set; }
         public int? Order_Id { get; set; }
         public int? AbsenceType_Id { get; set; }
         public int? Work_Id { get; set; }

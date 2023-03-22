@@ -114,7 +114,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IOpencartServices, OpencartServices>();
             services.AddScoped<IDeviationServices, DeviationServices>();
 
-
+            /* Order equipment rental */
+            services.AddScoped<IOrderRentalEquipmentServices, OrderRentalEquipmentServices>();
         }
     }
 }

@@ -30,6 +30,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public float? Total_Incl_Vat { get; set; }
 
         public int? Total { get; set; }
+        public bool OrderHasIncompleteChecklists { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel

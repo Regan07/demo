@@ -1593,6 +1593,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Updated_By { get; set; }
         public virtual DateTime? Updated_On { get; set; }
         public virtual bool? UpdateOrderOverview { get; set; }
+        public virtual bool? MustCompleteToCloseOrderAndEnterHours { get; set; }
     }
 
     /// <summary>
@@ -1968,6 +1969,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CreatedFrom { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string RentalInvoicePeriod { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>

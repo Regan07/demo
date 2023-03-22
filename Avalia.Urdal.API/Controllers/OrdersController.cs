@@ -2299,6 +2299,26 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpGet]
+        [Route("check_if_order_has_incomplete_checklist/{order_id}")]
+        public async Task<ActionResult<bool>> CheckIfOrderHasIncompleteChecklist(int order_id)
+        {
+            bool OrderHasIncompleteChecklist = false;
+            var orderObj = await _dBRepository.GetById(order_id);
+            if (orderObj == null)
+            {
+                return NotFound();
+            } else
+            {
+                var mustCompleteChecklistTemplates = await _checklistRepository.GetMultiple(x => x.MustCompleteToCloseOrderAndEnterHours != null && x.MustCompleteToCloseOrderAndEnterHours == true);
+                var mustCompleteChecklistTemplateIds = mustCompleteChecklistTemplates.Select(x => x.Id);
+
+                var hasIncompleteChecklists = await _orderChecklistRepository.GetMultiple(x => x.Order_Id == order_id && mustCompleteChecklistTemplateIds.Contains(x.Checklist_Template_Id ?? 0) && x.Status != Constants.CHECKLIST_STATUS_COMPLETED);
+                if (hasIncompleteChecklists != null && hasIncompleteChecklists.Count() > 0) OrderHasIncompleteChecklist = true;
+            }
+            return OrderHasIncompleteChecklist;
+        }
+
         private string getSaleOrderTempLocation(int orderId, string type)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), type, orderId.ToString());

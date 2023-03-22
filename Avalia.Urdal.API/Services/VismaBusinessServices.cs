@@ -101,18 +101,65 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Customer> SyncCustomer(Customer customer)
         {
-            if (customer.IsCustomer == true)
+            if (customer.IsCustomer == true || customer.IsPrivateCustomer == true)
             {
                 var vismaCustomer = mapCustomerToVismaCustomer(customer);
-                // var customersGetResponse = await MakeAPIRequest("GET", "Customers", vismaCustomer);
-                var response = await MakeAPIRequest("POST", "Customers", vismaCustomer);
-                vismaCustomer = JsonConvert.DeserializeObject<VismaBusinessCustomerModel>(response);
-                //
+                if (vismaCustomer.id > 0)
+                {
+                    var response = await MakeAPIRequest("PUT", $"Customers/{vismaCustomer.id}", vismaCustomer);
+
+                    // no response will return from put method for successful update
+                    // to ensure the update for testing
+                    response = await MakeAPIRequest("GET", $"Customers/{vismaCustomer.id}", vismaCustomer);
+                    vismaCustomer = JsonConvert.DeserializeObject<VismaBusinessCustomerModel>(response);
+
+                } else
+                {
+                    var response = await MakeAPIRequest("POST", "Customers", vismaCustomer);
+                    vismaCustomer = JsonConvert.DeserializeObject<VismaBusinessCustomerModel>(response);
+                    if (vismaCustomer != null && vismaCustomer.id > 0)
+                    {
+                        customer.VismaBusiness_Id = vismaCustomer.id;
+                    } else
+                    {
+                        var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
+                        if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
+                        {
+                            throw new Exception(errorObj.detail);
+                        }
+                    }
+                }
             } else if (customer.IsSupplier == true)
             {
                 var vismaSupplier = mapCustomerToVismaSupplier(customer);
-                var response = await MakeAPIRequest("POST", "Suppliers", vismaSupplier);
-                vismaSupplier = JsonConvert.DeserializeObject<VismaBusinessSupplierModel>(response);
+
+                if (vismaSupplier.id > 0)
+                {
+                    var response = await MakeAPIRequest("PUT", $"Suppliers/{vismaSupplier.id}", vismaSupplier);
+
+                    // no response will return from put method for successful update
+                    // to ensure the update for testing
+                    response = await MakeAPIRequest("GET", $"Suppliers/{vismaSupplier.id}", vismaSupplier);
+                    vismaSupplier = JsonConvert.DeserializeObject<VismaBusinessSupplierModel>(response);
+
+                }
+                else
+                {
+                    var response = await MakeAPIRequest("POST", "Suppliers", vismaSupplier);
+                    vismaSupplier = JsonConvert.DeserializeObject<VismaBusinessSupplierModel>(response);
+                    if (vismaSupplier != null && vismaSupplier.id > 0)
+                    {
+                        customer.VismaBusiness_Id = vismaSupplier.id;
+                    }
+                    else
+                    {
+                        var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
+                        if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
+                        {
+                            throw new Exception(errorObj.detail);
+                        }
+                    }
+                }
             }
 
             return customer;
@@ -121,14 +168,15 @@ namespace Avalia.Urdal.API.Services
         private VismaBusinessCustomerModel mapCustomerToVismaCustomer(Customer customer)
         {
             VismaBusinessCustomerModel model = new VismaBusinessCustomerModel();
+            model.id = customer.VismaBusiness_Id ?? 0;
             model.customerNo = customer.Custom_Number ?? 0;
-            // model.companyNo = customer.OrganizationNumber;
+            model.companyNo = customer.OrganizationNumber;
             model.name = customer.Name;
             model.addressLine1 = customer.Address;
             // model.addressLine2 = customer.Address;
             model.postalArea = customer.City;
             model.postCode = customer.PostCode;
-            model.countryNo = 0; // customer.Country
+            model.countryNo = 47; // 47 -> Norway
             model.paymentTermsForCustomer = 0;
             model.phone = customer.Phone;
             // model.mobilePhone = customer.Phone;
@@ -140,6 +188,7 @@ namespace Avalia.Urdal.API.Services
         private VismaBusinessSupplierModel mapCustomerToVismaSupplier(Customer customer)
         {
             VismaBusinessSupplierModel model = new VismaBusinessSupplierModel();
+            model.id = customer.VismaBusiness_Id ?? 0;
             model.supplierNo = customer.Custom_Number ?? 0;
             model.companyNo = customer.OrganizationNumber;
             model.name = customer.Name;

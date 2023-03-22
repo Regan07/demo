@@ -13,10 +13,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -396,6 +398,15 @@ namespace Avalia.Urdal.API.Controllers
             if (request != null)
             {
 
+                if (request.StartDate != null)
+                {
+                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn >= request.StartDate);
+                }
+                if (request.EndDate != null)
+                {
+                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn <= request.EndDate);
+                }
+
                 if (request.Employees != null && request.Employees.Count > 0)
                 {
                     getAllExpenses = getAllExpenses.Where(x => x.CreatedBy != null && request.Employees.Contains((int)x.CreatedBy)).ToList();
@@ -411,14 +422,11 @@ namespace Avalia.Urdal.API.Controllers
                     getAllExpenses = getAllExpenses.Where(x => x.Order_Id != 0 && x.Order_Id == request.Order_Id);
                 }
 
-                if (request.StartDate != null)
+                if (request.ExpensePaymentTypeId != null && request.ExpensePaymentTypeId != 0)
                 {
-                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn >= request.StartDate);
+                    getAllExpenses = getAllExpenses.Where(x => x.ExpensePaymentTypeId != 0 && x.ExpensePaymentTypeId == request.ExpensePaymentTypeId);
                 }
-                if (request.EndDate != null)
-                {
-                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn <= request.EndDate);
-                }
+
             }
 
             if (getAllExpenses != null)
@@ -486,12 +494,19 @@ namespace Avalia.Urdal.API.Controllers
                 int row = 0;
                 row++;
                 worksheet.Cells[$"A{row}"].Value = "Tittel";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = "Ordre";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"C{row}"].Value = "Dato";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"D{row}"].Value = "Ansatt";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"E{row}"].Value = "Totalt";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"F{row}"].Value = "Betalt med";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"G{row}"].Value = "Receipt link";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
 
                 foreach (var item in records)
                 {
@@ -522,6 +537,21 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     worksheet.Cells[$"G{row}"].AutoFitColumns();
                 }
+
+                // sum row 
+                row++;
+                row++;
+                
+                var sumCell = worksheet.Cells[$"A{row}:G{row}"];
+                Color colFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#ffbac0");//#40e0d0
+                sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+
+                worksheet.Cells[$"E{row}"].Value = records.Sum(x => x.TotalPrice);
+                worksheet.Cells[$"E{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+
+
                 package.Save();
             }
             return filePath;
