@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using OfficeOpenXml;
+using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -34,14 +35,17 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Expense> _commonManipulations;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<ExpensePaymentType> _expensePaymentTypeManipulations;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         public ExpensesController(IDBRepository<Expense> commonManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
+            IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<ExpensePaymentType> expensePaymentTypeManipulations)
         {
             _commonManipulations = commonManipulations;
             _systemConfigRepo = systemConfigRepo;
+            _commonSettingRepo = commonSettingRepo;
             _expensePaymentTypeManipulations = expensePaymentTypeManipulations;
         }
 
@@ -495,59 +499,115 @@ namespace Avalia.Urdal.API.Controllers
 
             var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
+
+            var commonSetting = await _commonSettingRepo.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
             
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    if (System.IO.File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+
                 row++;
-                worksheet.Cells[$"A{row}"].Value = "Tittel";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Prosjekt";
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = havingProjectModule ? "Ordre" : "Prosjekt";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Dato";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Ansatt";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Totalt";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Betalt med";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Receipt link";
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                var columnIndex = 0;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Tittel";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                if (havingProjectModule)
+                {
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Prosjekt";
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                }
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = havingProjectModule ? "Ordre" : "Prosjekt";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Dato";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Ansatt";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Totalt";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Betalt med";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Receipt link";
+                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
 
                 foreach (var item in records)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = item.Title;
-                    worksheet.Cells[$"A{row}"].AutoFitColumns();
-                    worksheet.Cells[$"B{row}"].Value = item.Project_Name;
-                    worksheet.Cells[$"B{row}"].AutoFitColumns();
-                    worksheet.Cells[$"C{row}"].Value = item.Order_Name;
-                    worksheet.Cells[$"C{row}"].AutoFitColumns();
-                    worksheet.Cells[$"D{row}"].Value = item.Date != null ? Convert.ToDateTime(item.Date).ToString("dd.MM.yyyy") : string.Empty;
-                    worksheet.Cells[$"D{row}"].AutoFitColumns();
-                    worksheet.Cells[$"E{row}"].Value = item.CreatedBy_Name;
-                    worksheet.Cells[$"E{row}"].AutoFitColumns();
+                    columnIndex = 0;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Title;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+
+                    if (havingProjectModule)
+                    {
+                        columnIndex = columnIndex + 1;
+                        worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Project_Name;
+                        worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    }
+                    
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Order_Name;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Date != null ? Convert.ToDateTime(item.Date).ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.CreatedBy_Name;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    
+                    columnIndex = columnIndex + 1;
                     {
                         var value = Math.Round(item.TotalPrice, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
-                            worksheet.Cells[$"F{row}"].Value = value;
-                            worksheet.Cells[$"F{row}"].AutoFitColumns();
-                            worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                            worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
-                    worksheet.Cells[$"G{row}"].Value = item.ExpensePaymentType_Name;// GetPaidWithValue(item.PaidWith);
-                    worksheet.Cells[$"G{row}"].AutoFitColumns();
-                    worksheet.Cells[$"H{row}"].Value = item.Sharepoint_ReceiptName;
+                    
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.ExpensePaymentType_Name;// GetPaidWithValue(item.PaidWith);
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Sharepoint_ReceiptName;
                     if (!string.IsNullOrEmpty(item.ReceiptLink))
                     {
-                        worksheet.Cells[$"H{row}"].Hyperlink = new UriBuilder(item.ReceiptLink).Uri;
+                        worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Hyperlink = new UriBuilder(item.ReceiptLink).Uri;
                     }
-                    worksheet.Cells[$"H{row}"].AutoFitColumns();
+                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
                 }
 
                 // sum row 
@@ -559,9 +619,11 @@ namespace Avalia.Urdal.API.Controllers
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
 
-                worksheet.Cells[$"F{row}"].Value = records.Sum(x => x.TotalPrice);
-                worksheet.Cells[$"F{row}"].Style.Numberformat.Format = "# ###.00";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                var sumRowColumn = havingProjectModule ? "F" : "E";
+
+                worksheet.Cells[$"{sumRowColumn}{row}"].Value = records.Sum(x => x.TotalPrice);
+                worksheet.Cells[$"{sumRowColumn}{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"{sumRowColumn}{row}"].Style.Font.Bold = true;
 
 
                 package.Save();
