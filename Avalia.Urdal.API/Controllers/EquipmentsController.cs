@@ -137,11 +137,11 @@ namespace Avalia.Urdal.API.Controllers
                 if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
                 {
                     var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
-                    var allOrderTypes = await orderTypeRepository.GetAll();
+                    var serviceBasedOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true && x.HasNextServiceCalculation == true);
                     var allOrders = await orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
                     foreach (var order in allOrders)
                     {
-                        var currentOrderType = allOrderTypes.Where(x => x.Id == order.Type_Id && x.IsServiceType == true);
+                        var currentOrderType = serviceBasedOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
                         if (currentOrderType != null)
                         {
                             if (order.Status == 3 || order.Status == 4 || order.Status == 5)

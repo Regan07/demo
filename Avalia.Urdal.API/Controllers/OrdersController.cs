@@ -1337,9 +1337,9 @@ namespace Avalia.Urdal.API.Controllers
         {
             var obj = await _dBRepository.GetById(id);
 
-            var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
             if (obj != null)
             {
+                var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
                 var oldProjectId = obj.Project_Id;
                 int oldCustomerId = obj.CustomerId;
 
@@ -2299,6 +2299,26 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpGet]
+        [Route("check_if_order_has_incomplete_checklist/{order_id}")]
+        public async Task<ActionResult<bool>> CheckIfOrderHasIncompleteChecklist(int order_id)
+        {
+            bool OrderHasIncompleteChecklist = false;
+            var orderObj = await _dBRepository.GetById(order_id);
+            if (orderObj == null)
+            {
+                return NotFound();
+            } else
+            {
+                var mustCompleteChecklistTemplates = await _checklistRepository.GetMultiple(x => x.MustCompleteToCloseOrderAndEnterHours != null && x.MustCompleteToCloseOrderAndEnterHours == true);
+                var mustCompleteChecklistTemplateIds = mustCompleteChecklistTemplates.Select(x => x.Id);
+
+                var hasIncompleteChecklists = await _orderChecklistRepository.GetMultiple(x => x.Order_Id == order_id && mustCompleteChecklistTemplateIds.Contains(x.Checklist_Template_Id ?? 0) && x.Status != Constants.CHECKLIST_STATUS_COMPLETED);
+                if (hasIncompleteChecklists != null && hasIncompleteChecklists.Count() > 0) OrderHasIncompleteChecklist = true;
+            }
+            return OrderHasIncompleteChecklist;
+        }
+
         private string getSaleOrderTempLocation(int orderId, string type)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), type, orderId.ToString());
@@ -2404,6 +2424,7 @@ namespace Avalia.Urdal.API.Controllers
                                         Form_Id = checklist.Form_Id,
                                         Name = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Name,
                                         Checklist_Id = checklist._id,
+                                        Checklist_Template_Id = defaultChecklists.Find(x => x.Form_Id == checklist.Form_Id)?.Id,
                                         Order_Id = order.Id,
                                         Updated_On = DateTime.Now,
                                         Updated_By = userId

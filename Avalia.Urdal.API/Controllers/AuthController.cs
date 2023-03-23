@@ -374,18 +374,18 @@ namespace Avalia.Urdal.API.Controllers
                     await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
                 }
                 string roleid = string.Empty;
-                if (user.Role_Id != null && (user.IsAdmin == null || user.IsAdmin == false))
-                {
-                    roleid = Convert.ToInt32(user.Role_Id).ToString();
-                    if (user.Role_Id == 1)
-                    {
-                        user.IsAdmin = true;
-                    }
-                    else
-                    {
-                        user.IsAdmin = false;
-                    }
-                }
+                //if (user.Role_Id != null && (user.IsAdmin == null || user.IsAdmin == false))
+                //{
+                //    roleid = Convert.ToInt32(user.Role_Id).ToString();
+                //    if (user.Role_Id == 1)
+                //    {
+                //        user.IsAdmin = true;
+                //    }
+                //    else
+                //    {
+                //        user.IsAdmin = false;
+                //    }
+                //}
 
                 //get all available domains for the user
                 Dictionary<string, string> availableTenants = new Dictionary<string, string>();
@@ -452,6 +452,17 @@ namespace Avalia.Urdal.API.Controllers
                     permissions = permissionRecords.Select(x => x.Action).ToList();
                 }
 
+                var EmployeesIdWhomIamHR = new List<int>();
+                var allEmployees = await usersRepository.GetAll();
+                foreach (User employee in allEmployees)
+                {
+                    if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
+                    {
+                        var HR_ResponsipleIds = JsonConvert.DeserializeObject<List<int>>(employee.HR_ResponsibleIds);
+                        if (HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
+                    }
+                }
+
                 //update last logged in
                 user.LastLoggedInAt = DateTime.Now;
                 await usersRepository.Update(user);
@@ -474,7 +485,8 @@ namespace Avalia.Urdal.API.Controllers
                     isSharePointUser,
                     sharePointConfigDone,
                     isSharePointUserFromAnotherDomain,
-                    permissions
+                    permissions,
+                    EmployeesIdWhomIamHR
                 });
             }
             return BadRequest();
@@ -553,6 +565,7 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
                 IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, dbName);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, dbName);
 
                 if (systemUser.IsSharePointUser != null && (bool)systemUser.IsSharePointUser)
                 {
@@ -708,6 +721,16 @@ namespace Avalia.Urdal.API.Controllers
                     permissions = permissionRecords.Select(x => x.Action).ToList();
                 }
 
+                var EmployeesIdWhomIamHR = new List<int>();
+                var allEmployees = await usersRepository.GetAll();
+                foreach (User employee in allEmployees)
+                {
+                    if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
+                    {
+                        var HR_ResponsipleIds = JsonConvert.DeserializeObject<List<int>>(employee.HR_ResponsibleIds);
+                        if (HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
+                    }
+                }
                 return Ok(new
                 {
                     Token = new JwtSecurityTokenHandler().WriteToken(token),
@@ -726,7 +749,8 @@ namespace Avalia.Urdal.API.Controllers
                     isSharePointUser,
                     sharePointConfigDone,
                     isSharePointUserFromAnotherDomain,
-                    permissions
+                    permissions,
+                    EmployeesIdWhomIamHR
                 });
             }
             return BadRequest();

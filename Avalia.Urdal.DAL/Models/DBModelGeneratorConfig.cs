@@ -602,6 +602,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CreatedFrom { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string RentalInvoicePeriod { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -1154,6 +1155,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DashboardOptions { get; set; }
         public virtual bool? ShowCheckboxToNotifiyAdditionalWork { get; set; }
         public virtual string LanguageOptions { get; set; }
+        public virtual bool? CanAppendOrganizationNumberPostfix { get; set; }
     }
 
     /// <summary>
@@ -1498,6 +1500,84 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderOverview table.
+    /// </summary>
+    [Table("OrderOverview", Schema = "dbo")]
+    public partial class OrderOverview
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Order_Id { get; set; }
+        public virtual int Entry_Type { get; set; }
+        public virtual int Entry_Id { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Description { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual decimal? To_Invoice { get; set; }
+        public virtual decimal? Net_Price { get; set; }
+        public virtual decimal? Base_Price { get; set; }
+        public virtual int? Unit_Id { get; set; }
+        public virtual decimal? Discount { get; set; }
+        public virtual decimal? Vat { get; set; }
+        public virtual decimal? Sum_Ex_Vat { get; set; }
+        public virtual decimal? Price { get; set; }
+        public virtual decimal? Cost { get; set; }
+        public virtual decimal? DB { get; set; }
+        public virtual decimal? DG { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+        public virtual bool? Is_Excluded { get; set; }
+        public virtual int? Order_Index { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual bool? Is_Parent_Row { get; set; }
+        public virtual int? Parent_Row { get; set; }
+        public virtual bool? Is_Akonto { get; set; }
+        public virtual decimal? Entered_Qty { get; set; }
+        public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
+        public virtual string Color { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Modified_On { get; set; }
+        public virtual int? Modified_By { get; set; }
+        public virtual int? Invoice_Item_Id { get; set; }
+        public virtual int? Product_Id { get; set; }
+        public virtual bool? Is_Rate { get; set; }
+        public virtual bool? IsTaxRow { get; set; }
+        public virtual int? RelatedTaxProductRowId { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
+        public virtual int? Supplier_InvoiceId { get; set; }
+        public virtual string Supplier_InvoiceNumber { get; set; }
+        public virtual decimal? Earning_Percentage { get; set; }
+        public virtual bool? Is_Excluded_From_Invoice { get; set; }
+        public virtual bool? StockAdjusted { get; set; }
+        public virtual bool? IsFreight { get; set; }
+        public virtual int? WarehouseId { get; set; }
+        public virtual int? LocationId { get; set; }
+        public virtual string BatchNumber { get; set; }
+        public virtual int? SupplierId { get; set; }
+        public virtual bool? IsPackage { get; set; }
+        public virtual bool? QtyAdjusted { get; set; }
+        public virtual decimal? OriginalQty { get; set; }
+        public virtual int? SupplierOrderId { get; set; }
+        public virtual int? SupplierOrderItemId { get; set; }
+        public virtual bool? IsPacked { get; set; }
+        public virtual int? SupplierOrderItemIdRef { get; set; }
+        public virtual int? CopiedToOrderId { get; set; }
+        public virtual int? CopiedFromOrderOverviewId { get; set; }
+        public virtual int? ProductGroupId { get; set; }
+        public virtual string InternalComments { get; set; }
+        public virtual bool? IsSentForPriceRequest { get; set; }
+        public virtual int? ExpenseId { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
+        public virtual string CheckListRowId { get; set; }
+        public virtual string CheckListFormId { get; set; }
+        public virtual string Cordel_Id { get; set; }
+        public virtual int? EquipmentRentalId { get; set; }
+        public virtual int? EquipmentRentalProductId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the UnitMatrix table.
     /// </summary>
     [Table("UnitMatrix", Schema = "dbo")]
@@ -1542,6 +1622,46 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Building_Id { get; set; }
         public virtual int Contact_Id { get; set; }
         public virtual bool? IsMainContact { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OrderProduct table.
+    /// </summary>
+    [Table("OrderProduct", Schema = "dbo")]
+    public partial class OrderProduct
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual string Product_Text { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual float Qty { get; set; }
+        public virtual DateTime? DateUsed { get; set; }
+        public virtual int? Invoice_Id { get; set; }
+        public virtual float? Price { get; set; }
+        public virtual int? Invoice_Item_Id { get; set; }
+        public virtual int? Supplier_Id { get; set; }
+        public virtual float? Cost { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual decimal? Discount { get; set; }
+        public virtual int? Supplier_InvoiceId { get; set; }
+        public virtual string Supplier_InvoiceNumber { get; set; }
+        public virtual string ProductNumber { get; set; }
+        public virtual decimal? Earning_Percentage { get; set; }
+        public virtual int? WarehouseId { get; set; }
+        public virtual int? LocationId { get; set; }
+        public virtual string BatchNumber { get; set; }
+        public virtual int? ProductGroupId { get; set; }
+        public virtual int? ExpenseId { get; set; }
+        public virtual string InternalComments { get; set; }
+        public virtual int? PcKasse_Id { get; set; }
+        public virtual string CheckListRowId { get; set; }
+        public virtual string CheckListFormId { get; set; }
+        public virtual decimal? Vat { get; set; }
+        public virtual int? EquipmentRentalId { get; set; }
+        public virtual int? EquipmentRentalProductId { get; set; }
     }
 
     /// <summary>
@@ -1636,6 +1756,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Updated_By { get; set; }
         public virtual DateTime? Updated_On { get; set; }
         public virtual bool? UpdateOrderOverview { get; set; }
+        public virtual bool? MustCompleteToCloseOrderAndEnterHours { get; set; }
     }
 
     /// <summary>
@@ -1789,6 +1910,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CaseBusinessDepartment { get; set; }
         public virtual string CertificationBody { get; set; }
         public virtual string Swift { get; set; }
+        public virtual string OrganizationNumberPostFix { get; set; }
     }
 
     /// <summary>
@@ -3007,6 +3129,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Exported_For_Visma { get; set; }
         public virtual long? Duett_Voucher_Id { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -3781,6 +3904,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PcKasse_Id { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string RentalInvoicePeriod { get; set; }
+        public virtual int? PaymentMethod { get; set; }
     }
 
     /// <summary>
@@ -3975,84 +4099,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the OrderOverview table.
-    /// </summary>
-    [Table("OrderOverview", Schema = "dbo")]
-    public partial class OrderOverview
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int Order_Id { get; set; }
-        public virtual int Entry_Type { get; set; }
-        public virtual int Entry_Id { get; set; }
-        public virtual string Number { get; set; }
-        public virtual string Description { get; set; }
-        public virtual decimal? Qty { get; set; }
-        public virtual decimal? To_Invoice { get; set; }
-        public virtual decimal? Net_Price { get; set; }
-        public virtual decimal? Base_Price { get; set; }
-        public virtual int? Unit_Id { get; set; }
-        public virtual decimal? Discount { get; set; }
-        public virtual decimal? Vat { get; set; }
-        public virtual decimal? Sum_Ex_Vat { get; set; }
-        public virtual decimal? Price { get; set; }
-        public virtual decimal? Cost { get; set; }
-        public virtual decimal? DB { get; set; }
-        public virtual decimal? DG { get; set; }
-        public virtual int? Invoice_Id { get; set; }
-        public virtual bool? Is_Excluded { get; set; }
-        public virtual int? Order_Index { get; set; }
-        public virtual string Comments { get; set; }
-        public virtual bool? Is_Parent_Row { get; set; }
-        public virtual int? Parent_Row { get; set; }
-        public virtual bool? Is_Akonto { get; set; }
-        public virtual decimal? Entered_Qty { get; set; }
-        public virtual bool? Is_Hour_Or_UsedProduct { get; set; }
-        public virtual string Color { get; set; }
-        public virtual DateTime? Created_On { get; set; }
-        public virtual int? Created_By { get; set; }
-        public virtual DateTime? Modified_On { get; set; }
-        public virtual int? Modified_By { get; set; }
-        public virtual int? Invoice_Item_Id { get; set; }
-        public virtual int? Product_Id { get; set; }
-        public virtual bool? Is_Rate { get; set; }
-        public virtual bool? IsTaxRow { get; set; }
-        public virtual int? RelatedTaxProductRowId { get; set; }
-        public virtual string Tripletex_Id { get; set; }
-        public virtual string Tripletex_Url { get; set; }
-        public virtual int? Supplier_InvoiceId { get; set; }
-        public virtual string Supplier_InvoiceNumber { get; set; }
-        public virtual decimal? Earning_Percentage { get; set; }
-        public virtual bool? Is_Excluded_From_Invoice { get; set; }
-        public virtual bool? StockAdjusted { get; set; }
-        public virtual bool? IsFreight { get; set; }
-        public virtual int? WarehouseId { get; set; }
-        public virtual int? LocationId { get; set; }
-        public virtual string BatchNumber { get; set; }
-        public virtual int? SupplierId { get; set; }
-        public virtual bool? IsPackage { get; set; }
-        public virtual bool? QtyAdjusted { get; set; }
-        public virtual decimal? OriginalQty { get; set; }
-        public virtual int? SupplierOrderId { get; set; }
-        public virtual int? SupplierOrderItemId { get; set; }
-        public virtual bool? IsPacked { get; set; }
-        public virtual int? SupplierOrderItemIdRef { get; set; }
-        public virtual int? CopiedToOrderId { get; set; }
-        public virtual int? CopiedFromOrderOverviewId { get; set; }
-        public virtual int? ProductGroupId { get; set; }
-        public virtual string InternalComments { get; set; }
-        public virtual bool? IsSentForPriceRequest { get; set; }
-        public virtual int? ExpenseId { get; set; }
-        public virtual int? PcKasse_Id { get; set; }
-        public virtual string CheckListRowId { get; set; }
-        public virtual string CheckListFormId { get; set; }
-        public virtual string Cordel_Id { get; set; }
-        public virtual int? EquipmentRentalId { get; set; }
-        public virtual int? EquipmentRentalProductId { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the CordelConfiguration table.
     /// </summary>
     [Table("CordelConfiguration", Schema = "dbo")]
@@ -4191,46 +4237,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the OrderProduct table.
-    /// </summary>
-    [Table("OrderProduct", Schema = "dbo")]
-    public partial class OrderProduct
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int OrderId { get; set; }
-        public virtual int? ProductId { get; set; }
-        public virtual string Product_Text { get; set; }
-        public virtual int UserId { get; set; }
-        public virtual float Qty { get; set; }
-        public virtual DateTime? DateUsed { get; set; }
-        public virtual int? Invoice_Id { get; set; }
-        public virtual float? Price { get; set; }
-        public virtual int? Invoice_Item_Id { get; set; }
-        public virtual int? Supplier_Id { get; set; }
-        public virtual float? Cost { get; set; }
-        public virtual string Comments { get; set; }
-        public virtual decimal? Discount { get; set; }
-        public virtual int? Supplier_InvoiceId { get; set; }
-        public virtual string Supplier_InvoiceNumber { get; set; }
-        public virtual string ProductNumber { get; set; }
-        public virtual decimal? Earning_Percentage { get; set; }
-        public virtual int? WarehouseId { get; set; }
-        public virtual int? LocationId { get; set; }
-        public virtual string BatchNumber { get; set; }
-        public virtual int? ProductGroupId { get; set; }
-        public virtual int? ExpenseId { get; set; }
-        public virtual string InternalComments { get; set; }
-        public virtual int? PcKasse_Id { get; set; }
-        public virtual string CheckListRowId { get; set; }
-        public virtual string CheckListFormId { get; set; }
-        public virtual decimal? Vat { get; set; }
-        public virtual int? EquipmentRentalId { get; set; }
-        public virtual int? EquipmentRentalProductId { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the EventCategory table.
     /// </summary>
     [Table("EventCategory", Schema = "dbo")]
@@ -4263,6 +4269,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UserRolesAccess { get; set; }
         public virtual bool? IsRental { get; set; }
         public virtual string AvailableOrderTabs { get; set; }
+        public virtual bool? HasNextServiceCalculation { get; set; }
     }
 
     /// <summary>
