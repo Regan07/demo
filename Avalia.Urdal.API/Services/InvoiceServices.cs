@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly IOrderOverviewServices _orderOverviewServices;
         public InvoiceServices(
             IAuthServices authServices,
             IDBRepository<Invoice> invoiceRepository,
@@ -68,7 +69,8 @@ namespace Avalia.Urdal.API.Services
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
-            IDocumentManagementServices documentManagementServices
+            IDocumentManagementServices documentManagementServices,
+            IOrderOverviewServices orderOverviewServices
            )
         {
             _authServices = authServices;
@@ -94,6 +96,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _syncForIntegrations = syncForIntegrations;
             _documentManagementServices = documentManagementServices;
+            _orderOverviewServices = orderOverviewServices;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
@@ -472,6 +475,48 @@ namespace Avalia.Urdal.API.Services
             }
 
             return invoice;
+        }
+
+        public async Task<InvoiceAndInvoiceItems> AddOrUpdateInvoiceItems(int invoiceId,
+            InvoiceItemBulkSave items)
+        {
+            var invoiceObj = await _invoiceRepository.GetById(invoiceId);
+            if (invoiceObj != null)
+            {
+                List<InvoiceItem> result = new List<InvoiceItem>();
+                if (items != null && items.Items != null)
+                {
+                    int orderIndex = 0;
+                    foreach (var item in items.Items)
+                    {
+                        orderIndex++;
+                        item.Order_Index = orderIndex;
+                        item.Invoice_Id = invoiceId;
+                        if (item.Id == 0)
+                        {
+                            var newObj = await _invoiceItemRepository.Add(item);
+                            result.Add(newObj);
+                        }
+                        else
+                        {
+                            var newObj = await _invoiceItemRepository.Update(item);
+                            result.Add(newObj);
+                        }
+                    }
+                }
+
+                //sync to orderoverview
+                await Task.Run(() => _orderOverviewServices.AddFromInvoiceItems(invoiceObj, result));
+
+                //sync to tripletex
+                invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
+
+                InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
+                response.Invoice = invoiceObj;
+                response.InvoiceItems = result;
+                return response;
+            }
+            else return null;
         }
 
         public void makeSureInvoicelineCalculationIsCorrect(InvoiceItem invoiceItem)
