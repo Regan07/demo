@@ -1161,7 +1161,7 @@ namespace Avalia.Urdal.API.Services
                             result.Supplier = new TripletexEntity() { id = supplierResponse.value.id, url = supplierResponse.value.url };
                         }
                     }
-                    catch (Exception ex)
+                    catch
                     {
 
                     }
@@ -2066,6 +2066,7 @@ namespace Avalia.Urdal.API.Services
                     var tripletexInvoiceObj = tripleTexResponseObj.value;
                     invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
                     invoice.Tripletex_Url = tripletexInvoiceObj.url;
+                    // invoice.Number = tripletexInvoiceObj.invoiceNumber;
 
                     var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
                     if (syncedOrder != null)

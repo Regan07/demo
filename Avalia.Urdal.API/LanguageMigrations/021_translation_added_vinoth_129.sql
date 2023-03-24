@@ -1287,3 +1287,29 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'settings', N'expensePaymentType', N'Expense payment type', N'Expense payment type')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'polish')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'common', N'polish', N'Polish', N'Polish')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appMenu' AND [Key] = 'poName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value]) VALUES (N'appMenu', N'poName', N'Po Name', N'Po Name')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'mustCompleteToCloseOrderAndEnterHours')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'mustCompleteToCloseOrderAndEnterHours', N'Must complete to close order & enter hours', N'Must complete to close order & enter hours', N'Must complete to close order & enter hours')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'thereAreIncompleteChecklistsCompleteThemToAddEdithours')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'order', N'thereAreIncompleteChecklistsCompleteThemToAddEdithours', N'Disabled hour add edit actions due to Incomplete checklists!', N'Disabled hour add edit actions due to Incomplete checklists!', N'Disabled hour add edit actions due to Incomplete checklists!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'organizationNumberPostFix')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'organizationNumberPostFix', N'Organization number postfix term', N'Organization number postfix term', N'Organization number postfix term')
+END;

@@ -776,6 +776,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
             var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
+            if (!invoiceObj.CommonSettingData.Contains("OrganizationNumberPostFix")) getSettingsData.OrganizationNumberPostFix = "MVA";
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData, systemConfig);
 
@@ -916,6 +917,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
             var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
+            if (!invoiceObj.CommonSettingData.Contains("OrganizationNumberPostFix")) getSettingsData.OrganizationNumberPostFix = "MVA";
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData, systemConfig);
 
@@ -1100,6 +1102,8 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value) : "");
             footerText = footerText.Replace("{{kidNumber}}", kidNumber);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix);
+            footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
 
             if (Invoice_Pdf_Template_File_Id == 3) //3-trucktech template
             {

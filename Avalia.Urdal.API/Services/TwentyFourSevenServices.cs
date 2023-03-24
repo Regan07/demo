@@ -969,7 +969,7 @@ namespace Avalia.Urdal.API.Services
 
                 return invoice;
             }
-            catch(Exception ex)
+            catch
             {
                 //for 24_7 integration alone if the invoice sync fails then reset the invoice to draft again.
                 invoice.Number = null;

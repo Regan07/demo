@@ -550,6 +550,18 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<Budget>, DBRepository<Budget>>();
             services.AddScoped<IPDOData<Budget>, PDOData<Budget>>();
 
+            services.AddScoped<IDBRepository<RentalType>, DBRepository<RentalType>>();
+            services.AddScoped<IPDOData<RentalType>, PDOData<RentalType>>();
+
+            services.AddScoped<IDBRepository<PricePeriodForRental>, DBRepository<PricePeriodForRental>>();
+            services.AddScoped<IPDOData<PricePeriodForRental>, PDOData<PricePeriodForRental>>();
+
+            services.AddScoped<IDBRepository<OrderRentalEquipment>, DBRepository<OrderRentalEquipment>>();
+            services.AddScoped<IPDOData<OrderRentalEquipment>, PDOData<OrderRentalEquipment>>();
+
+            services.AddScoped<IDBRepository<OrderRentalEquipmentProduct>, DBRepository<OrderRentalEquipmentProduct>>();
+            services.AddScoped<IPDOData<OrderRentalEquipmentProduct>, PDOData<OrderRentalEquipmentProduct>>();
+
             #region warehouse_related
 
             services.AddScoped<IDBRepository<Stock>, DBRepository<Stock>>();
@@ -645,6 +657,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ProductSetting>, DBRepository<ProductSetting>>();
             services.AddScoped<IPDOData<ProductSetting>, PDOData<ProductSetting>>();
+
+            services.AddScoped<IDBRepository<RentalPauseAndResume>, DBRepository<RentalPauseAndResume>>();
+            services.AddScoped<IPDOData<RentalPauseAndResume>, PDOData<RentalPauseAndResume>>();
         }
     }
 }

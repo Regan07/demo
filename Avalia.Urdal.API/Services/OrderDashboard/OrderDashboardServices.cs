@@ -57,6 +57,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _usersRepository = usersRepository;
             _workTypeRepository = workTypeRepository;
+            _budgetRepository = budgetRepository;
         }
 
         public async Task<OrderDashboardWidgetChartResult> GetOrderWidgetChartResult(OrderDashboardRequest model)
@@ -110,6 +111,29 @@ namespace Avalia.Urdal.API.Services
                     expectedCost = (decimal)(projectObj.ExpectedCost ?? 0);
                     expectedSale = (decimal)(projectObj.ExpectedSale ?? 0);
                     expectedEarning = (decimal)(projectObj.ExpectedEarning ?? 0);
+                    if (projectObj.BudgetType == Constants.BUDGET_TYPE_QUARTERLY)
+                    {
+                        expectedSale = 0;
+                        expectedCost = 0;
+                        expectedEarning = 0;
+                        
+                        if (model.Year > 0)
+                        {
+                            var budget = await _budgetRepository.GetSingle(x => x.ProjectId == model.ProjectId && x.Year == model.Year);
+                            expectedSale = (budget.NewSales ?? 0) + (budget.RestFromLastYear ?? 0);
+                        } else // all year
+                        {
+                            IEnumerable<Budget> budgets = await _budgetRepository.GetMultiple(x => x.ProjectId == model.ProjectId);
+                            if (budgets != null && budgets.Count() > 0)
+                            {
+                                if (budgets.Count() == 1)
+                                {
+                                    var singleBudget = budgets.ToList()[0];
+                                    expectedSale = (singleBudget.NewSales ?? 0) + (singleBudget.RestFromLastYear ?? 0);
+                                } else expectedSale = budgets.Sum(x => x.NewSales ?? 0);
+                            }
+                        }
+                    }
                 }
             }
 

@@ -376,7 +376,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateProformaInvoiceOrderReportPdf(
            int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] IDocumentManagementServices documentManagementServices)
+            [FromServices] IDocumentManagementServices documentManagementServices,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
@@ -453,6 +454,9 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
+            var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix);
+            footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
             footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
             footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url ?? string.Empty);
             footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International ?? string.Empty);

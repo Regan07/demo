@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Services
                         productLines.customerNumber = duettCustomer.customerNumber;
                     }
                 }
-                catch (Exception ex)
+                catch
                 {
                     throw new Exception(customerResponse);
                 }

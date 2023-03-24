@@ -595,6 +595,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<OrderEquipmentRental>> PaginateOrderEquipmentRental(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderEquipmentRental>("P_PaginateOrderRentalEquipment", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         #endregion
         #region Dashbaord
         public async Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEvents(string startDate, string endDate)
