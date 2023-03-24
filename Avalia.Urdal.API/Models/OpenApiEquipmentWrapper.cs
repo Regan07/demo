@@ -29,4 +29,8 @@ namespace Avalia.Urdal.API.Models
         public bool? NotUsingSharePoint { get; set; }
     }
 
+    public class RentalEquipmentModelView : OpenApiEquipmentRequestModel
+    {
+        public List<RentalEquipmentAndProducts> RentalAndProducts { get; set; }
+    }
 }
