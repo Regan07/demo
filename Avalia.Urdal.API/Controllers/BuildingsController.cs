@@ -20,6 +20,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using static Avalia.Urdal.API.Models.PaginationWrapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using GenFu;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -408,6 +409,19 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("bulk_insert_dummy_data/{count}")]
+        public async Task<ActionResult<bool>> BulkInsertDummyData(int count = 50)
+        {
+            var dummyBuildings = A.ListOf<Building>(count);
+            foreach (var building in dummyBuildings)
+            {
+                building.Id = 0;
+            }
+            await _dBRepository.AddMultiple(dummyBuildings);
+            return true;
         }
 
         #region Private_Method
