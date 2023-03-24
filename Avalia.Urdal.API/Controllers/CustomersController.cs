@@ -19,6 +19,7 @@ using System.Net.Http.Headers;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Avalia.Urdal.DAL.ViewModels;
+using GenFu;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -89,6 +90,32 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpGet]
+        [Route("bulk_insert_dummy_data/{count}")]
+        public async Task<ActionResult<bool>> BulkInsertDummyData(int count=50)
+        {
+            var dummyCustomers = A.ListOf<Customer>(count);
+            var allCustomers = await _dBRepository.GetMultiple(x => x.Custom_Number != null && x.Custom_Number > 0);
+            var lastCustomNumber = allCustomers.Max(x => x.Custom_Number);
+            lastCustomNumber += 1;
+            foreach (var customer in dummyCustomers)
+            {
+                customer.Id = 0;
+                customer.Custom_Number = lastCustomNumber++;
+                customer.Tripletex_Id = string.Empty;
+                customer.Tripletex_Url = string.Empty;
+                customer.External_Id = string.Empty;
+                customer.Opencart_Id = 0;
+                customer.Shopbox_Id = 0;
+                customer.PcKasse_Id = 0;
+                customer.Duett_Id = 0;
+                customer.TwentyFour7Id = 0;
+                customer.Fiken_Id = string.Empty;
+            }
+            await _dBRepository.AddMultiple(dummyCustomers);
+            return true;
         }
 
         [HttpGet]
