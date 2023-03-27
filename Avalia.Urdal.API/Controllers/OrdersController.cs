@@ -996,7 +996,7 @@ namespace Avalia.Urdal.API.Controllers
                         await orderBuildingRepository.Add(building);
                     }
 
-                    if (include_equipment_products)
+                    if (include_equipment_products && !equipment.AvailableForRental)//add this if only it is not available for rental
                     {
                         //include the equipment products to orderoverview
                         await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
