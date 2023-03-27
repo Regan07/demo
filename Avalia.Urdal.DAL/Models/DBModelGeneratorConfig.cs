@@ -2368,6 +2368,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderRentalApproval table.
+    /// </summary>
+    [Table("OrderRentalApproval", Schema = "dbo")]
+    public partial class OrderRentalApproval
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderRentalEquipmentId { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual bool IsApproved { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ChemicalList table.
     /// </summary>
     [Table("ChemicalList", Schema = "dbo")]

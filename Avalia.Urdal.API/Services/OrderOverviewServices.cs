@@ -1215,103 +1215,99 @@ namespace Avalia.Urdal.API.Services
             var allOrderEquipmentRentalProducts = await _orderRentalEquipmentProductRepository.GetAll();
 
             List<OrderRentalApprovalList> approvalList = new List<OrderRentalApprovalList>();
-            var allOrderoverviewApprovalList = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId > 0);
+            var allOrderoverviewApprovalList = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId > 0 && (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Created_On != null);
             if (allOrderoverviewApprovalList != null && allOrderoverviewApprovalList.Count() > 0)
             {
-                var groupByEquipmentRental = allOrderoverviewApprovalList.GroupBy(x => new { x.Created_On });
+                var groupByEquipmentRental = allOrderoverviewApprovalList.GroupBy(x => new { CreatedOn = x.Created_On.Value.Date, x.Order_Id });
                 foreach (var groupedRental in groupByEquipmentRental)
                 {
-                    if (groupedRental.Key.Created_On != null)
+                    OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
+                    newApprovalList.Date = (DateTime)groupedRental.Key.CreatedOn;
+
+                    var groupByEquipmentRentalId = groupedRental.GroupBy(x => x.EquipmentRentalId);
+
+                    foreach (var overview in groupByEquipmentRentalId)
                     {
+                        var orderOverviewObj = overview.FirstOrDefault();
 
-                        OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
-                        newApprovalList.Date = (DateTime)groupedRental.Key.Created_On;
+                        var rentalEquipment = allOrderEquipmentRental.FirstOrDefault(x => x.Id == overview.Key);
 
-                        var groupByEquipmentRentalId = groupedRental.GroupBy(x => x.EquipmentRentalId);
-
-                        foreach (var overview in groupByEquipmentRentalId)
+                        if (rentalEquipment != null)
                         {
-                            var orderOverviewObj = overview.FirstOrDefault();
+                            var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == rentalEquipment.EquipmentId);
+                            newApprovalList.EquipmentsList = new List<RentalApprovalEquipment>();
+                            RentalApprovalEquipment equipment = new RentalApprovalEquipment();
+                            equipment.OrderOverviewId = orderOverviewObj.Id;
+                            equipment.EquipmentNumber = rentalEquipment.Number;
+                            equipment.StartDate = rentalEquipment.RentStart ;
+                            equipment.EndDate = rentalEquipment.RentEnd;
 
-                            var rentalEquipment = allOrderEquipmentRental.First(x => x.Id == overview.Key);
-
-                            if (rentalEquipment != null)
+                            if (orderOverviewObj != null)
                             {
-                                var equipmentObj = allEquipments.First(x => x.Id == rentalEquipment.EquipmentId);
-                                newApprovalList.EquipmentsList = new List<RentalApprovalEquipment>();
-                                RentalApprovalEquipment equipment = new RentalApprovalEquipment();
-                                equipment.OrderOverviewId = orderOverviewObj.Id;
-                                equipment.EquipmentNumber = rentalEquipment.Number;
-                                equipment.StartDate = rentalEquipment.RentStart ;
-                                equipment.EndDate = rentalEquipment.RentEnd;
-
-                                if (orderOverviewObj != null)
-                                {
-                                    equipment.Days = (int)orderOverviewObj.Qty;
-                                }
-
-                                if (equipmentObj != null)
-                                {
-                                    equipment.EquipmentName = equipmentObj.Machine;
-                                    var fabricateObj = allFabricates.First(x => x.Id == equipmentObj.Fabricate_Id);
-                                    if (fabricateObj != null)
-                                    {
-                                        equipment.FabricateId = fabricateObj.Id;
-                                        equipment.FabricateName = fabricateObj.Name;
-                                    }
-
-                                    var orderObj = allOrders.First(x => x.Id == rentalEquipment.OrderId);
-                                    if (orderObj != null)
-                                    {
-                                        equipment.OrderId = orderObj.Id;
-                                        equipment.OrderName = orderObj.Name;
-
-                                        var customerObj = allCustomers.First(x => x.Id == orderObj.CustomerId);
-                                        if (customerObj != null)
-                                        {
-                                            equipment.CustomerId = customerObj.Id;
-                                            equipment.CustomerName = customerObj.Name;
-                                        }
-                                    }
-                                }
-
-                                var rentalEquipmentProducts = allOrderEquipmentRentalProducts.Where(x => x.RentalId == rentalEquipment.Id).ToList();
-                                if (rentalEquipmentProducts != null)
-                                {
-                                    var groupByRentalType = rentalEquipmentProducts.GroupBy(x => x.RentalType);
-                                    equipment.RentalTypesForOneTime = new List<RentalTypeForOneTime>();
-                                    foreach (var rentalType in groupByRentalType)
-                                    {
-                                        var getTypeObj = rentalType.FirstOrDefault();
-                                        if (getTypeObj != null)
-                                        {
-                                            if (getTypeObj.IsRecurring != null && (bool)getTypeObj.IsRecurring)
-                                            {
-                                                equipment.PerDay = (decimal)rentalType.Sum(x => x.PriceExVat);
-                                            } else
-                                            {
-                                                // one time payment types!
-                                                RentalTypeForOneTime oneTime = new RentalTypeForOneTime();
-                                                oneTime.Type = getTypeObj.RentalType;
-                                                var getRentalTypeObj = rentalTypes.First(x => x.Value == getTypeObj.RentalType);
-                                                if (getRentalTypeObj != null)
-                                                {
-                                                    oneTime.TypeName = getRentalTypeObj.Name;
-                                                }
-                                                oneTime.Amount = (decimal)rentalType.Sum(x => x.PriceExVat);
-                                                equipment.RentalTypesForOneTime.Add(oneTime);
-                                            }
-                                        }
-                                    }
-                                }
-                                var otherTypesAmount = equipment.RentalTypesForOneTime.Sum(x => x.Amount);
-                                equipment.Total = ((equipment.Days * equipment.PerDay) + otherTypesAmount);
-                                equipment.InvoiceDate = equipment.EndDate;
-                                newApprovalList.EquipmentsList.Add(equipment);
+                                equipment.Days = (int)orderOverviewObj.Qty;
                             }
+
+                            if (equipmentObj != null)
+                            {
+                                equipment.EquipmentName = equipmentObj.Machine;
+                                var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
+                                if (fabricateObj != null)
+                                {
+                                    equipment.FabricateId = fabricateObj.Id;
+                                    equipment.FabricateName = fabricateObj.Name;
+                                }
+
+                                var orderObj = allOrders.FirstOrDefault(x => x.Id == rentalEquipment.OrderId);
+                                if (orderObj != null)
+                                {
+                                    equipment.OrderId = orderObj.Id;
+                                    equipment.OrderName = orderObj.Name;
+
+                                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
+                                    if (customerObj != null)
+                                    {
+                                        equipment.CustomerId = customerObj.Id;
+                                        equipment.CustomerName = customerObj.Name;
+                                    }
+                                }
+                            }
+
+                            var rentalEquipmentProducts = allOrderEquipmentRentalProducts.Where(x => x.RentalId == rentalEquipment.Id).ToList();
+                            if (rentalEquipmentProducts != null)
+                            {
+                                var groupByRentalType = rentalEquipmentProducts.GroupBy(x => x.RentalType);
+                                equipment.RentalTypesForOneTime = new List<RentalTypeForOneTime>();
+                                foreach (var rentalType in groupByRentalType)
+                                {
+                                    var getTypeObj = rentalType.FirstOrDefault();
+                                    if (getTypeObj != null)
+                                    {
+                                        if (getTypeObj.IsRecurring != null && (bool)getTypeObj.IsRecurring)
+                                        {
+                                            equipment.PerDay = (decimal)rentalType.Sum(x => x.PriceExVat);
+                                        } else
+                                        {
+                                            // one time payment types!
+                                            RentalTypeForOneTime oneTime = new RentalTypeForOneTime();
+                                            oneTime.Type = getTypeObj.RentalType;
+                                            var getRentalTypeObj = rentalTypes.FirstOrDefault(x => x.Value == getTypeObj.RentalType);
+                                            if (getRentalTypeObj != null)
+                                            {
+                                                oneTime.TypeName = getRentalTypeObj.Name;
+                                            }
+                                            oneTime.Amount = (decimal)rentalType.Sum(x => x.PriceExVat);
+                                            equipment.RentalTypesForOneTime.Add(oneTime);
+                                        }
+                                    }
+                                }
+                            }
+                            var otherTypesAmount = equipment.RentalTypesForOneTime.Sum(x => x.Amount);
+                            equipment.Total = ((equipment.Days * equipment.PerDay) + otherTypesAmount);
+                            equipment.InvoiceDate = equipment.EndDate;
+                            newApprovalList.EquipmentsList.Add(equipment);
                         }
-                        approvalList.Add(newApprovalList);
                     }
+                    approvalList.Add(newApprovalList);
                 }
             }
             return approvalList;
