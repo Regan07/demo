@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Microsoft.AspNetCore.Hosting;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
@@ -503,117 +504,8 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<List<ReportResultOffer>> GetReportResult(ReportsOfferRequestModel request)
-        {
-            List<ReportResultOffer> results = new List<ReportResultOffer>();
-
-            var getAllOffers = await _offersRepository.GetAll();
-            var offerOverviewItems = await _offerOverviewRepository.GetAll();
-            var allUsers = await _usersRepository.GetAll();
-            var allOfferTypes = await _offerTypeRepository.GetAll();
-            var allCustomers = await _customersRepository.GetAll();
-
-            if (request != null)
-            {
-
-                if (request.Customers != null && request.Customers.Count > 0)
-                {
-                    getAllOffers = getAllOffers.Where(x => request.Customers.Contains(x.Customer_Id ?? 0));
-                }
-                if (request.Status != null && request.Status.Count > 0)
-                {
-                    getAllOffers = getAllOffers.Where(x => x.Status != null && request.Status.Contains((int)x.Status));
-                }
-                if (request.CreatedFrom != null)
-                {
-                    getAllOffers = getAllOffers.Where(x => x.Created_On >= request.CreatedFrom);
-                }
-                if (request.CreatedTo != null)
-                {
-                    getAllOffers = getAllOffers.Where(x => x.Created_On <= request.CreatedTo);
-                }
-                if (request.Type_Id != null && request.Type_Id != 0)
-                {
-                    getAllOffers = getAllOffers.Where(x => x.Type == request.Type_Id);
-                }
-                if (request.ProjectLeadId != null && request.ProjectLeadId != 0)
-                {
-                    getAllOffers = getAllOffers.Where(x => x.ProjectLead_Id == request.ProjectLeadId);
-                }
-            }
-
-            if (getAllOffers != null)
-            {
-                foreach (var offer in getAllOffers)
-                {
-                    ReportResultOffer reportItem = new ReportResultOffer();
-                    reportItem.Id = offer.Id;
-
-                    reportItem.CreatedBy = offer.Created_By;
-                    var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
-                    if (createdByObj != null)
-                    {
-                        reportItem.CreatedByName = createdByObj.Name;
-                        reportItem.CreatedByInitial = createdByObj.Initial;
-                    }
-
-                    reportItem.Name = offer.Name;
-                    reportItem.Number = offer.Number.ToString();
-                    reportItem.StartDate = offer.StartDate;
-                    reportItem.EndDate = offer.EndDate;
-
-                    reportItem.Status = offer.Status ?? 0;
-                    reportItem.SharePoint_Id = offer.SharePoint_Id;
-                    reportItem.ProjectLead_Id = offer.ProjectLead_Id;
-
-                    if (offer.Type != null && offer.Type > 0)
-                    {
-                        var typeObj = allOfferTypes.FirstOrDefault(x => x.Id == offer.Type);
-                        if (typeObj != null)
-                        {
-                            reportItem.TypeName = typeObj.Name;
-                        }
-                    }
-
-                    if (offer.ProjectLead_Id != null && offer.ProjectLead_Id > 0)
-                    {
-                        var projectLeaderObj = allUsers.FirstOrDefault(x => x.Id == offer.ProjectLead_Id);
-                        if (projectLeaderObj != null)
-                        {
-                            reportItem.ProjectLeadName = projectLeaderObj.Name;
-                        }
-                    }
-
-                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == offer.Customer_Id);
-                    if (customerObj != null)
-                    {
-                        reportItem.Customer_Name = customerObj.Name;
-                    }
-
-                    reportItem = calculateReportForOrder(reportItem, offer, offerOverviewItems);
-
-                    // reportItem.Products = new List<ProductView>();
-
-                    results.Add(reportItem);
-                }
-            }
-            return results;
-        }
-
-        private ReportResultOffer calculateReportForOrder(ReportResultOffer reportItem, Offer offer, IEnumerable<OfferOrderOverview> offerOverviewItems)
-        {
-            var getOrderOverviews = offerOverviewItems.Where(x => x.Offer_Id == offer.Id);
-
-            // reportItem.Invoiced_Excl_Vat = getOrderOverviews.Sum(x => x.Sum_Ex_Vat ?? 0);
-            reportItem.Total_Db = getOrderOverviews.Sum(x => x.DB ?? 0);
-
-            // reportItem.MaterialCost = getOrderOverviews.Sum(x => x.Cost ?? 0);
-            reportItem.Total_Cost = getOrderOverviews.Sum(x => x.Cost ?? 0);
-
-            return reportItem;
-        }
-
-        public string GenerateReportExcel(string reportName, List<ReportResultOffer> records, List<string> columns)
+       
+        public string GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
@@ -681,13 +573,13 @@ namespace Avalia.Urdal.API.Services
                                     value = item.Number;
                                     break;
                                 case "customer_name":
-                                    value = item.Customer_Name;
+                                    value = item.CustomerName;
                                     break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
                                 case "projectleadname":
-                                    value = item.ProjectLeadName;
+                                    value = item.ProjectLead_Name;
                                     break;
                                 case "typename":
                                     value = item.TypeName;
