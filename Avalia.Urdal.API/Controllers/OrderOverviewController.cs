@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_view/{order_id}")]
         public async Task<IEnumerable<OrderOverviewViewModel>> GetView(
-            [FromServices]IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
             int order_id, OrderOverviewGetViewFilter filter)
         {
             DynamicParameters parameters = new DynamicParameters();
@@ -69,13 +69,13 @@ namespace Avalia.Urdal.API.Controllers
             var _list = await dBProcedureRepository.GetOrderOverviewView(parameters);
             if (_list != null)
             {
-                if(filter != null)
+                if (filter != null)
                 {
                     if (filter.InvoicedFilter == 1)//Invoiced
                     {
                         _list = _list.Where(x => x.Invoiced != null).ToList();
                     }
-                    if (filter.InvoicedFilter  == 2)//Not Invoiced
+                    if (filter.InvoicedFilter == 2)//Not Invoiced
                     {
                         _list = _list.Where(x => x.Invoiced == null).ToList();
                     }
@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         _list = _list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
                     }
-                    if(filter.ProductGroups != null && filter.ProductGroups.Count > 0)
+                    if (filter.ProductGroups != null && filter.ProductGroups.Count > 0)
                     {
                         _list = _list.Where(x => x.ProductGroupId != null && filter.ProductGroups.Contains((int)x.ProductGroupId));
                     }
@@ -136,8 +136,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (orderOverViews != null && orderOverViews.Count() > 0)
                 {
                     var newOrderOverViews = new List<OrderOverview>();
-                     foreach(var orderOverview in orderOverViews)
-                     {
+                    foreach (var orderOverview in orderOverViews)
+                    {
                         var orderOverViewClone = CommonHelper.Clone(orderOverview);
                         orderOverViewClone.Id = 0;
                         orderOverViewClone.Entry_Id = 0;
@@ -158,7 +158,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         newOrderOverViews.Add(orderOverViewClone);
 
-                     }
+                    }
 
                     await _dBRepository.AddMultiple(newOrderOverViews);
                 }
@@ -297,6 +297,59 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+
+        [HttpPost]
+        [Route("create_orderoverview_from_rental")]
+        public async Task<ActionResult<bool>> CreateOrderOverviewRecordsForRental(
+            [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<Warehouse> warehouseRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            RentalEquipmentModelView model)
+        {
+            var allProducts = await productsRepository.GetAll();
+            var allWarehouses = await warehouseRepository.GetAll();
+            var allWarehouseLocations = await warehouseLocationRepository.GetAll();
+
+            List<OrderProduct> orderProducts = new List<OrderProduct>();
+
+            foreach (var rentalObj in model.RentalAndProducts)
+            {
+                var rentalEquipment = rentalObj.OrderRentalEquipment;
+                var rentalEquipmentProducts = rentalObj.OrderRentalEquipmentProducts;
+
+                // Loop throgh the rental products
+                foreach (var rentalProduct in rentalEquipmentProducts)
+                {
+                    var productObj = allProducts.ToList().Find(x => x.Id == rentalProduct.ProductId);
+                    if (productObj != null)
+                    {
+                        OrderProduct orderProduct = new OrderProduct();
+                        orderProduct.OrderId = rentalEquipment.OrderId;
+                        orderProduct.ProductId = rentalProduct.ProductId;
+
+                        orderProduct.Cost = (float?)(rentalProduct.PriceExVat ?? 0);
+                        orderProduct.Price = (float?)(rentalProduct.PriceExVat ?? 0);
+                        orderProduct.ProductNumber = productObj.Number;
+                        orderProduct.Product_Text = productObj.Name;
+                        orderProduct.ProductGroupId = productObj.Group_Id;
+                        orderProduct.EquipmentRentalId = rentalEquipment.Id;
+                        orderProduct.EquipmentRentalProductId = rentalProduct.Id;
+
+                        orderProduct.Qty = (float)rentalProduct.InvoiceQty;
+
+                        orderProduct.DateUsed = DateTime.Now;
+
+                        orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+
+                        orderProduct = await _orderProductsRepository.Add(orderProduct);
+                        orderProducts.Add(orderProduct);
+                    }
+                }
+            }
+            await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts);
+            return true;
+        }
+
         [HttpPost]
         [Route("update_costprices_to_saleprices/{order_id}")]
         public async Task<bool> UpdateCostPriceToSalePrices(int order_id, [FromBody] List<int> ids)
@@ -323,7 +376,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             int userId = _authServices.GetUserId();
             var obj = await _dBRepository.GetById(id);
-            if(obj != null)
+            if (obj != null)
             {
                 item.Created_By = obj.Created_By;
                 item.Created_On = obj.Created_On;
@@ -360,21 +413,21 @@ namespace Avalia.Urdal.API.Controllers
                         if (hourObj != null)
                         {
                             bool needtoUpdate = false;
-                            if(hourObj.Comments != item.Comments)
+                            if (hourObj.Comments != item.Comments)
                             {
                                 hourObj.Comments = item.Comments;
                                 needtoUpdate = true;
                             }
-                            if(hourObj.InternalComments != item.InternalComments)
+                            if (hourObj.InternalComments != item.InternalComments)
                             {
                                 hourObj.InternalComments = item.InternalComments;
                                 needtoUpdate = true;
                             }
-                            if(item.Qty == null)
+                            if (item.Qty == null)
                             {
                                 item.Qty = 0;
                             }
-                            if(item.To_Invoice == null)
+                            if (item.To_Invoice == null)
                             {
                                 item.To_Invoice = 0;
                             }
@@ -383,19 +436,19 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 hourObj.Amount = totalHours;
 
-                                if(hourObj.Start_Date != null && hourObj.End_Date != null)
+                                if (hourObj.Start_Date != null && hourObj.End_Date != null)
                                 {
                                     hourObj.End_Date = hourObj.Start_Date.Value.AddHours((double)hourObj.Amount);
                                 }
 
                                 needtoUpdate = true;
                             }
-                            if(hourObj.To_Invoice != (float)item.To_Invoice)
+                            if (hourObj.To_Invoice != (float)item.To_Invoice)
                             {
                                 hourObj.To_Invoice = (float)(item.To_Invoice ?? 0);
                                 needtoUpdate = true;
                             }
-                            if(needtoUpdate)
+                            if (needtoUpdate)
                             {
                                 hourObj.Updated_By = userId;
                                 hourObj.Updated_At = DateTime.Now;
@@ -487,7 +540,7 @@ namespace Avalia.Urdal.API.Controllers
                 await _dBRepository.Delete(obj);
                 await deleteRelatedTaxRow(obj);
 
-                await deleteRespectiveOrderProducts(new List<OrderOverview> { obj});
+                await deleteRespectiveOrderProducts(new List<OrderOverview> { obj });
 
                 return true;
             }
@@ -517,7 +570,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //then need to delete its children as well
                         var allChildren = await _dBRepository.GetMultiple(x => x.Parent_Row != null && x.Parent_Row == obj.Id);
-                        if(allChildren != null && allChildren.Count() > 0)
+                        if (allChildren != null && allChildren.Count() > 0)
                         {
                             foreach (var item in allChildren)
                             {
@@ -576,13 +629,13 @@ namespace Avalia.Urdal.API.Controllers
             var taxObj = await _dBRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);
             if (taxObj != null)
             {
-               await _dBRepository.Delete(taxObj);
+                await _dBRepository.Delete(taxObj);
             }
         }
 
         private async Task deleteRespectiveOrderProducts(List<OrderOverview> orderOverviews)
         {
-            if(orderOverviews != null && orderOverviews.Count > 0)
+            if (orderOverviews != null && orderOverviews.Count > 0)
             {
                 List<int> orderProductIds = new List<int>();
                 foreach (var orderOverview in orderOverviews)
@@ -592,7 +645,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderProductIds.Add(orderOverview.Entry_Id);
                     }
                 }
-                if(orderProductIds.Count > 0)
+                if (orderProductIds.Count > 0)
                 {
                     var orderProducts = await _orderProductsRepository.GetMultiple(x => orderProductIds.Contains(x.Id));
                     foreach (var orderProduct in orderProducts)

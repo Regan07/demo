@@ -261,91 +261,22 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [HttpPost]
-        [Route("create_orderoverview_from_rental")]
-        public async Task<ActionResult<bool>> CreateOrderOverviewRecordsForRental(
-            RentalEquipmentModelView model,
-            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
-            [FromServices] IConfiguration configuration,
-            [FromServices] IOrderOverviewServices orderOverviewServices)
-        {
-            if (model.Secret != configuration["OpenApiSecrectKey"]) return Unauthorized();
+        //[HttpPost]
+        //[Route("create_invoice_from_order/{order_id}")]
+        //public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, List<int> listOfOverviewIds,
+        //    [FromServices] IInvoiceServices _invoiceServices)
+        //{
+        //    var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, listOfOverviewIds);
+        //    return invoice;
+        //}
 
-            var tenantObj = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
-            if (tenantObj == null) return Unauthorized();
-
-            if (tenantObj != null)
-            {
-                IDBRepository<Product> _productsRepository = new DBRepository<Product>(configuration, tenantObj.DBName);
-                IDBRepository<OrderProduct> _orderProductsRepository = new DBRepository<OrderProduct>(configuration, tenantObj.DBName);
-                IDBRepository<Warehouse> _warehouseRepository = new DBRepository<Warehouse>(configuration, tenantObj.DBName);
-                IDBRepository<WarehouseLocation> _warehouseLocationRepository = new DBRepository<WarehouseLocation>(configuration, tenantObj.DBName);
-
-                var allProducts = await _productsRepository.GetAll();
-                var allWarehouses = await _warehouseRepository.GetAll();
-                var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
-
-                List<OrderProduct> orderProducts = new List<OrderProduct>();
-
-                foreach (var rentalObj in model.RentalAndProducts)
-                {
-                    var rentalEquipment = rentalObj.OrderRentalEquipment;
-                    var rentalEquipmentProducts = rentalObj.OrderRentalEquipmentProducts;
-
-                    // Loop throgh the rental products
-                    foreach (var rentalProduct in rentalEquipmentProducts)
-                    {
-                        var productObj = allProducts.ToList().Find(x => x.Id == rentalProduct.ProductId);
-                        if (productObj != null)
-                        {
-                            OrderProduct orderProduct = new OrderProduct();
-                            orderProduct.OrderId = rentalEquipment.OrderId;
-                            orderProduct.ProductId = rentalProduct.ProductId;
-
-                            orderProduct.Cost = (float?)(rentalProduct.PriceExVat ?? 0);
-                            orderProduct.Price = (float?)(rentalProduct.PriceExVat ?? 0);
-                            orderProduct.ProductNumber = productObj.Number;
-                            orderProduct.Product_Text = productObj.Name;
-                            orderProduct.ProductGroupId = productObj.Group_Id;
-                            orderProduct.EquipmentRentalId = rentalEquipment.Id;
-                            orderProduct.EquipmentRentalProductId = rentalProduct.Id;
-
-                            orderProduct.Qty = (float)rentalProduct.InvoiceQty;
-
-                            orderProduct.DateUsed = DateTime.Now;
-
-                            orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
-
-                            orderProduct = await _orderProductsRepository.Add(orderProduct);
-                            orderProducts.Add(orderProduct);
-                        }
-                    }
-                }
-                await orderOverviewServices.AddOrUpdateFromProduct(orderProducts);
-                return true;
-            }
-            else
-            {
-                throw new Exception($"No such tenant ({model.Domain}) found!");
-            }
-        }
-
-        [HttpPost]
-        [Route("create_invoice_from_order/{order_id}")]
-        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, List<int> listOfOverviewIds,
-            [FromServices] IInvoiceServices _invoiceServices)
-        {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, listOfOverviewIds);
-            return invoice;
-        }
-
-        [HttpPost]
-        [Route("bulk_update_invoice_items/{id}")]
-        public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSave(
-            [FromServices] IInvoiceServices invoiceServices,
-            int id, InvoiceItemBulkSave items)
-        {
-            return await invoiceServices.AddOrUpdateInvoiceItems(id, items);
-        }
+        //[HttpPost]
+        //[Route("bulk_update_invoice_items/{id}")]
+        //public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSave(
+        //    [FromServices] IInvoiceServices invoiceServices,
+        //    int id, InvoiceItemBulkSave items)
+        //{
+        //    return await invoiceServices.AddOrUpdateInvoiceItems(id, items);
+        //}
     }
 }
