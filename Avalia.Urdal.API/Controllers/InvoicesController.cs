@@ -132,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_invoice_html_contents/{orderId}")]
-        public async Task<ActionResult<List<InvoiceHtmlContentModel>>> GenerateInvoiceHtmlContents(int orderId, [FromBody] List<int> ids)
+        public async Task<ActionResult<string>> GenerateInvoiceHtmlContents(int orderId, [FromBody] List<int> ids)
         {
             return await _invoiceServices.GenerateInvoiceHtmlContent(orderId, ids);
         }

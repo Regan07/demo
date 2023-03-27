@@ -1393,14 +1393,13 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region INVOICE_HTML_GENERATION_LOGIC
-        public async Task<List<InvoiceHtmlContentModel>> GenerateInvoiceHtmlContent(int orderId, List<int> invoiceIds)
+        public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId)
         {
-            List<InvoiceHtmlContentModel> invoiceList = new List<InvoiceHtmlContentModel>();
-            var allInvoices = await _invoiceRepository.GetMultiple(x => invoiceIds.Contains(x.Id));
+            var allInvoices = await _invoiceRepository.GetMultiple(x => x.Id == invoiceId);
             var involvedOrderIds = allInvoices.Select(x => x.Order_Id).ToList();
             var allOrders = await _orderRepository.GetMultiple(x => involvedOrderIds.Contains(x.Id));
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => invoiceIds.Contains(x.Invoice_Id));
+            var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderId);
             var allEquipments = await _equipmentRepository.GetAll();
             var allTranslations = await _translationRepository.GetAll();
@@ -1439,152 +1438,149 @@ namespace Avalia.Urdal.API.Services
             string[] discountList = { "Discount" };
             string[] vatList = { "Vat" };
             string[] priceAndUnitList = { "Price", "ProductUnitName" };
-            foreach (var invoiceId in invoiceIds)
+
+            var invoiceObj = allInvoices.ToList().Find(x => x.Id == invoiceId);
+            if (invoiceObj != null)
             {
-                var invoiceObj = allInvoices.ToList().Find(x => x.Id == invoiceId);
-                if (invoiceObj != null)
+                InvoicePayloadForHtmlCreationModel creationModel = new InvoicePayloadForHtmlCreationModel();
+                var invoiceModel = JsonConvert.SerializeObject(invoiceObj);
+                creationModel = JsonConvert.DeserializeObject<InvoicePayloadForHtmlCreationModel>(invoiceModel);
+                string customerLocale = "En";
+                if (invoiceObj.Customer_Id != null)
                 {
-                    InvoicePayloadForHtmlCreationModel creationModel = new InvoicePayloadForHtmlCreationModel();
-                    var invoiceModel = JsonConvert.SerializeObject(invoiceObj);
-                    creationModel = JsonConvert.DeserializeObject<InvoicePayloadForHtmlCreationModel>(invoiceModel);
-                    string customerLocale = "en";
-                    if (invoiceObj.Customer_Id != null)
+                    var kidObj = await GenerateKidNunmber(invoiceObj.Number.ToString(), (int)invoiceObj.Customer_Id);
+                    if (kidObj != null)
                     {
-                        var kidObj = await GenerateKidNunmber(invoiceObj.Number.ToString(), (int)invoiceObj.Customer_Id);
-                        if (kidObj != null)
+                        creationModel.KidNumber = kidObj.KidNumber;
+                    }
+                    if (creationModel.CustomerData != null)
+                    {
+                        creationModel.CustomerObjData = JsonConvert.DeserializeObject<Customer>(creationModel.CustomerData);
+                        if (!string.IsNullOrEmpty(creationModel.CustomerObjData.Language))
                         {
-                            creationModel.KidNumber = kidObj.KidNumber;
-                        }
-                        if (creationModel.CustomerData != null)
-                        {
-                            creationModel.CustomerObjData = JsonConvert.DeserializeObject<Customer>(creationModel.CustomerData);
-                            if (!string.IsNullOrEmpty(creationModel.CustomerObjData.Language))
-                            {
-                                customerLocale = creationModel.CustomerObjData.Language;
-                            }
+                            customerLocale = creationModel.CustomerObjData.Language;
                         }
                     }
-                    string locale = "En";
-                    // Add the translation data!!
-                    var translationsList = getInvoiceReportTranslationData(systemInfomation, allTranslations.ToList(), locale);
-
-                    var headers = invoiceReportHeaders(locale, allTranslations.ToList());
-
-                    if (systemInfomation.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfomation.DontShowProductNumberInInvoicePDFAndEHF) headers = headers.Where(x => x.Value != "Number").ToList();
-                    headers = headers.Where(x => !pricesList.Contains(x.Value)).ToList();
-
-                    var listOfInvoiceItems = allInvoiceItems.Where(x => x.Invoice_Id == invoiceId);
-                    foreach (var element in listOfInvoiceItems)
-                    {
-                        var number = !string.IsNullOrEmpty(element.Number) ? element.Number : element.ProductNumber;
-                        element.Number = number;
-                        var unitObj = allUnits.Single(x => x.Id == element.Unit_Id);
-                        if (!string.IsNullOrEmpty(element.ProductUnitName)) element.ProductUnitName = unitObj != null ? unitObj.Name : string.Empty;
-                        if (!string.IsNullOrEmpty(element.Comments))
-                        {
-                            element.Comments = element.Comments.Replace("\n", "<br />");
-                        }
-                    }
-                    if (listOfInvoiceItems != null && listOfInvoiceItems.Count() > 0)
-                    {
-                        if (invoiceFileType != 3)
-                        {
-                            bool anyHasDiscount = listOfInvoiceItems.Where(x => x.Discount > 0).Count() > 0;
-                            if (!anyHasDiscount)
-                            {
-                                headers = headers.Where(x => !discountList.Contains(x.Value)).ToList();
-                                headers[1].ReportWidth = "27%";
-                            }
-
-                            bool anyHasVat = listOfInvoiceItems.Where(x => x.Vat > 0).Count() > 0;
-                            if (!anyHasVat)
-                            {
-                                headers = headers.Where(x => !vatList.Contains(x.Value)).ToList();
-                                headers[1].ReportWidth = "27%";
-                            }
-                        }
-                    }
-                    listOfInvoiceItems = listOfInvoiceItems.Where(x => x.Parent_Row == null || (x.Parent_Row != null && x.Parent_Row <= 0));
-                    creationModel.TotalValues = calculateTotalValues(listOfInvoiceItems.ToList());
-                    creationModel.InvoiceEquipmentModel = invoiceEquipmentsList;
-                    if (creationModel.CustomerAddressData != null)
-                    {
-                        creationModel.CustomerAddressObjData = JsonConvert.DeserializeObject<CustomerAddress>(creationModel.CustomerAddressData);
-                    }
-                    if (creationModel.OrderCustomerData != null)
-                    {
-                        creationModel.OrderCustomerObjData = JsonConvert.DeserializeObject<Customer>(creationModel.OrderCustomerData);
-                    }
-                    if (creationModel.ProjectData != null)
-                    {
-                        creationModel.ProjectObjData = JsonConvert.DeserializeObject<Project>(creationModel.ProjectData);
-                    }
-                    if (creationModel.CommonSettingData != null)
-                    {
-                        creationModel.CommonSettingObjData = JsonConvert.DeserializeObject<CommonSetting>(creationModel.CommonSettingData);
-                    }
-                    // have to add thousand separetor!
-                    var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
-                    if (orderObj != null)
-                    {
-                        creationModel.Order_Number = orderObj.Number.ToString();
-                        creationModel.Order_Name = orderObj.Name;
-                        creationModel.ProjectNameNumber = creationModel.Order_Number;
-                        if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
-                        else creationModel.ProjectNameNumber += creationModel.Order_Name;
-                    }
-                    if (invoiceFileType == 3)
-                    {
-                        headers = headers.Where(x => !priceAndUnitList.Contains(x.Value)).ToList();
-                        foreach (var head in headers)
-                        {
-                            switch (head.Value)
-                            {
-                                case "Base_Price":
-                                    var translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "products" && x.Key == "price");
-                                    if (translatedKey != null)
-                                    {
-                                        string langText = $"{locale}_Value";
-                                        PropertyInfo propertyInfo = translatedKey.GetType().GetProperty(langText);
-                                        object propertyValue = propertyInfo.GetValue(translatedKey);
-
-                                        head.Text = (string)propertyValue;
-                                    }
-                                    break;
-                                case "Sum_Ex_Vat":
-                                    var translatedKey1 = allTranslations.ToList().Find(x => x.SectionKey == "invoice" && x.Key == "sum");
-                                    if (translatedKey1 != null)
-                                    {
-                                        string langText = $"{locale}_Value";
-                                        PropertyInfo propertyInfo = translatedKey1.GetType().GetProperty(langText);
-                                        object propertyValue = propertyInfo.GetValue(translatedKey1);
-
-                                        head.Text = (string)propertyValue;
-                                    }
-                                    break;
-                            }
-                        }
-                    }
-                    string base64Content = string.Empty;
-                    if (invoiceFileType == 1)
-                    {
-                        base64Content = defaulInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
-                    }
-                    else if (invoiceFileType == 2)
-                    {
-                        base64Content = urdalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
-                    }
-                    else if (invoiceFileType == 3)
-                    {
-                        base64Content = truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
-                    }
-                    InvoiceHtmlContentModel contentModel = new InvoiceHtmlContentModel();
-                    contentModel.InvoiceId = invoiceId;
-                    contentModel.InvoiceHtml = base64Content;
-                    invoiceList.Add(contentModel);
                 }
+                string locale = customerLocale;
+                // Add the translation data!!
+                var translationsList = getInvoiceReportTranslationData(systemInfomation, allTranslations.ToList(), locale);
+
+                var headers = invoiceReportHeaders(locale, allTranslations.ToList());
+
+                if (systemInfomation.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfomation.DontShowProductNumberInInvoicePDFAndEHF) headers = headers.Where(x => x.Value != "Number").ToList();
+                headers = headers.Where(x => !pricesList.Contains(x.Value)).ToList();
+
+                var listOfInvoiceItems = allInvoiceItems.Where(x => x.Invoice_Id == invoiceId);
+                foreach (var element in listOfInvoiceItems)
+                {
+                    var number = !string.IsNullOrEmpty(element.Number) ? element.Number : element.ProductNumber;
+                    element.Number = number;
+                    var unitObj = allUnits.Single(x => x.Id == element.Unit_Id);
+                    if (!string.IsNullOrEmpty(element.ProductUnitName)) element.ProductUnitName = unitObj != null ? unitObj.Name : string.Empty;
+                    if (!string.IsNullOrEmpty(element.Comments))
+                    {
+                        element.Comments = element.Comments.Replace("\n", "<br />");
+                    }
+                }
+                if (listOfInvoiceItems != null && listOfInvoiceItems.Count() > 0)
+                {
+                    if (invoiceFileType != 3)
+                    {
+                        bool anyHasDiscount = listOfInvoiceItems.Where(x => x.Discount > 0).Count() > 0;
+                        if (!anyHasDiscount)
+                        {
+                            headers = headers.Where(x => !discountList.Contains(x.Value)).ToList();
+                            headers[1].ReportWidth = "27%";
+                        }
+
+                        bool anyHasVat = listOfInvoiceItems.Where(x => x.Vat > 0).Count() > 0;
+                        if (!anyHasVat)
+                        {
+                            headers = headers.Where(x => !vatList.Contains(x.Value)).ToList();
+                            headers[1].ReportWidth = "27%";
+                        }
+                    }
+                }
+                listOfInvoiceItems = listOfInvoiceItems.Where(x => x.Parent_Row == null || (x.Parent_Row != null && x.Parent_Row <= 0));
+                creationModel.TotalValues = calculateTotalValues(listOfInvoiceItems.ToList());
+                creationModel.InvoiceEquipmentModel = invoiceEquipmentsList;
+                if (creationModel.CustomerAddressData != null)
+                {
+                    creationModel.CustomerAddressObjData = JsonConvert.DeserializeObject<CustomerAddress>(creationModel.CustomerAddressData);
+                }
+                if (creationModel.OrderCustomerData != null)
+                {
+                    creationModel.OrderCustomerObjData = JsonConvert.DeserializeObject<Customer>(creationModel.OrderCustomerData);
+                }
+                if (creationModel.ProjectData != null)
+                {
+                    creationModel.ProjectObjData = JsonConvert.DeserializeObject<Project>(creationModel.ProjectData);
+                }
+                if (creationModel.CommonSettingData != null)
+                {
+                    creationModel.CommonSettingObjData = JsonConvert.DeserializeObject<CommonSetting>(creationModel.CommonSettingData);
+                }
+                // have to add thousand separetor!
+                var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
+                if (orderObj != null)
+                {
+                    creationModel.Order_Number = orderObj.Number.ToString();
+                    creationModel.Order_Name = orderObj.Name;
+                    creationModel.ProjectNameNumber = creationModel.Order_Number;
+                    if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
+                    else creationModel.ProjectNameNumber += creationModel.Order_Name;
+                }
+                if (invoiceFileType == 3)
+                {
+                    headers = headers.Where(x => !priceAndUnitList.Contains(x.Value)).ToList();
+                    foreach (var head in headers)
+                    {
+                        switch (head.Value)
+                        {
+                            case "Base_Price":
+                                var translatedKey = allTranslations.ToList().Find(x => x.SectionKey == "products" && x.Key == "price");
+                                if (translatedKey != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = translatedKey.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(translatedKey);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                break;
+                            case "Sum_Ex_Vat":
+                                var translatedKey1 = allTranslations.ToList().Find(x => x.SectionKey == "invoice" && x.Key == "sum");
+                                if (translatedKey1 != null)
+                                {
+                                    string langText = $"{locale}_Value";
+                                    PropertyInfo propertyInfo = translatedKey1.GetType().GetProperty(langText);
+                                    object propertyValue = propertyInfo.GetValue(translatedKey1);
+
+                                    head.Text = (string)propertyValue;
+                                }
+                                break;
+                        }
+                    }
+                }
+                string base64Content = string.Empty;
+                if (invoiceFileType == 1)
+                {
+                    base64Content = defaulInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
+                }
+                else if (invoiceFileType == 2)
+                {
+                    base64Content = urdalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
+                }
+                else if (invoiceFileType == 3)
+                {
+                    base64Content = truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
+                }
+                return base64Content;
+            } else
+            {
+                return string.Empty;
             }
-            return invoiceList;
         }
 
         private InvoiceTotalValues calculateTotalValues(List<InvoiceItem> invoiceItems)
@@ -1707,8 +1703,6 @@ namespace Avalia.Urdal.API.Services
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
-            translationValues["name"] = "John";
-            translationValues["age"] = 30;
 
             foreach (var transation in translations)
             {
