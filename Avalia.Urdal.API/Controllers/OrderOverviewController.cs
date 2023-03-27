@@ -305,6 +305,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("rental_approval_products_list")]
+        public async Task<List<OrderRentalApprovalList>> RentalApprovalProductsList()
+        {
+            return await _orderOverviewServices.OverviewProductsListForRentalApprovalAsync();
+        }
+
+        [HttpPost]
         [Route("do_bulk_earning_and_discount_calculation/{order_id}")]
         public async Task<bool> DoBulkEarningAndDiscountCalculation(int order_id, [FromBody] List<int> ids)
         {

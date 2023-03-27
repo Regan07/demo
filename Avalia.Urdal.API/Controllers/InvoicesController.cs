@@ -125,18 +125,16 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_kid_number")]
         public async Task<ActionResult<KidNumberStringObject>> GetKidNumber(
-            [FromServices] IDBRepository<Customer> customerRepository,
             string invoice_number, int customer_id)
         {
-            KidNumberStringObject kidNumberObject = new KidNumberStringObject();
-            string customerAccNumber = string.Empty;
-            var customerObj = await customerRepository.GetById(customer_id);
-            if (customerObj != null && customerObj.Custom_Number != null)
-            {
-                customerAccNumber = customerObj.Custom_Number.ToString();
-            }
-            kidNumberObject.KidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoice_number, customerAccNumber, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
-            return kidNumberObject;
+            return await _invoiceServices.GenerateKidNunmber(invoice_number, customer_id);
+        }
+
+        [HttpGet]
+        [Route("get_invoice_html_contents/{orderId}/{invoiceId}")]
+        public async Task<ActionResult<string>> GenerateInvoiceHtmlContents(int orderId, int invoiceId)
+        {
+            return await _invoiceServices.GenerateInvoiceHtmlContent(orderId, invoiceId);
         }
 
         [HttpPost]

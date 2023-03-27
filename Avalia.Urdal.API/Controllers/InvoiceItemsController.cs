@@ -84,48 +84,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSave(
-            [FromServices]IOrderOverviewServices orderOverviewServices,
+            [FromServices] IInvoiceServices invoiceServices,
             [FromServices] IDBRepository<Invoice> invoicesRepository,
             [FromServices] ISyncForIntegrations syncForIntegrations,
             int id, InvoiceItemBulkSave items)
         {
-            var invoiceObj = await invoicesRepository.GetById(id);
-            if(invoiceObj == null)
-            {
-                return NotFound();
-            }
-            List<InvoiceItem> result = new List<InvoiceItem>();
-            if(items != null && items.Items != null)
-            {
-                int orderIndex = 0;
-                foreach (var item in items.Items)
-                {
-                    orderIndex++;
-                    item.Order_Index = orderIndex;
-                    item.Invoice_Id = id;
-                    if(item.Id == 0)
-                    {
-                        var newObj = await _dBRepository.Add(item);
-                        result.Add(newObj);
-                    }
-                    else
-                    {
-                        var newObj = await _dBRepository.Update(item);
-                        result.Add(newObj);
-                    }
-                }
-            }
-
-            //sync to orderoverview
-            await Task.Run(() => orderOverviewServices.AddFromInvoiceItems(invoiceObj, result));
-
-            //sync to tripletex
-            invoiceObj = await syncForIntegrations.SyncInvoice(invoiceObj);
-
-            InvoiceAndInvoiceItems response = new InvoiceAndInvoiceItems();
-            response.Invoice = invoiceObj;
-            response.InvoiceItems = result;
-            return response;
+            return await invoiceServices.AddOrUpdateInvoiceItems(id, items);
         }
 
         [HttpPost]
