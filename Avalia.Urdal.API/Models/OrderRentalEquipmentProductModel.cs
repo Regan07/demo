@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Models
 
     public class RentalApprovalEquipment
     {
+        public int Id { get; set; }
         public string EquipmentNumber { get; set; }
         public int EquipmentId { get; set; }
         public string EquipmentName { get; set; }

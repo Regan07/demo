@@ -28,10 +28,24 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class RentalApprovalsController : ControllerBase
     {
-
-        public RentalApprovalsController()
+        private readonly IDBRepository<OrderRentalApproval> _dBRepository;
+        public RentalApprovalsController(IDBRepository<OrderRentalApproval> dBRepository)
         {
+            _dBRepository = dBRepository;
+        }
 
+        [HttpPost]
+        [Route("set_as_approved")]
+        public async Task<ActionResult<bool>> GetCustomerInvoice([FromBody] List<int> ids)
+        {
+            if (ids == null) return false;
+            var allOrderRentalApprovals = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+            foreach (var rentalApproval in allOrderRentalApprovals)
+            {
+                rentalApproval.IsApproved = true;
+                await _dBRepository.Update(rentalApproval);
+            }
+            return true;
         }
     }
 }

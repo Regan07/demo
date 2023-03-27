@@ -1240,6 +1240,8 @@ namespace Avalia.Urdal.API.Services
                             if (equipmentObj != null)
                             {
                                 RentalApprovalEquipment equipment = new RentalApprovalEquipment();
+                                equipment.Id = rentalApproval.Id;
+                                equipment.EquipmentId = equipmentObj.Id;
                                 equipment.EquipmentNumber = rentalEquipment.Number;
                                 equipment.StartDate = rentalApproval.StartDate;
                                 equipment.EndDate = rentalApproval.EndDate;
