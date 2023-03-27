@@ -7,11 +7,14 @@ using System.Linq;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.Tasks;
+using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Services.UserAccess;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -754,6 +757,79 @@ namespace Avalia.Urdal.API.Controllers
                 });
             }
             return BadRequest();
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
+        [Route("get_initial_load_data")]
+        public async Task<ActionResult<AuthUserInfoModel>> GetAuthUserNeedInfos(
+             [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
+             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingsRepository,
+             [FromServices] IDBRepository<User> usersRepository,
+             [FromServices] ICommonSettingService commonSettingService,
+             [FromServices] IDBRepository<Notification> notificationRepository,
+             [FromServices] IDBRepository<EnabledIntegration> enableIntegrationRepository,
+             [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
+             [FromServices] IDBRepository<Permission> permissionRepository,
+             [FromServices] IAuthServices authServices,
+             [FromServices] IUserAccessService userAccessService,
+             [FromServices] IMapper mapper,
+             AuthUserInfoRequestModel requestModel)
+        {
+            var result = new AuthUserInfoModel();
+            var userId = authServices.GetUserId();
+
+            var user = await usersRepository.GetById(userId);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            // permissions
+            result.Permissions = new List<string>();
+            var permissionRecords = await permissionRepository.GetMultiple(x => x.RoleId == user.Role_Id);
+            if (permissionRecords != null && permissionRecords.Count() > 0)
+            {
+                result.Permissions = permissionRecords.Select(x => x.Action).ToList();
+            }
+
+            // notifications
+            result.Notifications = await notificationRepository.GetMultiple(x => x.ForUserId != null && x.ForUserId == userId && (x.IsRead == null || !(bool)x.IsRead));
+            result.Notifications = result.Notifications.OrderByDescending(x => x.DateAt);
+
+            //common settings
+            result.CommonSetting = await commonSettingService.Get();
+
+            //system configuration
+            var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
+            if (systemConfig == null) systemConfig = new SystemConfiguration();
+            result.SystemConfiguration = mapper.Map<SystemConfigViewModel>(systemConfig);
+
+            var domain = authServices.GetDomain();
+            var tenantObj = await adminDBRepository.GetSingle(x => x.Domain == domain);
+            if (tenantObj != null)
+            {
+                result.SystemConfiguration.NotUsingSharePoint = tenantObj.NotUsingSharePoint;
+            }
+
+            var invoiceSettingObj = await invoiceSettingsRepository.GetSingle(x => x.Id != 0);
+            if (invoiceSettingObj != null)
+            {
+                result.SystemConfiguration.DefaultPaymentTerm = invoiceSettingObj.DefaultPaymentTerm;
+            }
+
+            // enabled integrations
+            result.Integrations = new List<string>();
+            var record = await enableIntegrationRepository.GetSingle(x => x.Id != 0);
+            if (record != null && !string.IsNullOrEmpty(record.Integrations))
+            {
+                result.Integrations = JsonConvert.DeserializeObject<List<string>>(record.Integrations);
+            }
+
+            // request mobile menus
+            result.MobileAppMenus = userAccessService.GetUserMenusFor_MobileWeb(requestModel.Locale ?? "no");
+
+            return result;
         }
 
         private async Task<string> getCustomerDomain(string accessToken, string userEmail)
