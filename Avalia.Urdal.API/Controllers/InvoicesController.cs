@@ -1148,65 +1148,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<int> GetInvoiceOrCreditNoteNumber()
-        {
-            int numStarts = 0;
-
-            int lastNumberFromERP = await _syncForIntegrations.GetLastInvoiceNumberFromERP();
-            if(lastNumberFromERP > 0)
-            {
-                lastNumberFromERP = lastNumberFromERP + 1;
-                return lastNumberFromERP;
-            }
-
-            try
-            {
-                numStarts = Convert.ToInt32(_configuration["PO_InvoiceOrCreditNote_StartNumber"]); // 30000;
-            }
-            catch
-            {
-
-                numStarts = 0;
-            }
-
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if(systemConfig != null && systemConfig.InvoiceNumberStartsAt != null  && systemConfig.InvoiceNumberStartsAt != 0)
-            {
-                numStarts = (int)systemConfig.InvoiceNumberStartsAt;
-            }
-
-            int numStarts_fromDB = 0;
-            var allRecords = await _dBRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
-            {
-                numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);
-            }
-            if (numStarts_fromDB == 0)
-            {
-                numStarts_fromDB = numStarts - 1;
-            }
-            else if (numStarts_fromDB < numStarts)
-            {
-                numStarts_fromDB = numStarts;
-            }
-
-            numStarts_fromDB = numStarts_fromDB + 1;// always set the last number so it will take the next number if you want 1001, then set 1000 in the DB settings table
-            return numStarts_fromDB;
-        }
-
         private async Task releaseInvoicedHoursAndOrderlines(int invoiceId)
         {
             await releaseOverviewRecords(invoiceId);
             await releaseHours(invoiceId);
             await releaseProducts(invoiceId);
 
-        }
-
-        private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
-        {
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 
-                                                                                && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-            await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
         }
 
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
