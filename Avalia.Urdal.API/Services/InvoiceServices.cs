@@ -1156,7 +1156,7 @@ namespace Avalia.Urdal.API.Services
 
             var sumExVat = qty * salePrice * (1 - discount / 100);
             sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
-            var difference = Math.Abs(sumExVat - (invoiceItem.Sum_Ex_Vat ?? 0) );
+            var difference = Math.Abs(sumExVat - (invoiceItem.Sum_Ex_Vat ?? 0));
             if (difference > 0.05M)
             {
                 throw new Exception($"Mismatch found in sum excluding vat at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}, Difference={difference} !");
@@ -1385,7 +1385,7 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Net_Price = 0;
             invoiceItem.Vat = 25;
             var defaultUnitObj = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-            if(defaultUnitObj != null)
+            if (defaultUnitObj != null)
             {
                 invoiceItem.Unit_Id = defaultUnitObj.Id;
             }
@@ -1702,28 +1702,28 @@ namespace Avalia.Urdal.API.Services
                 if (orderObj != null)
                 {
                     string parentId = orderObj.SharePoint_Id;
-                    if(string.IsNullOrEmpty(parentId))
+                    if (string.IsNullOrEmpty(parentId))
                     {
                         parentId = orderObj.AzureSharePath;
                     }
-                    if(!string.IsNullOrEmpty(parentId))
+                    if (!string.IsNullOrEmpty(parentId))
                     {
                         string invoiceFolderPath = await _documentManagementServices.FindOrCreateFolder(orderObj.SharePoint_Id, orderObj.AzureSharePath, Constants.ORDER_INVOICE_FOLDER);
-                        if(invoiceFolderPath != null)
+                        if (invoiceFolderPath != null)
                         {
                             string respectiveInvoicePath = await _documentManagementServices.FindOrCreateFolder(invoiceFolderPath, invoiceFolderPath, invoice.Number.Value.ToString());
-                            if(!string.IsNullOrEmpty(respectiveInvoicePath))
+                            if (!string.IsNullOrEmpty(respectiveInvoicePath))
                             {
                                 string newPdfPath = Path.Combine(tempDir, $"{Path.GetFileNameWithoutExtension(pdfPath)}-{DateTime.Now.ToString("dd.MM.yyyy HH.mm.ss")}.pdf");
 
-                                if(File.Exists(newPdfPath))
+                                if (File.Exists(newPdfPath))
                                 {
                                     File.Delete(newPdfPath);
                                 }
 
                                 File.Copy(pdfPath, newPdfPath, true);
 
-                                if(File.Exists(newPdfPath))
+                                if (File.Exists(newPdfPath))
                                 {
                                     var result = await _documentManagementServices.UploadFile(respectiveInvoicePath, newPdfPath, null);
                                     return result;
@@ -1847,7 +1847,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 listOfInvoiceItems = listOfInvoiceItems.Where(x => x.Parent_Row == null || (x.Parent_Row != null && x.Parent_Row <= 0));
-                creationModel.TotalValues = calculateTotalValues(listOfInvoiceItems.ToList());
+                creationModel.TotalValues = CalculateTotalValues(listOfInvoiceItems.ToList());
                 creationModel.InvoiceEquipmentModel = invoiceEquipmentsList;
                 if (creationModel.CustomerAddressData != null)
                 {
@@ -1921,13 +1921,14 @@ namespace Avalia.Urdal.API.Services
                     base64Content = truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
                 }
                 return base64Content;
-            } else
+            }
+            else
             {
                 return string.Empty;
             }
         }
 
-        private InvoiceTotalValues calculateTotalValues(List<InvoiceItem> invoiceItems)
+        public InvoiceTotalValues CalculateTotalValues(List<InvoiceItem> invoiceItems)
         {
             InvoiceTotalValues totalValues = new InvoiceTotalValues();
             decimal calculateMVA = 0;
@@ -2681,68 +2682,66 @@ namespace Avalia.Urdal.API.Services
         private string urdalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
           InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo)
         {
-            try
+            string getHeaders = string.Empty;
+            string getContent = string.Empty;
+            foreach (var head in headers)
             {
-                string getHeaders = string.Empty;
-                string getContent = string.Empty;
+                if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat" || head.Value == "Vat")
+                {
+                    getHeaders += $"<th class='th-fontsize text-right' width='{head.ReportWidth}'>{head.Text}</th>";
+                }
+                else
+                {
+                    getHeaders += $"<th class='th-fontsize' width='{head.ReportWidth}'>{head.Text}</th>";
+                }
+            }
+            foreach (var item in invoiceItems)
+            {
+                getContent += "<tr>";
                 foreach (var head in headers)
                 {
-                    if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat" || head.Value == "Vat")
+                    string propertyName = head.Value;
+                    PropertyInfo propertyInfo = item.GetType().GetProperty(propertyName);
+
+                    if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                     {
-                        getHeaders += $"<th class='th-fontsize text-right' width='{head.ReportWidth}'>{head.Text}</th>";
+                        object propertyValue = propertyInfo.GetValue(item);
+                        double propVal = decimal.ToDouble((decimal)propertyValue);
+                        getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
+                    }
+                    else if (head.Value == "Vat")
+                    {
+                        object propertyValue = propertyInfo.GetValue(item);
+                        decimal propVal = (decimal)propertyValue;
+                        propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
+                        getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                     }
                     else
                     {
-                        getHeaders += $"<th class='th-fontsize' width='{head.ReportWidth}'>{head.Text}</th>";
+                        object propertyValue = propertyInfo.GetValue(item);
+                        string propVal = (string)propertyValue;
+                        getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
                     }
                 }
-                foreach (var item in invoiceItems)
+                getContent += "</tr>";
+                if (!string.IsNullOrEmpty(item.Comments))
                 {
-                    getContent += "<tr>";
-                    foreach (var head in headers)
-                    {
-                        string propertyName = head.Value;
-                        PropertyInfo propertyInfo = item.GetType().GetProperty(propertyName);
-
-                        if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
-                        {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = decimal.ToDouble((decimal)propertyValue);
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
-                        }
-                        else if (head.Value == "Vat")
-                        {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = (decimal)propertyValue;
-                            propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
-                            getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
-                        }
-                        else
-                        {
-                            object propertyValue = propertyInfo.GetValue(item);
-                            string propVal = (string)propertyValue;
-                            getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
-                        }
-                    }
-                    getContent += "</tr>";
-                    if (!string.IsNullOrEmpty(item.Comments))
-                    {
-                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td><td style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
-                    }
+                    getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td><td style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
                 }
+            }
 
-                if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
-                if (payload.CustomerAddressObjData == null) payload.CustomerAddressObjData = new CustomerAddress();
-                if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSetting();
-                if (payload.ProjectObjData == null) payload.ProjectObjData = new Project();
+            if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
+            if (payload.CustomerAddressObjData == null) payload.CustomerAddressObjData = new CustomerAddress();
+            if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSetting();
+            if (payload.ProjectObjData == null) payload.ProjectObjData = new Project();
 
 
-                double totalSum = decimal.ToDouble(payload.TotalValues.Sum);
-                double totalMva = decimal.ToDouble(payload.TotalValues.Mva);
-                double totalInvoiceTotal = decimal.ToDouble(payload.TotalValues.InvoiceTotal);
-                double totalRoundingValue = decimal.ToDouble(payload.TotalValues.Rounding_Value);
+            double totalSum = decimal.ToDouble(payload.TotalValues.Sum);
+            double totalMva = decimal.ToDouble(payload.TotalValues.Mva);
+            double totalInvoiceTotal = decimal.ToDouble(payload.TotalValues.InvoiceTotal);
+            double totalRoundingValue = decimal.ToDouble(payload.TotalValues.Rounding_Value);
 
-                string content = @"<html>
+            string content = @"<html>
                         <head>
                         <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
                         <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
@@ -3036,12 +3035,7 @@ namespace Avalia.Urdal.API.Services
                         </div>
                     </body>
                     </html>";
-                return CommonHelper.Base64Encode(content);
-            }
-            catch (Exception ex)
-            {
-                throw ex.InnerException;
-            }
+            return CommonHelper.Base64Encode(content);
         }
         #endregion
 
