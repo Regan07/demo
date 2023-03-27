@@ -86,8 +86,8 @@ namespace Avalia.Urdal.API.Models
 
     public class DuettVoucher 
     {
-        public int id { get; set; }
-        public List<DuettAttachemnts> attachemnts { get; set; }
+       // public int id { get; set; }
+        public List<DuettAttachemnts> attachments { get; set; }
         public bool lockVoucher { get; set; }
         public string voucherDate { get; set; }
         public List<DuettVoucherLines> voucherList { get; set; }
