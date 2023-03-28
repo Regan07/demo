@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IInvoiceServices
     {
-        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines);
+        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, string description);
         Task<bool> CanCreateInvoice(int order_id);
 
         Task<IEnumerable<Invoice>> GetExistingStandardInvoices(int orderId);

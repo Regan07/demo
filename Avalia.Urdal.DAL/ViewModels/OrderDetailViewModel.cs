@@ -10,6 +10,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CustomerName { get; set; }
         public string CustomerLanguage { get; set; }
         public int? Customer_Custom_Number { get; set; }
+        public string CustomerOrganizationNumber { get; set; }
         public string ContactName { get; set; }
         public string ContactEmail { get; set; }
 
