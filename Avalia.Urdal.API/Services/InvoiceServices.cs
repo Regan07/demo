@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentRepository = orderEquipmentRepository;
         }
 
-        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
+        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, string description)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
 
@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Services
                 invoice.Type = Constants.INVOICE_TYPE_INVOICE;
                 invoice.Invoice_Date = DateTime.Now;
                 invoice.Status = Constants.INVOICE_STATUS_DRAFT;
-                invoice.Comments = order.Description;
+                invoice.Comments = $"{order.Description} {(!string.IsNullOrEmpty(order.Description) ? "\n" : "")} {(!string.IsNullOrEmpty(description) ? description : "")}";
                 invoice.Tasks_Performed = order.Tasks_Performed;
                 invoice.ReferenceComment = order.InvoiceReference;
                 var orderPaymentTerm = order.Payment_Term ?? 0;
