@@ -532,3 +532,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'renta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'rental', N'dateToday', N'Date today', N'Date today', N'Date today')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rental' AND [Key] = 'noResultsFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'rental', N'noResultsFound', N'No rental found for approval!', N'No rental found for approval!', N'No rental found for approval!')
+END;

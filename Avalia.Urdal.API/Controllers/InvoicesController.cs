@@ -282,11 +282,11 @@ namespace Avalia.Urdal.API.Controllers
                 int invoiceCompletionType = 0;
                 if (orderObj != null)
                 {
-                    if (orderObj.PaymentMethod == 3)
+                    if (orderObj.PaymentMethod == 2)
                     {
                         invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
                     }
-                    else if (orderObj.PaymentMethod == 4)
+                    else if (orderObj.PaymentMethod == 1)
                     {
                         invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
                     }
