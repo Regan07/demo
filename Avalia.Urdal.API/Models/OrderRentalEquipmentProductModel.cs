@@ -24,7 +24,7 @@ namespace Avalia.Urdal.API.Models
 
     public class RentalApprovalEquipment
     {
-        public int OrderOverviewId { get; set; }
+        public int Id { get; set; }
         public string EquipmentNumber { get; set; }
         public int EquipmentId { get; set; }
         public string EquipmentName { get; set; }
@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Models
         public string CustomerName { get; set; }
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
-        public int Days { get; set; }
+        public double Days { get; set; }
         public decimal PerDay { get; set; }
         public List<RentalTypeForOneTime> RentalTypesForOneTime { get; set; }
         public decimal Total { get; set; }

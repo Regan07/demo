@@ -335,7 +335,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderProduct.EquipmentRentalId = rentalEquipment.Id;
                         orderProduct.EquipmentRentalProductId = rentalProduct.Id;
 
-                        orderProduct.Qty = (float)rentalProduct.InvoiceQty;
+                        orderProduct.Qty = (float)rentalProduct.Qty;
 
                         orderProduct.DateUsed = DateTime.Now;
 

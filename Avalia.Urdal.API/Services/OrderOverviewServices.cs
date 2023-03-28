@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
         private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalsRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -88,6 +89,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -124,6 +126,7 @@ namespace Avalia.Urdal.API.Services
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
             _equipmentRepository = equipmentRepository;
             _rentalTypeRepository = rentalTypeRepository;
+            _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
             _logger = logger;
             _authServices = authServices;
         }
@@ -237,7 +240,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview.Description = orderProduct.Product_Text;
                         orderOverview.Number = orderProduct.ProductNumber;
-                        
+
                         if (defaultUnit != null)
                         {
                             orderOverview.Unit_Id = defaultUnit.Id;
@@ -523,7 +526,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                   
+
                 }
             }
             return orderProduct;
@@ -532,7 +535,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids)
         {
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
-            if(ids != null && ids.Count > 0 && orderOverviews.Count() > 0)
+            if (ids != null && ids.Count > 0 && orderOverviews.Count() > 0)
             {
                 orderOverviews = orderOverviews.Where(x => ids.Contains(x.Id));
             }
@@ -562,16 +565,16 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                     }
-                    else if(orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
+                    else if (orderOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
                     {
                         orderEarningAndDiscounts = orderEarningAndDiscountsList.Where(x => x.OrderId == orderId
                                                                                                         && x.ModuleType == Constants.HOUR).ToList();
-                        if(orderOverview.Product_Id != null && orderOverview.Product_Id != 0)
+                        if (orderOverview.Product_Id != null && orderOverview.Product_Id != 0)
                         {
                             earningGroups.Add((int)orderOverview.Product_Id);
                         }
                     }
-                    if(!dontSetDiscountAndEarning)
+                    if (!dontSetDiscountAndEarning)
                     {
                         var earningWithoutGroupSelected = orderEarningAndDiscounts.FirstOrDefault(x => x.EarningOrDiscountType == Constants.EARNING
                                                                     && (string.IsNullOrEmpty(x.GroupIds) || x.GroupIds == "[]") && x.PercentageValue != null);
@@ -584,7 +587,7 @@ namespace Avalia.Urdal.API.Services
                             || earningWithoutGroupSelected != null
                             || discountWithoutGroupSelected != null)
                         {
-                            
+
                             //set earning
                             bool isOrderEarningSet = false;
                             var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
@@ -1076,7 +1079,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     // Remove already added rows for OrderOverview table
-                    var alreadyAddedOverviewProducts = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId &&  (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
+                    var alreadyAddedOverviewProducts = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id <= 0)) && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
                     var addedOverviewProductIds = alreadyAddedOverviewProducts.Select(x => x.Product_Id).ToList();
                     var removeableOverviewProducts = addedOverviewProductIds.Where(x => !checklistFormProp.ProductIds.Contains(x ?? 0));
                     if (removeableOverviewProducts != null && removeableOverviewProducts.Count() > 0)
@@ -1105,7 +1108,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             // Product information
                             var productObj = allProducts.ToList().Find(x => x.Id == checklistProduct);
-                            if (productObj != null) { 
+                            if (productObj != null)
+                            {
                                 // Add new products to orderoverview
                                 var orderProductObj = allOrderProducts.ToList().Find(x => x.OrderId == orderId && x.ProductId == checklistProduct && x.CheckListFormId == checklistFormId && x.CheckListRowId == checklistFormPropertyId);
                                 if (orderProductObj == null)
@@ -1214,67 +1218,60 @@ namespace Avalia.Urdal.API.Services
             var allOrderEquipmentRental = await _orderRentalEquipmentRepository.GetAll();
             var allOrderEquipmentRentalProducts = await _orderRentalEquipmentProductRepository.GetAll();
 
+            var rentalApprovals = await _orderRentalApprovalsRepository.GetMultiple(x => !x.IsApproved);
+
             List<OrderRentalApprovalList> approvalList = new List<OrderRentalApprovalList>();
-            var allOrderoverviewApprovalList = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId > 0);
-            if (allOrderoverviewApprovalList != null && allOrderoverviewApprovalList.Count() > 0)
+           // var allOrderoverviewApprovalList = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId > 0 && (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Created_On != null);
+            if (rentalApprovals != null && rentalApprovals.Count() > 0)
             {
-                var groupByEquipmentRental = allOrderoverviewApprovalList.GroupBy(x => new { x.Created_On });
-                foreach (var groupedRental in groupByEquipmentRental)
+                var rentalApprovalsGroupedByDateList = rentalApprovals.OrderByDescending(x => x.EndDate).GroupBy(x => x.CreatedOn.Date);
+                foreach (var rentalApprovalsGroupedByDate in rentalApprovalsGroupedByDateList)
                 {
-                    if (groupedRental.Key.Created_On != null)
+                    OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
+                    newApprovalList.Date = rentalApprovalsGroupedByDate.Key;
+                    newApprovalList.EquipmentsList = new List<RentalApprovalEquipment>();
+                    foreach (var rentalApproval in rentalApprovalsGroupedByDate)
                     {
-
-                        OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
-                        newApprovalList.Date = (DateTime)groupedRental.Key.Created_On;
-
-                        var groupByEquipmentRentalId = groupedRental.GroupBy(x => x.EquipmentRentalId);
-
-                        foreach (var overview in groupByEquipmentRentalId)
+                        var rentalEquipment = allOrderEquipmentRental.FirstOrDefault(x => x.Id == rentalApproval.OrderRentalEquipmentId);
+                        if (rentalEquipment != null)
                         {
-                            var orderOverviewObj = overview.FirstOrDefault();
+                            var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == rentalEquipment.EquipmentId);
 
-                            var rentalEquipment = allOrderEquipmentRental.First(x => x.Id == overview.Key);
-
-                            if (rentalEquipment != null)
+                            if (equipmentObj != null)
                             {
-                                var equipmentObj = allEquipments.First(x => x.Id == rentalEquipment.EquipmentId);
-                                newApprovalList.EquipmentsList = new List<RentalApprovalEquipment>();
                                 RentalApprovalEquipment equipment = new RentalApprovalEquipment();
-                                equipment.OrderOverviewId = orderOverviewObj.Id;
+                                equipment.Id = rentalApproval.Id;
+                                equipment.EquipmentId = equipmentObj.Id;
                                 equipment.EquipmentNumber = rentalEquipment.Number;
-                                equipment.StartDate = rentalEquipment.RentStart ;
-                                equipment.EndDate = rentalEquipment.RentEnd;
+                                equipment.StartDate = rentalApproval.StartDate;
+                                equipment.EndDate = rentalApproval.EndDate;
 
-                                if (orderOverviewObj != null)
+                                if (rentalApproval.StartDate != null && rentalApproval.EndDate != null)
                                 {
-                                    equipment.Days = (int)orderOverviewObj.Qty;
+                                    equipment.Days = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).TotalDays;
                                 }
 
-                                if (equipmentObj != null)
+                                equipment.EquipmentName = equipmentObj.Machine;
+                                var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
+                                if (fabricateObj != null)
                                 {
-                                    equipment.EquipmentName = equipmentObj.Machine;
-                                    var fabricateObj = allFabricates.First(x => x.Id == equipmentObj.Fabricate_Id);
-                                    if (fabricateObj != null)
-                                    {
-                                        equipment.FabricateId = fabricateObj.Id;
-                                        equipment.FabricateName = fabricateObj.Name;
-                                    }
-
-                                    var orderObj = allOrders.First(x => x.Id == rentalEquipment.OrderId);
-                                    if (orderObj != null)
-                                    {
-                                        equipment.OrderId = orderObj.Id;
-                                        equipment.OrderName = orderObj.Name;
-
-                                        var customerObj = allCustomers.First(x => x.Id == orderObj.CustomerId);
-                                        if (customerObj != null)
-                                        {
-                                            equipment.CustomerId = customerObj.Id;
-                                            equipment.CustomerName = customerObj.Name;
-                                        }
-                                    }
+                                    equipment.FabricateId = fabricateObj.Id;
+                                    equipment.FabricateName = fabricateObj.Name;
                                 }
 
+                                var orderObj = allOrders.FirstOrDefault(x => x.Id == rentalEquipment.OrderId);
+                                if (orderObj != null)
+                                {
+                                    equipment.OrderId = orderObj.Id;
+                                    equipment.OrderName = orderObj.Name;
+
+                                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
+                                    if (customerObj != null)
+                                    {
+                                        equipment.CustomerId = customerObj.Id;
+                                        equipment.CustomerName = customerObj.Name;
+                                    }
+                                }
                                 var rentalEquipmentProducts = allOrderEquipmentRentalProducts.Where(x => x.RentalId == rentalEquipment.Id).ToList();
                                 if (rentalEquipmentProducts != null)
                                 {
@@ -1288,12 +1285,13 @@ namespace Avalia.Urdal.API.Services
                                             if (getTypeObj.IsRecurring != null && (bool)getTypeObj.IsRecurring)
                                             {
                                                 equipment.PerDay = (decimal)rentalType.Sum(x => x.PriceExVat);
-                                            } else
+                                            }
+                                            else
                                             {
                                                 // one time payment types!
                                                 RentalTypeForOneTime oneTime = new RentalTypeForOneTime();
                                                 oneTime.Type = getTypeObj.RentalType;
-                                                var getRentalTypeObj = rentalTypes.First(x => x.Value == getTypeObj.RentalType);
+                                                var getRentalTypeObj = rentalTypes.FirstOrDefault(x => x.Value == getTypeObj.RentalType);
                                                 if (getRentalTypeObj != null)
                                                 {
                                                     oneTime.TypeName = getRentalTypeObj.Name;
@@ -1305,15 +1303,17 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                                 var otherTypesAmount = equipment.RentalTypesForOneTime.Sum(x => x.Amount);
-                                equipment.Total = ((equipment.Days * equipment.PerDay) + otherTypesAmount);
+                                equipment.Total = (((decimal)equipment.Days * equipment.PerDay) + otherTypesAmount);
                                 equipment.InvoiceDate = equipment.EndDate;
                                 newApprovalList.EquipmentsList.Add(equipment);
+                                approvalList.Add(newApprovalList);
                             }
                         }
-                        approvalList.Add(newApprovalList);
                     }
                 }
+
             }
+
             return approvalList;
         }
 
@@ -2214,7 +2214,7 @@ namespace Avalia.Urdal.API.Services
             return packingList;
         }
 
-        #endregion  
+        #endregion
 
 
         public async Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder)

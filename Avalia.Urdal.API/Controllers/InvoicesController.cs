@@ -24,6 +24,7 @@ using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
+using System.Reflection;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,6 +35,7 @@ namespace Avalia.Urdal.API.Controllers
     public class InvoicesController : ControllerBase
     {
         private readonly IDBRepository<Invoice> _dBRepository;
+        private readonly IDBRepository<Order> _orderRepository;
         private readonly IInvoiceServices _invoiceServices;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<Hour> hoursRepository,
+            IDBRepository<Order> orderRepository,
             IDBRepository<OrderProduct> orderProductRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
@@ -89,6 +92,7 @@ namespace Avalia.Urdal.API.Controllers
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewServices = orderOverviewServices;
             _orderHistoriesRepository = orderHistoriesRepository;
+            _orderRepository = orderRepository;
         }
 
         [HttpGet]
@@ -134,7 +138,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_invoice_html_contents/{orderId}/{invoiceId}")]
         public async Task<ActionResult<string>> GenerateInvoiceHtmlContents(int orderId, int invoiceId)
         {
-            return await _invoiceServices.GenerateInvoiceHtmlContent(orderId, invoiceId);
+            var result = await _invoiceServices.GenerateInvoiceHtmlContent(orderId, invoiceId);
+            return result;
         }
 
         [HttpPost]
@@ -264,6 +269,48 @@ namespace Avalia.Urdal.API.Controllers
         {
             var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
             return invoice;
+        }
+
+        [HttpPost]
+        [Route("create_invoice_from_order_for_rental/{order_id}")]
+        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleIntIds ids)
+        {
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids);
+            if (invoice != null)
+            {
+                var orderObj = await _orderRepository.GetById(invoice.Order_Id);
+                int invoiceCompletionType = 0;
+                if (orderObj != null)
+                {
+                    if (orderObj.PaymentMethod == 2)
+                    {
+                        invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
+                    }
+                    else if (orderObj.PaymentMethod == 1)
+                    {
+                        invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
+                    }
+                }
+
+                var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+                var totalValues = _invoiceServices.CalculateTotalValues(invoiceItems.ToList());
+
+                Dictionary<string, object> parameters = new Dictionary<string, object>();
+                parameters.Add(nameof(Invoice.Completion_Type).ToLower(), invoiceCompletionType);
+                parameters.Add(nameof(Invoice.Status).ToLower(), Constants.INVOICE_STATUS_COMPLETED);
+                parameters.Add(nameof(Invoice.Total_Sum).ToLower(), totalValues.Sum);
+                parameters.Add(nameof(Invoice.Grand_Total).ToLower(), totalValues.InvoiceTotal);
+                parameters.Add(nameof(Invoice.Rounding_Value).ToLower(), totalValues.Rounding_Value);
+                parameters.Add(nameof(Invoice.DG_Percentage).ToLower(), totalValues.DG_Percentage);
+                parameters.Add(nameof(Invoice.DG_Sum).ToLower(), totalValues.DB);
+                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters, null);
+
+                InvoiceItemBulkSave itemBulkSave = new InvoiceItemBulkSave();
+                itemBulkSave.Items = invoiceItems.ToList();
+                await _invoiceServices.AddOrUpdateInvoiceItems(invoice.Id, itemBulkSave);
+                return invoice;
+            }
+            return null;
         }
 
         [HttpPost]
