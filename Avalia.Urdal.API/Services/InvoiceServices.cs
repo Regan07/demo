@@ -1950,8 +1950,9 @@ namespace Avalia.Urdal.API.Services
             totalValues.Mva = calculateMVA;
             totalValues.DG = Math.Round(((totalValues.DB * 100) / (totalValues.Sum)), 2, MidpointRounding.AwayFromZero);
             var grandTotal = Math.Round(totalValues.Sum + totalValues.Mva, 2, MidpointRounding.AwayFromZero);
-            var roundOffValue = Math.Round(grandTotal, 0) - grandTotal;
-            totalValues.Rounding_Value = roundOffValue;
+
+            decimal totalSumRoundedValue = Math.Round(grandTotal, MidpointRounding.AwayFromZero);
+            totalValues.Rounding_Value = Math.Round(totalSumRoundedValue - grandTotal, 2, MidpointRounding.AwayFromZero);
 
             totalValues.InvoiceTotal = grandTotal;
             totalValues.DG_Percentage = totalValues.DG;
