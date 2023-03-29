@@ -1214,6 +1214,7 @@ namespace Avalia.Urdal.API.Services
             var allEquipmentRental = await _ordersRepository.GetAll();
             var allFabricates = await _equipmentFabricateRepository.GetAll();
             var rentalTypes = await _rentalTypeRepository.GetAll();
+            var allRentalTypesOneTime = rentalTypes.ToList().Where(x => x.IsRecurring == null || !(bool)x.IsRecurring).OrderBy(x => x.Name).ToList();
             var allEquipments = await _equipmentRepository.GetAll();
             var allOrderEquipmentRental = await _orderRentalEquipmentRepository.GetAll();
             var allOrderEquipmentRentalProducts = await _orderRentalEquipmentProductRepository.GetAll();
@@ -1275,8 +1276,19 @@ namespace Avalia.Urdal.API.Services
                                 var rentalEquipmentProducts = allOrderEquipmentRentalProducts.Where(x => x.RentalId == rentalEquipment.Id).ToList();
                                 if (rentalEquipmentProducts != null)
                                 {
-                                    var groupByRentalType = rentalEquipmentProducts.GroupBy(x => x.RentalType);
+                                    var groupByRentalType = rentalEquipmentProducts.OrderBy(x => x.RentalType).GroupBy(x => x.RentalType);
+                                    var getTypesValue = groupByRentalType.Select(x => x.Key).ToList();
                                     equipment.RentalTypesForOneTime = new List<RentalTypeForOneTime>();
+
+                                    foreach (var oneTimeType in allRentalTypesOneTime)
+                                    {
+                                        RentalTypeForOneTime oneTimeObj = new RentalTypeForOneTime();
+                                        oneTimeObj.TypeName = oneTimeType.Name;
+                                        oneTimeObj.Type = oneTimeType.Value;
+                                        oneTimeObj.Amount = 0;
+                                        equipment.RentalTypesForOneTime.Add(oneTimeObj);
+                                    }
+
                                     foreach (var rentalType in groupByRentalType)
                                     {
                                         var getTypeObj = rentalType.FirstOrDefault();
@@ -1288,16 +1300,11 @@ namespace Avalia.Urdal.API.Services
                                             }
                                             else
                                             {
-                                                // one time payment types!
-                                                RentalTypeForOneTime oneTime = new RentalTypeForOneTime();
-                                                oneTime.Type = getTypeObj.RentalType;
-                                                var getRentalTypeObj = rentalTypes.FirstOrDefault(x => x.Value == getTypeObj.RentalType);
-                                                if (getRentalTypeObj != null)
+                                                var updatePriceDataIndex = equipment.RentalTypesForOneTime.FindIndex(x => x.Type == getTypeObj.RentalType);
+                                                if (updatePriceDataIndex != -1)
                                                 {
-                                                    oneTime.TypeName = getRentalTypeObj.Name;
+                                                    equipment.RentalTypesForOneTime[updatePriceDataIndex].Amount = (decimal)rentalType.Sum(x => x.PriceExVat);
                                                 }
-                                                oneTime.Amount = (decimal)rentalType.Sum(x => x.PriceExVat);
-                                                equipment.RentalTypesForOneTime.Add(oneTime);
                                             }
                                         }
                                     }
@@ -1306,12 +1313,11 @@ namespace Avalia.Urdal.API.Services
                                 equipment.Total = (((decimal)equipment.Days * equipment.PerDay) + otherTypesAmount);
                                 equipment.InvoiceDate = equipment.EndDate;
                                 newApprovalList.EquipmentsList.Add(equipment);
-                                approvalList.Add(newApprovalList);
                             }
                         }
                     }
+                    approvalList.Add(newApprovalList);
                 }
-
             }
 
             return approvalList;

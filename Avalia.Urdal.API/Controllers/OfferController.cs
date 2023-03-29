@@ -771,32 +771,31 @@ namespace Avalia.Urdal.API.Controllers
             return await FilterOffersForReport(request);
         }
 
-        private async Task<IEnumerable<ReportResultOffer>> FilterOffersForReport (ReportsOfferRequestModel request) {
+        private async Task<IEnumerable<ReportResultOffer>> FilterOffersForReport (ReportsOfferRequestModel request) 
+        {
             DynamicParameters parameters = new DynamicParameters();
 
-        string responsible = string.Empty;
+            string responsible = string.Empty;
             if (request.Customers != null && request.Customers.Count > 0)
             {
                 responsible = string.Join(",", request.Customers);
-    }
-    parameters.Add("@customerIds", responsible);
+            }
+            parameters.Add("@customerIds", responsible);
 
             string status = string.Empty;
             if (request.Status != null && request.Status.Count > 0)
             {
                 status = string.Join(",", request.Status.Select(x => x.ToString()));
             }
-parameters.Add("@status", status);
+            parameters.Add("@status", status);
 
-parameters.Add("@projectLeadId", request.ProjectLeadId ?? 0);
-parameters.Add("@typeId", request.Type_Id ?? 0);
+            parameters.Add("@projectLeadId", request.ProjectLeadId ?? 0);
+            parameters.Add("@typeId", request.Type_Id ?? 0);
 
+            parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
 
-
-parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
-parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
-
-IEnumerable<ReportResultOffer> resultOffers = await _dBProcedureRepository.GetOffersWithFilters(parameters);
+            IEnumerable<ReportResultOffer> resultOffers = await _dBProcedureRepository.GetOffersWithFilters(parameters);
             return resultOffers;
         }
 

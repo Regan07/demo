@@ -267,7 +267,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null, string.Empty);
             return invoice;
         }
 
@@ -275,18 +275,18 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order_for_rental/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids, ids.Description);
             if (invoice != null)
             {
                 var orderObj = await _orderRepository.GetById(invoice.Order_Id);
                 int invoiceCompletionType = 0;
                 if (orderObj != null)
                 {
-                    if (orderObj.PaymentMethod == 3)
+                    if (orderObj.PaymentMethod == 2)
                     {
                         invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF;
                     }
-                    else if (orderObj.PaymentMethod == 4)
+                    else if (orderObj.PaymentMethod == 1)
                     {
                         invoiceCompletionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
                     }
@@ -342,7 +342,7 @@ namespace Avalia.Urdal.API.Controllers
                 if(orderOverviews != null && orderOverviews.Count > 0)
                 {
                     var orderOverviewIds = orderOverviews.Select(x =>x.Id).ToList();
-                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
+                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, string.Empty);
                 }
 
             }
