@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderRentalEquipmentProduct>> Put(
             [FromServices] IDBRepository<OrderOverview> _orderOverviewRepository,
+            [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
             [FromServices] IOrderOverviewServices orderOverviewServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
@@ -76,14 +77,26 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
                 //if this has orderoverview and update it
-                var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null 
-                                                    && x.EquipmentRentalProductId == newObj.Id && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                var orderProducts = await _orderProductRepository.GetMultiple(x => x.EquipmentRentalProductId != null
+                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                if (orderProducts != null)
+                {
+                    foreach (var item in orderProducts)
+                    {
+                        item.Cost = (float?)newObj.PriceExVat;
+                        item.Price = (float?)newObj.PriceExVat;
+                        await _orderProductRepository.Update(item);
+                    }
+                }
+
+                var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null
+                                                    && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
                 if(orderOverviews != null)
                 {
                     foreach (var item in orderOverviews)
                     {
-                        item.Cost = newObj.PriceExVat ?? 0;
-                        item.Price = newObj.PriceExVat ?? 0;
+                        item.Base_Price = newObj.PriceExVat ?? 0;
+                        item.Net_Price = newObj.PriceExVat ?? 0;
                         var orderOverviewObj = orderOverviewServices.DoAllSummingForOrderOverview(item);
                         await _orderOverviewRepository.Update(orderOverviewObj);
                     }
