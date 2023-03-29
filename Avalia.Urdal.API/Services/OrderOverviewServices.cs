@@ -2065,6 +2065,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental)
         {
+            var equipmentObj = await _equipmentRepository.GetById(equipmentId);
+            if(equipmentObj != null && equipmentObj.AvailableForRental)
+            {
+                //if it is a rental equipment don't do auto adding of products
+                return;
+            }
+
             var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
             var orderObj = await _ordersRepository.GetById(orderId);
 

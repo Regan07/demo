@@ -65,6 +65,7 @@ BEGIN
 	Records.ProjectLead_Id,
 	Records.CustomerName,
 	OrderStatusList.Name AS Status_Name,
+	OrderStatusList.IsInternal AS Status_IsInternal,
 	Records.OrderHasIncompleteChecklists,
 	IIF(Records.Participant_State = 3 OR Records.Participant_State = 4 OR Records.Participant_State = 5, 1, 
 		IIF((select JSON_VALUE (Records.Responsible_Status, '$.state') ) = 3
