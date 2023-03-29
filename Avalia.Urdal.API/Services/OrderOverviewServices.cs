@@ -1216,8 +1216,12 @@ namespace Avalia.Urdal.API.Services
             var rentalTypes = await _rentalTypeRepository.GetAll();
             var allRentalTypesOneTime = rentalTypes.ToList().Where(x => x.IsRecurring == null || !(bool)x.IsRecurring).OrderBy(x => x.Name).ToList();
             var allEquipments = await _equipmentRepository.GetAll();
-            var allOrderEquipmentRental = await _orderRentalEquipmentRepository.GetAll();
-            var allOrderEquipmentRentalProducts = await _orderRentalEquipmentProductRepository.GetAll();
+
+            var allOrderEquipmentRental = await _orderRentalEquipmentRepository.GetMultiple(x => x.RentStart != null && x.RentStart.Value.Date <= DateTime.Now.Date &&
+                                                    (x.RentEnd == null || (x.RentEnd != null && x.RentEnd.Value.Date >= DateTime.Now.Date)));
+            var rentalEquipmentIds = allOrderEquipmentRental.Select(x => x.Id).ToList();
+            var allOrderEquipmentRentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => (!x.IsInvoiced || (x.IsRecurring != null && (bool)x.IsRecurring))
+                                                    && rentalEquipmentIds.Contains(x.RentalId));
 
             var rentalApprovals = await _orderRentalApprovalsRepository.GetMultiple(x => !x.IsApproved);
 
@@ -1296,7 +1300,17 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             if (getTypeObj.IsRecurring != null && (bool)getTypeObj.IsRecurring)
                                             {
-                                                equipment.PerDay = (decimal)rentalType.Sum(x => x.PriceExVat);
+                                                var pricePeriod = getTypeObj.PricePeriod;
+                                                if (pricePeriod != null)
+                                                {
+                                                    if (pricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
+                                                    {
+                                                        equipment.PerDay = (decimal)rentalType.Sum(x => x.PriceExVat);
+                                                    } else if (pricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                                                    {
+                                                        equipment.PerDay = ((decimal)rentalType.Sum(x => x.PriceExVat) / 31);
+                                                    }
+                                                }
                                             }
                                             else
                                             {
@@ -2051,6 +2065,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental)
         {
+            var equipmentObj = await _equipmentRepository.GetById(equipmentId);
+            if(equipmentObj != null && equipmentObj.AvailableForRental)
+            {
+                //if it is a rental equipment don't do auto adding of products
+                return;
+            }
+
             var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == equipmentId);
             var orderObj = await _ordersRepository.GetById(orderId);
 
