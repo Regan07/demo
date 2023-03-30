@@ -728,7 +728,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
                     {
                         var HR_ResponsipleIds = JsonConvert.DeserializeObject<List<int>>(employee.HR_ResponsibleIds);
-                        if (HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
+                        if (HR_ResponsipleIds != null && HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
                     }
                 }
                 return Ok(new
