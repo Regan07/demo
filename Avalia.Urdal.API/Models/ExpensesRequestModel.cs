@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.Models
         public List<int> Projects { get; set; }
         public int? Order_Id { get; set; }
         public int? ExpensePaymentTypeId { get; set; }
+        public int? SaleAccountId { get; set; }
     }
 
     public class ExpensesReportResult
