@@ -99,6 +99,7 @@ namespace Avalia.Urdal.API.Models
     public class DuettVoucherConfig
     {
         public bool automatedLedgerPosting { get; set; }
+        public bool automatedVATHandling { get; set; }
     }
 
     public class DuettVoucherLines
