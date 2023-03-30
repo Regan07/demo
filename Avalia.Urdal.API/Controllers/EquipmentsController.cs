@@ -501,7 +501,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_next_pnr")]
         public async Task<ActionResult<int>> GetNextPnr()
         {
-            var nextAvailablePnr = await getNumber();
+            var nextAvailablePnr = await getPnrNumber();
             return nextAvailablePnr;
         }
 
@@ -578,7 +578,7 @@ namespace Avalia.Urdal.API.Controllers
             return model;
         }
 
-        private async Task<int> getNumber()
+        private async Task<int> getPnrNumber()
         {
             int numStarts = 1000;
 

@@ -197,11 +197,11 @@ namespace Avalia.Urdal.API.Controllers
                                 if (user.IsAdmin != null && (bool)user.IsAdmin)
                                 {
                                     user.Role_Id = 1;
-                                    user.Is_Employee = true;
                                 }
 
                                 user.Initial = CommonHelper.GetInitialFromName(user.Name);
                                 user.Is_Active = true;
+                                user.Is_Employee = true;
                                 user = await _commonManipulations.Add(user);
                             }
                         }
