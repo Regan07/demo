@@ -85,6 +85,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         item.Cost = (float?)newObj.PriceExVat;
                         item.Price = (float?)newObj.PriceExVat;
+                        item.Comments = newObj.Comments;
                         await _orderProductRepository.Update(item);
                     }
                 }
@@ -97,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         item.Base_Price = newObj.PriceExVat ?? 0;
                         item.Net_Price = newObj.PriceExVat ?? 0;
+                        item.Comments = newObj.Comments;
                         var orderOverviewObj = orderOverviewServices.DoAllSummingForOrderOverview(item);
                         await _orderOverviewRepository.Update(orderOverviewObj);
                     }

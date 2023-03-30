@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<RentalPauseAndResume>> Pause(
             [FromServices] IDBRepository<RentalPauseAndResume> rentalPauseAndResumeRepository,
             [FromServices] IAuthServices authServices,
-            int id)
+            int id, DateTime? PausedOn)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -134,7 +134,13 @@ namespace Avalia.Urdal.API.Controllers
                 await _commonManipulations.Update(obj);
                 RentalPauseAndResume rentalPauseAndResume = new RentalPauseAndResume();
                 rentalPauseAndResume.OrderRentalEquipmentId = obj.Id;
-                rentalPauseAndResume.PausedOn = DateTime.Now;
+                if (PausedOn != null)
+                {
+                    rentalPauseAndResume.PausedOn = (DateTime)PausedOn;
+                } else
+                {
+                    rentalPauseAndResume.PausedOn = DateTime.Now;
+                }
                 rentalPauseAndResume.PausedBy = authServices.GetUserId();
                 return await rentalPauseAndResumeRepository.Add(rentalPauseAndResume);
             }
@@ -149,7 +155,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<RentalPauseAndResume>> Resume(
             [FromServices] IDBRepository<RentalPauseAndResume> rentalPauseAndResumeRepository,
             [FromServices] IAuthServices authServices,
-            int id)
+            int id, DateTime? ResumedOn)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -160,7 +166,14 @@ namespace Avalia.Urdal.API.Controllers
                 if(rentalPauseAndResume != null)
                 {
                     rentalPauseAndResume.OrderRentalEquipmentId = obj.Id;
-                    rentalPauseAndResume.ResumedOn = DateTime.Now;
+                    if (ResumedOn != null)
+                    {
+                        rentalPauseAndResume.ResumedOn = (DateTime)ResumedOn;
+                    }
+                    else
+                    {
+                        rentalPauseAndResume.ResumedOn = DateTime.Now;
+                    }
                     rentalPauseAndResume.ResumedBy = authServices.GetUserId();
                     return await rentalPauseAndResumeRepository.Update(rentalPauseAndResume);
                 }
