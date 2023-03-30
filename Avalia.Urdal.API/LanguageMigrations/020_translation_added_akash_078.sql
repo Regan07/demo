@@ -873,3 +873,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'common', N'noPermission', N'No permission', N'No permission', N'No permission')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'user' AND [Key] = 'visibleForResourcePlanner')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'user', N'visibleForResourcePlanner', N'Visible for resource planner', N'Visible for resource planner', N'Visible for resource planner')
+END;
