@@ -25,5 +25,6 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public int? EquipmentStatusId { get; set; }
         public string EquipmentStatus { get; set; }
+        public bool RentedOut { get; set; }
     }
 }

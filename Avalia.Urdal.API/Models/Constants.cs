@@ -282,5 +282,8 @@ namespace Avalia.Urdal.API.Models
 
         public static string BUDGET_TYPE_SIMPLE = "simple";
         public static string BUDGET_TYPE_QUARTERLY = "quarterly";
+
+        public const string RENTAL_PRICE_PERIOD_DAY = "day";
+        public const string RENTAL_PRICE_PERIOD_MONTH = "month";
     }
 }

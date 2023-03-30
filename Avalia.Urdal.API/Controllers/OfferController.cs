@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _offerRepository.GetById(id);
             if (obj != null)
             {
-                if(string.IsNullOrEmpty(obj.SharePoint_Id))
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
                 {
                     obj = await _sharePointFolderServices.SyncOfferFolder(obj);
                     obj = await _offerRepository.Update(obj);
@@ -151,9 +151,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (result.ParentOrderId != null &&  result.ParentOrderId > 0)
+                if (result.ParentOrderId != null && result.ParentOrderId > 0)
                 {
-                    var parentOrderObj  = await orderRepository.GetSingle(x => x.Id == result.ParentOrderId);
+                    var parentOrderObj = await orderRepository.GetSingle(x => x.Id == result.ParentOrderId);
                     if (parentOrderObj != null)
                     {
                         result.Parent_OrderName = parentOrderObj.Name;
@@ -171,7 +171,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if(result.DeviationId != null && result.DeviationId != 0)
+                if (result.DeviationId != null && result.DeviationId != 0)
                 {
                     var deviationObj = await eventsRepository.GetById((int)result.DeviationId);
                     if (deviationObj != null)
@@ -322,7 +322,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.DeviationId != null && newObj.DeviationId != 0)
                 {
                     var deviationObj = await eventsRepository.GetById((int)newObj.DeviationId);
-                    if(deviationObj != null)
+                    if (deviationObj != null)
                     {
                         deviationObj.OfferId = newObj.Id;
                         await eventsRepository.Update(deviationObj);
@@ -337,7 +337,7 @@ namespace Avalia.Urdal.API.Controllers
                 throw;
             }
         }
-        
+
         private async Task<int> getNumber()
         {
             int numStarts = 0;
@@ -368,7 +368,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     obj.Updated_By = _authServices.GetUserId();
                     obj.Updated_On = DateTime.Now;
-                    
+
                     var newObj = await _sharePointFolderServices.SyncOfferFolder(obj);
                     newObj = await _offerRepository.Update(newObj);
 
@@ -555,15 +555,15 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            if(offer.Contact_Id != null)
+            if (offer.Contact_Id != null)
             {
                 viewModel.Contact = await contactsRepository.GetById(offer.Contact_Id ?? 0);
             }
-            if(offer.Our_Reference != null)
+            if (offer.Our_Reference != null)
             {
                 viewModel.Our_Reference_User = await _usersRepository.GetById(offer.Our_Reference ?? 0);
             }
-            if(offer.Project_Id != null)
+            if (offer.Project_Id != null)
             {
                 viewModel.Project = await projectRepository.GetById(offer.Project_Id ?? 0);
             }
@@ -577,7 +577,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] ISmtpMailboxServices smtpMailboxServices,//need to change this
             [FromServices] IDBRepository<CommonSetting> commonSettingRepository,
-            [FromServices] IAdminDBRepository<Tenant> tenantsRepository, 
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
             [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
             [FromServices] IDocumentManagementServices documentManagementServices,
             OfferSendModel model)
@@ -588,7 +588,7 @@ namespace Avalia.Urdal.API.Controllers
                 //implement the logic to send the offer pdf mail
                 OfferOpenApiLink offerOpenApiLink = new OfferOpenApiLink();
                 var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-                if(tenantObj == null)
+                if (tenantObj == null)
                 {
                     throw new Exception("Critital: No tenant is found! Please contact support.");
                 }
@@ -608,7 +608,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var commonSetting = await commonSettingRepository.GetSingle(x => x.Id != 0);
-                if(commonSetting == null)
+                if (commonSetting == null)
                 {
                     commonSetting = new CommonSetting();
                 }
@@ -628,7 +628,7 @@ namespace Avalia.Urdal.API.Controllers
                 var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
                 bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
                 var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                if(systemConfig == null)
+                if (systemConfig == null)
                 {
                     systemConfig = new SystemConfiguration();
                 }
@@ -641,7 +641,7 @@ namespace Avalia.Urdal.API.Controllers
                 string declineLink = $"{webUrl}offermail_status?state=declined&token={linkAsBase64Str}";
                 bodyContent = bodyContent.Replace("{decline_link}", declineLink);
 
-                if(model.ForApproval)
+                if (model.ForApproval)
                 {
                     bodyContent = bodyContent.Replace("{approval_btn_visibility}", "block");
                 }
@@ -668,7 +668,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(obj.SharePoint_Id) || !string.IsNullOrEmpty(obj.AzureSharePath))
                 {
                     var documents = await documentManagementServices.GetOnlyChildrenDocumentPaths(obj.SharePoint_Id, obj.AzureSharePath);
-                    if(documents != null && documents.Count > 0)
+                    if (documents != null && documents.Count > 0)
                     {
                         foreach (var document in documents)
                         {
@@ -700,7 +700,7 @@ namespace Avalia.Urdal.API.Controllers
                 //add history
                 string receipents = model.To != null ? JsonConvert.SerializeObject(model.To) : null;
                 await addHistory(obj, "Sent", receipents);
-                
+
                 return true;
             }
             else
@@ -764,16 +764,46 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public async Task<IEnumerable<ReportResultOffer>> GetReports(ReportsOfferRequestModel request)
+        public async Task<IEnumerable<ReportResultOffer>> GetReports(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ReportsOfferRequestModel request)
         {
-            return await _offerServices.GetReportResult(request);
+            return await FilterOffersForReport(request);
+        }
+
+        private async Task<IEnumerable<ReportResultOffer>> FilterOffersForReport (ReportsOfferRequestModel request) 
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            string responsible = string.Empty;
+            if (request.Customers != null && request.Customers.Count > 0)
+            {
+                responsible = string.Join(",", request.Customers);
+            }
+            parameters.Add("@customerIds", responsible);
+
+            string status = string.Empty;
+            if (request.Status != null && request.Status.Count > 0)
+            {
+                status = string.Join(",", request.Status.Select(x => x.ToString()));
+            }
+            parameters.Add("@status", status);
+
+            parameters.Add("@projectLeadId", request.ProjectLeadId ?? 0);
+            parameters.Add("@typeId", request.Type_Id ?? 0);
+
+            parameters.Add("@createdAtFrom", request.CreatedFrom != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedFrom) : "1950-01-01 00:00:00");
+            parameters.Add("@createdAtTill", request.CreatedTo != null ? CommonHelper.GetSQLDateTime((DateTime)request.CreatedTo) : "9999-01-01 00:00:00");
+
+            IEnumerable<ReportResultOffer> resultOffers = await _dBProcedureRepository.GetOffersWithFilters(parameters);
+            return resultOffers;
         }
 
         [HttpPost]
         [Route("generate_xlsx")]
         public async Task<ActionResult<string>> GenerateXlsxReport(ReportsOfferRequestModel filter)
         {
-            var results = await _offerServices.GetReportResult(filter);
+            var results = await FilterOffersForReport(filter);
             return Path.GetFileName(_offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
         }
 
@@ -794,7 +824,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
-                var results = await _offerServices.GetReportResult(shareReportModel);
+                var results = await FilterOffersForReport(shareReportModel);
                 string xlsxFile = _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
@@ -808,7 +838,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
-                var results = await _offerServices.GetReportResult(shareReportModel);
+                var results = await FilterOffersForReport(shareReportModel);
                 string xlsxFile = _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);

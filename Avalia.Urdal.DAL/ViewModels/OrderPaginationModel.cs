@@ -12,6 +12,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Standard { get; set; }
         public string Status_Name { get; set; }
         public string Status_Color { get; set; }
+        public string Status_IsInternal { get; set; }
         public string Participant_Name { get; set; }
         public string Buildings { get; set; }
         public bool IsActive { get; set; }
