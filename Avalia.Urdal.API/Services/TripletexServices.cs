@@ -1602,7 +1602,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            tripletexOrder.reference = order.Your_Reference;
+            tripletexOrder.reference = invoice.ReferenceComment;
             tripletexOrder.number = order.Number != null ? order.Number.ToString() : string.Empty;
 
             //tripletexOrder.invoiceComment = order.Description ?? string.Empty; // 16.2.23 commenting this for case #17982

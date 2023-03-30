@@ -159,6 +159,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 throw new Exception("No tenant found!");
                             }
+                            checkIfTenantIsActive(tenant);
 
                             dbName = tenant.DBName;
                             domain = tenant.Domain;
@@ -196,11 +197,11 @@ namespace Avalia.Urdal.API.Controllers
                                 if (user.IsAdmin != null && (bool)user.IsAdmin)
                                 {
                                     user.Role_Id = 1;
-                                    user.Is_Employee = true;
                                 }
 
                                 user.Initial = CommonHelper.GetInitialFromName(user.Name);
                                 user.Is_Active = true;
+                                user.Is_Employee = true;
                                 user = await _commonManipulations.Add(user);
                             }
                         }
@@ -265,6 +266,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         throw new Exception("No tenant found!");
                     }
+                    checkIfTenantIsActive(tenant);
 
                     dbName = tenant.DBName;
                     domain = tenant.Domain;
@@ -523,6 +525,8 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("No tenant found!");
                 }
 
+                checkIfTenantIsActive(tenant);
+
                 var userId = authServices.GetUserId();
                 var currentUser = await userDBRepository.GetById(userId);
                 if (currentUser == null)
@@ -731,7 +735,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
                     {
                         var HR_ResponsipleIds = JsonConvert.DeserializeObject<List<int>>(employee.HR_ResponsibleIds);
-                        if (HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
+                        if (HR_ResponsipleIds != null && HR_ResponsipleIds.Contains(user.Id)) EmployeesIdWhomIamHR.Add(employee.Id);
                     }
                 }
                 return Ok(new
@@ -830,6 +834,18 @@ namespace Avalia.Urdal.API.Controllers
             result.MobileAppMenus = userAccessService.GetUserMenusFor_MobileWeb(requestModel.Locale ?? "no");
 
             return result;
+        }
+
+        private void checkIfTenantIsActive(Tenant tenant)
+        {
+            if(tenant != null && tenant.IsActive != null && (bool)tenant.IsActive)
+            {
+
+            }
+            else
+            {
+                throw new Exception("Tenant is not active!");
+            }
         }
 
         private async Task<string> getCustomerDomain(string accessToken, string userEmail)

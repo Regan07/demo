@@ -1243,7 +1243,7 @@ namespace Avalia.Urdal.API.Services
         {
             var api = await Authenticate();
             var voucher = api.Voucher.OutgoingInvoice.Get().Where(x => x.InvoiceNo >= lastInvoiceNumberInDigitool).ToList();
-            if(voucher != null)
+            if(voucher != null && voucher.Count > 0)
             {
                 return (int)voucher.Max(x =>x.InvoiceNo);
             }

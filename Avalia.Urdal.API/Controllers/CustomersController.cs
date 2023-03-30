@@ -415,6 +415,11 @@ namespace Avalia.Urdal.API.Controllers
             int numStarts = 200000;
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations.Contains(Integrations.SHOPBOX) || enabledIntegrations.Contains(Integrations.OPENCART))
+            {
+                numStarts = 12000;
+            }
+
             if (enabledIntegrations.Contains(Integrations.UNIMICRO) 
                 || enabledIntegrations.Contains(Integrations.POWEROFFICE) 
                 || enabledIntegrations.Contains(Integrations.DUETT)
