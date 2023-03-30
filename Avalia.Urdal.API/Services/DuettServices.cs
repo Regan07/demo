@@ -152,7 +152,11 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
             duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
             duettVoucherItem.lockVoucher = true;
-            duettVoucherItem.config = new DuettVoucherConfig() { automatedLedgerPosting = true, automatedVATHandling = true };
+            duettVoucherItem.config = new DuettVoucherConfig() { 
+                                            automatedLedgerPosting = true, 
+                                            automatedVATHandling = true,
+                                            voucherSerieStartnumber = 50
+                                        };
 
 
             var customerRef = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
