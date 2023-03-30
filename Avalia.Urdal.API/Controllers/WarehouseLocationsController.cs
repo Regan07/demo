@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using GenFu;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -154,6 +155,21 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("bulk_insert_dummy_data/{count}")]
+        public async Task<ActionResult<bool>> BulkInsertDummyData(int count = 50)
+        {
+            var dummyLocations = A.ListOf<WarehouseLocation>(count);
+            foreach (var location in dummyLocations)
+            {
+                location.Id = 0;
+                location.IsDefault = false;
+                location.WarehouseId = 1;
+            }
+            await _commonManipulations.AddMultiple(dummyLocations);
+            return true;
         }
 
         private async Task UpdateDefaultListItem(WarehouseLocation obj)

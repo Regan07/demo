@@ -1313,3 +1313,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'organizationNumberPostFix', N'Organization number postfix term', N'Organization number postfix term', N'Organization number postfix term')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'selectProject')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'common', N'selectProject', N'Select project', N'Select project', N'Select project')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'noOrderFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'order', N'noOrderFound', N'No order found!', N'No order found!', N'No order found!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'newproject')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'customer', N'newproject', N'New project', N'New project', N'New project')
+END;

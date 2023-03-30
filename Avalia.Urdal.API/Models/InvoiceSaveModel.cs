@@ -35,4 +35,71 @@ namespace Avalia.Urdal.API.Models
         public Invoice Invoice { get; set; }
         public IEnumerable<InvoiceItem> InvoiceItems { get; set; }
     }
+
+    public class InvoiceHtmlContentModel
+    {
+        public int InvoiceId { get; set; }
+        public string InvoiceHtml { get; set; }
+    }
+
+    public class InvoicePayloadForHtmlCreationModel : Invoice
+    {
+        public string KidNumber { get; set; }
+        public string Order_Number { get; set; }
+        public string Order_Name { get; set; }
+        public Customer CustomerObjData { get; set; }
+        public CustomerAddress CustomerAddressObjData { get; set; }
+        public Customer OrderCustomerObjData { get; set; }
+        public Project ProjectObjData { get; set; }
+        public CommonSetting CommonSettingObjData { get; set; }
+        public InvoiceTotalValues TotalValues { get; set; }
+        public InvoiceEquipmentModel InvoiceEquipmentModel { get; set; }
+        public bool IsReminderInvoice { get; set; }
+        public DateTime? ReminderDate { get; set; }
+        public string ProjectNameNumber { get; set; }
+        public int TT_MvaSats { get; set; }
+    }
+
+    public class InvoiceTotalValues
+    {
+        public decimal Sum { get; set; }
+        public decimal Mva { get; set; }
+        public decimal InvoiceTotal { get; set; }
+        public decimal Vat { get; set; }
+        public decimal Cost { get; set; }
+        public decimal DB { get; set; }
+        public decimal DG { get; set; }
+        public decimal DG_Percentage { get; set; }
+        public decimal Rounding_Value { get; set; }
+    }
+    
+    public class InvoiceEquipmentModel
+    {
+        public string MachineNames { get; set; }
+        public string MachineNumbers { get; set; }
+    }
+
+    public class InvoiceReportProductHeader
+    {
+        public string SectionKey { get; set; }
+        public string Key { get; set; }
+        public string Text { get; set; }
+        public string Value { get; set; }
+        public string Width { get; set; }
+        public string ReportWidth { get; set; }
+        public string Class { get; set; }
+    }
+    public class EquipmentData : OrderEquipment
+    {
+        public string Equipment_Machine { get; set; }
+        public string Equipment_Number { get; set; }
+    }
+
+    public class InvoiceReportTranslatons
+    {
+        public string Property { get; set; }
+        public string SectionKey { get; set; }
+        public string Key { get; set; }
+        public string Text { get; set; }
+    }
 }

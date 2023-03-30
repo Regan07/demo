@@ -272,12 +272,26 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForOrderOverview(
             [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             [FromServices] IDBRepository<Invoice> invoicesRepository,
-            int product_id, int warehouse_id
+            int product_id, int warehouse_id, string search_term = "", bool forpwa = false, int existing_location_id = 0
             )
         {
             List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
             var stocks = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
             var getAllLocations = await _warehouseLocationManipulations.GetAll();
+            if (forpwa)
+            {
+                getAllLocations = getAllLocations.OrderBy(x => x.IsDefault);
+                search_term = search_term ?? "";
+                var existingLocation = getAllLocations.FirstOrDefault(x => x.Id == existing_location_id);
+                getAllLocations = getAllLocations.Where(x => x.Name.Contains(search_term));
+                getAllLocations = getAllLocations.Take(50);
+                if (existingLocation != null)
+                {
+                    var listOflocations = getAllLocations.ToList();
+                    listOflocations.Add(existingLocation);
+                    getAllLocations = listOflocations;
+                }
+            }
             var allWarehouseLocations = getAllLocations.Where(x => x.WarehouseId == warehouse_id);
             var defaultWarehouseLocation = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id && x.WarehouseId == warehouse_id);
             if (stocks != null && stocks.Count() > 0)

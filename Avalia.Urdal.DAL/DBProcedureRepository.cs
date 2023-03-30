@@ -50,6 +50,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<ReportResultOffer>> GetOffersWithFilters(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ReportResultOffer>($"P_GetOffersWithFiltersForReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<HourDetailModel>> GetHoursReport(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

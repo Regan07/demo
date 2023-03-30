@@ -24,4 +24,19 @@ namespace Avalia.Urdal.DAL.ViewModels
         
         public int? Total { get; set; }
     }
+
+    public class ReportResultOffer : Offer
+    {
+        public string CreatedByName { get; set; }
+        public string CreatedByInitial { get; set; }
+        public string ProjectLead_Name { get; set; }
+        public int? StatusName { get; set; }
+        public string TypeName { get; set; }
+
+        public string CustomerName { get; set; }
+        public decimal Total_Cost { get; set; }
+        public decimal Total_Db { get; set; }
+       
+    }
+
 }

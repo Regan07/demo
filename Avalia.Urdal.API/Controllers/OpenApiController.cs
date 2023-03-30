@@ -260,5 +260,23 @@ namespace Avalia.Urdal.API.Controllers
             //result.Items = await _azureStorageServices.GetItems(current_folder_path);
             return result;
         }
+
+        //[HttpPost]
+        //[Route("create_invoice_from_order/{order_id}")]
+        //public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, List<int> listOfOverviewIds,
+        //    [FromServices] IInvoiceServices _invoiceServices)
+        //{
+        //    var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, listOfOverviewIds);
+        //    return invoice;
+        //}
+
+        //[HttpPost]
+        //[Route("bulk_update_invoice_items/{id}")]
+        //public async Task<ActionResult<InvoiceAndInvoiceItems>> BulkSave(
+        //    [FromServices] IInvoiceServices invoiceServices,
+        //    int id, InvoiceItemBulkSave items)
+        //{
+        //    return await invoiceServices.AddOrUpdateInvoiceItems(id, items);
+        //}
     }
 }

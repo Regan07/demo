@@ -1,4 +1,6 @@
-﻿using System;
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.UserAccess;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,5 +20,20 @@ namespace Avalia.Urdal.API.Models
     {
         public string Domain { get; set; }
         public bool FromPwa { get; set; }
+    }
+
+    public class AuthUserInfoModel
+    {
+        public CommonSetting CommonSetting { get; set; }
+        public SystemConfigViewModel SystemConfiguration { get; set; }
+        public IEnumerable<string> Integrations { get; set; }
+        public List<string> Permissions { get; set; }
+        public IEnumerable<Notification> Notifications { get; set; }
+        public UserMobileAppMenusResponse MobileAppMenus { get; set; }
+    }
+
+    public class AuthUserInfoRequestModel
+    {
+        public string Locale { get; set; }
     }
 }

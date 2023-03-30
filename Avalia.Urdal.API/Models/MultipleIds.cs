@@ -9,8 +9,7 @@ namespace Avalia.Urdal.API.Models
 
     public class MultipleIntIds
     {
+        public string Description { get; set; }
         public List<int> ids { get; set; }
     }
-
-
 }
