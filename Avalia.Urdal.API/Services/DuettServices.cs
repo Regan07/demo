@@ -155,9 +155,8 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.config = new DuettVoucherConfig() { 
                                             automatedLedgerPosting = true, 
                                             automatedVATHandling = true,
-                                            voucherSerieStartnumber = 50
+                                            voucherSerieStartnumber = duettConfiguration.VoucherSeriesStartNumber ?? 1
                                         };
-
 
             var customerRef = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
             if(customerRef == null)

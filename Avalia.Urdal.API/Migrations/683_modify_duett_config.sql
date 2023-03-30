@@ -1,0 +1,3 @@
+﻿alter table DuettConfiguration
+add
+	VoucherSeriesStartNumber int
