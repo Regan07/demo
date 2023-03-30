@@ -526,13 +526,13 @@ namespace Avalia.Urdal.API.Services
                             case "number":
                                 title = "Nummer";
                                 break;
-                            case "customer_name":
+                            case "customername":
                                 title = "Kunde";
                                 break;
                             case "startdate":
                                 title = "Startdato";
                                 break;
-                            case "projectleadname":
+                            case "projectlead_name":
                                 title = "Prosjektleder";
                                 break;
                             case "typename":
@@ -572,13 +572,13 @@ namespace Avalia.Urdal.API.Services
                                 case "number":
                                     value = item.Number;
                                     break;
-                                case "customer_name":
+                                case "customername":
                                     value = item.CustomerName;
                                     break;
                                 case "startdate":
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
-                                case "projectleadname":
+                                case "projectlead_name":
                                     value = item.ProjectLead_Name;
                                     break;
                                 case "typename":
@@ -631,9 +631,9 @@ namespace Avalia.Urdal.API.Services
                         switch (columns[i])
                         {
                             case "number":
-                            case "customer_name":
+                            case "customername":
                             case "startdate":
-                            case "projectleadname":
+                            case "projectlead_name":
                             case "typename":
                             case "status":
                                 break;

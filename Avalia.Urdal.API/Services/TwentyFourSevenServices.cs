@@ -555,7 +555,7 @@ namespace Avalia.Urdal.API.Services
                     address.PostalArea = item.City;
                     if (item.Type != null && item.Type > 0)
                     {
-                        if (item.Type == Constants.CUSTOMER_POSTAL_ADDRESS)//delivery Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY
+                        if (item.Type == Constants.CUSTOMER_PROJECT_ADDRESS)//delivery Constants.TWENTY_FOUR_SEVEN_ADDRESS_TYPE_DELIVERY
                         {
                             company.Addresses.Delivery = address;
                         }

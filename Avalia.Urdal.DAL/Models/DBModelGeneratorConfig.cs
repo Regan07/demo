@@ -743,6 +743,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? LastLoggedInAt { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string HR_ResponsibleIds { get; set; }
+        public virtual bool? VisibleForResourcePlanner { get; set; }
     }
 
     /// <summary>
