@@ -159,6 +159,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 throw new Exception("No tenant found!");
                             }
+                            checkIfTenantIsActive(tenant);
 
                             dbName = tenant.DBName;
                             domain = tenant.Domain;
@@ -265,6 +266,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         throw new Exception("No tenant found!");
                     }
+                    checkIfTenantIsActive(tenant);
 
                     dbName = tenant.DBName;
                     domain = tenant.Domain;
@@ -522,6 +524,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     throw new Exception("No tenant found!");
                 }
+
+                checkIfTenantIsActive(tenant);
 
                 var userId = authServices.GetUserId();
                 var currentUser = await userDBRepository.GetById(userId);
@@ -830,6 +834,18 @@ namespace Avalia.Urdal.API.Controllers
             result.MobileAppMenus = userAccessService.GetUserMenusFor_MobileWeb(requestModel.Locale ?? "no");
 
             return result;
+        }
+
+        private void checkIfTenantIsActive(Tenant tenant)
+        {
+            if(tenant != null && tenant.IsActive != null && (bool)tenant.IsActive)
+            {
+
+            }
+            else
+            {
+                throw new Exception("Tenant is not active!");
+            }
         }
 
         private async Task<string> getCustomerDomain(string accessToken, string userEmail)
