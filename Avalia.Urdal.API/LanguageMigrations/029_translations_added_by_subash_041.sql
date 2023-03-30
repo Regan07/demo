@@ -537,3 +537,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'renta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'rental', N'noResultsFound', N'No rental found for approval!', N'No rental found for approval!', N'No rental found for approval!')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalReport' AND [Key] = 'monthlyTotalPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'rentalReport', N'monthlyTotalPrice', N'Monthly total price ex VAT', N'Monthly total price ex VAT', N'Monthly total price ex VAT')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalReport' AND [Key] = 'oneTimeTotalPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'rentalReport', N'oneTimeTotalPrice', N'One time total price ex VAT', N'One time total price ex VAT', N'One time total price ex VAT')
+END;

@@ -334,6 +334,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderProduct.ProductGroupId = productObj.Group_Id;
                         orderProduct.EquipmentRentalId = rentalEquipment.Id;
                         orderProduct.EquipmentRentalProductId = rentalProduct.Id;
+                        orderProduct.Comments = rentalProduct.Comments;
 
                         orderProduct.Qty = (float)rentalProduct.Qty;
 

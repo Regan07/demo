@@ -1217,8 +1217,7 @@ namespace Avalia.Urdal.API.Services
             var allRentalTypesOneTime = rentalTypes.ToList().Where(x => x.IsRecurring == null || !(bool)x.IsRecurring).OrderBy(x => x.Name).ToList();
             var allEquipments = await _equipmentRepository.GetAll();
 
-            var allOrderEquipmentRental = await _orderRentalEquipmentRepository.GetMultiple(x => x.RentStart != null && x.RentStart.Value.Date <= DateTime.Now.Date &&
-                                                    (x.RentEnd == null || (x.RentEnd != null && x.RentEnd.Value.Date >= DateTime.Now.Date)));
+            var allOrderEquipmentRental = await _orderRentalEquipmentRepository.GetAll();
             var rentalEquipmentIds = allOrderEquipmentRental.Select(x => x.Id).ToList();
             var allOrderEquipmentRentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => (!x.IsInvoiced || (x.IsRecurring != null && (bool)x.IsRecurring))
                                                     && rentalEquipmentIds.Contains(x.RentalId));
