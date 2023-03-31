@@ -329,6 +329,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         orderProduct.Cost = (float?)(rentalProduct.PriceExVat ?? 0);
                         orderProduct.Price = (float?)(rentalProduct.PriceExVat ?? 0);
+
                         orderProduct.ProductNumber = productObj.Number;
                         orderProduct.Product_Text = productObj.Name;
                         orderProduct.ProductGroupId = productObj.Group_Id;
