@@ -99,6 +99,7 @@ namespace Avalia.Urdal.API.Models
     public class DuettVoucherConfig
     {
         public bool automatedLedgerPosting { get; set; }
+        public bool automatedVATHandling { get; set; }
     }
 
     public class DuettVoucherLines
@@ -114,6 +115,6 @@ namespace Avalia.Urdal.API.Models
         public string kid { get; set; }
         public int voucherType { get; set; } // default 1
         public string refNumber { get; set; }
-
+        public int? taxCode { get; set; }
     }
 }

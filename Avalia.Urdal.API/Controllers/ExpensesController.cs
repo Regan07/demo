@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
     public class ExpensesController : Controller
     {
         private readonly IDBRepository<Expense> _commonManipulations;
+        private readonly IDBRepository<ExpenseItem> _expenseItemRepo;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<ExpensePaymentType> _expensePaymentTypeManipulations;
@@ -41,11 +42,13 @@ namespace Avalia.Urdal.API.Controllers
         public ExpensesController(IDBRepository<Expense> commonManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
             IDBRepository<CommonSetting> commonSettingRepo,
+            IDBRepository<ExpenseItem> expenseItemRepo,
             IDBRepository<ExpensePaymentType> expensePaymentTypeManipulations)
         {
             _commonManipulations = commonManipulations;
             _systemConfigRepo = systemConfigRepo;
             _commonSettingRepo = commonSettingRepo;
+            _expenseItemRepo = expenseItemRepo;
             _expensePaymentTypeManipulations = expensePaymentTypeManipulations;
         }
 
@@ -401,10 +404,16 @@ namespace Avalia.Urdal.API.Controllers
             List<ExpensesReportResult> results = new List<ExpensesReportResult>();
             
             var getAllExpenses = await _commonManipulations.GetAll();
+            var allExpenseItems = await _expenseItemRepo.GetAll();
             var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();
 
             if (request != null)
             {
+                   
+                if (request.SaleAccountId != null && request.SaleAccountId > 0)
+                {
+                    allExpenseItems = allExpenseItems.Where(x => x.SalesAccountId == request.SaleAccountId);
+                }
 
                 if (request.StartDate != null)
                 {
@@ -465,7 +474,6 @@ namespace Avalia.Urdal.API.Controllers
                             reportItem.Order_Name = $"{orderObj.Number} {orderName}";
                         }
                     }
-                    reportItem.TotalPrice = expense.TotalPrice ?? 0;
                     reportItem.CreatedBy = expense.CreatedBy ?? 0;
                     var userObj = allUsers.Find(x => x.Id == expense.CreatedBy);
                     if (userObj != null)
@@ -485,6 +493,14 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     reportItem.ReceiptLink = expense.Sharepoint_Link;
                     reportItem.Date = expense.Date;
+                    reportItem.TotalPrice = 0;
+
+                    var expenseItems = allExpenseItems.Where(x => x.Expense_Id == expense.Id);
+                    if (expenseItems != null && expenseItems.Count() > 0)
+                    {
+                        reportItem.TotalPrice = expenseItems.Sum(x  => x.Price ?? 0);
+                    }
+
                     results.Add(reportItem);
                 }
             }
