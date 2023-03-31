@@ -22,6 +22,10 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
+
+    // Documentation Link
+    // https://tripletex.no/v2-docs/#/invoice/Invoice_search
+
     public class TripletexServices : ITripletexServices
     {
         private readonly IConfiguration _configuration;
@@ -2015,6 +2019,42 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice
 
+        public async Task<int> GetLastInvoiceNumber()
+        {
+            var lastInvoiceNumber = 0;
+            var tripletexConfiguration = await getTripletexConfiguration();
+            string _sessionToken = await returnSessionToken();
+
+            DateTime invoiceDateTo = DateTime.Now.AddDays(1);
+            DateTime invoiceDateFrom = DateTime.Now.AddDays(-30);
+
+            var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED);
+            if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
+            {
+                var syncedInvoices = allcompletedInovices.Where(x => !string.IsNullOrEmpty(x.Tripletex_Id));
+                if (syncedInvoices != null && syncedInvoices.Count() > 0)
+                {
+                    var lastSyncedInvoiceId = syncedInvoices.Max(x => x.Id);
+                    var lastSyncedInvoice = syncedInvoices.FirstOrDefault(x => x.Id == lastSyncedInvoiceId);
+                    invoiceDateFrom = ((DateTime)lastSyncedInvoice.Invoice_Date).AddDays(-1).Date; // reducing 3 days for safety
+                } else
+                {
+                    var lastCompletedInvoiceId = allcompletedInovices.Max(x => x.Id);
+                    var lastCompletedInvoice = syncedInvoices.FirstOrDefault(x => x.Id == lastCompletedInvoiceId);
+                    invoiceDateFrom = ((DateTime)lastCompletedInvoice.Invoice_Date).AddDays(-3).Date; // reducing 3 days for safety, incase some invoices are completed but not not synced to erp
+                }
+            }
+            // it will return top 1000 records only, if having morew than 1000 invoice we have to handle them.
+            string url = tripletexConfiguration.Api_Url + $"/invoice?invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
+            var response = MakeGETRequest(url, _sessionToken);
+            var tripletexInvoices = JsonConvert.DeserializeObject<TripletexListResponse<TripletexInvoice>>(response);
+            if (tripletexInvoices != null && tripletexInvoices.values.Count > 0)
+            {
+                lastInvoiceNumber = tripletexInvoices.values.Max(x => x.invoiceNumber);
+            }
+
+            return lastInvoiceNumber;
+        }
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             var tripletexConfiguration = await getTripletexConfiguration();

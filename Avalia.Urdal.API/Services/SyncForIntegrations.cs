@@ -1274,6 +1274,10 @@ namespace Avalia.Urdal.API.Services
             int lastInvoiceNumber = 0;
 
             var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                lastInvoiceNumber = await _tripletexServices.GetLastInvoiceNumber();
+            }
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
             {
                 lastInvoiceNumber = await _twentyFourSevenServices.GetLastInvoiceNumber();
@@ -1282,7 +1286,7 @@ namespace Avalia.Urdal.API.Services
             {
                 // lastInvoiceNumber = await _uniMicroServices.GetLastInvoiceNumber();
             }
-            if(_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 int numStarts_fromDB = 0;
                 var allRecords = await _invoicesRepository.GetAll();
