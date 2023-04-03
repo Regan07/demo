@@ -186,6 +186,7 @@ namespace Avalia.Urdal.API.Controllers
                                 user.Email = systemUser.Email;
                                 user.Name = systemUser.Name;
                                 user.UserName = systemUser.UserName;
+                                user.Is_Employee = true;
                                 bool isAdmin = false;
 
                                 if (allUsers == null || allUsers.Count() == 0)
