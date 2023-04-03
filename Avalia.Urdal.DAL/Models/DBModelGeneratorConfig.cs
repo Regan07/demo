@@ -3826,6 +3826,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TaxLineVoucherType { get; set; }
         public virtual int? TaxLineVatCode { get; set; }
         public virtual string TaxtLineAccountCode { get; set; }
+        public virtual int? VoucherSeriesStartNumber { get; set; }
     }
 
     /// <summary>
