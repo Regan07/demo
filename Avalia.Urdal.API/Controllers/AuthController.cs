@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("test")]
         public async Task<ActionResult<bool>> Test()//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
         {
+            var test = string.IsNullOrWhiteSpace("      ");
             throw new Exception("Test sentry");
             // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
             // var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
