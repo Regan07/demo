@@ -130,10 +130,6 @@ namespace Avalia.Urdal.API.ReportServices
                     string[] keyValues = translationKey.Split('.');
                     if (!string.IsNullOrEmpty(translationKey) && keyValues.Count() == 3)
                     {
-
-                        /*var enValue = cells[$"B{row}"].Text;
-                        var noValue = cells[$"C{row}"].Text;
-                        var poValue = cells[$"D{row}"].Text;*/
                         var translationObj = allTranslations.FirstOrDefault(x => x.SectionKey == keyValues[1] && x.Key == keyValues[2]);
                         if (translationObj != null)
                         {
@@ -154,9 +150,6 @@ namespace Avalia.Urdal.API.ReportServices
                                 }
                                 await _translationRepository.Update(translationObj);
                             }
-                            /*translationObj.En_Value = enValue;
-                            translationObj.No_Value = noValue;
-                            translationObj.Po_Value = poValue;*/
                         }
                     }
                     else
