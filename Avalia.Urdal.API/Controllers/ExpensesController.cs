@@ -496,12 +496,13 @@ namespace Avalia.Urdal.API.Controllers
                     reportItem.TotalPrice = 0;
 
                     var expenseItems = allExpenseItems.Where(x => x.Expense_Id == expense.Id);
+                    // atleast one expense must be there
                     if (expenseItems != null && expenseItems.Count() > 0)
                     {
                         reportItem.TotalPrice = expenseItems.Sum(x  => x.Price ?? 0);
+                        results.Add(reportItem);
                     }
 
-                    results.Add(reportItem);
                 }
             }
             return results;
