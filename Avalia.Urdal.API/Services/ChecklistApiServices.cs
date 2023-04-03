@@ -98,6 +98,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         var newChecklistObj = CommonHelper.Clone<CheckList>(checklistObj);
                         newChecklistObj.Form_Id = formObj._id;
+                        newChecklistObj.Id = 0;
+                        newChecklistObj.Created_By = -100;
+                        newChecklistObj.Created_On = DateTime.Now;
                         await toTenantChecklistRepository.Add(newChecklistObj);
                     }
                 }
