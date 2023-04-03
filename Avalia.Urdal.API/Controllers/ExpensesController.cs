@@ -38,7 +38,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<ExpensePaymentType> _expensePaymentTypeManipulations;
-        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         public ExpensesController(IDBRepository<Expense> commonManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
             IDBRepository<CommonSetting> commonSettingRepo,
@@ -496,12 +495,13 @@ namespace Avalia.Urdal.API.Controllers
                     reportItem.TotalPrice = 0;
 
                     var expenseItems = allExpenseItems.Where(x => x.Expense_Id == expense.Id);
+                    // atleast one expense must be there
                     if (expenseItems != null && expenseItems.Count() > 0)
                     {
                         reportItem.TotalPrice = expenseItems.Sum(x  => x.Price ?? 0);
+                        results.Add(reportItem);
                     }
 
-                    results.Add(reportItem);
                 }
             }
             return results;
@@ -549,81 +549,81 @@ namespace Avalia.Urdal.API.Controllers
 
                 row++;
                 var columnIndex = 0;
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Tittel";
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Tittel";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
                 if (havingProjectModule)
                 {
                     columnIndex = columnIndex + 1;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Prosjekt";
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Prosjekt";
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 }
 
                 columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = havingProjectModule ? "Ordre" : "Prosjekt";
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = havingProjectModule ? "Ordre" : "Prosjekt";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Dato";
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Dato";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Ansatt";
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Ansatt";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Totalt";
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Totalt";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Betalt med";
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Betalt med";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = "Receipt link";
-                worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Receipt link";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
                 foreach (var item in records)
                 {
                     row++;
                     columnIndex = 0;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Title;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Title;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
 
                     if (havingProjectModule)
                     {
                         columnIndex = columnIndex + 1;
-                        worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Project_Name;
-                        worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Project_Name;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
                     }
                     
                     columnIndex = columnIndex + 1;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Order_Name;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Name;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
                     columnIndex = columnIndex + 1;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Date != null ? Convert.ToDateTime(item.Date).ToString("dd.MM.yyyy") : string.Empty;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Date != null ? Convert.ToDateTime(item.Date).ToString("dd.MM.yyyy") : string.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
                     columnIndex = columnIndex + 1;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.CreatedBy_Name;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CreatedBy_Name;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
                     
                     columnIndex = columnIndex + 1;
                     {
                         var value = Math.Round(item.TotalPrice, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = value;
-                            worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
-                            worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
                     
                     columnIndex = columnIndex + 1;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.ExpensePaymentType_Name;// GetPaidWithValue(item.PaidWith);
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ExpensePaymentType_Name;// GetPaidWithValue(item.PaidWith);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
                     
                     columnIndex = columnIndex + 1;
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Value = item.Sharepoint_ReceiptName;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Sharepoint_ReceiptName;
                     if (!string.IsNullOrEmpty(item.ReceiptLink))
                     {
-                        worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].Hyperlink = new UriBuilder(item.ReceiptLink).Uri;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Hyperlink = new UriBuilder(item.ReceiptLink).Uri;
                     }
-                    worksheet.Cells[$"{_excelColumns[columnIndex]}{row}"].AutoFitColumns();
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
                 }
 
                 // sum row 

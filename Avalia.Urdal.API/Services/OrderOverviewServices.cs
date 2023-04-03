@@ -1252,7 +1252,7 @@ namespace Avalia.Urdal.API.Services
 
                                 if (rentalApproval.StartDate != null && rentalApproval.EndDate != null)
                                 {
-                                    equipment.Days = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).TotalDays;
+                                    equipment.Days = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).Days + 1;
                                 }
 
                                 equipment.EquipmentName = equipmentObj.Machine;
