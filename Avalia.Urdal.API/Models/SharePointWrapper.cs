@@ -294,6 +294,12 @@ namespace Avalia.Urdal.API.Models
         public string FolderId { get; set; }
     }
 
+    public class ModuleWithFieldsList
+    {
+        public int Module { get; set; }
+        public List<SharePointField> Fields { get; set; }
+    }
+
     public enum SharePointFieldType
     {
         Invalid = 0,

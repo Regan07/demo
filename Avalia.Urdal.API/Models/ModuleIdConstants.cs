@@ -16,6 +16,8 @@
         TASK = 12,
         PRODUCT = 13,
         WARHOUSE_SUPPLIER_ORDER = 14,
-        INTERNAL_EQUIPMENT = 15
+        INTERNAL_EQUIPMENT = 15,
+        Invoice = 16,
+        WAREHOUSE_ORDER = 17
     }
 }

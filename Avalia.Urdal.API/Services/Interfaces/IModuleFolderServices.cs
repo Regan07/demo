@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -28,5 +29,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<InternalEquipment> SyncInternalEquipmentFolder(InternalEquipment obj);
         Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj);
         Task<Expense> SyncExpenseFolder(Expense obj);
+        List<SharePointField> GetModuleFieldsByModule(int module);
     }
 }

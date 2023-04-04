@@ -285,5 +285,8 @@ namespace Avalia.Urdal.API.Models
 
         public const string RENTAL_PRICE_PERIOD_DAY = "day";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
+
+
+        public const string STANDARD_FOOTER = "standard_footer";
     }
 }
