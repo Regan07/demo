@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Models
     public class OrderPaginationRequest : PaginationRequest
     {
         public int CustomerId { get; set; }
+        public int? EquipmentId { get; set; }
         public List<int> ResponsibleId { get; set; }
         public int ProjectLeadId { get; set; }
         public int TypeId { get; set; }
