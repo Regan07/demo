@@ -2055,6 +2055,7 @@ namespace Avalia.Urdal.API.Services
 
             return lastInvoiceNumber;
         }
+
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             var tripletexConfiguration = await getTripletexConfiguration();
