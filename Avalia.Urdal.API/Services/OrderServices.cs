@@ -265,6 +265,12 @@ namespace Avalia.Urdal.API.Services
                 {
                     getAllOrders = getAllOrders.Where(x => request.Customers.Contains(x.CustomerId));
                 }
+
+                if (request.ProjectLeadId != null && request.ProjectLeadId != 0)
+                {
+                    getAllOrders = getAllOrders.Where(x => x.ProjectLead_Id == request.ProjectLeadId).ToList();
+                }
+
                 if (request.Status != null && request.Status.Count > 0)
                 {
                     getAllOrders = getAllOrders.Where(x => x.Status != null && request.Status.Contains((int)x.Status));
