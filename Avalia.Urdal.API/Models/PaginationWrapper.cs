@@ -65,6 +65,11 @@ namespace Avalia.Urdal.API.Models
         public int Status { get; set; }
     }
 
+    public class ChecklistPaginationRequest : PaginationRequest
+    {
+        //
+    }
+
     public class InternalEquipmentPaginationRequest : PaginationRequest
     {
         public int? Customer_Id { get; set; }
