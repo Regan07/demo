@@ -2031,26 +2031,18 @@ namespace Avalia.Urdal.API.Services
             var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED);
             if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
             {
-                var syncedInvoices = allcompletedInovices.Where(x => !string.IsNullOrEmpty(x.Tripletex_Id));
-                if (syncedInvoices != null && syncedInvoices.Count() > 0)
+                var recordWithMaxDate = allcompletedInovices.OrderByDescending(x => x.Invoice_Date).FirstOrDefault();
+                if (recordWithMaxDate != null)
                 {
-                    var lastSyncedInvoiceId = syncedInvoices.Max(x => x.Id);
-                    var lastSyncedInvoice = syncedInvoices.FirstOrDefault(x => x.Id == lastSyncedInvoiceId);
-                    invoiceDateFrom = ((DateTime)lastSyncedInvoice.Invoice_Date).AddDays(-1).Date; // reducing 3 days for safety
-                } else
-                {
-                    var lastCompletedInvoiceId = allcompletedInovices.Max(x => x.Id);
-                    var lastCompletedInvoice = syncedInvoices.FirstOrDefault(x => x.Id == lastCompletedInvoiceId);
-                    invoiceDateFrom = ((DateTime)lastCompletedInvoice.Invoice_Date).AddDays(-3).Date; // reducing 3 days for safety, incase some invoices are completed but not not synced to erp
+                    invoiceDateFrom = recordWithMaxDate.Invoice_Date.Value.AddDays(-1).Date;
                 }
             }
-            // it will return top 1000 records only, if having morew than 1000 invoice we have to handle them.
-            string url = tripletexConfiguration.Api_Url + $"/invoice?invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
-            var response = MakeGETRequest(url, _sessionToken);
-            var tripletexInvoices = JsonConvert.DeserializeObject<TripletexListResponse<TripletexInvoice>>(response);
-            if (tripletexInvoices != null && tripletexInvoices.values.Count > 0)
+            
+            string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
+            var tripletexInvoices = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
+            if (tripletexInvoices != null && tripletexInvoices.Count > 0)
             {
-                lastInvoiceNumber = tripletexInvoices.values.Max(x => x.invoiceNumber);
+                lastInvoiceNumber = tripletexInvoices.Max(x => x.invoiceNumber);
             }
 
             return lastInvoiceNumber;
@@ -2262,9 +2254,13 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records)
+        private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records, string additionalQueryParams = "")
         {
-            string curUrl = url + $"/?from={from}&count={count}";
+            string curUrl = $"{url}/?from={from}&count={count}";
+            if (!string.IsNullOrEmpty(additionalQueryParams))
+            {
+                curUrl = $"{curUrl}&{additionalQueryParams}";
+            }
             var response = MakeGETRequest(curUrl, token);
             var responseRecords = JsonConvert.DeserializeObject<TripletexListResponse<T>>(response);
             if (responseRecords != null && responseRecords.count > 0 && responseRecords.values != null && responseRecords.values.Count > 0)
@@ -2274,7 +2270,7 @@ namespace Avalia.Urdal.API.Services
                 if (responseRecords.fullResultSize > count)
                 {
                     from = from + responseRecords.values.Count;
-                    getRecordsFromTripletex(token, url, from, count, records);
+                    getRecordsFromTripletex(token, url, from, count, records, additionalQueryParams);
                 }
             }
             return records;
