@@ -2028,7 +2028,7 @@ namespace Avalia.Urdal.API.Services
             DateTime invoiceDateTo = DateTime.Now.AddDays(1);
             DateTime invoiceDateFrom = DateTime.Now.AddDays(-30);
 
-            var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED);
+            var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED && x.Invoice_Date != null);
             if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
             {
                 var recordWithMaxDate = allcompletedInovices.OrderByDescending(x => x.Invoice_Date).FirstOrDefault();
@@ -2254,7 +2254,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records, string additionalQueryParams = "")
+        private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records, string additionalQueryParams = null)
         {
             string curUrl = $"{url}/?from={from}&count={count}";
             if (!string.IsNullOrEmpty(additionalQueryParams))
