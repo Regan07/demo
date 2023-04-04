@@ -202,12 +202,14 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@customerid", paginationRequest.CustomerId);
             string responsible = string.Empty;
             if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
             {
                 responsible = string.Join(",", paginationRequest.ResponsibleId);
             }
+
+            parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
+            parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@responsibleid", responsible);
             parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
             parameters.Add("@typeid", paginationRequest.TypeId);
@@ -1280,6 +1282,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (request.order_ids != null && request.order_ids.Count > 0)
                 {
                     var allOrders = await _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
+                    var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => request.order_ids.Contains(x.Order_Id));
                     foreach (var currentOrder in allOrders)
                     {
                         var item = CommonHelper.Clone(currentOrder);
@@ -1305,14 +1308,29 @@ namespace Avalia.Urdal.API.Controllers
                         item.Id = 0;
 
                         var newOrderResponse = await Post(item, 0, 0, null, false);
-                        if (request.CopyOrderLines)
+                        if (newOrderResponse != null && newOrderResponse.Value != null)
                         {
-                            if (newOrderResponse != null && newOrderResponse.Value != null)
+                            var newOrder = newOrderResponse.Value;
+                            if (request.CopyOrderLines)
                             {
-                                var newOrder = newOrderResponse.Value;
                                 await _orderOverviewServices.CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
                             }
+
+                            // copy order equipments
+                            var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == currentOrder.Id);
+                            if (orderEquipments != null && orderEquipments.Count() > 0)
+                            {
+                                foreach (var orderEquipment in orderEquipments)
+                                {
+                                    var newOrderEquipment = CommonHelper.Clone(orderEquipment);
+                                    newOrderEquipment.Order_Id = newOrder.Id;
+                                    newOrderEquipment.Id = 0;
+
+                                    newOrderEquipment = await _orderEquipmentsRepository.Add(newOrderEquipment);
+                                }
+                            }
                         }
+
 
                     }
                     return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };

@@ -178,6 +178,18 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Path";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Is Mobile Page";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Is Active";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Position";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
                 if (_defaultLanguages.Contains("en"))
                 {
                     columnIndex++;
@@ -199,10 +211,6 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 }
 
-                columnIndex++;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Is Mobile Page";
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 foreach (var menus in menuListGroupedByPWA)
                 {
                     bool isMobilePage = false;
@@ -218,6 +226,15 @@ namespace Avalia.Urdal.API.Controllers
                         
                         columnIndex++;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Path;
+
+                        columnIndex++;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = isMobilePage ? true : false;
+
+                        columnIndex++;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.IsEnabled ? true : false;
+
+                        columnIndex++;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Order_No;
 
                         if (_defaultLanguages.Contains("en"))
                         {
@@ -237,13 +254,11 @@ namespace Avalia.Urdal.API.Controllers
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Name_PO;
                         }
 
-                        columnIndex++;
-                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = isMobilePage ? true : false;
                     }
 
                 }
                 
-                for (int i = 2; i <= _defaultLanguages.Count + 2; i++)
+                for (int i = 2; i <= _defaultLanguages.Count + 5; i++)
                 {
                     worksheet.Column(i).Width = 30;
                 }
@@ -289,9 +304,9 @@ namespace Avalia.Urdal.API.Controllers
                     row++;
                     WebPage model = new WebPage();
                     var columnIndex = 0;
-                    var id = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                     {
                         // Id
+                        var id = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         int number = 0;
                         if (int.TryParse(id, out number))
                         {
@@ -304,6 +319,39 @@ namespace Avalia.Urdal.API.Controllers
                             // Path
                             columnIndex++;
                             model.Path = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        }
+                        {
+                            // Is_Mobile_Page
+                            columnIndex++;
+                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                            }
+                            if (value == "1") parsedValue = true;
+                            model.Is_Mobile_Page = parsedValue;
+                        }
+                        {
+                            // IsEnabled
+                            columnIndex++;
+                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            bool parsedValue = false;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                            }
+                            if (value == "1") parsedValue = true;
+
+                            model.IsEnabled = parsedValue;
+                        }
+                        {
+                            //Order_No
+                            columnIndex++;
+                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            int parsedValue = 0;
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                            }
+                            model.Order_No = parsedValue;
                         }
                         if (_defaultLanguages.Contains("en"))
                         {
@@ -352,7 +400,9 @@ namespace Avalia.Urdal.API.Controllers
                         existingObj.Name_EN = item.Name_EN;
                         existingObj.Name_NO = item.Name_NO;
                         existingObj.Name_PO = item.Name_PO;
-                        
+                        existingObj.Order_No = item.Order_No;
+                        existingObj.IsEnabled = item.IsEnabled;
+
                         existingObj = await dBRepository.Update(existingObj);
                     }
 
