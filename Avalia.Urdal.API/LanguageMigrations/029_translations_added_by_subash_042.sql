@@ -547,3 +547,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'renta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'rentalReport', N'oneTimeTotalPrice', N'One time total price ex VAT', N'One time total price ex VAT', N'One time total price ex VAT')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'voucherSeriesStartFrom')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'voucherSeriesStartFrom', N'Voucher series start from', N'Voucher series start from', N'Voucher series start from')
+END;
