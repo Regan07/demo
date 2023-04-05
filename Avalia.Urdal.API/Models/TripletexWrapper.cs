@@ -50,6 +50,8 @@ namespace Avalia.Urdal.API.Models
         public string invoiceSendMethod { get; set; }
         public int invoicesDueIn { get; set; }
 
+        public bool isPrivateIndividual { get; set; }
+
         public TripletexCustomerAddress postalAddress { get; set; }
         public TripletexCustomerAddress physicalAddress { get; set; }
         public TripletexCustomerAddress deliveryAddress { get; set; }

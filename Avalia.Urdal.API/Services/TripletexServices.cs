@@ -400,7 +400,7 @@ namespace Avalia.Urdal.API.Services
             tripletexCustomer.isCustomer = customer.IsCustomer ?? false;
             if (!tripletexCustomer.isCustomer && customer.IsPrivateCustomer == true)
             {
-                tripletexCustomer.isCustomer = true;
+                tripletexCustomer.isPrivateIndividual = true;
             }
             tripletexCustomer.isSupplier = customer.IsSupplier ?? false;
             tripletexCustomer.name = customer.Name;
@@ -601,6 +601,10 @@ namespace Avalia.Urdal.API.Services
             }
             customerObj.IsCustomer = tripletexObj.isCustomer;
             customerObj.IsSupplier = tripletexObj.isSupplier;
+            if(tripletexObj.isPrivateIndividual)
+            {
+                customerObj.IsPrivateCustomer = true;
+            }
             customerObj.OrganizationNumber = tripletexObj.organizationNumber;
             customerObj.Vat = tripletexObj.organizationNumber;
             customerObj.Phone = tripletexObj.phoneNumber;
