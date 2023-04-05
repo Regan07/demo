@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Shark.PdfConvert;
 using System.Text.RegularExpressions;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderType> _orderTypesRepository;
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistsRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
@@ -58,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Equipment> equipmentsRepository,
             IDBRepository<OrderChecklist> orderChecklistsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
+            IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             IDBProcedureRepository dBProcedureRepository,
             IWebHostEnvironment hostingEnvironment,
             IConfiguration configuration,
@@ -76,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentsRepository = equipmentsRepository;
             _orderChecklistsRepository = orderChecklistsRepository;
             _equipmentChecklistsRepository = equipmentChecklistsRepository;
+            _orderRentalEquipmentsRepository = orderRentalEquipmentsRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _hostingEnvironment = hostingEnvironment;
             _configuration = configuration;
@@ -206,6 +210,24 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@order_id", orderObj.Id);
                 var overviews = await _dBProcedureRepository.GetOrderOverviewView(parameters);
                 reportInfo.OrderOverviews = overviews.ToList();
+
+                // Get order equipment rental list!
+                var listOfRentalEquipments = await _orderRentalEquipmentsRepository.GetMultiple(x => x.OrderId == orderObj.Id);
+                var equipmentIds = listOfRentalEquipments.Select(x => x.EquipmentId).ToList();
+                List<OrderRentalEquipmentView> equipmentViews = new List<OrderRentalEquipmentView>();
+                var allEquipments = await _equipmentsRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+                foreach (var item in listOfRentalEquipments)
+                {
+                    var equipment = allEquipments.FirstOrDefault(x => x.Id == item.EquipmentId);
+                    var rentalData = JsonConvert.SerializeObject(item);
+                    OrderRentalEquipmentView orderRental = JsonConvert.DeserializeObject<OrderRentalEquipmentView>(rentalData);
+                    if (equipment != null)
+                    {
+                        orderRental.EquipmentName = equipment.Machine;
+                    }
+                    equipmentViews.Add(orderRental);
+                }
+                reportInfo.OrderRentalEquipments = equipmentViews;
             }
             return reportInfo;
         }

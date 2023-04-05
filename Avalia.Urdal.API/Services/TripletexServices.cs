@@ -22,6 +22,10 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
+
+    // Documentation Link
+    // https://tripletex.no/v2-docs/#/invoice/Invoice_search
+
     public class TripletexServices : ITripletexServices
     {
         private readonly IConfiguration _configuration;
@@ -1602,7 +1606,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            tripletexOrder.reference = order.Your_Reference;
+            tripletexOrder.reference = invoice.ReferenceComment;
             tripletexOrder.number = order.Number != null ? order.Number.ToString() : string.Empty;
 
             //tripletexOrder.invoiceComment = order.Description ?? string.Empty; // 16.2.23 commenting this for case #17982
@@ -2015,6 +2019,35 @@ namespace Avalia.Urdal.API.Services
 
         #region Invoice
 
+        public async Task<int> GetLastInvoiceNumber()
+        {
+            var lastInvoiceNumber = 0;
+            var tripletexConfiguration = await getTripletexConfiguration();
+            string _sessionToken = await returnSessionToken();
+
+            DateTime invoiceDateTo = DateTime.Now.AddDays(1);
+            DateTime invoiceDateFrom = DateTime.Now.AddDays(-30);
+
+            var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED && x.Invoice_Date != null);
+            if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
+            {
+                var recordWithMaxDate = allcompletedInovices.OrderByDescending(x => x.Invoice_Date).FirstOrDefault();
+                if (recordWithMaxDate != null)
+                {
+                    invoiceDateFrom = recordWithMaxDate.Invoice_Date.Value.AddDays(-1).Date;
+                }
+            }
+            
+            string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
+            var tripletexInvoices = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
+            if (tripletexInvoices != null && tripletexInvoices.Count > 0)
+            {
+                lastInvoiceNumber = tripletexInvoices.Max(x => x.invoiceNumber);
+            }
+
+            return lastInvoiceNumber;
+        }
+
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             var tripletexConfiguration = await getTripletexConfiguration();
@@ -2221,9 +2254,13 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records)
+        private List<T> getRecordsFromTripletex<T>(string token, string url, int from, int count, List<T> records, string additionalQueryParams = null)
         {
-            string curUrl = url + $"/?from={from}&count={count}";
+            string curUrl = $"{url}/?from={from}&count={count}";
+            if (!string.IsNullOrEmpty(additionalQueryParams))
+            {
+                curUrl = $"{curUrl}&{additionalQueryParams}";
+            }
             var response = MakeGETRequest(curUrl, token);
             var responseRecords = JsonConvert.DeserializeObject<TripletexListResponse<T>>(response);
             if (responseRecords != null && responseRecords.count > 0 && responseRecords.values != null && responseRecords.values.Count > 0)
@@ -2233,7 +2270,7 @@ namespace Avalia.Urdal.API.Services
                 if (responseRecords.fullResultSize > count)
                 {
                     from = from + responseRecords.values.Count;
-                    getRecordsFromTripletex(token, url, from, count, records);
+                    getRecordsFromTripletex(token, url, from, count, records, additionalQueryParams);
                 }
             }
             return records;

@@ -70,4 +70,17 @@ namespace Avalia.Urdal.API.Models
         public string ResponsibleName { get; set; }
         public string ProjectLeaderName { get; set; }
     }
+
+    public class OrderWithRentalEquipments : OrderRentalEquipment
+    {
+        public bool Is_User_Included_In_Order { get; set; }
+        public List<int> EquipmentIds { get; set; }
+        public string OrderStatusColor { get; set; }
+        public string OrderCustomerName { get; set; }
+        public int OrderCustomerId { get; set; }
+        public string OrderSharepointId { get; set; }
+        public string OrderTypeName { get; set; }
+        public string ResponsibleName { get; set; }
+        public string ProjectLeaderName { get; set; }
+    }
 }

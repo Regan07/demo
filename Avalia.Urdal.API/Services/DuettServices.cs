@@ -152,8 +152,11 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
             duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
             duettVoucherItem.lockVoucher = true;
-            duettVoucherItem.config = new DuettVoucherConfig() { automatedLedgerPosting = true };
-
+            duettVoucherItem.config = new DuettVoucherConfig() { 
+                                            automatedLedgerPosting = true, 
+                                            automatedVATHandling = true,
+                                            voucherSerieStartnumber = duettConfiguration.VoucherSeriesStartNumber ?? 1
+                                        };
 
             var customerRef = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
             if(customerRef == null)
@@ -203,8 +206,16 @@ namespace Avalia.Urdal.API.Services
             saleAccountLine.voucherType = duettConfiguration.SaleAccountVoucherType ?? 1; 
             saleAccountLine.amount = (double)invoice.Grand_Total * -1;
             saleAccountLine.description = invoice.Comments;
-
             duettVouchers.Add(saleAccountLine);
+
+            //add the vat/tax-line
+            var taxLine = new DuettVoucherLines();
+            taxLine.accountNumber = duettConfiguration.TaxtLineAccountCode;
+            taxLine.voucherType = duettConfiguration.TaxLineVoucherType ?? 1;
+            //taxLine.amount = (double)invoice.Grand_Total - (double)invoice.Total_Sum;
+            taxLine.description = invoice.Comments;
+            taxLine.taxCode = duettConfiguration.TaxLineVatCode;
+            duettVouchers.Add(taxLine);
 
             duettVoucherItem.voucherList = duettVouchers;
             duettVoucher.Add(duettVoucherItem);
