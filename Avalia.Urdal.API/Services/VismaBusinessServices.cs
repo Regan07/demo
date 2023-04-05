@@ -92,9 +92,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(model.AccessToken))
             {
-                throw new Exception("visma business configuration access token missing");
+                throw new Exception("Invalid configuration/missing access token");
             }
-
 
             return model;
         }
