@@ -589,7 +589,6 @@ namespace Avalia.Urdal.API.Services
             {
                 customerObj.IsActive = true;
             }
-            customerObj.IsCustomer = tripletexObj.isCustomer;
             customerObj.Name = tripletexObj.name;
             // if (tripletexObj.isCustomer)
             // {
@@ -599,11 +598,15 @@ namespace Avalia.Urdal.API.Services
             {
                 customerObj.Custom_Number = tripletexObj.supplierNumber;
             }
-            customerObj.IsCustomer = tripletexObj.isCustomer;
+
             customerObj.IsSupplier = tripletexObj.isSupplier;
             if(tripletexObj.isPrivateIndividual)
             {
                 customerObj.IsPrivateCustomer = true;
+            }
+            else
+            {
+                customerObj.IsCustomer = tripletexObj.isCustomer;
             }
             customerObj.OrganizationNumber = tripletexObj.organizationNumber;
             customerObj.Vat = tripletexObj.organizationNumber;
