@@ -417,10 +417,10 @@ namespace Avalia.Urdal.DAL
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
+                var result = await _con.QueryAsync<int?>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
                 if(result != null && result.Count() > 0)
                 {
-                    return result.FirstOrDefault();
+                    return (int)result.FirstOrDefault();
                 }
                 else
                 {
