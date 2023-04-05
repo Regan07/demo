@@ -552,3 +552,33 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'voucherSeriesStartFrom', N'Voucher series start from', N'Voucher series start from', N'Voucher series start from')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'invoiceVoucherSeries')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'invoiceVoucherSeries', N'Invoice voucher series no', N'Invoice voucher series no', N'Invoice voucher series no')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'creditVoucherSeries')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'creditVoucherSeries', N'Creditnote voucher series no', N'Creditnote voucher series no', N'Creditnote voucher series no')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'debitAccount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'debitAccount', N'Debit account', N'Debit account', N'Debit account')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'creditAccount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'creditAccount', N'Credit account', N'Credit account', N'Credit account')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'creditVoucherType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'creditVoucherType', N'Creditnote voucher type', N'Creditnote voucher type', N'Creditnote voucher type')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'currencyNo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'currencyNo', N'Currency', N'Currency', N'Currency')
+END;

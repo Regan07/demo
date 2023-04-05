@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -47,5 +48,20 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpGet("visma_vouchers")]
+        public async Task<ActionResult<List<VismaBusinessVoucherTypes>>> GetVouchers(
+            [FromServices] IVismaBusinessServices vismaBusinessServices)
+        {
+
+            return await vismaBusinessServices.GetVoucherTypes();
+        }
+
+        [HttpGet("visma_currencies")]
+        public async Task<ActionResult<List<VismaBusinessCurrency>>> GetCurrencies(
+            [FromServices] IVismaBusinessServices vismaBusinessServices)
+        {
+
+            return await vismaBusinessServices.GetCurrencies();
+        }
     }
 }
