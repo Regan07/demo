@@ -12,6 +12,7 @@ namespace Avalia.Urdal.DTO
         public DateTime? Invoice_Date { get; set; }
         public string Your_Reference { get; set; }
         public string Your_Contact { get; set; }
+        public string ReferenceComment { get; set; }
         public DateTime? Due_Date { get; set; }
         public DateTime? Completed_Date { get; set; }
         public int? Payment_Term { get; set; }
