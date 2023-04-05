@@ -131,16 +131,16 @@
                     </td>
                     <td width="25%">
                         <div class="row">
-                            <div class="col-3">
-                                <p class="mb-0 fw-bold">Kontonr</p>
-                                <p class="mb-0 fw-bold">IBAN</p>
-                                <p class="mb-0 fw-bold">SWIFT</p>
-                            </div>
-                            <div class="col-9">
-                                <p class="mb-0 text-right">{{account_number}}</p>
-                                <p class="mb-0 text-right">{{IBAN}}</p>
-                                <p class="mb-0 text-right">{{SWIFT}}</p>
-                            </div>
+                            <div class="col-3"><p class="mb-0 fw-bold">Kontonr</p></div>
+                            <div class="col-9"><p class="mb-0 text-right">{{account_number}}</p></div>
+                        </div>
+                        <div class="row">
+                            <div class="col-3"><p class="mb-0 fw-bold">IBAN</p></div>
+                            <div class="col-9"><p class="mb-0 text-right">{{IBAN}}</p></div>
+                        </div>
+                        <div class="row">
+                            <div class="col-3"><p class="mb-0 fw-bold">SWIFT</p></div>
+                            <div class="col-9"><p class="mb-0 text-right">{{SWIFT}}</p></div>
                         </div>
                     </td>
                     </tr

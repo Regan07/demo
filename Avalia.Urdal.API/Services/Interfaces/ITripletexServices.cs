@@ -19,9 +19,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DeleteProject(Project project);
 
         Task DeleteCustomer(Customer customer);
-      //  TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
-      //  void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
+        //  TripletexOrder SyncOrder(Order order, List<OrderOverview> orderProducts);
+        //  void syncOrderProducts(TripletexEntity order, List<OrderOverview> orderProducts);
 
+        Task<int> GetLastInvoiceNumber();
         Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
 
         Task SyncOrderFromTripletex(TripletexOrderWithLines tripletexOrder);

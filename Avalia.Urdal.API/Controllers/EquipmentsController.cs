@@ -501,7 +501,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_next_pnr")]
         public async Task<ActionResult<int>> GetNextPnr()
         {
-            var nextAvailablePnr = await getNumber();
+            var nextAvailablePnr = await getPnrNumber();
             return nextAvailablePnr;
         }
 
@@ -578,7 +578,7 @@ namespace Avalia.Urdal.API.Controllers
             return model;
         }
 
-        private async Task<int> getNumber()
+        private async Task<int> getPnrNumber()
         {
             int numStarts = 1000;
 
@@ -717,45 +717,63 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_resource_view")]
-        public async Task<IEnumerable<OrderWithEquipments>> GetView(
+        public async Task<IEnumerable<OrderWithRentalEquipments>> GetView(
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<OrderStatusList> orderStatusListRepository,
+            [FromServices] IDBRepository<OrderType> orderTypeListRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             [FromServices] IDBRepository<Customer> customersRepository,
             EquipmentResourceViewFilter filter)
         {
+            var allOrders = await orderRepository.GetAll();
             var orderStatusList = await orderStatusListRepository.GetAll();
-            List<OrderWithEquipments> result = new List<OrderWithEquipments>();
-            var orders = await orderRepository.GetMultiple(x => x.StartDate != null && x.EndDate != null &&
-                                                                ((x.StartDate >= filter.Start && x.StartDate <= filter.End) ||
-                                                                    (x.EndDate >= filter.Start && x.EndDate <= filter.End) ||
-                                                                    (filter.Start >= x.StartDate && filter.Start <= x.EndDate) ||
-                                                                    (filter.End >= x.StartDate && filter.End <= x.EndDate))
+            var rentalOrderType = await orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
+            List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
+            var orders = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null && x.RentEnd != null &&
+                                                                ((x.RentStart >= filter.Start && x.RentStart <= filter.End) ||
+                                                                    (x.RentEnd >= filter.Start && x.RentEnd <= filter.End) ||
+                                                                    (filter.Start >= x.RentStart && filter.Start <= x.RentEnd) ||
+                                                                    (filter.End >= x.RentStart && filter.End <= x.RentEnd))
                                                                 );
+
+            var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
             if (orders.Count() > 0)
             {
                 var userId = authServices.GetUserId();
                 var allOrderEquipmetns = await orderEquipmentsRepository.GetAll();
                 var allCustomers = await customersRepository.GetAll();
-                result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(orders));
+                result = JsonConvert.DeserializeObject<List<OrderWithRentalEquipments>>(JsonConvert.SerializeObject(orders));
 
-                foreach (var order in result)
+
+                foreach (var orderRental in result)
                 {
-                    var orderStatusObj = orderStatusList.FirstOrDefault(x => x.Status == order.Status);
-                    if (orderStatusObj != null) order.OrderStatusColor = orderStatusObj.Color;
-                    order.EquipmentIds = new List<int>();
-                    order.Is_User_Included_In_Order = checkUserIncludedInOrder(order, userId);
-                    var orderEquipments = allOrderEquipmetns.Where(x => x.Order_Id == order.Id);
-                    if (orderEquipments.Count() > 0)
+                    var orderObj = allOrders.FirstOrDefault(x => x.Id == orderRental.OrderId);
+                    if (orderObj != null)
                     {
-                        order.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
+                        var orderStatusObj = orderStatusList.FirstOrDefault(x => x.Status == orderObj.Status);
+                        if (orderStatusObj != null) orderRental.OrderStatusColor = orderStatusObj.Color;
+                        orderRental.EquipmentIds = new List<int>();
+                        orderRental.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
+                        var orderEquipments = allOrderEquipmetns.Where(x => x.Order_Id == orderObj.Id);
+                        if (orderEquipments.Count() > 0)
+                        {
+                            orderRental.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
+                        }
+                        orderRental.OrderCustomerName = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId)?.Name;
+                        orderRental.OrderCustomerId = orderObj.CustomerId;
+                        orderRental.OrderSharepointId = orderObj.SharePoint_Id;
+
+                        if (rentalOrderType != null && orderObj.Type_Id == rentalOrderType.Id)
+                        {
+                            rentalEquipmentsOnOrder.Add(orderRental);
+                        }
                     }
-                    order.OrderCustomerName = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId)?.Name;
                 }
             }
 
-            return result;
+            return rentalEquipmentsOnOrder;
         }
 
         private bool checkUserIncludedInOrder(Order order, int userId)

@@ -30,5 +30,11 @@ namespace Avalia.Urdal.API.Models
 
         public List<Equipment> Equipments { get; set; }
         public List<OrderOverviewViewModel> OrderOverviews { get; set; }
+        public List<OrderRentalEquipmentView> OrderRentalEquipments { get; set; }
+    }
+
+    public class OrderRentalEquipmentView : OrderRentalEquipment
+    {
+        public string EquipmentName { get; set; }
     }
 }

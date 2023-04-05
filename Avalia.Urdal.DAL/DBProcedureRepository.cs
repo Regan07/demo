@@ -113,6 +113,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<ChecklistPaginationModel>> PaginateChecklists(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ChecklistPaginationModel>("P_PaginateChecklist", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -409,7 +418,14 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
-                return result.FirstOrDefault();
+                if(result != null && result.Count() > 0)
+                {
+                    return result.FirstOrDefault();
+                }
+                else
+                {
+                    return 0;
+                }
             }
         }
 
