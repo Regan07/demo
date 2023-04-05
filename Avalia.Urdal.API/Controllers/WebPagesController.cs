@@ -269,7 +269,7 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        public async Task importFromExcel(string filePath, int tenant_id)
+        private async Task importFromExcel(string filePath, int tenant_id)
         {
             var webPages = await ExtractDataFromXlsx(filePath, tenant_id);
             await importWebMenus(webPages, tenant_id);
