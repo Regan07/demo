@@ -285,5 +285,9 @@ namespace Avalia.Urdal.API.Models
 
         public const string RENTAL_PRICE_PERIOD_DAY = "day";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
+
+        public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
+        public const string STANDARD_FOOTER = "standard_footer";
+        public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
     }
 }
