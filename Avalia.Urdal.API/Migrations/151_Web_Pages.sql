@@ -33,7 +33,7 @@ INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [Module
 GO
 INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (15, N'Documents', N'Dokumenter', 1, N'/hse_documents', NULL, NULL, N'mdi-file', 15, 0, 11, 0)
 GO
-INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (16, N'Reports', N'Rapporter', 1, N'null', NULL, NULL, N'mdi-chart-arc', 16, 0, 0, 0)
+INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (16, N'Reports', N'Rapporter', 1, N'', NULL, NULL, N'mdi-chart-arc', 16, 0, 0, 0)
 GO
 INSERT [dbo].[WebPage] ([Id], [Name_EN], [Name_NO], [IsEnabled], [Path], [ModuleId], [Url], [Icon], [Order_No], [Is_Mobile_Page], [Parent_Id], [Is_Setting_Page]) VALUES (17, N'Hour Reports', N'Timerapport', 1, N'/standardreports', NULL, NULL, N'mdi-calendar-multiple-check', 17, 0, 16, 0)
 GO
