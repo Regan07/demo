@@ -1363,3 +1363,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layou
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'layout', N'defaultMailContents', N'Default mail contents', N'Default mail contents', N'Default mail contents')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'whOrder' AND [Key] = 'common')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'whOrder', N'common', N'Common', N'Common', N'Common')
+END;

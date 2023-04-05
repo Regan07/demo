@@ -140,20 +140,13 @@ namespace Avalia.Urdal.API.Controllers
                         switch (obj.Module)
                         {
                             case 1:
-                                moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(obj.Module, obj.RecordId, new Dictionary<string, string>());
-                                break;
                             case 4:
-                                moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(obj.Module, obj.RecordId, new Dictionary<string, string>());
-                                break;
                             case 16:
-                                var invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == obj.RecordId);
-                                if (invoiceObj != null)
-                                { }
+                                moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(obj.Module, obj.RecordId, new Dictionary<string, string>());
                                 break;
                             case 17:
-                                var warehouseOrderObj = await _warehouseOrderRepository.GetSingle(x => x.Id == obj.RecordId);
-                                if (warehouseOrderObj != null)
-                                { }
+
+                                moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(14, obj.RecordId, new Dictionary<string, string>()); // 14 Warehouse supplier order
                                 break;
                         }
                         foreach(var moduleField in moduleFields)

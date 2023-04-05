@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Expense> _expensesRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IWebHostEnvironment _hostingEnvironment;
 
         private int userId = 0;
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Expense> expenseRepository,
             IDBRepository<DAL.Models.Translation> translationRepo,
+            IDBRepository<Invoice> invoiceRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IWebHostEnvironment hostingEnvironment
             )
@@ -102,6 +104,7 @@ namespace Avalia.Urdal.API.Services
             _tenantsRepository = tenantsRepository;
             _translationRepo = translationRepo;
             _expensesRepository = expenseRepository;
+            _invoiceRepository = invoiceRepository;
             userId = _authServices.GetUserId();
             _hostingEnvironment = hostingEnvironment;
         }
@@ -581,6 +584,12 @@ namespace Avalia.Urdal.API.Services
                 case 15: //Internal Equipment
                     {
                         var obj = await _internalEquipmentRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.Invoice: //Internal Equipment
+                    {
+                        var obj = await _invoiceRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;

@@ -158,6 +158,7 @@ namespace Avalia.Urdal.API.Models
         public List<SharePointUserLookup> Users { get; set; }
         public bool Required { get; set; }
         public bool ReadOnly { get; set; }
+        public string Group { get; set; } // for Warehouse Order
     }
 
     public class SharePointFoldersAndFields
