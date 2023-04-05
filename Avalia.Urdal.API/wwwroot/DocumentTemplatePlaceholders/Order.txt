@@ -28,4 +28,5 @@
 {"title":"Anlegg Modell","name":"equipmentmodel"},
 {"title":"Anlegg Serienummer","name":"equipmentserialnumber"},
 {"title":"Anlegg År","name":"equipmentyear"},
+{"title":"Kontakt navn","name":"contactname"}
 ]

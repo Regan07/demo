@@ -1,0 +1,19 @@
+﻿[
+  { "title": "Number", "name": "Number", "group": "common" },
+  { "title": "Order date", "name": "OrderDate", "group": "common" },
+  { "title": "Warehouse name", "name": "WarehouseName", "group": "common" },
+  { "title": "Priority", "name": "Priority", "group": "common" },
+  { "title": "Status", "name": "Status", "group": "common" },
+  { "title": "Comments", "name": "Comments", "group": "common" },
+  { "title": "Destination warehouse name", "name": "DestinationWarehouseName", "group": "transferOrder" },
+  { "title": "Estimated date", "name": "Estimated_Date", "group": "supplierOrder" },
+  { "title": "Delivery date", "name": "Delivery_Date", "group": "supplierOrder" },
+  { "title": "Responsible name", "name": "ResponsibleName", "group": "supplierOrder" },
+  { "title": "Sales reference", "name": "SalesReference", "group": "supplierOrder" },
+  { "title": "Confirmed date", "name": "Confirmed_Date", "group": "supplierOrder" },
+  { "title": "Internal comments", "name": "Internal_Comments", "group": "supplierOrder" },
+  { "title": "Deliver to", "name": "DeliverTo", "group": "supplierOrder" },
+  { "title": "Supplier name", "name": "SupplierName", "group": "supplierOrder" },
+  { "title": "Delivery address", "name": "DeliveryAddress", "group": "supplierOrder" },
+  { "title": "Supplier contact name", "name": "SupplierContactName", "group": "supplierOrder" }
+]

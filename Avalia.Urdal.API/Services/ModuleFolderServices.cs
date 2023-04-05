@@ -4,9 +4,11 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Hosting;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -40,6 +42,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Expense> _expensesRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         private int userId = 0;
 
@@ -68,7 +72,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Expense> expenseRepository,
             IDBRepository<DAL.Models.Translation> translationRepo,
-            IAdminDBRepository<Tenant> tenantsRepository
+            IDBRepository<Invoice> invoiceRepository,
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IWebHostEnvironment hostingEnvironment
             )
         {
             _sharePointFolderServices = sharePointFolderServices;
@@ -98,7 +104,9 @@ namespace Avalia.Urdal.API.Services
             _tenantsRepository = tenantsRepository;
             _translationRepo = translationRepo;
             _expensesRepository = expenseRepository;
+            _invoiceRepository = invoiceRepository;
             userId = _authServices.GetUserId();
+            _hostingEnvironment = hostingEnvironment;
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
@@ -334,6 +342,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                             moduleFieldValues["customer"] = customerName;
+                            moduleFieldValues["CustomerName"] = customerName;
 
                             // contact
                             string contactName = string.Empty;
@@ -346,6 +355,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                             moduleFieldValues["contact"] = contactName;
+                            moduleFieldValues["contactname"] = contactName;
 
                             // responsible
                             string responsibleName = string.Empty;
@@ -421,7 +431,7 @@ namespace Avalia.Urdal.API.Services
                                     moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
-
+                            // equipment
                             var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
                             if (orderEquipmentObj != null)
                             {
@@ -465,6 +475,17 @@ namespace Avalia.Urdal.API.Services
                                     moduleFieldValues["equipmentyear"] = equipmentObj.Year;
                                 }
                             }
+                            // status
+                            if (obj.Status > 0)
+                            {
+                                var statusText = "";
+                                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == obj.Status);
+                                if (statusObj != null)
+                                {
+                                    statusText = statusObj.Name;
+                                }
+                                moduleFieldValues["Status"] = statusText;
+                            }
                         }
                     }
                     break;
@@ -483,7 +504,23 @@ namespace Avalia.Urdal.API.Services
                 case (int)ModuleIdConstants.OFFER://Offer
                     {
                         var obj = await _offersRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+
+                            // customer
+                            string customerName = string.Empty;
+                            if (obj.Customer_Id > 0)
+                            {
+                                var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
+                                if (customerObj != null)
+                                {
+                                    customerName = customerObj.Name;
+                                }
+                            }
+                            moduleFieldValues["customer"] = customerName;
+                            moduleFieldValues["CustomerName"] = customerName;
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.PROJECT://Project
@@ -547,6 +584,12 @@ namespace Avalia.Urdal.API.Services
                 case 15: //Internal Equipment
                     {
                         var obj = await _internalEquipmentRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.Invoice: //Internal Equipment
+                    {
+                        var obj = await _invoiceRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
@@ -963,6 +1006,92 @@ namespace Avalia.Urdal.API.Services
             }
 
             return obj;
+        }
+
+        public List<SharePointField> GetModuleFieldsByModule(int module)
+        {
+            var placeHoldersPath = Path.Combine(_hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
+            List<SharePointField> moduleFields = new List<SharePointField>();
+            string moduleName = string.Empty;
+            if (module == (int)ModuleIdConstants.ORDER)//Orders
+            {
+                moduleName = nameof(Order);
+            }
+            else if (module == (int)ModuleIdConstants.CUSTOMER)//Customer
+            {
+                moduleName = nameof(Customer);
+            }
+            else if (module == (int)ModuleIdConstants.EQUIPMENT)//Equipment
+            {
+                moduleName = nameof(Equipment);
+            }
+            else if (module == (int)ModuleIdConstants.OFFER)//Offer
+            {
+                moduleName = nameof(Offer);
+            }
+            else if (module == (int)ModuleIdConstants.PROJECT)//Project
+            {
+                moduleName = nameof(Project);
+            }
+            else if (module == (int)ModuleIdConstants.EMPLOYEE)//Employee
+            {
+                moduleName = nameof(DAL.Models.User);
+            }
+            else if (module == (int)ModuleIdConstants.BUILDING)//Building
+            {
+                moduleName = nameof(Building);
+            }
+            else if (module == (int)ModuleIdConstants.EVENT)//Event
+            {
+                moduleName = nameof(Event);
+            }
+            else if (module == (int)ModuleIdConstants.CHEMICALLIST)//ChemicalList
+            {
+                moduleName = nameof(ChemicalList);
+            }
+            else if (module == (int)ModuleIdConstants.EXPERTISE)//Expertise
+            {
+                moduleName = nameof(Expertise);
+            }
+            else if (module == (int)ModuleIdConstants.TASK)//Todo
+            {
+                moduleName = nameof(ToDo);
+            }
+            else if (module == (int)ModuleIdConstants.INTERNAL_EQUIPMENT)//InternalEquipment
+            {
+                moduleName = nameof(InternalEquipment);
+            }
+            else if (module == (int)ModuleIdConstants.Invoice)//Invoice
+            {
+                moduleName = nameof(Invoice);
+            }
+            else if (module == (int)ModuleIdConstants.WAREHOUSE_ORDER)//Invoice
+            {
+                moduleName = nameof(WarehouseOrder);
+            }
+            string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
+            if (System.IO.File.Exists(filePath))
+            {
+                var fileContent = System.IO.File.ReadAllText(filePath);
+                if (!string.IsNullOrEmpty(fileContent))
+                {
+                    if (fileContent.Contains("\r"))
+                    {
+                        fileContent = fileContent.Replace("\r", string.Empty);
+                    }
+                    if (fileContent.Contains("\n"))
+                    {
+                        fileContent = fileContent.Replace("\n", string.Empty);
+                    }
+                    var variables = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
+                    moduleFields = variables;
+                }
+            }
+            else
+            {
+                throw new Exception("No such file found: " + filePath);
+            }
+            return moduleFields;
         }
     }
 }

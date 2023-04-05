@@ -190,79 +190,7 @@ namespace Avalia.Urdal.API.Controllers
             TemplateVariablesView templateVariablesView = new TemplateVariablesView();
             int userId = authServices.GetUserId();
             templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
-
-            var placeHoldersPath = Path.Combine(hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
-            string moduleName = string.Empty;
-            if (module == (int)ModuleIdConstants.ORDER)//Orders
-            {
-                moduleName = nameof(Order);
-            }
-            else if(module == (int)ModuleIdConstants.CUSTOMER)//Customer
-            {
-                moduleName = nameof(Customer);
-            }
-            else if(module == (int)ModuleIdConstants.EQUIPMENT)//Equipment
-            {
-                moduleName = nameof(Equipment);
-            }
-            else if (module == (int)ModuleIdConstants.OFFER)//Offer
-            {
-                moduleName = nameof(Offer);
-            }
-            else if (module == (int)ModuleIdConstants.PROJECT)//Project
-            {
-                moduleName = nameof(Project);
-            }
-            else if (module == (int)ModuleIdConstants.EMPLOYEE)//Employee
-            {
-                moduleName = nameof(DAL.Models.User);
-            }
-            else if (module == (int)ModuleIdConstants.BUILDING)//Building
-            {
-                moduleName = nameof(Building);
-            }
-            else if (module == (int)ModuleIdConstants.EVENT)//Event
-            {
-                moduleName = nameof(Event);
-            }
-            else if (module == (int)ModuleIdConstants.CHEMICALLIST)//ChemicalList
-            {
-                moduleName = nameof(ChemicalList);
-            }
-            else if (module == (int)ModuleIdConstants.EXPERTISE)//Expertise
-            {
-                moduleName = nameof(Expertise);
-            }
-            else if (module == (int)ModuleIdConstants.TASK)//Todo
-            {
-                moduleName = nameof(ToDo);
-            }
-            else if (module == (int)ModuleIdConstants.INTERNAL_EQUIPMENT)//InternalEquipment
-            {
-                moduleName = nameof(InternalEquipment);
-            }
-            string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
-            if (System.IO.File.Exists(filePath))
-            {
-                var fileContent = System.IO.File.ReadAllText(filePath);
-                if (!string.IsNullOrEmpty(fileContent))
-                {
-                    if(fileContent.Contains("\r"))
-                    {
-                        fileContent = fileContent.Replace("\r", string.Empty);
-                    }
-                    if (fileContent.Contains("\n"))
-                    {
-                        fileContent = fileContent.Replace("\n", string.Empty);
-                    }
-                    var variables = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
-                    templateVariablesView.ModuleFields = variables;
-                }
-            }
-            else
-            {
-                throw new Exception("No such file found: " + filePath);
-            }
+            templateVariablesView.ModuleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             return templateVariablesView;
         }
 
@@ -274,6 +202,28 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
             return result;
+        }
+
+        [HttpPost]
+        [Route("get_placeholder_fields")]
+        public ActionResult<List<ModuleWithFieldsList>> GetPlaceholderFieldsByModules(
+            List<int> moduleIds)
+        {
+            if (moduleIds != null && moduleIds.Count > 0)
+            {
+                List<ModuleWithFieldsList> moduleWithFields = new List<ModuleWithFieldsList>();
+                foreach(int module in moduleIds)
+                {
+                    ModuleWithFieldsList moduleWithField = new ModuleWithFieldsList();
+                    moduleWithField.Module = module;
+                    moduleWithField.Fields = _moduleFolderServices.GetModuleFieldsByModule(module);
+                    moduleWithFields.Add(moduleWithField);
+                }
+                return moduleWithFields;
+            } else
+            {
+                return NotFound();
+            }
         }
     }
 }
