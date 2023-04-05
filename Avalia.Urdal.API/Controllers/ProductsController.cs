@@ -982,7 +982,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_label_pdf")]
         public async Task<ActionResult<string>> GenerateLabelPdf(
-            [FromServices] IWebHostEnvironment hostingEnvironment,
+            [FromServices] IConfiguration configuration,
             ProductPrintLabelModel model)
         {
             if (model != null && model.ids != null && model.ids.Count > 0)
@@ -1019,7 +1019,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 //  pdfText.Append("^XZ");
 
-                var rootPath = Path.Combine(hostingEnvironment.WebRootPath, "pdf_files");
+                var rootPath = Path.Combine(_configuration["FilesStorageLocation"], "pdf_files");
                 if (!Directory.Exists(rootPath))
                 {
                     Directory.CreateDirectory(rootPath);

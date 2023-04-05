@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
@@ -38,12 +39,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
         private readonly IDBRepository<ExpensePaymentType> _expensePaymentTypeManipulations;
+        private readonly IConfiguration _configuration;
+
         public ExpensesController(IDBRepository<Expense> commonManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
             IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<ExpenseItem> expenseItemRepo,
-            IDBRepository<ExpensePaymentType> expensePaymentTypeManipulations)
+            IDBRepository<ExpensePaymentType> expensePaymentTypeManipulations,
+            IConfiguration configuration)
         {
+            _configuration = configuration;
             _commonManipulations = commonManipulations;
             _systemConfigRepo = systemConfigRepo;
             _commonSettingRepo = commonSettingRepo;
@@ -194,8 +199,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("download_receipt/{id}")]
         public async Task<ActionResult<string>> GetWebURLForExpense(int id,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
-            [FromServices] IWebHostEnvironment _env)
+            [FromServices] ISharePointGraphServices sharePointGraphServices)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
@@ -203,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                 var spFilePath = await sharePointGraphServices.DownloadFile(obj.Sharepoint_Id);
 
                 string fileName = Path.GetFileName(spFilePath);
-                string mainPath = Path.Combine(_env.WebRootPath, "expenses", obj.Id.ToString());
+                string mainPath = Path.Combine(_configuration["FilesStorageLocation"], "expenses", obj.Id.ToString());
                 if (!Directory.Exists(mainPath))
                 {
                     Directory.CreateDirectory(mainPath);
@@ -221,10 +225,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_expense_image/{id}")]
-        public bool DeleteExpenseImage(int id,
-            [FromServices] IWebHostEnvironment _env)
+        public bool DeleteExpenseImage(int id)
         {
-            string mainPath = Path.Combine(_env.WebRootPath, "expenses", id.ToString());
+            string mainPath = Path.Combine(_configuration["FilesStorageLocation"], "expenses", id.ToString());
             Directory.Delete(mainPath, true);
             return true;
         }

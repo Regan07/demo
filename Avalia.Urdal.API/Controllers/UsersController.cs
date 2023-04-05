@@ -32,7 +32,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IAuthServices _authServices;
         private readonly ISmtpConfiguration _smtpConfiguration;
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
         private readonly IModuleFolderServices _sharePointFolderServices;
@@ -50,7 +49,6 @@ namespace Avalia.Urdal.API.Controllers
         public UsersController(IDBRepository<User> commonManipulations,
             IAuthServices authServices,
             ISmtpConfiguration smtpConfiguration,
-            IWebHostEnvironment hostingEnvironment,
             IConfiguration configuration,
             IMapper mapper,
             IModuleFolderServices sharePointFolderServices,
@@ -60,7 +58,6 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
             _authServices = authServices;
             _smtpConfiguration = smtpConfiguration;
-            _hostingEnvironment = hostingEnvironment;
             _configuration = configuration;
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
@@ -210,22 +207,7 @@ namespace Avalia.Urdal.API.Controllers
             return viewModels;
         }
 
-        /* [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-         [HttpGet]
-         [Route("get_by_department/{id}")]
-         public ActionResult<List<User>> GetByDepartment(int id)//department Id
-         {
-             if(id == 0)
-             {
-                 return _commonManipulations.GetAll().OrderBy(x => x.FirstName).ToList();
-             }
-             else
-             {
-                 return _commonManipulations.GetMultiple(x => x.DepartmentId == id).OrderBy(x => x.FirstName).ToList();
-             }
-
-         }
-         */
+        
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet("{id}")]
         public async Task<ActionResult<User>> Get(int id)
@@ -491,8 +473,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
             {
-                string webRootPath = _hostingEnvironment.WebRootPath;
-                string templateFile = webRootPath + "/MailTemplates/PasswordSet.txt";
+                string templateFile = $"{_configuration["FilesStorageLocation"]}MailTemplates/PasswordSet.txt";
                 string body;
                 //Read License template file 
                 using (var sr = new StreamReader(templateFile))

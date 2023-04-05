@@ -3,18 +3,16 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.IO;
-using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using AutoMapper;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -25,13 +23,10 @@ namespace Avalia.Urdal.API.Controllers
     public class SystemConfigurationController : ControllerBase
     {
         private readonly IDBRepository<SystemConfiguration> _dbRepository;
-        private readonly IWebHostEnvironment _hostingEnvironment;
 
-        public SystemConfigurationController(IDBRepository<SystemConfiguration> dbRepository,
-            IWebHostEnvironment hostingEnvironment)
+        public SystemConfigurationController(IDBRepository<SystemConfiguration> dbRepository)
         {
             _dbRepository = dbRepository;
-            _hostingEnvironment = hostingEnvironment;
         }
 
         [HttpGet]
@@ -84,7 +79,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_logo")]
-        public async Task<ActionResult<SystemConfiguration>> Upload()//user id
+        public async Task<ActionResult<SystemConfiguration>> Upload(
+            [FromServices] IConfiguration _configuration)//user id
         {
             string filePath = null;
             var files = Request.Form.Files;
@@ -97,7 +93,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var file = files[i];
                     string folderName = Constants.TENANT_LOGOS_PATH;
-                    string webRootPath = _hostingEnvironment.WebRootPath;
+                    string webRootPath = _configuration["FilesStorageLocation"];
                     string newPath = Path.Combine(webRootPath, folderName);
                     if (!Directory.Exists(newPath))
                     {

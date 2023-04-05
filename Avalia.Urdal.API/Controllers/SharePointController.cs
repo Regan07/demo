@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -31,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SharePointSetting> _sharepointSettingRepository;
         private readonly ISpireDocServices _spireDocServices;
         private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
         private int userId = 0;
 
         public SharePointController(ISharePointGraphServices sharePointGraphServices,
@@ -38,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<DocumentTemplate> documentTemplateRepository,
             IDBRepository<SharePointSetting> sharepointSettingRepository,
             ISpireDocServices spireDocServices,
+            IConfiguration configuration,
             IAuthServices authServices)
         {
             _sharePointFolderServices = sharePointFolderServices;
@@ -46,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharepointSettingRepository = sharepointSettingRepository;
             _spireDocServices = spireDocServices;
             _authServices = authServices;
+            _configuration = configuration;
             userId = _authServices.GetUserId();
 
             //delete temp files older than 1 hr
@@ -58,13 +62,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             _sharePointGraphServices.GetAllFields();
             return null;
-            //sharePointServices.Authenticate();
-            //return _sharePointServices.GetChildrenFolders(userId, "36873f92-e303-4891-b82f-4c1cec728dea");
-            //sharePointServices.GetChildrenFiles("36873f92-e303-4891-b82f-4c1cec728dea");
-            //sharePointServices.RenameFolder("36873f92-e303-4891-b82f-4c1cec728dea", "Noso (updating name)");
-            //sharePointServices.UploadFile("36873f92-e303-4891-b82f-4c1cec728dea", @"C:\Users\ProcessDrive\Desktop\pendrive.jpg");
-            //sharePointServices.CreateFolder("36873f92-e303-4891-b82f-4c1cec728dea", "New Folder from web 2");
-            //return true;
         }
 
         [HttpGet]
@@ -502,13 +499,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("download_for_preview/{sharepoint_id}")]
         public async Task<ActionResult<string>> GetWebURLForExpense(string sharepoint_id,
-            [FromServices] ISharePointGraphServices sharePointGraphServices,
-            [FromServices] IWebHostEnvironment _env)
+            [FromServices] ISharePointGraphServices sharePointGraphServices)
         {
             var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id);
 
             string fileName = Path.GetFileName(spFilePath);
-            string mainPath = Path.Combine(_env.WebRootPath, "preview", sharepoint_id);
+            string mainPath = Path.Combine(_configuration["FilesStorageLocation"], "preview", sharepoint_id);
             if (!Directory.Exists(mainPath))
             {
                 Directory.CreateDirectory(mainPath);
@@ -521,10 +517,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_preview_file/{sharepoint_id}")]
-        public bool DeleteExpenseImage(string sharepoint_id,
-            [FromServices] IWebHostEnvironment _env)
+        public bool DeleteExpenseImage(string sharepoint_id)
         {
-            string mainPath = Path.Combine(_env.WebRootPath, "preview", sharepoint_id);
+            string mainPath = Path.Combine(_configuration["FilesStorageLocation"], "preview", sharepoint_id);
             if(System.IO.File.Exists(mainPath))
             {
                 Directory.Delete(mainPath, true);

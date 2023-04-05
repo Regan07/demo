@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -31,13 +32,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepo;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IConfiguration _configuration;
 
         public DocumentTemplatesController(IDBRepository<DocumentTemplate> dBRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepo,
             IDocumentManagementServices documentManagementServices,
+            IConfiguration configuration,
             IModuleFolderServices moduleFolderServices)
         {
             _dBRepository = dBRepository;
+            _configuration = configuration;
             _sharePointSettingRepo = sharePointSettingRepo;
             _documentManagementServices = documentManagementServices;
             _moduleFolderServices = moduleFolderServices;
@@ -184,14 +188,13 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_template_variables")]
         public async Task<ActionResult<TemplateVariablesView>> GetTemplateVariables(
             [FromServices]IAuthServices authServices,
-            [FromServices]IWebHostEnvironment hostingEnvironment,
             int module)
         {
             TemplateVariablesView templateVariablesView = new TemplateVariablesView();
             int userId = authServices.GetUserId();
             templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
 
-            var placeHoldersPath = Path.Combine(hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
+            var placeHoldersPath = Path.Combine(_configuration["FilesStorageLocation"], "DocumentTemplatePlaceholders");
             string moduleName = string.Empty;
             if (module == (int)ModuleIdConstants.ORDER)//Orders
             {

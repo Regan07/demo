@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderImage> _orderImage;
         private readonly IAuthServices _authServices;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly IWebHostEnvironment _env;
+        private readonly IConfiguration _configuration;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private int userId = 0;
         public OrdersImageController(
@@ -44,14 +44,14 @@ namespace Avalia.Urdal.API.Controllers
                 IErrorTrackerService errorTrackerService, 
                 IDBRepository<OrderImage> orderImage, 
                 IAuthServices authServices,
-                IWebHostEnvironment env)
+                IConfiguration configuration)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _orderImage = orderImage;
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
             userId = _authServices.GetUserId();
-            _env = env;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -142,9 +142,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (await _orderImage.Delete(obj))
                     {
-                        if (System.IO.File.Exists(this._env.WebRootPath + obj.File_Path))
+                        var targetPath = Path.Join(_configuration["FilesStorageLocation"], obj.File_Path);
+                        if (System.IO.File.Exists(targetPath))
                         {
-                            System.IO.File.Delete(this._env.WebRootPath + obj.File_Path);
+                            System.IO.File.Delete(targetPath);
                         }
                         return true;
                     }
@@ -181,6 +182,7 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var file in files)
                     {
                         // create the file in chunks first!
+                        var rootDirectory = _configuration["FilesStorageLocation"];
                         string storagePath = CommonHelper.GetTempFolderPath();
                         if (!Directory.Exists(storagePath))
                         {
@@ -199,11 +201,11 @@ namespace Avalia.Urdal.API.Controllers
                         if (isLastChunk)
                         {
                             string finalFileName = Path.GetFileNameWithoutExtension(fullPath);
-                            string chunkFilePath = ModuleImagesHelper.GetOrderPathAndFilenameForChunk(_env.WebRootPath, orderId.ToString(), finalFileName);
-                            chunkFilePath = this._env.WebRootPath + chunkFilePath;
+                            string chunkFilePath = ModuleImagesHelper.GetOrderPathAndFilenameForChunk(rootDirectory, orderId.ToString(), finalFileName);
+                            chunkFilePath = Path.Join(rootDirectory, chunkFilePath);
                             System.IO.File.Move(fullPath, chunkFilePath, true);
 
-                            string filePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _env.WebRootPath, orderId.ToString(), finalFileName);
+                            string filePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), rootDirectory, orderId.ToString(), finalFileName);
                             string fileExtension = Path.GetExtension(filePath);
                             // Compress the image and save it!!!
                             using (var stream = new FileStream(chunkFilePath, FileMode.Open))
@@ -233,9 +235,9 @@ namespace Avalia.Urdal.API.Controllers
                                             catch { }
                                         }
 
-                                        scaleImage.Save(this._env.WebRootPath + filePath);
-                                        long length = new FileInfo(this._env.WebRootPath + filePath).Length;
-
+                                        var targetPath = Path.Join(rootDirectory, filePath);
+                                        scaleImage.Save(targetPath);
+                                        long length = new FileInfo(targetPath).Length;
 
                                         if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
                                         {
@@ -244,7 +246,7 @@ namespace Avalia.Urdal.API.Controllers
                                                 string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
                                                 if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
                                                 scaleImage.Save(SourcePath);
-                                                string DestPath = this._env.WebRootPath + filePath;
+                                                string DestPath = targetPath;
                                                 await Task.Run(() => CompressImage(SourcePath, DestPath));
                                             }
                                             catch { }
@@ -294,115 +296,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost, DisableRequestSizeLimit]
-        [Route("upload")]
-        public async Task<ActionResult<bool>> Upload()
-        {
-            try
-            {
-                bool _result = false;
-                var files = Request.Form.Files;
-                var orderId = Convert.ToInt32(Request.Form["record_id"]);
-
-                if (files != null && files.Count > 0)
-                {
-                    foreach (var file in files)
-                    {
-                        string fileExtension = Path.GetExtension(file.FileName);
-                        string fileName = DateTime.Now.ToString("yyyyMMddHHmmssfff") + fileExtension;
-
-                        string filePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _env.WebRootPath, orderId.ToString(), fileName);
-                        using (var stream = file.OpenReadStream())
-                        {
-                            try
-                            {
-                                using (var memStream = new MemoryStream())
-                                {
-                                    stream.CopyTo(memStream);
-                                    memStream.Position = 0;
-
-                                    var scaleImage = Image.FromStream(memStream, false, false);
-
-                                    string taken_With = string.Empty;
-                                    DateTime? dateTaken = null;
-                                    ASCIIEncoding encoding = new ASCIIEncoding();
-                                    PropertyItem[] propItems = scaleImage.PropertyItems;
-                                    if (propItems.Count() >= 1)
-                                    {
-                                        taken_With = encoding.GetString(propItems[1].Value);
-                                        try
-                                        {
-                                            PropertyItem propItem = scaleImage.GetPropertyItem(36867);
-                                            string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
-                                            dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
-                                        }
-                                        catch { }
-                                    }
-
-                                    scaleImage.Save(this._env.WebRootPath + filePath);
-                                    long length = new FileInfo(this._env.WebRootPath + filePath).Length;
-
-
-                                    if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
-                                    {
-                                        try
-                                        {
-                                            string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
-                                            if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
-                                            scaleImage.Save(SourcePath);
-                                            string DestPath = this._env.WebRootPath + filePath;
-                                            await Task.Run(() => CompressImage(SourcePath, DestPath));
-                                        }
-                                        catch { }
-                                    }
-
-                                    scaleImage.Dispose();
-
-
-                                    //save in the database
-                                    OrderImage ordImage = new OrderImage()
-                                    {
-                                        Order_Id = orderId,
-                                        ImageType = fileExtension,
-                                        File_Name = file.FileName,
-                                        File_Path = filePath,
-                                        Created_By = userId,
-                                        Created_On = DateTime.Now.Date,
-                                        Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
-                                    };
-                                    if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
-                                    var newObj = await _orderImage.Add(ordImage);
-                                }
-
-                                if (stream != null)
-                                {
-                                    stream.Close();
-                                }
-
-
-                                _result = true;
-                            }
-                            catch (Exception ex)
-                            {
-                                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
-                                _result = false;
-                            }
-                        }
-
-                    }
-
-                }
-
-                return _result;
-
-            }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
-                throw;
-            }
-        }
-
         private void CompressImage(string SourcePath, string DestPath)
         {
             long length = new FileInfo(SourcePath).Length;
@@ -434,14 +327,15 @@ namespace Avalia.Urdal.API.Controllers
                 var ordImage = await _orderImage.GetById(request.id);
                 if (ordImage != null)
                 {
-
-                    byte[] bytes = System.IO.File.ReadAllBytes(this._env.WebRootPath + ordImage.File_Path);
+                    var rootDirectory = _configuration["FilesStorageLocation"];
+                    var targetPath = Path.Join(rootDirectory, ordImage.File_Path);
+                    byte[] bytes = System.IO.File.ReadAllBytes(targetPath);
                     Image scaleImage;
                     using (MemoryStream ms = new MemoryStream(bytes))
                     {
                         scaleImage = Image.FromStream(ms);
                         scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
-                        scaleImage.Save(this._env.WebRootPath + ordImage.File_Path);
+                        scaleImage.Save(targetPath);
                         _result = true;
                     }
                     scaleImage = null;

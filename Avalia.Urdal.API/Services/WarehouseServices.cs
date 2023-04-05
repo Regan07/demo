@@ -52,7 +52,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly Object _lockObject = new object();
 
@@ -87,7 +86,6 @@ namespace Avalia.Urdal.API.Services
              IMapper mapper,
              ILoggerManager logger,
              IConfiguration configuration,
-             IWebHostEnvironment hostingEnvironment,
              ISmtpConfiguration smtpConfiguration)
         {
             _warehouseLocationRepository = warehouseLocationRepository;
@@ -118,7 +116,6 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _logger = logger;
             _mapper = mapper;
-            _hostingEnvironment = hostingEnvironment;
             _smtpConfiguration = smtpConfiguration;
         }
 
@@ -575,7 +572,7 @@ namespace Avalia.Urdal.API.Services
                 var allCurrencies = await _currencyListManipulations.GetAll();
                 var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
-                var templateFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "SupplierOrderReportTemplates", "SupplierOrderReport.txt");
+                var templateFilePath = Path.Combine(_configuration["FilesStorageLocation"], "SupplierOrderReportTemplates", "SupplierOrderReport.txt");
                 foreach (var order in orders)
                 {
                     lock (_lockObject)

@@ -217,16 +217,8 @@ namespace Avalia.Urdal.API
 
             app.UseStaticFiles(new StaticFileOptions
             {
-                FileProvider = new PhysicalFileProvider(
-                Path.Combine(Configuration["FilesStorageLocation"], "projects")),
-                RequestPath = "/projects"
-            });
-
-            app.UseStaticFiles(new StaticFileOptions
-            {
-                FileProvider = new PhysicalFileProvider(
-                Path.Combine(Configuration["FilesStorageLocation"], "projects_chunks")),
-                RequestPath = "/projects_chunks"
+                FileProvider = new PhysicalFileProvider(Configuration["FilesStorageLocation"]),
+                RequestPath = ""
             });
 
             // Enable middleware to serve generated Swagger as a JSON endpoint.

@@ -37,62 +37,42 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Invoice> _dBRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IInvoiceServices _invoiceServices;
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
-        private readonly IDBRepository<Hour> _hoursRepository;
-        private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
-        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
-        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderOverviewServices _orderOverviewServices;
-        private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
-            IWebHostEnvironment hostingEnvironment,
             IDBRepository<InvoiceItem> invoiceItemRepository,
-            IDBRepository<Hour> hoursRepository,
-            IDBRepository<Order> orderRepository,
-            IDBRepository<OrderProduct> orderProductRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
-            IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
-            IDBRepository<User> usersRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             ISyncForIntegrations syncForIntegrations,
-            IOrderOverviewServices orderOverviewServices,
-            IDBRepository<OrderHistory> orderHistoriesRepository)
+            IOrderOverviewServices orderOverviewServices)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
-            _hostingEnvironment = hostingEnvironment;
             _invoiceItemRepository = invoiceItemRepository;
-            _hoursRepository = hoursRepository;
-            _orderProductRepository = orderProductRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _invoiceChecklistRepository = invoiceChecklistRepository;
-            _orderOverviewRepository = orderOverviewRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
-            _usersRepository = usersRepository;
             _configuration = configuration;
             _authServices = authServices;
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewServices = orderOverviewServices;
-            _orderHistoriesRepository = orderHistoriesRepository;
-            _orderRepository = orderRepository;
         }
 
         [HttpGet]
@@ -143,10 +123,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Invoice>> Post(
-            [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Order> _ordersRepository,
-            Invoice obj)
+        public async Task<ActionResult<Invoice>> Post(Invoice obj)
         {
             return await _invoiceServices.PerformInvoicePOSTMethod(obj);
         }
@@ -428,7 +405,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IEHFServices iEHFServices,
             InvoiceParams invoiceParams)
         {
-            string webRootPath = _hostingEnvironment.WebRootPath;
+            string webRootPath = _configuration["FilesStorageLocation"];
             InvoiceCompleteActionResult result = new InvoiceCompleteActionResult();
             result.InvoiceId = invoiceParams.Id;
 
@@ -731,7 +708,7 @@ namespace Avalia.Urdal.API.Controllers
                 pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
             }
             var domain = authServices.GetDomain();
-            var invoidePdfpreviewFilePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
+            var invoidePdfpreviewFilePath =  $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
 
             // Delete 2 days before created files
             CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
@@ -758,7 +735,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> DeleteInvoicePreview(string filename,
             [FromServices] IAuthServices authServices)
         {
-            var invoidePdfpreviewFilePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
+            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
             if (!Directory.Exists(invoidePdfpreviewFilePath)) return true;
             invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + filename;
             if (System.IO.File.Exists(invoidePdfpreviewFilePath))
@@ -903,7 +880,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_TruckTech.txt";
             }
-            var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/"+ invoiceTemplateHeaderFileName;
+            var headerTemplateFile = $"{_configuration["FilesStorageLocation"]}InvoicePDFTemplates/{invoiceTemplateHeaderFileName}";
             var headerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(headerTemplateFile, Encoding.UTF8))
@@ -940,7 +917,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateFooterFileName = "PdfFooterTemplate_TruckTech.txt";
             }
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateFooterFileName;
+            var footerTemplateFile = $"{_configuration["FilesStorageLocation"]}InvoicePDFTemplates/{invoiceTemplateFooterFileName}";
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))

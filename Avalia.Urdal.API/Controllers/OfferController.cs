@@ -42,7 +42,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IConfiguration _configuration;
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
         private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
         private readonly IDBRepository<OfferBuilding> _offerBuildingRepository;
@@ -58,7 +57,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
-            IWebHostEnvironment hostingEnvironment,
             IDBRepository<OfferHistory> offerHistoriesRepository,
             IDBRepository<OfferBuilding> offerBuildingRepository,
             IDBRepository<OfferEquipment> offerEquipmentsRepository,
@@ -76,7 +74,6 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _offerOrderOverviewService = offerOrderOverviewService;
             _dBProcedureRepository = dBProcedureRepository;
-            _hostingEnvironment = hostingEnvironment;
             _offerBuildingRepository = offerBuildingRepository;
             _offerEquipmentsRepository = offerEquipmentsRepository;
             _offerHistoriesRepository = offerHistoriesRepository;
@@ -270,7 +267,6 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Offer>> Post(
-            [FromServices] IOfferOrderOverviewService offerOverviewServices,
             [FromServices] IDBRepository<Event> eventsRepository,
             Offer obj, int equipment_id, int building_id)
         {
@@ -306,7 +302,7 @@ namespace Avalia.Urdal.API.Controllers
                     await _offerEquipmentsRepository.Add(offerEquipment);
 
                     //include the equipment products to orderoverview
-                    await offerOverviewServices.AddProductsToOfferFromEquipment(equipment_id, newObj.Id, userId);
+                    await _offerOrderOverviewService.AddProductsToOfferFromEquipment(equipment_id, newObj.Id, userId);
                 }
 
                 if (building_id > 0)
@@ -624,7 +620,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string webUrl = _configuration["WebUrl"];
 
-                var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
+                var mailBodyFilePath = Path.Combine(_configuration["FilesStorageLocation"], "MailTemplates", "OfferMailBody.txt");
                 var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
                 bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
                 var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -734,7 +730,7 @@ namespace Avalia.Urdal.API.Controllers
                     commonSetting = new CommonSetting();
                 }
                 /*Adding Terms content header part*/
-                var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
+                var headerTemplatepath = $"{_configuration["FilesStorageLocation"]}HeaderTemplates/orderHeader.txt";
                 string headerString = string.Empty;
                 if (System.IO.File.Exists(headerTemplatepath))
                 {
@@ -897,7 +893,7 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = tempDir + fileName;
 
 
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OfferTemplates/OfferPdfFooterPageInfo.txt";
+            var footerTemplateFile = $"{_configuration["FilesStorageLocation"]}OfferTemplates/OfferPdfFooterPageInfo.txt";
             var footerHtml = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
