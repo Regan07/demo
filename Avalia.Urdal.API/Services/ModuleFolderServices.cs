@@ -428,7 +428,7 @@ namespace Avalia.Urdal.API.Services
                                     moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
-
+                            // equipment
                             var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
                             if (orderEquipmentObj != null)
                             {
@@ -471,6 +471,17 @@ namespace Avalia.Urdal.API.Services
                                     // Equipment Year 
                                     moduleFieldValues["equipmentyear"] = equipmentObj.Year;
                                 }
+                            }
+                            // status
+                            if (obj.Status > 0)
+                            {
+                                var statusText = "";
+                                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == obj.Status);
+                                if (statusObj != null)
+                                {
+                                    statusText = statusObj.Name;
+                                }
+                                moduleFieldValues["Status"] = statusText;
                             }
                         }
                     }

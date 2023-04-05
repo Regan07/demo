@@ -1,3 +1,22 @@
 ﻿[
-{"title":"Navn","name":"Name"}
+  { "title": "Number", "name": "Number" },
+  { "title": "Type", "name": "Type" },
+  { "title": "Order date", "name": "OrderDate" },
+  { "title": "Supplier name", "name": "SupplierName" },
+  { "title": "Warehouse name", "name": "WarehouseName" },
+  { "title": "Destination warehouse name", "name": "DestinationWarehouseName" },
+  { "title": "Priority", "name": "Priority" },
+  { "title": "Status", "name": "Status" },
+  { "title": "Comments", "name": "Comments" },
+  { "title": "Estimated date", "name": "Estimated_Date" },
+  { "title": "Delivery date", "name": "Delivery_Date" },
+  { "title": "Request dent", "name": "RequestSent" },
+  { "title": "Responsible name", "name": "ResponsibleName" },
+  { "title": "Sales reference", "name": "SalesReference" },
+  { "title": "Confirmed date", "name": "Confirmed_Date" },
+  { "title": "Internal comments", "name": "Internal_Comments" },
+  { "title": "Deliver to", "name": "DeliverTo" },
+  { "title": "Delivery address", "name": "DeliveryAddress" },
+  { "title": "Shared email address", "name": "SharedEmailAddress" },
+  { "title": "Supplier contact name", "name": "SupplierContactName" }
 ]
