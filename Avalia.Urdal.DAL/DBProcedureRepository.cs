@@ -418,7 +418,14 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
-                return result.FirstOrDefault();
+                if(result != null && result.Count() > 0)
+                {
+                    return result.FirstOrDefault();
+                }
+                else
+                {
+                    return 0;
+                }
             }
         }
 
