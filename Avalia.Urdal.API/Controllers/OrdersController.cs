@@ -208,7 +208,6 @@ namespace Avalia.Urdal.API.Controllers
                 responsible = string.Join(",", paginationRequest.ResponsibleId);
             }
 
-            parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@responsibleid", responsible);
             parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
@@ -269,6 +268,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
+                parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
                 orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters);
             }
 
