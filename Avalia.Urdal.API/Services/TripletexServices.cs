@@ -604,6 +604,7 @@ namespace Avalia.Urdal.API.Services
             if(tripletexObj.isPrivateIndividual)
             {
                 customerObj.IsPrivateCustomer = true;
+                customerObj.IsCustomer = false;
             }
             customerObj.OrganizationNumber = tripletexObj.organizationNumber;
             customerObj.Vat = tripletexObj.organizationNumber;
