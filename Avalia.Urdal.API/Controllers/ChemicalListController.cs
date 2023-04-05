@@ -311,27 +311,33 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@revision_from", paginationRequest.Revision_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Revision_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@revision_to", paginationRequest.Revision_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Revision_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
-            // parameters.Add("@contacttype", paginationRequest.ContactType);
-            // parameters.Add("@status", paginationRequest.Status);
-            var allResults = await _dBProcedureRepository.PaginateChemicalList(parameters);
-
-            if (paginationRequest.Danger_Ids != null && paginationRequest.Danger_Ids.Count > 0)
-            {
-                allResults = allResults.Where(x => !string.IsNullOrEmpty(x.Danger_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Danger_Ids).Any(x => paginationRequest.Danger_Ids.Contains(x)));
-            }
-
-            if (paginationRequest.Category_Ids != null && paginationRequest.Category_Ids.Count > 0)
-            {
-                allResults = allResults.Where(x => !string.IsNullOrEmpty(x.Category_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Category_Ids).Any(x => paginationRequest.Category_Ids.Contains(x)));
-            }
-
+            var riskIds = string.Empty;
             if (paginationRequest.Risk_Ids != null && paginationRequest.Risk_Ids.Count > 0)
             {
-                allResults = allResults.Where(x => !string.IsNullOrEmpty(x.Risk_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Risk_Ids).Any(x => paginationRequest.Risk_Ids.Contains(x)));
+                riskIds = JsonConvert.SerializeObject(paginationRequest.Risk_Ids);
             }
+            parameters.Add("@riskIds", riskIds);
 
-            expertisePaginationResult.items = allResults.Skip(offset).Take(length);
-            expertisePaginationResult.total = allResults.Count();
+            var dangerIds = string.Empty;
+            if (paginationRequest.Danger_Ids != null && paginationRequest.Danger_Ids.Count > 0)
+            {
+                dangerIds = JsonConvert.SerializeObject(paginationRequest.Danger_Ids);
+            }
+            parameters.Add("@dangerIds", dangerIds);
+
+            var categoryIds = string.Empty;
+            if (paginationRequest.Category_Ids != null && paginationRequest.Category_Ids.Count > 0)
+            {
+                categoryIds = JsonConvert.SerializeObject(paginationRequest.Category_Ids);
+            }
+            parameters.Add("@categoryIds", categoryIds);
+
+            var allResults = await _dBProcedureRepository.PaginateChemicalList(parameters);
+
+
+            expertisePaginationResult.items = allResults;
+            expertisePaginationResult.total = allResults != null && allResults.Count() > 0 ? allResults.FirstOrDefault().Total : 0;
+
             return expertisePaginationResult;
         }
     }
