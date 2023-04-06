@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
         private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<Warehouse> _warehouseRepository;
         private readonly IWebHostEnvironment _hostingEnvironment;
 
         private int userId = 0;
@@ -74,6 +75,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<DAL.Models.Translation> translationRepo,
             IDBRepository<Invoice> invoiceRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
+            IDBRepository<Warehouse> warehouseRepository,
             IWebHostEnvironment hostingEnvironment
             )
         {
@@ -107,6 +109,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceRepository = invoiceRepository;
             userId = _authServices.GetUserId();
             _hostingEnvironment = hostingEnvironment;
+            _warehouseRepository = warehouseRepository;
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
@@ -292,6 +295,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
         {
             var moduleFieldValues = new Dictionary<string, object>();
+            var allUsers = await _usersRepo.GetAll();
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER: //Order
@@ -305,7 +309,6 @@ namespace Avalia.Urdal.API.Services
 
                             // status
                             moduleFieldValues["status"] = await getOrderStatusTextById(obj.Status ?? 0);
-                            var allUsers = await _usersRepo.GetAll();
 
                             // cusotmer
                             string customerName = string.Empty;
@@ -580,7 +583,69 @@ namespace Avalia.Urdal.API.Services
                 case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //SupplierOrder
                     {
                         var obj = await _warehouseOrderRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+
+                            // Warehouse
+                            if (obj.WarehouseId != 0)
+                            {
+                                var warehouseobj = await _warehouseRepository.GetById(obj.WarehouseId);
+                                if (warehouseobj != null) moduleFieldValues["WarehouseName"] = warehouseobj.Name;
+                            }
+
+                            // Destination Warehouse
+                            if (obj.DestinationWarehouseId != null && obj.DestinationWarehouseId > 0)
+                            {
+                                var destinationWarehouseobj = await _warehouseRepository.GetById(obj.DestinationWarehouseId ?? 0);
+                                if (destinationWarehouseobj != null) moduleFieldValues["DestinationWarehouseName"] = destinationWarehouseobj.Name;
+                            }
+
+                            // responsible
+                            if (obj.Responsible != null && obj.Responsible > 0)
+                            {
+                                var responsibleObj = allUsers.FirstOrDefault(x => x.Id == obj.Responsible);
+                                moduleFieldValues["ResponsibleName"] = responsibleObj != null ? responsibleObj.Name : string.Empty;
+                            }
+
+                            // deliverto
+                            if (obj.DeliverTo != null && obj.DeliverTo> 0)
+                            {
+                                var deliverToObj = await _customerRepository.GetById(obj.DeliverTo ?? 0);
+                                moduleFieldValues["DeliverTo"] = deliverToObj != null ? deliverToObj.Name : string.Empty;
+                            }
+
+                            // deliverto address
+                            if (obj.DeliveryAddress != null && obj.DeliveryAddress > 0)
+                            {
+                                var deliveryAddressObj = await _customerAddressRepository.GetById(obj.DeliveryAddress ?? 0);
+                                if (deliveryAddressObj != null)
+                                {
+                                    List<string> deliveryAddressProperties = new List<string>() { 
+                                        deliveryAddressObj.Address1,
+                                        deliveryAddressObj.Address2,
+                                        deliveryAddressObj.PostCode,
+                                        deliveryAddressObj.City,
+                                    };
+                                    var deliveryAddressCombined = string.Join(", ", deliveryAddressProperties.Where(x => !string.IsNullOrEmpty(x)));
+                                    moduleFieldValues["DeliveryAddress"] = deliveryAddressCombined;
+                                }
+                            }
+
+                            // supplier
+                            if (obj.SupplierId > 0)
+                            {
+                                var supplierObj = await _customerRepository.GetById(obj.SupplierId);
+                                moduleFieldValues["SupplierName"] = supplierObj != null ? supplierObj.Name : string.Empty;
+                            }
+
+                            // supplier contact
+                            if (obj.SupplierContactId != null && obj.SupplierContactId > 0)
+                            {
+                                var supplierContactObj = await _contactRepository.GetById(obj.SupplierContactId ?? 0);
+                                moduleFieldValues["SupplierContactName"] = supplierContactObj != null ? $"{supplierContactObj.FirstName} {supplierContactObj.LastName}" : string.Empty;
+                            }
+                        }
                     }
                     break;
                 case 15: //Internal Equipment

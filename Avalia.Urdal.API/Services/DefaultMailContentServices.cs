@@ -52,7 +52,9 @@ namespace Avalia.Urdal.API.Services
                         if (body.Contains(placeholder))
                         {
                             var keyValuePair = moduleFieldValues.FirstOrDefault(x => x.Key == moduleField.Name);
-                            body = body.Replace(placeholder, keyValuePair.Value != null ? keyValuePair.Value.ToString() : "");
+                            var valueToSet = keyValuePair.Value != null ? keyValuePair.Value.ToString() : "";
+                            valueToSet = valueToSet.Replace(System.Environment.NewLine, "<br/>");
+                            body = body.Replace(placeholder, valueToSet);
                         }
                     }
                 }
