@@ -89,4 +89,6 @@ BEGIN
     CASE WHEN @sortcolumn = 'actfra' AND @order = 1 THEN ActFra END DESC
 	offset @offset rows  
 	FETCH NEXT @limit rows only
+
+EXEC sp_recompile P_PaginateChemicalList
 END
