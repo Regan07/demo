@@ -7,7 +7,7 @@
   { "title": "Comments", "name": "Comments", "group": "common" },
   { "title": "Destination warehouse name", "name": "DestinationWarehouseName", "group": "transferOrder" },
   { "title": "Estimated date", "name": "Estimated_Date", "group": "supplierOrder" },
-  { "title": "Delivery date", "name": "Delivery_Date", "group": "supplierOrder" },
+  { "title": "Delivery date", "name": "Delivery_Date", "group": "supplierOrder", isHide: true },
   { "title": "Responsible name", "name": "ResponsibleName", "group": "supplierOrder" },
   { "title": "Sales reference", "name": "SalesReference", "group": "supplierOrder" },
   { "title": "Confirmed date", "name": "Confirmed_Date", "group": "supplierOrder" },

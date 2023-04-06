@@ -159,6 +159,7 @@ namespace Avalia.Urdal.API.Models
         public bool Required { get; set; }
         public bool ReadOnly { get; set; }
         public string Group { get; set; } // for Warehouse Order
+        public bool? isHide { get; set; }
     }
 
     public class SharePointFoldersAndFields

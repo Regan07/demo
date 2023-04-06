@@ -21,31 +21,15 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class DefaultMailContentsController : ControllerBase
     {
-
         private readonly IDBRepository<DefaultMailContent> _commonManipulations;
-        private readonly IDBRepository<Offer> _offerRepository;
-        private readonly IDBRepository<Order> _orderRepository;
-        private readonly IDBRepository<Customer> _customerRepository;
-        private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
-        private readonly IDBRepository<Invoice> _invoiceRepository;
-
-        private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
         public DefaultMailContentsController(IDBRepository<DefaultMailContent> commonManipulations,
-            IDBRepository<Offer> offerRepository,
-            IDBRepository<Order> orderRepository,
-            IDBRepository<Customer> customerRepository,
-            IDBRepository<WarehouseOrder> warehouseOrderRepository,
-            IDBRepository<Invoice> invoiceRepository,
-            IModuleFolderServices moduleFolderServices
+            IDefaultMailContentServices defaultMailContentServices
             )
         {
             _commonManipulations = commonManipulations;
-            _offerRepository = offerRepository;
-            _orderRepository = orderRepository;
-            _customerRepository = customerRepository;
-            _warehouseOrderRepository = warehouseOrderRepository;
-            _invoiceRepository = invoiceRepository;
-            _moduleFolderServices = moduleFolderServices;
+            _defaultMailContentServices = defaultMailContentServices;
+
         }
 
         [HttpGet]
@@ -124,51 +108,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_body_content")]
         public async Task<ActionResult<string>> GetBodyContent(MailContentGetModel obj)
         {
-            var body = string.Empty;
-            if (obj != null) {
-                var defaultMailContent = await _commonManipulations.GetSingle(x => x.Action.Equals(obj.Action));
-                var standardFooter = await _commonManipulations.GetSingle(x => x.Action.Equals(Constants.STANDARD_FOOTER));
-                var standardFooterContent = standardFooter != null ? standardFooter.Content : string.Empty;
-                if (defaultMailContent != null)
-                {
-                    body = defaultMailContent.Content;
-                    var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(obj.Module);
-                    if (moduleFields != null && moduleFields.Count > 0)
-                    {
-                        /*Replace placeholders by values for modules*/
-                        Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();
-                        switch (obj.Module)
-                        {
-                            case 1:
-                            case 4:
-                            case 16:
-                                moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(obj.Module, obj.RecordId, new Dictionary<string, string>());
-                                break;
-                            case 17:
-
-                                moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(14, obj.RecordId, new Dictionary<string, string>()); // 14 Warehouse supplier order
-                                break;
-                        }
-                        foreach(var moduleField in moduleFields)
-                        {
-                            string placeholder = "{" + moduleField.Name + "}";
-                            if (body.Contains(placeholder))
-                            {
-                                var keyValuePair = moduleFieldValues.FirstOrDefault(x => x.Key == moduleField.Name);
-                                body = body.Replace(placeholder, keyValuePair.Value != null ? keyValuePair.Value.ToString() : "");
-                            }
-                        }
-                    }
-                    string footerPlaceholder = "{" + Constants.STANDARD_FOOTER + "}";
-                    if (body.Contains(footerPlaceholder))
-                    {
-                        body = body.Replace(footerPlaceholder, standardFooterContent);
-                    }
-
-                }
-                else return NotFound();
-            }
-            return body;
+            if (obj != null) return await _defaultMailContentServices.GetBodyContent(obj);
+            else return NotFound();
         }
 
     }
