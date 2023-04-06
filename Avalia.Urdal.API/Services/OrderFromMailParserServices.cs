@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,6 +34,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
 
         private readonly IOrderOverviewServices _orderOverViewService;
         private readonly IProductPriceHistoryServices _productPriceHistoryServices;
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _orderTypeRepository = new DBRepository<OrderType>(configuration, dbName);
             _salesAccountRepository = new DBRepository<SalesAccount>(configuration, dbName);
             _userRepository = new DBRepository<User>(configuration, dbName);
+            _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(configuration, dbName);
 
             _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, dbName);
             _orderOverViewService = orderOverViewService;
@@ -96,7 +99,20 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 IEnumerable<Customer> allCustomers = await _customerRepository.GetAll();
-                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(allCustomers);
+
+                var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
+                List<string> _enabledIntegrations = new List<string>();
+                if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
+                {
+                    _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
+                }
+
+                if (_enabledIntegrations == null)
+                {
+                    _enabledIntegrations = new List<string>();
+                }
+                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(_enabledIntegrations, allCustomers);
+
                 var createdCustomer = await _customerRepository.Add(customer);
                 await createMainAddressAndFacilityAddress(createdCustomer);
                 if (createdCustomer != null)

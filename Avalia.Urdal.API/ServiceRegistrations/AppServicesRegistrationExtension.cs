@@ -116,6 +116,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             /* Order equipment rental */
             services.AddScoped<IOrderRentalEquipmentServices, OrderRentalEquipmentServices>();
+
+            services.AddScoped<IChemicalListServices, ChemicalListServices>();
         }
     }
 }

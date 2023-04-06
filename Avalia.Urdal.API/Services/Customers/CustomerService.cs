@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Services.Customers
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
             {
-                obj.Custom_Number = await getNumber();
+                obj.Custom_Number = await GetNextCustomerNumber();
             }
             // sync to integrations
             obj = await _syncForIntegrations.On_CustomerCreate(obj);
@@ -391,7 +391,7 @@ namespace Avalia.Urdal.API.Services.Customers
                     
                     existingObj.Name = item.Name;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
-                    existingObj.Custom_Number = item.Custom_Number == null || item.Custom_Number == 0 ? await getNumber() : item.Custom_Number;
+                    existingObj.Custom_Number = item.Custom_Number == null || item.Custom_Number == 0 ? await GetNextCustomerNumber() : item.Custom_Number;
                     existingObj.Agreement_Number = item.Agreement_Number;
                     existingObj.Industry = item.Industry;
                     existingObj.Phone = item.Phone;
@@ -492,10 +492,11 @@ namespace Avalia.Urdal.API.Services.Customers
             }
         }
        
-        private async Task<int> getNumber()
+        public async Task<int> GetNextCustomerNumber()
         {
             var allRecords = await _customerRepository.GetAll();
-            return CustomerHelper.GetNextCustomerNumber(allRecords);
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            return CustomerHelper.GetNextCustomerNumber(enabledIntegrations, allRecords);
         }
     }
 }

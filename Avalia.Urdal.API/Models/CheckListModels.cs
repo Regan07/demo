@@ -37,14 +37,6 @@ namespace Avalia.Urdal.API.Models
         public string Data { get; set; }
     }
 
-    public class ChecklistCopyToTenantRequest
-    {
-        public string FromTenantDomain { get; set; }
-        public string ToTenantDomain { get; set; }
-
-        public List<int> SpecificChecklistIds { get; set; }
-    }
-
     public class AFForm
     {
         public string _id { get; set; }

@@ -1,0 +1,121 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class ChemicalListServices : IChemicalListServices
+    {
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IConfiguration _configuration;
+        public ChemicalListServices(IAdminDBRepository<Tenant> tenantsRepository,
+            IConfiguration configuration)
+        {
+            _tenantsRepository = tenantsRepository;
+            _configuration = configuration;
+        }
+
+        public async Task<bool> CopyChecklistsToAnotherTenant(CopyModelFromTenantToTenant model)
+        {
+            var fromTenant = await _tenantsRepository.GetSingle(x => x.Domain == model.FromTenantDomain);
+            if (fromTenant == null)
+            {
+                throw new Exception("FROM Tenant is not found");
+            }
+
+            var toTenant = await _tenantsRepository.GetSingle(x => x.Domain == model.ToTenantDomain);
+            if (toTenant == null)
+            {
+                throw new Exception("TO Tenant is not found");
+            }
+
+            string templateDBName = fromTenant.DBName;
+            string targetDBName = toTenant.DBName;
+
+            IDBRepository<ChemicalList> chemicalListTemplateRepo = new DBRepository<ChemicalList>(_configuration, templateDBName);
+            IDBRepository<Customer> suppliersTemplateRepo = new DBRepository<Customer>(_configuration, templateDBName);
+
+
+            IDBRepository<ChemicalList> chemicalListTargetRepo = new DBRepository<ChemicalList>(_configuration, targetDBName);
+            IDBRepository<Customer> suppliersTargetRepo = new DBRepository<Customer>(_configuration, targetDBName);
+            IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, targetDBName);
+
+            var allChemicalList = await chemicalListTemplateRepo.GetAll();
+
+            if(model.SpecificIds != null && model.SpecificIds.Count > 0)
+            {
+                allChemicalList = allChemicalList.Where(x => model.SpecificIds.Contains(x.Id));
+            }
+
+            var allSuppliers = await suppliersTemplateRepo.GetAll();
+
+            var allSuppliersFromTargetDBEnum = await suppliersTargetRepo.GetAll();
+
+            var allSuppliersFromTargetDB = allSuppliersFromTargetDBEnum.ToList();
+
+            var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
+            List<string> _enabledIntegrations = new List<string>();
+            if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
+            {
+                _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
+            }
+
+            if (_enabledIntegrations == null)
+            {
+                _enabledIntegrations = new List<string>();
+            }
+
+            foreach (var chemical in allChemicalList)
+            {
+                Customer targetSupplier = null;
+                var supplierObj = allSuppliers.FirstOrDefault(x => x.Id == chemical.SupplierId);
+                if (supplierObj != null)
+                {
+                    if (!string.IsNullOrEmpty(supplierObj.Name))
+                    {
+                        targetSupplier = allSuppliersFromTargetDB.FirstOrDefault(x => !string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == supplierObj.Name.ToLower());
+                    }
+
+                    if (targetSupplier == null)
+                    {
+                        var clonedSupplierObj = CommonHelper.Clone(supplierObj);
+                        clonedSupplierObj.Id = 0;
+                        clonedSupplierObj.Custom_Number = CustomerHelper.GetNextCustomerNumber(_enabledIntegrations, allSuppliersFromTargetDB);
+                        clonedSupplierObj.SharePoint_Id = null;
+                        clonedSupplierObj.SharePoint_Link = null;
+                        clonedSupplierObj.AzureSharePath = null;
+                        targetSupplier = await suppliersTargetRepo.Add(clonedSupplierObj);
+                        allSuppliersFromTargetDB.Add(targetSupplier);
+                    }
+                }
+                var clonedChemicalList = CommonHelper.Clone(chemical);
+                clonedChemicalList.Id = 0;
+                if (targetSupplier != null)
+                {
+                    clonedChemicalList.SupplierId = targetSupplier.Id;
+                }
+                else
+                {
+                    clonedChemicalList.SupplierId = 0;
+                }
+                clonedChemicalList.AzureSharePath = null;
+                clonedChemicalList.SharePoint_Id = null;
+                clonedChemicalList.SharePoint_Link = null;
+                await chemicalListTargetRepo.Add(clonedChemicalList);
+            }
+
+            return true;
+        }
+
+    }
+}
