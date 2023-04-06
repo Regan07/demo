@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -66,6 +67,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@order_id", order_id);
+            if (filter.EnabledColumns == null || filter.EnabledColumns.Count() == 0) filter.EnabledColumns = new List<string>();
+            parameters.Add("@enabledColumns", JsonConvert.SerializeObject(filter.EnabledColumns));
             var _list = await dBProcedureRepository.GetOrderOverviewView(parameters);
             if (_list != null)
             {

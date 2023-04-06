@@ -164,9 +164,19 @@ namespace Avalia.Urdal.API.Controllers
         [Route("copy_all_checklists_to_another_tenant")]
         public async Task<ActionResult<bool>> CopyAllChecklistsToAnotherTenant(
             [FromServices]IChecklistApiServices checklistApiServices,
-            ChecklistCopyToTenantRequest model)
+            CopyModelFromTenantToTenant model)
         {
            Task.Run(() => checklistApiServices.CopyChecklistsToAnotherTenant(model));
+            return true;
+        }
+
+        [HttpPost]
+        [Route("copy_all_chemicallist_to_another_tenant")]
+        public async Task<ActionResult<bool>> CopyAllChemicalListToAnotherTenant(
+            [FromServices] IChemicalListServices chemicalListServices,
+            CopyModelFromTenantToTenant model)
+        {
+            await chemicalListServices.CopyChecklistsToAnotherTenant(model);
             return true;
         }
 

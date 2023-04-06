@@ -119,6 +119,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             // Default mail content
             services.AddScoped<IDefaultMailContentServices, DefaultMailContentServices>();
+
+            services.AddScoped<IChemicalListServices, ChemicalListServices>();
         }
     }
 }

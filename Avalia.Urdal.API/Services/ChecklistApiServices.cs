@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<bool> CopyChecklistsToAnotherTenant(ChecklistCopyToTenantRequest model)
+        public async Task<bool> CopyChecklistsToAnotherTenant(CopyModelFromTenantToTenant model)
         {
             var fromTenant = await _tenantsRepository.GetSingle(x => x.Domain == model.FromTenantDomain);
             if (fromTenant == null)
@@ -77,9 +77,9 @@ namespace Avalia.Urdal.API.Services
 
             DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, toTenant.DBName);
 
-            if(model.SpecificChecklistIds != null && model.SpecificChecklistIds.Count > 0)
+            if(model.SpecificIds != null && model.SpecificIds.Count > 0)
             {
-                allChecklists = allChecklists.Where(x => model.SpecificChecklistIds.Contains(x.Id));
+                allChecklists = allChecklists.Where(x => model.SpecificIds.Contains(x.Id));
             }
 
             foreach (var checklistObj in allChecklists)

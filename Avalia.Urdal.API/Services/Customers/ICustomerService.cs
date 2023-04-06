@@ -12,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Customers
         Task<string> ExportCustomers(List<int> customerIds);
         Task ImportCustomers(string filePath);
         Task CreateMainAddressAndFacilityAddress(Customer customer);
+        Task<int> GetNextCustomerNumber();
     }
 }
