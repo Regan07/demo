@@ -202,6 +202,7 @@ namespace Avalia.Urdal.API.Services
                                 // || (checklistField.Type == FieldTypes.SELECT && checklistField.ismultiselect == false)
                                 || checklistField.Type == FieldTypes.TIME
                                 || checklistField.Type == FieldTypes.DATETIME
+                                || checklistField.Type == FieldTypes.ATTACHMENT_WITH_COMMENT
                                 )
                             {
                                 if (field is PdfTextBoxFieldWidget)
@@ -482,6 +483,7 @@ namespace Avalia.Urdal.API.Services
         public const int HTML = 16; // need to implement
         public const int LABEL = 17; // need to implement
         public const int SURVEY_COMPONENT = 19; //Advanced survey component
+        public const int ATTACHMENT_WITH_COMMENT = 25; // Attachment with Comment
     }
     class SelectBoxFieldValue
     {
