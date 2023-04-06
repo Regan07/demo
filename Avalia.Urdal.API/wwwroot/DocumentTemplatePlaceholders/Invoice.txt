@@ -1,0 +1,13 @@
+﻿[
+  { "title": "Number", "name": "Number" },
+  { "title": "Your reference", "name": "Your_Reference" },
+  { "title": "Invoice date", "name": "Invoice_Date" },
+  { "title": "Due date", "name": "Due_Date" },
+  { "title": "Completed date", "name": "Completed_Date" },
+  { "title": "Status", "name": "Status" },
+  { "title": "Comments", "name": "Comments" },
+  { "title": "Your dontact", "name": "Your_Contact" },
+  { "title": "Tasks performed", "name": "Tasks_Performed" },
+  { "title": "Our reference name", "name": "OurReferenceName" },
+  { "title": "Customer name", "name": "CustomerName" }
+]

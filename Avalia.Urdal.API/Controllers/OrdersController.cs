@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Product> _productRepo;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Translation> _translationsRepository;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Product> productRepo,
             IDBRepository<Customer> customerRepository,
             IDBRepository<User> usersRepository,
+            IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Translation> translationsRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -116,6 +118,7 @@ namespace Avalia.Urdal.API.Controllers
             _configuration = configuration;
             _customerRepository = customerRepository;
             _usersRepository = usersRepository;
+            _equipmentRepository = equipmentRepository;
             _sharePointFolderServices = sharePointFolderServices;
             _checklistApiConfiguration = checklistApiConfiguration;
             _orderParticipantStatusRepository = orderParticipantStatusRepository;
@@ -654,15 +657,17 @@ namespace Avalia.Urdal.API.Controllers
                     obj.SumNotifyPercentage = building.SumNotifyPercentage;
                     obj.NotifyWhenSumReach = building.NotifyWhenSumReach;
 
-                    obj.Earning_Percentage = building.Products_Earning_Percentage;
-                    obj.Hours_Earning_Percentage = building.Hours_Earning_Percentage;
-                    obj.Hours_Discount = (double)(building.Hours_Discount ?? 0);
-                    obj.Products_Discount = (double)(building.Products_Discount ?? 0);
+                    //obj.Earning_Percentage = building.Products_Earning_Percentage;
+                    //obj.Hours_Earning_Percentage = building.Hours_Earning_Percentage;
+                    //obj.Hours_Discount = (double)(building.Hours_Discount ?? 0);
+                    //obj.Products_Discount = (double)(building.Products_Discount ?? 0);
 
                     obj.IsHourlyBased = building.IsHourlyBased;
                     obj.HourCostPrice = building.HourCostPrice;
                     obj.HourSalePrice = building.HourSalePrice;
                     obj.RoundTrip_Km = building.RoundTrip_Km;
+
+                    
                 }
             }
 
@@ -680,14 +685,13 @@ namespace Avalia.Urdal.API.Controllers
 
             //add history
             await addHistory(newObj, "Created");
-
             if (equipment_id > 0)
             {
                 //add orderequipment relation
                 OrderEquipment orderEquipment = new OrderEquipment();
                 orderEquipment.Order_Id = newObj.Id;
                 orderEquipment.Equipment_Id = equipment_id;
-                await _orderEquipmentsRepository.Add(orderEquipment);
+                orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
                 //include the equipment products to orderoverview
                 var allProducts = await _productRepo.GetAll();
@@ -700,7 +704,25 @@ namespace Avalia.Urdal.API.Controllers
                 OrderBuilding orderBuilding = new OrderBuilding();
                 orderBuilding.Order_Id = newObj.Id;
                 orderBuilding.Building_Id = building_id;
-                await _orderBuildingsRepository.Add(orderBuilding);
+                orderBuilding = await _orderBuildingsRepository.Add(orderBuilding);
+
+                if (from_module == "buildings")
+                {
+                    // #18161: Adding related Equipments when creating Orders from Facility Addresses
+                    var buildingRelatedEquipments = await _equipmentRepository.GetMultiple(x => x.Building_Id == building_id);
+                    if (buildingRelatedEquipments != null && buildingRelatedEquipments.Count() > 0)
+                    {
+                        foreach(var equipment in buildingRelatedEquipments)
+                        {
+                            //add orderequipment relation
+                            OrderEquipment orderEquipment = new OrderEquipment();
+                            orderEquipment.Order_Id = newObj.Id;
+                            orderEquipment.Equipment_Id = equipment.Id;
+                            await _orderEquipmentsRepository.Add(orderEquipment);
+                        }
+                    }
+                }
+
             }
 
 

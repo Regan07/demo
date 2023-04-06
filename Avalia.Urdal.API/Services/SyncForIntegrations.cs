@@ -1371,7 +1371,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
                 {
-                    if (invoice.VismaBusiness_Id != 0)
+                    if (invoice.VismaBusiness_Id != null && invoice.VismaBusiness_Id != 0)
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
@@ -1380,7 +1380,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
                     }
-                    var invoiceObj = await _vismaBusinessServices.SyncInvoice(invoice, invoiceItems);
+                    await _vismaBusinessServices.SyncInvoiceBatch(invoice);
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA))

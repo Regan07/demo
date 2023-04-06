@@ -180,6 +180,10 @@ namespace Avalia.Urdal.API.Services
                                 new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Ref_Invoice_Number)
                             )
                         ) : null,
+                    //OriginatorDocumentReference
+                    invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
+                        ) : null,
                     //ContractDocumentReference
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cacXmlns + "ContractDocumentReference",
                             new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Contact)
