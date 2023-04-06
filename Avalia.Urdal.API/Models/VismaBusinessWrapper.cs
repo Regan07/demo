@@ -124,5 +124,60 @@ namespace Avalia.Urdal.API.Models
         public string orgUnit12 { get; set; }
     }
 
+    public class VismaBusinessBatch
+    {
+        public int id { get; set; }
+        public int origin { get; set; }
+        public int voucherSeriesNo { get; set; }
+        public DateTime? valueDate { get; set; }
+        public string description { get; set; }
+        public int period { get; set; }
+        public int year { get; set; }
+        public List<VismaBusinessVocher> vouchers { get; set; }
+    }
 
+    public class VismaBusinessVocher
+    {
+        public decimal amountDomestic { get; set; }
+        public int creditAccountNo { get; set; }
+        public int? creditTaxCode { get; set; }
+        public int voucherNo { get; set; }
+        public string invoiceNo { get; set; }
+        public int debitAccountNo { get; set; }
+        public int? debitTaxCode { get; set; }
+        public string cid { get; set; }
+        public string text { get; set; }
+        public DateTime voucherDate { get; set; }
+        public DateTime valueDate { get; set; }
+        public DateTime dueDate { get; set; }
+        public int voucherType { get; set; }
+        public int orgUnit1 { get; set; }
+        public int orgUnit2 { get; set; }
+        public int orgUnit3 { get; set; }
+        public int orgUnit4 { get; set; }
+        public int orgUnit5 { get; set; }
+        public int orgUnit6 { get; set; }
+        public string orgUnit7 { get; set; }
+        public string orgUnit8 { get; set; }
+        public string orgUnit9 { get; set; }
+        public string orgUnit10 { get; set; }
+        public string orgUnit11 { get; set; }
+        public string orgUnit12 { get; set; }
+        public decimal amountInCurrency { get; set; }
+        public int currencyNo { get; set; }
+        public string webPage { get; set; }
+    }
+
+    public class VismaBusinessVoucherTypes
+    {
+        public int id { get; set; }
+        public string defaultText { get; set; }
+    }
+
+    public class VismaBusinessCurrency
+    {
+        public int id { get; set; }
+        public string name { get; set; }
+        public string isoCode { get; set; }
+    }
 }

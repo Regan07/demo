@@ -878,3 +878,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'user'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'user', N'visibleForResourcePlanner', N'Visible for resource planner', N'Visible for resource planner', N'Visible for resource planner')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'preparingWorkspace')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'layout', N'preparingWorkspace', N'Please wait preparing your workspace', N'Please wait preparing your workspace', N'Please wait preparing your workspace')
+END; 
