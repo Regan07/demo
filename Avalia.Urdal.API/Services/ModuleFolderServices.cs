@@ -339,6 +339,8 @@ namespace Avalia.Urdal.API.Services
                                         moduleFieldValues["customerpostalplace"] = customerObj.City;
                                         moduleFieldValues["customerzipandpostal"] = $"{customerObj.PostCode}, {customerObj.City}";
                                     }
+                                    moduleFieldValues["customerphone"] = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
+                                    moduleFieldValues["customeremail"] = customerObj.Email;
                                 }
                             }
                             moduleFieldValues["customer"] = customerName;
@@ -1084,7 +1086,7 @@ namespace Avalia.Urdal.API.Services
                         fileContent = fileContent.Replace("\n", string.Empty);
                     }
                     var variables = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
-                    moduleFields = variables;
+                    moduleFields = variables.Where(x => x.isHide != true).ToList();
                 }
             }
             else
