@@ -6,7 +6,6 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
@@ -44,7 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_by_order/{order_id}")]
         public async Task<IEnumerable<Wiki>> GetByOrder(int order_id)
         {
-            var result = await _dBRepository.GetMultiple(x =>x.OrderId == order_id);
+            var result = await _dBRepository.GetMultiple(x => x.OrderId == order_id);
             return result.OrderBy(x => x.Title).ToList();
         }
 
@@ -116,7 +115,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Wiki>> CreateFromtemplate(int id, Wiki newWiki)
         {
             var obj = await _dBRepository.GetById(id);
-            if(obj == null)
+            if (obj == null)
             {
                 return NotFound();
             }

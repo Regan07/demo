@@ -1,20 +1,18 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.IO;
-using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.AdminModels;
-using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -36,10 +34,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         public async Task<ActionResult<SystemConfigViewModel>> Get(
-            [FromServices]IAdminDBRepository<Tenant> adminDBRepository,
+            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingsRepository,
-            [FromServices]IAuthServices authServices,
-            [FromServices]IMapper mapper
+            [FromServices] IAuthServices authServices,
+            [FromServices] IMapper mapper
             )
         {
             var record = await _dbRepository.GetSingle(x => x.Id != 0);
@@ -52,7 +50,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var domain = authServices.GetDomain();
             var tenantObj = await adminDBRepository.GetSingle(x => x.Domain == domain);
-            if(tenantObj != null)
+            if (tenantObj != null)
             {
                 viewModel.NotUsingSharePoint = tenantObj.NotUsingSharePoint;
             }
@@ -116,10 +114,13 @@ namespace Avalia.Urdal.API.Controllers
                         if (file.Name.StartsWith("app_logo"))
                         {
                             existingObj.Logo = filePath;
-                        } else if (file.Name.StartsWith("certification_logo"))
+                        }
+                        else if (file.Name.StartsWith("certification_logo"))
                         {
                             existingObj.Certification_Logo = filePath;
-                        } else if (file.Name.StartsWith("membership_logo")) {
+                        }
+                        else if (file.Name.StartsWith("membership_logo"))
+                        {
                             existingObj.Membership_Logo = filePath;
                         }
                     }

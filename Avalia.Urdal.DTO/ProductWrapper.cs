@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace Avalia.Urdal.DTO
 {
@@ -58,7 +57,7 @@ namespace Avalia.Urdal.DTO
         public string UnitName { get; set; }
     }
 
-   
+
 
     public class ProductPaginationModel
     {

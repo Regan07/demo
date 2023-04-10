@@ -1,11 +1,11 @@
-﻿using System;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -43,7 +43,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var obj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (obj == null) obj = new AutoGenerateNumber();
-            switch(module)
+            switch (module)
             {
                 case "machinechecklistcontrolnumber":
                     if (obj.MachineChecklistControlNumber == null) obj.MachineChecklistControlNumber = 0;

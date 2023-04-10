@@ -1,9 +1,9 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DAL.Interfaces;
-using ProcessDrive.Libs.PDOData;
-using Avalia.Urdal.DAL;
+﻿using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.DependencyInjection;
+using ProcessDrive.Libs.PDOData;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
 {
@@ -507,7 +507,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OfferEarningAndDiscount>, DBRepository<OfferEarningAndDiscount>>();
             services.AddScoped<IPDOData<OfferEarningAndDiscount>, PDOData<OfferEarningAndDiscount>>();
-            
+
             services.AddScoped<IDBRepository<BuildingEarningAndDiscount>, DBRepository<BuildingEarningAndDiscount>>();
             services.AddScoped<IPDOData<BuildingEarningAndDiscount>, PDOData<BuildingEarningAndDiscount>>();
 
@@ -516,7 +516,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ClickSendConfiguration>, DBRepository<ClickSendConfiguration>>();
             services.AddScoped<IPDOData<ClickSendConfiguration>, PDOData<ClickSendConfiguration>>();
-       
+
             services.AddScoped<IDBRepository<Expense>, DBRepository<Expense>>();
             services.AddScoped<IPDOData<Expense>, PDOData<Expense>>();
 
@@ -546,7 +546,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OpencartSaleOrderItem>, DBRepository<OpencartSaleOrderItem>>();
             services.AddScoped<IPDOData<OpencartSaleOrderItem>, PDOData<OpencartSaleOrderItem>>();
-            
+
             services.AddScoped<IDBRepository<OrderPriceRequest>, DBRepository<OrderPriceRequest>>();
             services.AddScoped<IPDOData<OrderPriceRequest>, PDOData<OrderPriceRequest>>();
 

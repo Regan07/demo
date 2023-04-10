@@ -123,11 +123,11 @@ namespace Avalia.Urdal.API.Services
 
             var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
             List<int> draftInvoices = new List<int>();
-            if(invoicesInDraft != null && invoicesInDraft.Count() > 0)
+            if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
             {
-                draftInvoices = invoicesInDraft.Select(x =>x.Id).ToList();
+                draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
             }
-            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultiple(x => (x.Invoice_Id == null || x.Invoice_Id == 0) 
+            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultiple(x => (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                                         || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id)));
 
             var allWareHouseLocations = await _warehouseLocationsManipulations.GetAll();
@@ -977,14 +977,14 @@ namespace Avalia.Urdal.API.Services
                                     await _orderMaterialManipulations.Delete(orderOverviewObj);
                                     addNew = true;
                                 }
-                                
+
                             }
                         }
                         else
                         {
                             addNew = true;
                         }
-                        if(addNew)
+                        if (addNew)
                         {
                             OrderProduct orderProduct = new OrderProduct();
                             orderProduct.ProductId = item.ProductId;
@@ -1139,7 +1139,7 @@ namespace Avalia.Urdal.API.Services
                                     if (item.SaleOrderId != null)
                                     {
                                         var orderOverViewWithLocation = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && x.LocationId != null && x.LocationId == receivedOrder.LocationId);
-                                        if(orderOverViewWithLocation != null)
+                                        if (orderOverViewWithLocation != null)
                                         {
                                             orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
                                             orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
@@ -1147,7 +1147,7 @@ namespace Avalia.Urdal.API.Services
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
 
                                             //check for any extra row if all qties are received
-                                            var totalQties = (decimal) (item.Qty * (item.UnitQty ?? 0));
+                                            var totalQties = (decimal)(item.Qty * (item.UnitQty ?? 0));
                                             var allOrderLinesWithLocation = allOrderOverviews.Where(x => x.SupplierOrderItemIdRef == item.Id && x.LocationId != null && x.LocationId != 0);
                                             var sumOfQtiesFromAllOrderLinesWithLocation = allOrderLinesWithLocation.Where(x => x.Qty != null).Sum(x => x.Qty);
                                             if (totalQties == sumOfQtiesFromAllOrderLinesWithLocation)
@@ -1162,7 +1162,7 @@ namespace Avalia.Urdal.API.Services
                                             {
                                                 //reduce the qty from line without location
                                                 var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
-                                                if(orderOverviewObj != null)
+                                                if (orderOverviewObj != null)
                                                 {
                                                     orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
                                                     orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
@@ -2095,7 +2095,7 @@ namespace Avalia.Urdal.API.Services
                 await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
             }
 
-            if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb)) 
+            if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
             {
                 await _syncForIntegrations.OnStock_Update(productObj.Id, whsIdToSyncWithSb, 0);
             }

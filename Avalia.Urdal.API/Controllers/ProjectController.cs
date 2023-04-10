@@ -1,28 +1,26 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http.Headers;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Project;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
 using Shark.PdfConvert;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL.ViewModels;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -43,7 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private int userId = 0;
         public ProjectsController(IDBRepository<Project> project
-            , IPowerOfficeServices powerOfficeServices, 
+            , IPowerOfficeServices powerOfficeServices,
             IAuthServices authServices, IErrorTrackerService errorTrackerService
             , IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations
@@ -127,7 +125,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@responsibleid", responsible);
             parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
-         //   parameters.Add("@typeid", paginationRequest.TypeId);
+            //   parameters.Add("@typeid", paginationRequest.TypeId);
             parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
@@ -299,7 +297,8 @@ namespace Avalia.Urdal.API.Controllers
                 var multipleProjects = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 projects = multipleProjects.ToList();
 
-            } else
+            }
+            else
             {
                 var allProjects = await _dBRepository.GetAll();
                 projects = allProjects.ToList();

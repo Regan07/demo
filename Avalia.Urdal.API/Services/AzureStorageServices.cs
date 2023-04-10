@@ -49,11 +49,11 @@ namespace Avalia.Urdal.API.Services
         {
             string domain = _authServices.GetDomain();
             domain = domain.Replace("_", "-");
-            if(domain.EndsWith("-"))
+            if (domain.EndsWith("-"))
             {
                 domain = domain.TrimEnd('-');
             }
-            if(domain == "https---www-mklima-no")//had to do this to fix for multikima tenant
+            if (domain == "https---www-mklima-no")//had to do this to fix for multikima tenant
             {
                 domain = "mklima-no";
             }
@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Services
 
             foreach (var item in items)
             {
-                if(!item.IsDirectory)
+                if (!item.IsDirectory)
                 {
                     result.Add(item);
                 }
@@ -326,7 +326,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> Delete(string path, bool isDirectory)
         {
             var setting = await getSetting();
-            if(isDirectory)
+            if (isDirectory)
             {
                 ShareDirectoryClient shareDirectoryClient = new ShareDirectoryClient(setting.ConnectionString, setting.ShareName, path);
                 var deleted = await shareDirectoryClient.DeleteIfExistsAsync();
@@ -342,7 +342,7 @@ namespace Avalia.Urdal.API.Services
 
         private string getSafeName(string name)
         {
-            if(!string.IsNullOrEmpty(name))
+            if (!string.IsNullOrEmpty(name))
             {
                 string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
                 foreach (char c in invalidChars)

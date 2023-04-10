@@ -1,18 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -70,10 +68,10 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _dBRepository.Add(obj);
             //add equipment building to order building if not already exists
             var equipment = await equipmentsRepository.GetById(newObj.Equipment_Id);
-            if(equipment.Building_Id != null)
+            if (equipment.Building_Id != null)
             {
                 var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == newObj.Order_Id && x.Building_Id == equipment.Building_Id);
-                if(orderBuildingObj == null)
+                if (orderBuildingObj == null)
                 {
                     orderBuildingObj = new OrderBuilding();
                     orderBuildingObj.Building_Id = (int)equipment.Building_Id;
@@ -82,21 +80,21 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            if(!dont_add_orderlines)
+            if (!dont_add_orderlines)
             {
                 //include the equipment products to orderoverview
                 var allProducts = await productsRepository.GetAll();
                 var userId = authServices.GetUserId();
                 await orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts.ToList(), userId);
             }
-            
+
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderEquipment>> Put(
-            [FromServices]IDBRepository<Equipment> equipmentsRepository,
-            [FromServices]IDBRepository<OrderBuilding> orderBuildingRepository,
+            [FromServices] IDBRepository<Equipment> equipmentsRepository,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -132,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> UpdateStatus(OrderEquipment model)
         {
             var obj = await _dBRepository.GetSingle(x => x.Order_Id == model.Order_Id && x.Equipment_Id == model.Equipment_Id);
-            if(obj != null)
+            if (obj != null)
             {
                 obj.StatusId = model.StatusId;
                 await _dBRepository.Update(obj);

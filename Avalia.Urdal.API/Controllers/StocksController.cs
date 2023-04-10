@@ -1,24 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.ReportServices;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -305,7 +303,7 @@ namespace Avalia.Urdal.API.Controllers
                         draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
                     }
                     var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.WarehouseId != null && x.WarehouseId == warehouse_id
-                                                                                && ( (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                                                && ((x.Invoice_Id == null || x.Invoice_Id == 0)
                                                                                     || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
 
                     foreach (var location in allWarehouseLocations)
@@ -401,8 +399,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_product_stock_count")]
         public async Task<ActionResult<List<ProductInStockModel>>> GetProductStock(
-            [FromServices]IDBRepository<Warehouse> warehouseRepository,
-            [FromServices]IDBRepository<Invoice> invoicesRepository,
+            [FromServices] IDBRepository<Warehouse> warehouseRepository,
+            [FromServices] IDBRepository<Invoice> invoicesRepository,
             [FromServices] IDBRepository<ProductWarehouseLocation> productWarehouseLocationsManipulations,
             int product_id, int? warehouse_id, int? location_id)
         {
@@ -414,8 +412,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
             }
-            var orderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && ( (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                                        || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))) );
+            var orderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && ((x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                                        || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id))));
 
             var warehouses = await warehouseRepository.GetMultiple(x => x.IsActive);
             var defaultWarehouse = await productWarehouseLocationsManipulations.GetSingle(x => x.ProductId == product_id);

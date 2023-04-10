@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                 if (!string.IsNullOrEmpty(reportLogoUrl))
                 {
                     var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
-                    
+
                     if (File.Exists(imagePath))
                     {
                         var fileInfo = new FileInfo(imagePath);
@@ -45,14 +45,14 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         decimal height = 100;
                         decimal width = (img.Width / img.Height) * height;
                         ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
-                        
+
                         pic.AdjustPositionAndSize();
                         pic.SetPosition(1, 1);
                         pic.SetSize((int)width, (int)height);
                         row = 5;
                     }
                 }
-                
+
                 //Headers
                 row++;
                 worksheet.Cells[$"A{row}"].Value = "Prosjekt";
@@ -214,7 +214,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         orderCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                         orderCell.Style.Fill.BackgroundColor.SetColor(orderCellColorFromHex);
                         orderCell.Style.Font.Color.SetColor(orderCellTextColorFromHex);
-                        
+
                         //Headers
                         row++;
                         int excelColumnIndex = 0;

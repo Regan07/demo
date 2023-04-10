@@ -1,24 +1,20 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
-using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.DashbaordCalender;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
-using Avalia.Urdal.DTO.Charts;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Avalia.Urdal.DAL.ViewModels;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -78,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
             HomePageSearchResult searchResult = new HomePageSearchResult();
             var equipmentObj = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(barcode)));
             if (equipmentObj == null) equipmentObj = await equipmentRepository.GetSingle(x => (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(barcode)));
-                                                                                                        // || (x.Number != null && x.Number.ToLower().Contains(barcode))
+            // || (x.Number != null && x.Number.ToLower().Contains(barcode))
             if (equipmentObj != null)
             {
                 searchResult.Module = 2;//Equipment
@@ -98,9 +94,9 @@ namespace Avalia.Urdal.API.Controllers
 
             //get orders
             {
-               
+
                 int sortOrder = 0;//0 - ASC , 1 - DESC
-                
+
                 int length = 5;
 
                 if (search_term == null)
@@ -133,8 +129,8 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@tilldate", "9999-01-01 00:00:00");
                 var itemsEnumList = await dBProcedureRepository.PaginateOrders(parameters);
                 items = itemsEnumList.ToList();
-                
-                if(items != null && items.Count > 0)
+
+                if (items != null && items.Count > 0)
                 {
                     searchResult.Module = 1;//Order
                     searchResult.Id = items.FirstOrDefault().Id;
@@ -145,11 +141,11 @@ namespace Avalia.Urdal.API.Controllers
             //get equipments
             {
                 search_term = search_term.ToLower();
-                var equipments = await equipmentRepository.GetMultiple(x => (x.Barcode !=  null && x.Barcode.ToLower().Contains(search_term)) 
-                                                                    || (x.Number != null && x.Number.ToLower().Contains(search_term)) 
-                                                                    || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(search_term)) 
+                var equipments = await equipmentRepository.GetMultiple(x => (x.Barcode != null && x.Barcode.ToLower().Contains(search_term))
+                                                                    || (x.Number != null && x.Number.ToLower().Contains(search_term))
+                                                                    || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(search_term))
                                                                 );
-                if(equipments != null && equipments.Count() > 0)
+                if (equipments != null && equipments.Count() > 0)
                 {
                     searchResult.Module = 2;//Equipment
                     searchResult.Id = equipments.FirstOrDefault().Id;
@@ -163,7 +159,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_project_resources_events")]
         public async Task<ActionResult<ProjectResourceCalendar>> ProjectResourceCalendarEvents(string startDate, string endDate)
         {
-            return await _dashbaordCalenderService.ProjectResourceCalendarEvents(startDate,endDate);
+            return await _dashbaordCalenderService.ProjectResourceCalendarEvents(startDate, endDate);
         }
         [HttpGet]
         [Route("get_project_resources_events_by_user")]

@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -277,7 +274,7 @@ namespace Avalia.Urdal.API.Models
         public static string BG_JOB_STATUS_PARTIALLY_COMPLETED = "partially_completed";
         public static string BG_JOB_STATUS_COMPLETED = "completed";
         public static string BG_JOB_STATUS_FAILED = "failed";
-        
+
         public static string BG_JOB_ACTION_BULK_DOC_META_UPDATE = "bulk_doc_meta_update";
         public static string BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE = "bulk_doc_header_footer_update";
 

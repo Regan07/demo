@@ -1,18 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -181,10 +179,10 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await _dBRepository.Delete(obj);
-                if(obj.Is_Parent_Row != null && (bool)obj.Is_Parent_Row)
+                if (obj.Is_Parent_Row != null && (bool)obj.Is_Parent_Row)
                 {
                     var childItems = await _dBRepository.GetMultiple(x => x.Parent_Row == obj.Id);
-                    if(childItems != null && childItems.Count() > 0)
+                    if (childItems != null && childItems.Count() > 0)
                     {
                         foreach (var item in childItems)
                         {
@@ -210,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
             if (ids != null && ids != null)
             {
                 var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
-                if(ids != null && ids.Count > 0)
+                if (ids != null && ids.Count > 0)
                 {
                     List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
                     invoiceItems.AddRange(objs);
@@ -224,7 +222,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 foreach (var item in childItems)
                                 {
-                                    if(!objs.Any(x =>x.Id == item.Id))
+                                    if (!objs.Any(x => x.Id == item.Id))
                                     {
                                         if (model.delete_only_parent_row)
                                         {
@@ -235,7 +233,7 @@ namespace Avalia.Urdal.API.Controllers
                                         {
                                             invoiceItems.Add(item);
                                         }
-                                        
+
                                     }
                                 }
                             }
@@ -272,7 +270,7 @@ namespace Avalia.Urdal.API.Controllers
                         await _dBRepository.Delete(obj);
                     }
                 }
-                
+
                 return true;
             }
             else
@@ -281,6 +279,6 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-       
+
     }
 }

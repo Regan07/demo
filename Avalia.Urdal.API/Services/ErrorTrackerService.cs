@@ -4,8 +4,6 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -28,7 +26,7 @@ namespace Avalia.Urdal.API.Services
             {
                 //if log type is  High and Severe then send an email to dev team, otherwise save log in the db
                 var domain = $"{_configuration["SystemName"]} ";//- {_authServices.GetDomain()}
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null, domain+": "+errorTitle, mesage, null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null, domain + ": " + errorTitle, mesage, null);
             }
             catch (Exception)
             {
@@ -36,12 +34,12 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public void LogError(Exception ex,string errorTitle, ErrorPriority LogType)
+        public void LogError(Exception ex, string errorTitle, ErrorPriority LogType)
         {
             try
             {
                 //if log type is  High and Severe then send an email to dev team, otherwise save log in the db
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null,"Error On "+ errorTitle, ex.ToString(), null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { _smtpConfiguration.Dev_Team_Emails }, null, null, "Error On " + errorTitle, ex.ToString(), null);
             }
             catch (Exception)
             {

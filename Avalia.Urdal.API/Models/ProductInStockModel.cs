@@ -1,8 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -23,7 +20,7 @@ namespace Avalia.Urdal.API.Models
         public int ProductId { get; set; }
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
-        
+
         public bool IsBatch { get; set; }
         public List<ReceivedQtyByLocation> Locations { get; set; }
         public float OrderedQty { get; set; }

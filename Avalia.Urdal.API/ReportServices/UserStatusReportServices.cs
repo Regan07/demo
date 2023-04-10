@@ -108,7 +108,7 @@ namespace Avalia.Urdal.API.ReportServices
                 {
                     {
                         var workingHours = employeeHours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING && x.Work_Id != null && !nonBillableWorkTypesIds.Contains((int)x.Work_Id))
-                                                .OrderBy(x =>x.WorkTypeNumber).ToList();
+                                                .OrderBy(x => x.WorkTypeNumber).ToList();
 
                         var groupedByList = workingHours.GroupBy(x => x.Work_Id);
                         foreach (var item in groupedByList)
@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.ReportServices
                     }
 
                     {
-                        var nonBillableHours = employeeHours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING && x.Work_Id != null && nonBillableWorkTypesIds.Contains((int)x.Work_Id)).OrderBy(x =>x.WorkTypeNumber).ToList();
+                        var nonBillableHours = employeeHours.Where(x => x.Type == Constants.HOUR_TYPE_WORKING && x.Work_Id != null && nonBillableWorkTypesIds.Contains((int)x.Work_Id)).OrderBy(x => x.WorkTypeNumber).ToList();
                         var groupedByList = nonBillableHours.GroupBy(x => x.Work_Id);
                         foreach (var item in groupedByList)
                         {
@@ -176,7 +176,7 @@ namespace Avalia.Urdal.API.ReportServices
 
 
                 {
-                    var records = rates.Where(x => x.Created_By == user.Id).OrderBy(x =>x.Number).ToList();
+                    var records = rates.Where(x => x.Created_By == user.Id).OrderBy(x => x.Number).ToList();
                     var groupedByList = records.GroupBy(x => x.Product_Id);
                     foreach (var item in groupedByList)
                     {

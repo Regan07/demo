@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http.Headers;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interface;
@@ -13,14 +7,18 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using GenFu;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using GenFu;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -76,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_by_customer/{customer_id}")]
         public async Task<IEnumerable<Building>> GetByCustomer(
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
             int customer_id)
         {
             var buildings = await customerBuildingRepo.GetSingle(x => x.Customer_Id == customer_id);
@@ -92,12 +90,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_unrelated_by_customer/{customer_id}")]
         public async Task<IEnumerable<Building>> GetUnrelatedByCustomer(
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
             int customer_id)
         {
-            var customerBuildings =await customerBuildingRepo.GetMultiple(x => x.Customer_Id == customer_id);
+            var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == customer_id);
             var buildingIds = customerBuildings.Select(x => x.Building_Id);
-            var result =await _dBRepository.GetMultiple(x => !buildingIds.Contains(x.Id));
+            var result = await _dBRepository.GetMultiple(x => !buildingIds.Contains(x.Id));
             return result.OrderBy(x => x.Short_Name).ToList();
         }
 
@@ -134,9 +132,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_unrelated/{order_id}")]
         public async Task<IEnumerable<Building>> GetUnrelated(
-            [FromServices]IDBRepository<OrderBuilding> orderBuildingsRepo,
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
-            [FromServices]IDBRepository<Order> ordersRepo,
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
+            [FromServices] IDBRepository<Order> ordersRepo,
             int order_id, bool show_all = false)
         {
             IEnumerable<Building> buildings = new List<Building>();
@@ -164,10 +162,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_unrelated_by_order_and_equipments/{order_id}")]
         public async Task<IEnumerable<Building>> GetUnrelatedByOrderAndEquipments(
-            [FromServices]IDBRepository<Equipment> equipmentsRepo,
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepo,
-            [FromServices]IDBRepository<Order> ordersRepo,
-            [FromServices]IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            [FromServices] IDBRepository<Equipment> equipmentsRepo,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepo,
+            [FromServices] IDBRepository<Order> ordersRepo,
+            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
             int order_id)
         {
             IEnumerable<Building> buildings = new List<Building>();
@@ -249,7 +247,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@tilldate", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"//CommonHelper.GetSQLDateTime(DateTime.Now)
 
             PaginationResponse<BuildingPaginationModel> productsPaginationResult = new PaginationResponse<BuildingPaginationModel>();
-            
+
             if (length <= 0)
             {
                 length = Int32.MaxValue;
@@ -300,7 +298,7 @@ namespace Avalia.Urdal.API.Controllers
             var buildingObj = await _dBRepository.GetSingle(x => x.Id != obj.Id && x.Address != null &&
                                     x.Zip != null && x.City != null && x.Address.ToLower() == address
                                     && x.Zip.ToLower() == zip && x.City.ToLower() == city);
-            if(buildingObj != null)
+            if (buildingObj != null)
             {
                 return true;
             }
@@ -335,8 +333,9 @@ namespace Avalia.Urdal.API.Controllers
             IEnumerable<Building> buildings = new List<Building>();
             if (ids != null && ids.ids != null && ids.ids.Count > 0)
             {
-                buildings = await _dBRepository.GetMultiple(x  => ids.ids.Contains(x.Id));
-            } else
+                buildings = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
             {
                 buildings = await _dBRepository.GetAll();
             }
@@ -400,7 +399,7 @@ namespace Avalia.Urdal.API.Controllers
                 var objs = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 foreach (var obj in objs)
                 {
-                   await canDeleteBuilding(obj);
+                    await canDeleteBuilding(obj);
                     await _dBRepository.Delete(obj);
                 }
                 return true;
@@ -430,13 +429,13 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<bool> canDeleteBuilding(Building building)
         {
             var equipments = await _equipmentRepository.GetSingle(x => x.Building_Id != null && x.Building_Id == building.Id);
-            if(equipments != null)
+            if (equipments != null)
             {
                 throw new Exception("Building is in use!");
             }
 
             var orders = await _orderBuildingsRepository.GetSingle(x => x.Building_Id == building.Id);
-            if(orders != null)
+            if (orders != null)
             {
                 throw new Exception("Building is in use!");
             }

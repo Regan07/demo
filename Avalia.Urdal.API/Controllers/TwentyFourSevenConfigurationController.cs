@@ -1,13 +1,11 @@
 ﻿using Avalia.Urdal.API._24SevenIntegration.ClientReference;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -53,7 +51,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             obj = await _twentyFourSevenServices.Authenticate(obj);
-            if(existingObj == null)
+            if (existingObj == null)
             {
                 return await _commonManipulations.Add(obj);
             }

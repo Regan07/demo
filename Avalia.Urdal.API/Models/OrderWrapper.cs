@@ -1,5 +1,4 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models

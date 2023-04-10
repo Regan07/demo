@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -62,7 +60,7 @@ namespace Avalia.Urdal.API.Models
         public int expires_in { get; set; }
     }
 
-    public class UniMicroActiveUserModel 
+    public class UniMicroActiveUserModel
     {
         public int ID { get; set; }
         public string DisplayName { get; set; }
@@ -85,7 +83,7 @@ namespace Avalia.Urdal.API.Models
         public string WebUrl { get; set; }
     }
 
-    public class UniMicroCustomerInfoModel 
+    public class UniMicroCustomerInfoModel
     {
         public int ID { get; set; }
         public string Name { get; set; }
@@ -96,7 +94,7 @@ namespace Avalia.Urdal.API.Models
         public dynamic DefaultEmail { get; set; }
         public List<dynamic> Addresses { get; set; }
         public List<dynamic> Contacts { get; set; }
-        public  int? InvoiceAddressID { get; set; }
+        public int? InvoiceAddressID { get; set; }
     }
 
     public class UniMicroAddressModel
@@ -124,7 +122,7 @@ namespace Avalia.Urdal.API.Models
         public string Number { get; set; }
         public string CountryCode { get; set; }
         public string Description { get; set; }
-        
+
     }
 
     public class UniMicroPhoneModelWithGuid : UniMicroPhoneModel

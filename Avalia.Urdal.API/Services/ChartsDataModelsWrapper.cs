@@ -22,6 +22,6 @@ namespace Avalia.Urdal.API.Services
     public class LineChartItem
     {
         public string Name { get; set; }
-        public List<decimal> Data { get; set; } 
+        public List<decimal> Data { get; set; }
     }
 }

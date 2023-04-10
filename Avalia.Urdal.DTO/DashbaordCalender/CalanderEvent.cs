@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Avalia.Urdal.DTO.DashbaordCalender
+﻿namespace Avalia.Urdal.DTO.DashbaordCalender
 {
     public class CalanderEvent
     {

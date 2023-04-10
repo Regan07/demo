@@ -1,13 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.Threading.Tasks;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -18,6 +9,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -25,7 +17,15 @@ using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
-using AutoMapper;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -667,7 +667,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.HourSalePrice = building.HourSalePrice;
                     obj.RoundTrip_Km = building.RoundTrip_Km;
 
-                    
+
                 }
             }
 
@@ -677,7 +677,7 @@ namespace Avalia.Urdal.API.Controllers
             cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
 
             //do auto add products
-            if(buildingObj == null && building_id != 0)
+            if (buildingObj == null && building_id != 0)
             {
                 buildingObj = await _buildingRepository.GetById(building_id);
             }
@@ -712,7 +712,7 @@ namespace Avalia.Urdal.API.Controllers
                     var buildingRelatedEquipments = await _equipmentRepository.GetMultiple(x => x.Building_Id == building_id);
                     if (buildingRelatedEquipments != null && buildingRelatedEquipments.Count() > 0)
                     {
-                        foreach(var equipment in buildingRelatedEquipments)
+                        foreach (var equipment in buildingRelatedEquipments)
                         {
                             //add orderequipment relation
                             OrderEquipment orderEquipment = new OrderEquipment();
@@ -809,7 +809,8 @@ namespace Avalia.Urdal.API.Controllers
                     var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
                     foreach (var item in customerEarningAndDiscounts)
                     {
-                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount() { 
+                        orderEarningAndDiscounts.Add(new OrderEearningAndDiscount()
+                        {
                             OrderId = orderId,
                             ModuleType = item.ModuleType,
                             EarningOrDiscountType = item.EarningOrDiscountType,
@@ -1965,7 +1966,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<bool> checkIfOrderHasInvoice(Order order)
         {
             var invoices = await _invoicesRepository.GetMultiple(x => x.Order_Id == order.Id);
-            if(invoices != null && invoices.Count() > 0)
+            if (invoices != null && invoices.Count() > 0)
             {
                 return true;
             }
@@ -2348,7 +2349,8 @@ namespace Avalia.Urdal.API.Controllers
             if (orderObj == null)
             {
                 return NotFound();
-            } else
+            }
+            else
             {
                 var mustCompleteChecklistTemplates = await _checklistRepository.GetMultiple(x => x.MustCompleteToCloseOrderAndEnterHours != null && x.MustCompleteToCloseOrderAndEnterHours == true);
                 var mustCompleteChecklistTemplateIds = mustCompleteChecklistTemplates.Select(x => x.Id);
@@ -2573,7 +2575,7 @@ namespace Avalia.Urdal.API.Controllers
             isLandscape = true;
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_Ordre_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
-            if(!string.IsNullOrEmpty(fileName))
+            if (!string.IsNullOrEmpty(fileName))
             {
                 filePath = Path.Combine(tempDir, fileName);
             }
@@ -2586,7 +2588,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 htmlContent = content;
             }
-            
+
 
             var settings = new PdfConversionSettings
             {
@@ -2619,14 +2621,14 @@ namespace Avalia.Urdal.API.Controllers
              int order_id,
              OrderPriceRequestShare share, bool isresend)
         {
-            if(share.SupplierId == 0)
+            if (share.SupplierId == 0)
             {
                 return false;
             }
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            
+
             List<AttachmentModel> attachments = new List<AttachmentModel>();
-            
+
             // add attached files to mail
             string storagePath = getOrderTempLocation(order_id);
             string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT);
@@ -2672,12 +2674,12 @@ namespace Avalia.Urdal.API.Controllers
             if (supplierObj != null && share.SupplierContactIds != null && share.SupplierContactIds.Count > 0)
             {
                 var contacts = await contactsRepository.GetMultiple(x => x.Customer_Id == supplierObj.Id);
-                if(contacts != null && contacts.Count() > 0)
+                if (contacts != null && contacts.Count() > 0)
                 {
                     contacts = contacts.Where(x => share.SupplierContactIds.Contains(x.Id));
                     foreach (var contact in contacts)
                     {
-                        if(!string.IsNullOrEmpty(contact.Email))
+                        if (!string.IsNullOrEmpty(contact.Email))
                         {
                             share.To.Add(contact.Email);
                         }
@@ -2695,11 +2697,11 @@ namespace Avalia.Urdal.API.Controllers
                 htmlContent = htmlContent.Replace("{{supplier_city}}", supplierObj.City ?? String.Empty);
                 htmlContent = htmlContent.Replace("{{supplier_country}}", supplierObj.Country ?? String.Empty);
 
-                if(supplierObj != null && !string.IsNullOrEmpty(supplierObj.Email))
+                if (supplierObj != null && !string.IsNullOrEmpty(supplierObj.Email))
                 {
                     share.To.Add(supplierObj.Email);
                 }
-                if(share.To.Count > 0)
+                if (share.To.Count > 0)
                 {
                     filePath = GeneratePdfReport(htmlContent, false, "Prisforespørsel_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf", false);
                     if (System.IO.File.Exists(filePath))
@@ -2730,12 +2732,12 @@ namespace Avalia.Urdal.API.Controllers
             orderPriceRequest.ToEmail = JsonConvert.SerializeObject(share.To);
             orderPriceRequest.SentBy = userId;
             orderPriceRequest.SupplierId = share.SupplierId;
-            if(share.SupplierContactIds != null && share.SupplierContactIds.Count > 0)
+            if (share.SupplierContactIds != null && share.SupplierContactIds.Count > 0)
             {
                 orderPriceRequest.ContactIds = JsonConvert.SerializeObject(share.SupplierContactIds);
             }
 
-            if(share.SelectedDocumentIds == null)
+            if (share.SelectedDocumentIds == null)
             {
                 share.SelectedDocumentIds = new List<string>();
             }
@@ -2778,18 +2780,18 @@ namespace Avalia.Urdal.API.Controllers
                     // Task.Run(() =>
                     //{
                     // Upload files to order sharepoint folder
-                    
+
                     // Sync files to sharepoint/azure
                     foreach (var currentFilePath in filePaths)
                     {
                         var fileUploadResult = await documentManagementServices.UploadFile(parentId, currentFilePath, props);
-                        if(fileUploadResult != null)
+                        if (fileUploadResult != null)
                         {
-                            if(!string.IsNullOrEmpty(fileUploadResult.SharePointId))
+                            if (!string.IsNullOrEmpty(fileUploadResult.SharePointId))
                             {
                                 share.SelectedDocumentIds.Add(fileUploadResult.SharePointId);
                             }
-                            else if(!string.IsNullOrEmpty(fileUploadResult.AzurePath))
+                            else if (!string.IsNullOrEmpty(fileUploadResult.AzurePath))
                             {
                                 share.SelectedDocumentIds.Add(fileUploadResult.AzurePath);
                             }
@@ -2816,7 +2818,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            if(!isresend)
+            if (!isresend)
             {
                 orderPriceRequest.Attachments = JsonConvert.SerializeObject(share.SelectedDocumentIds);
 
@@ -2830,14 +2832,14 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var item in share.SelectedOrderLineIds)
                 {
                     var orderlineObj = allOrderLines.FirstOrDefault(x => x.Id == item);
-                    if(orderlineObj != null)
+                    if (orderlineObj != null)
                     {
                         orderlineObj.IsSentForPriceRequest = true;
                         await orderOverviewRepository.Update(orderlineObj);
                     }
                 }
             }
-            
+
             return true;
         }
 

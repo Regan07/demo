@@ -1,8 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -43,7 +40,7 @@ namespace Avalia.Urdal.API.Models
         public List<int> WarehouseOrderIds { get; set; }
     }
 
-    public class StockListFilter: PaginationRequest
+    public class StockListFilter : PaginationRequest
     {
         //public string SearchTerm { get; set; }
         public int? Warehouse { get; set; }
@@ -96,14 +93,14 @@ namespace Avalia.Urdal.API.Models
         public string CustomerName { get; set; }
         public float Qty { get; set; }
         public DateTime? OrderDate { get; set; }
-        public DateTime? EstimateDeliveryDate { get;set;}
+        public DateTime? EstimateDeliveryDate { get; set; }
         public string Type { get; set; }
     }
 
     public class OpenOrderData
     {
         public int Id { get; set; }
-        public float Qty{ get; set; }
+        public float Qty { get; set; }
     }
 
     public class ProductUsageResponse
@@ -120,6 +117,6 @@ namespace Avalia.Urdal.API.Models
         public float PackageQty { get; set; }
         public float MinimumQty { get; set; }
         public float OrderQty { get; set; }
-        public float MonthsUsage {get;set;}
+        public float MonthsUsage { get; set; }
     }
 }

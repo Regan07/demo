@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Services
 
             _authServices = authServices;
 
-            
+
         }
 
         private async Task<EhfConfiguration> getConfiguration()
@@ -259,7 +259,7 @@ namespace Avalia.Urdal.API.Services
             string csvFilePath = tempDir + "Rapport_Timeføring_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".csv";
 
             var integrationSetting = await _integrationSettings.GetSingle(x => x.Id > 0);
-            
+
             string csvDelimiter = integrationSetting != null ? (string.IsNullOrEmpty(integrationSetting.CsvDelimiter) ? "," : integrationSetting.CsvDelimiter) : ",";
             csvFilePath = EpplusCsvConverter.ConvertToCsv(package, csvFilePath, csvDelimiter);
             //package.Save(); //Save the workbook.

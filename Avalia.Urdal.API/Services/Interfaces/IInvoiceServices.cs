@@ -1,8 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
@@ -15,7 +13,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<IEnumerable<Invoice>> GetExistingStandardInvoices(int orderId);
         //Invoice CreateInvoiceFromOrder(int id, bool include_hours_and_products);
         Task<Invoice> CreateAkontoInvoice(int order_id);
-       // string ExportInvoiceForVisma(List<int> invoiceIds);
+        // string ExportInvoiceForVisma(List<int> invoiceIds);
         //string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo);
         Task<string> ExportToUni(List<int> invoiceIds);
         Task<string> ExportInvoicesAsExcel(MultipleIntIds ids);

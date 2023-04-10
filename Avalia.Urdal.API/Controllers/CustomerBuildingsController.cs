@@ -1,21 +1,20 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -57,8 +56,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_by_building/{id}")]
         public async Task<IEnumerable<CustomerBuildingViewModel>> GetByBuilding(
-            [FromServices]IDBRepository<Customer> customerRepo,
-            [FromServices]IDBRepository<Contact> contactRepo,
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] IDBRepository<Contact> contactRepo,
             int id)
         {
             List<CustomerBuildingViewModel> result = new List<CustomerBuildingViewModel>();
@@ -75,16 +74,16 @@ namespace Avalia.Urdal.API.Controllers
                 model.Contacts = obj.Contacts;
                 model.Contacts_List = new List<Contact>();
                 var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
-                if(customerObj != null)
+                if (customerObj != null)
                 {
                     model.Customer_Name = customerObj.Name;
                 }
                 if (!string.IsNullOrEmpty(model.Contacts))
                 {
                     var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
-                    if(ids != null && ids.Count() > 0)
+                    if (ids != null && ids.Count() > 0)
                     {
-                        var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x =>x.FirstName).ToList();
+                        var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x => x.FirstName).ToList();
                         model.Contacts_List = contactsList;
                     }
                 }
@@ -96,8 +95,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_by_customer/{id}")]
         public async Task<IEnumerable<CustomerBuildingViewModel>> GetByCustomer(
-            [FromServices]IDBRepository<Customer> customerRepo,
-            [FromServices]IDBRepository<Contact> contactRepo,
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] IDBRepository<Contact> contactRepo,
             int id)
         {
             List<CustomerBuildingViewModel> result = new List<CustomerBuildingViewModel>();
@@ -312,7 +311,7 @@ namespace Avalia.Urdal.API.Controllers
             var existingObjs = existingObjsEnumList.ToList();
             foreach (var item in buildings)
             {
-                if(!existingObjs.Any(x =>x.Building_Id == item.Building_Id && x.Customer_Id == item.Customer_Id))
+                if (!existingObjs.Any(x => x.Building_Id == item.Building_Id && x.Customer_Id == item.Customer_Id))
                 {
                     BuildingHistory history = new BuildingHistory();
                     history.Building_Id = item.Building_Id;

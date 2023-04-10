@@ -1,13 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -16,6 +6,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -24,7 +15,13 @@ using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
-using System.Reflection;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -231,7 +228,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Invoice>> ManuallySyncInvoiceToTripletex(int id)
         {
             var invoiceObj = await _dBRepository.GetById(id);
-            if(invoiceObj != null)
+            if (invoiceObj != null)
             {
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
                 return invoiceObj;
@@ -247,7 +244,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> UpdateReminder(int id, Invoice invoice)
         {
             var obj = await _dBRepository.GetById(id);
-            if(obj != null)
+            if (obj != null)
             {
                 obj.Invoice_Date = invoice.Invoice_Date;
                 obj.Due_Date = invoice.Due_Date;
@@ -339,9 +336,9 @@ namespace Avalia.Urdal.API.Controllers
                 var orderOverviews = await _orderOverviewServices.AddOrUpdateFromProduct(list);
 
                 //Create invoice
-                if(orderOverviews != null && orderOverviews.Count > 0)
+                if (orderOverviews != null && orderOverviews.Count > 0)
                 {
-                    var orderOverviewIds = orderOverviews.Select(x =>x.Id).ToList();
+                    var orderOverviewIds = orderOverviews.Select(x => x.Id).ToList();
                     return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, string.Empty);
                 }
 
@@ -464,7 +461,7 @@ namespace Avalia.Urdal.API.Controllers
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
                     await addInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
                 }
-                
+
                 if (invoiceObj != null)
                 {
                     if (invoiceObj.EHFSentCount == null)
@@ -702,7 +699,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             //Get AttachmentFiles
             var _attachmentFiles = await GetInvoiceAttachmentFile(id);
-            if (_attachmentFiles != null &&  _attachmentFiles.Count() != 0)
+            if (_attachmentFiles != null && _attachmentFiles.Count() != 0)
             {
                 foreach (var item in _attachmentFiles)
                 {
@@ -742,7 +739,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + htmlContent.FileName;
 
-            if(System.IO.File.Exists(invoidePdfpreviewFilePath))
+            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
             {
                 System.IO.File.Delete(invoidePdfpreviewFilePath);
             }
@@ -903,7 +900,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_TruckTech.txt";
             }
-            var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/"+ invoiceTemplateHeaderFileName;
+            var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateHeaderFileName;
             var headerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(headerTemplateFile, Encoding.UTF8))
@@ -985,12 +982,12 @@ namespace Avalia.Urdal.API.Controllers
             if (Invoice_Pdf_Template_File_Id == 2)//2-urdal template
             {
                 footerText = footerText.Replace("{{hide-element}}", "hide-element");
-            } 
+            }
             else
             {
                 footerText = footerText.Replace("{{hide-element}}", string.Empty);
             }
-                
+
             PdfConvert.Convert(new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",

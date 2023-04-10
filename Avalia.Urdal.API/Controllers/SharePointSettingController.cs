@@ -1,18 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Avalia.Urdal.API.Filters;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -38,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
             _sharepointCredRepository = sharepointCredRepository;
             _authServices = authServices;
         }
-        
+
         [HttpGet]
         public async Task<ActionResult<SharePointSetting>> Get()
         {
@@ -139,14 +136,14 @@ namespace Avalia.Urdal.API.Controllers
 
                 return NotFound();
             }
-           
+
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
         [Route("get_lists")]
         public async Task<ActionResult<SharePointListViewModelForSetting>> GetLists(
-            [FromServices]ISecondarySharePointGraphServices sharePointServices,
+            [FromServices] ISecondarySharePointGraphServices sharePointServices,
             SharePointSetting sharePointSetting)
         {
             SharePointListViewModelForSetting result = new SharePointListViewModelForSetting();
@@ -171,7 +168,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_root_folders")]
         public async Task<ActionResult<SharePointRootFoldersAndContentTypes>> GetRoot(
-            [FromServices]ISecondarySharePointGraphServices sharePointServices,
+            [FromServices] ISecondarySharePointGraphServices sharePointServices,
             SharePointSetting sharePointSetting)
         {
             SharePointRootFoldersAndContentTypes result = new SharePointRootFoldersAndContentTypes();
@@ -207,7 +204,7 @@ namespace Avalia.Urdal.API.Controllers
            [FromServices] ISharePointTokenServices _sharePointTokenServices
            )
         {
-            var sharePointSetup = await _sharePointTokenServices.MakeSureCurrentUserTokens(); 
+            var sharePointSetup = await _sharePointTokenServices.MakeSureCurrentUserTokens();
             if (sharePointSetup == null)
                 throw new Exception("Sharepoint Credential was Empty");
 

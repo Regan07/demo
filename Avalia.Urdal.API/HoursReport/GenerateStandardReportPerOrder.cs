@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.HoursReport
     public class GenerateStandardReportPerOrder
     {
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
-        
+
         public async Task<string> GenerateWithOnlySum(List<HourReportsByWorkType> records, List<HourAddition> hourAdditions, bool havingProjectModule, string fileName, string reportLogoUrl)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -82,7 +82,7 @@ namespace Avalia.Urdal.API.HoursReport
                     }
 
                     float additionVal = 0;
-                    
+
                     item.Hours.OrderBy(x => x.Start_Date);
                     foreach (var hour in item.Hours)
                     {
@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.HoursReport
                                         var hourAdditionObj = hourAdditions.Find(x => x.Id == firstHourAddition.Addition_Id);
                                         if (hourAdditionObj != null)
                                         {
-                                            additionVal = additionVal + firstHourAddition.Addition_Hours;   
+                                            additionVal = additionVal + firstHourAddition.Addition_Hours;
                                         }
                                     }
                                 }
@@ -177,8 +177,8 @@ namespace Avalia.Urdal.API.HoursReport
                     projectCell.Style.Font.Color.SetColor(textColFromHex);
 
 
-                    double additionSum = 0; 
-                    
+                    double additionSum = 0;
+
                     row++;
                     excelColumnIndex = 0;
                     for (int i = 0; i < columns.Count; i++)
@@ -373,7 +373,7 @@ namespace Avalia.Urdal.API.HoursReport
                                 }
                                 break;
                         }
-                            
+
 
                         worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
                         excelColumnIndex++;

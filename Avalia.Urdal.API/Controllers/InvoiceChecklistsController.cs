@@ -1,15 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -55,7 +53,7 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var item in items)
             {
-                if(!existingRecords.Any(x =>x.Checklist_Id == item.Checklist_Id && x.Form_Id == item.Form_Id))
+                if (!existingRecords.Any(x => x.Checklist_Id == item.Checklist_Id && x.Form_Id == item.Form_Id))
                 {
                     item.Invoice_Id = id;
                     var newObj = await _dbRepository.Add(item);
@@ -66,7 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             //delete removable values
             if (deletableValues != null && deletableValues.Count > 0)
             {
-               await _dbRepository.DeleteMultiple(x => deletableValues.Contains(x.Id));
+                await _dbRepository.DeleteMultiple(x => deletableValues.Contains(x.Id));
             }
 
             return await _dbRepository.GetMultiple(x => x.Invoice_Id == id);

@@ -1,20 +1,20 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Services;
+using System;
+using System.Collections.Generic;
 using System.IO;
-using Avalia.Urdal.API.Helpers;
+using System.Linq;
 using System.Net.Http.Headers;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -67,7 +67,8 @@ namespace Avalia.Urdal.API.Controllers
             if (allAccounts.Where(x => x.AccountNumber == obj.AccountNumber).Count() <= 0)
             {
                 return await _commonManipulations.Add(obj);
-            } else
+            }
+            else
             {
                 throw new Exception("Account number already exists!");
             }

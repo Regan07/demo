@@ -2,7 +2,7 @@
 {
     public class WebPageModel
     {
-        public  int WebPageId { get; set; }
+        public int WebPageId { get; set; }
         public string Name_EN { get; set; }
         public string Name_NO { get; set; }
         public string Name_PO { get; set; }

@@ -1,10 +1,7 @@
-﻿using Avalia.Urdal.DAL.Models;
-using Microsoft.Graph;
+﻿using Microsoft.Graph;
 using Microsoft.SharePoint.Client;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {

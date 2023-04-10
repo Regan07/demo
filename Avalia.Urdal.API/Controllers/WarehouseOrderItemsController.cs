@@ -1,21 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -66,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             return await warehouseServices.GetWarehouseOrderItemsByOrderId(id);
         }
 
-        
+
 
         [HttpGet]
         [Route("get_by_order_for_report/{id}")]
@@ -79,9 +76,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_order_pwa/{id}")]
-        public async  Task<ActionResult<List<WarehouseOrderItem>>> GetByOrder(
-            [FromServices]IDBRepository<Product> productsRepo,
-            [FromServices]IDBRepository<ProductUnit> productUnitsRepo,
+        public async Task<ActionResult<List<WarehouseOrderItem>>> GetByOrder(
+            [FromServices] IDBRepository<Product> productsRepo,
+            [FromServices] IDBRepository<ProductUnit> productUnitsRepo,
             int id)//Order Id
         {
             List<WarehouseOrderItem> orderItemsModels = new List<WarehouseOrderItem>();
@@ -190,11 +187,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_batchnumbers_by_location")]
         public async Task<ActionResult<List<ReceivedOrderWrapper>>> GetBatchNumbersByLocation(
-           // [FromServices]IDBRepository<OrderMaterial> _orderMaterialsRepository,
+            // [FromServices]IDBRepository<OrderMaterial> _orderMaterialsRepository,
             int product_id, int location_id)
         {
             List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
-           // var allOrderMaterials = _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
+            // var allOrderMaterials = _orderMaterialsRepository.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
             var getBatchNumbers = await _receivedOrderManipulations.GetMultiple(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id && x.LocationId == location_id);
 
             var groupedByBatchNumberList = getBatchNumbers.GroupBy(x => x.BatchNumber);
@@ -213,7 +210,7 @@ namespace Avalia.Urdal.API.Controllers
                 //    var onStock = (float)model.OnStock;
                 //    model.OnStock =  onStock - (float)customerOrderQties;
                 //}
-                if(model.OnStock != null && model.OnStock > 0)
+                if (model.OnStock != null && model.OnStock > 0)
                 {
                     listOfBatches.Add(model);
                 }
@@ -248,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_batchnumbers_by_product")]
         public async Task<ActionResult<List<ReceivedOrderWrapper>>> GetBatchNumbersByProduct(
-            [FromServices]IDBRepository<OrderOverview> _orderMaterialsRepository,
+            [FromServices] IDBRepository<OrderOverview> _orderMaterialsRepository,
             int product_id)
         {
             List<ReceivedOrderWrapper> listOfBatches = new List<ReceivedOrderWrapper>();
@@ -282,8 +279,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_products_with_locations/{order_id}")]
         public async Task<ActionResult<List<ProductWithLocations>>> GetProductWithLocations(int order_id,
-            [FromServices]IDBRepository<Product> productsRepo,
-            [FromServices]IDBRepository<WarehouseLocation> locationsRepo)
+            [FromServices] IDBRepository<Product> productsRepo,
+            [FromServices] IDBRepository<WarehouseLocation> locationsRepo)
         {
             List<ProductWithLocations> result = new List<ProductWithLocations>();
             var allProducts = await productsRepo.GetAll();
@@ -300,7 +297,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in groupByProduct)
             {
                 ProductWithLocations productWithLocations = new ProductWithLocations();
-                
+
                 var orderItem = item.FirstOrDefault();
                 var productObj = allProducts.FirstOrDefault(x => x.Id == item.Key);
                 var receivedOrders = receivedItems.Where(x => x.OrderItemId == orderItem.Id).OrderBy(x => x.ReceivedOn).ToList();
@@ -311,7 +308,7 @@ namespace Avalia.Urdal.API.Controllers
                     productWithLocations.ProductNumber = productObj.Number;
                     productWithLocations.IsBatch = productObj.BatchRequired;
 
-                    
+
                     productWithLocations.Locations = new List<ReceivedQtyByLocation>();
                     foreach (var order in receivedOrders)
                     {
@@ -328,7 +325,7 @@ namespace Avalia.Urdal.API.Controllers
                     productWithLocations.OrderedQty = item.Sum(x => x.Qty);
                     productWithLocations.ReceivedQty = receivedOrders.Sum(x => x.ReceivedQty);
 
-                    
+
                 }
                 result.Add(productWithLocations);
             }
@@ -479,11 +476,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("create_order_from_material/{id}/{type}")]
         public async Task<ActionResult<bool>> CreateSupplierOrderFromMaterials(int id, int type,
-            [FromServices]IDBRepository<Order> customerOrderRepo,
-            [FromServices]IDBRepository<Product> productRepo,
-            [FromServices]IWarehouseServices warehouseServices,
-            [FromServices]IDBRepository<Warehouse> warehouseRepo,
-            [FromServices]IDBRepository<OrderOverview> customerOrderMaterialsRepo,
+            [FromServices] IDBRepository<Order> customerOrderRepo,
+            [FromServices] IDBRepository<Product> productRepo,
+            [FromServices] IWarehouseServices warehouseServices,
+            [FromServices] IDBRepository<Warehouse> warehouseRepo,
+            [FromServices] IDBRepository<OrderOverview> customerOrderMaterialsRepo,
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepo,
             [FromServices] IDBRepository<UnitMatrix> unitMatrixRepo)
         {
@@ -520,7 +517,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            return true; 
+            return true;
         }
 
         private async Task<WarehouseOrder> createSupplierOrder(int supplierId, string orderNumber)

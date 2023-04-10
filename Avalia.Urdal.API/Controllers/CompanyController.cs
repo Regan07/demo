@@ -1,11 +1,9 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models.Company;
-using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Linq;
 
 namespace Avalia.Urdal.API.Controllers
@@ -23,16 +21,16 @@ namespace Avalia.Urdal.API.Controllers
             companyAddresses.Add(new CompanyAddress
             {
                 company_code = "urdal",
-               company_name = "Foretaksregisteret",
-               company_address= "Hallheimslien 10",
-               company_address_1="",
-               company_No= "NO 986 464 352 MVA",
-               Email= "post@urdal.as",
-               Phone= "5633 3340",
-               Postal= "OLsvik",
-               WebSite= "https://www.blik-blom.no",
-               Zip= "1361",
-               logo_url = "https://urdalapi.apphouse.no/images/logo.jpg"
+                company_name = "Foretaksregisteret",
+                company_address = "Hallheimslien 10",
+                company_address_1 = "",
+                company_No = "NO 986 464 352 MVA",
+                Email = "post@urdal.as",
+                Phone = "5633 3340",
+                Postal = "OLsvik",
+                WebSite = "https://www.blik-blom.no",
+                Zip = "1361",
+                logo_url = "https://urdalapi.apphouse.no/images/logo.jpg"
             });
 
             companyAddresses.Add(new CompanyAddress
@@ -95,7 +93,7 @@ namespace Avalia.Urdal.API.Controllers
                 logo_url = "https://villaapi.digitool.no/images/digitool/villa/logo.jpg"
             });
 
-            
+
         }
 
 
@@ -103,12 +101,12 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_company_info/{company_code}")]
         public ActionResult<CompanyAddress> GetCompanyAddress(string company_code)
         {
-             
 
-            return Ok(companyAddresses.Where(x=>x.company_code.ToLower()==company_code.ToLower()).FirstOrDefault());
+
+            return Ok(companyAddresses.Where(x => x.company_code.ToLower() == company_code.ToLower()).FirstOrDefault());
         }
 
 
     }
-    
+
 }

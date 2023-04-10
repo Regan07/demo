@@ -1,8 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -47,7 +45,7 @@ namespace Avalia.Urdal.API.Models
         public float TotalPrice { get; set; }
         public float? Available { get; set; }
         public float? MinStock { get; set; }
-        public int? StockId {get;set;}
+        public int? StockId { get; set; }
         public bool IsBatch { get; set; }
         public string SupplierCurrency { get; set; }
         public float? SalesPrice { get; set; }
@@ -57,7 +55,7 @@ namespace Avalia.Urdal.API.Models
         public string SaleOrderName { get; set; }
     }
 
-    public class WarehouseOrderItemsModelForWeb : WarehouseOrderItemsModel 
+    public class WarehouseOrderItemsModelForWeb : WarehouseOrderItemsModel
     {
         public List<WarehouseReceivedOrderViewModel> ReceivedOrders { get; set; }
         public List<WarehouseAdjustOrderViewModel> PickedOrders { get; set; }
@@ -80,7 +78,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string LocationName { get; set; }
         public float? AvailableStockQty { get; set; }
-     }
+    }
     public class WarehouseItemsReceivedAt
     {
         public int LocationId { get; set; }

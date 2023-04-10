@@ -1,10 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Dapper;
-using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
@@ -49,7 +46,7 @@ namespace Avalia.Urdal.API.ReportServices
                 int row = 1;
                 worksheet.Cells[$"A{row}"].Value = "Translation Key";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                for(int i = 0; i < _defaultLanguages.Count; i++)
+                for (int i = 0; i < _defaultLanguages.Count; i++)
                 {
                     switch (_defaultLanguages[i])
                     {
@@ -94,12 +91,12 @@ namespace Avalia.Urdal.API.ReportServices
                     worksheet.Cells[$"C{row}"].Value = record.No_Value;
                     worksheet.Cells[$"D{row}"].Value = record.Po_Value;*/
                 }
-                
+
                 for (int i = 1; i <= _defaultLanguages.Count; i++)
                 {
                     worksheet.Column(i).Width = 30;
                 }
-                
+
                 package.Save(); //Save the workbook.
             }
 
@@ -109,7 +106,7 @@ namespace Avalia.Urdal.API.ReportServices
         public async Task<bool> ImportTranslations(string filePath)
         {
             FileInfo file = new FileInfo(filePath);
-            
+
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.LanguageOptions))
             {
@@ -121,7 +118,7 @@ namespace Avalia.Urdal.API.ReportServices
                 var workSheet = package.Workbook.Worksheets[0];
                 var cells = workSheet.Cells;
                 bool read = true;
-                var allTranslations = await _translationRepository.GetAll(); 
+                var allTranslations = await _translationRepository.GetAll();
                 int row = 1;//start from the 2nd row
                 while (read)
                 {

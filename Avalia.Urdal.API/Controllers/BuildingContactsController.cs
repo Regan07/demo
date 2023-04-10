@@ -1,16 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
 using Avalia.Urdal.DTO;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -78,12 +77,12 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     await _dBRepository.Update(item);
                 }
-                return new ResultBase { status = true, errorCode =0, errorMessage ="saved" };
+                return new ResultBase { status = true, errorCode = 0, errorMessage = "saved" };
             }
             catch (Exception ex)
             {
 
-                return new ResultBase { status = false, errorCode = 1, errorMessage =ex.Message};
+                return new ResultBase { status = false, errorCode = 1, errorMessage = ex.Message };
             }
         }
         [HttpPost]

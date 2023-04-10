@@ -11,7 +11,6 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -873,15 +872,15 @@ namespace Avalia.Urdal.API.Services
             };
             foreach (var item in models)
             {
-               // if (item.IsDocument)
-               // {
-                    await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
-              //  }
-              //  else
-             //   {
-                    //copy folder
-              //      await CopyFolder(item.Id, destFolderId);
-              //  }
+                // if (item.IsDocument)
+                // {
+                await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
+                //  }
+                //  else
+                //   {
+                //copy folder
+                //      await CopyFolder(item.Id, destFolderId);
+                //  }
             }
         }
 
