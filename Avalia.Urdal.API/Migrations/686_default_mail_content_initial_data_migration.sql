@@ -40,10 +40,10 @@ INSERT [dbo].[DefaultMailContent] ([Action], [Content]) VALUES (N'order_proforma
 GO
 
 
-INSERT [dbo].[DefaultMailContent] ([Action], [Content]) VALUES (N'invoice_send_invoice', CONCAT((Select Top(1) [dbo].[InvoiceSetting].Mail_Body from [dbo].[InvoiceSetting]), '<br/><br/><br/>', (Select Top(1) [dbo].[InvoiceSetting].Mail_Signature from [dbo].[InvoiceSetting])))
+INSERT [dbo].[DefaultMailContent] ([Action], [Content]) VALUES (N'invoice_send_invoice', CONCAT((Select Top(1) [dbo].[InvoiceSetting].Mail_Body from [dbo].[InvoiceSetting]), '<br/><br/><br/>', (Select Top(1) REPLACE([dbo].[InvoiceSetting].Mail_Signature, Char(10), '<br/>') from [dbo].[InvoiceSetting])))
 GO
 
-INSERT [dbo].[DefaultMailContent] ([Action], [Content]) VALUES (N'invoice_send_invoice_reminder', CONCAT((Select Top(1) [dbo].[InvoiceSetting].Mail_Body from [dbo].[InvoiceSetting]), '<br/><br/><br/>', (Select Top(1) [dbo].[InvoiceSetting].Mail_Signature from [dbo].[InvoiceSetting])))
+INSERT [dbo].[DefaultMailContent] ([Action], [Content]) VALUES (N'invoice_send_invoice_reminder', CONCAT((Select Top(1) [dbo].[InvoiceSetting].Mail_Body from [dbo].[InvoiceSetting]), '<br/><br/><br/>', (Select Top(1) REPLACE([dbo].[InvoiceSetting].Mail_Signature, Char(10), '<br/>') from [dbo].[InvoiceSetting])))
 GO
 
 INSERT [dbo].[DefaultMailContent] ([Action], [Content]) VALUES (N'warehouse_supplier_order', N'{standard_footer}')
