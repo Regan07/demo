@@ -219,14 +219,14 @@ namespace Avalia.Urdal.API.Services
                 //product create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "product.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/product");
                 eventsList.Add(valuePairs);
             }
             {
                 //product update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "product.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/product");
                 eventsList.Add(valuePairs);
             }
             #endregion
@@ -292,17 +292,16 @@ namespace Avalia.Urdal.API.Services
                 //product create
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "product.create");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/product");
                 eventsList.Add(valuePairs);
             }
             {
                 //product update
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "product.update");
-                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/product");
                 eventsList.Add(valuePairs);
             }
-
             #endregion
             return eventsList;
         }
