@@ -208,6 +208,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@order_id", orderObj.Id);
+                parameters.Add("@enabledColumns", JsonConvert.SerializeObject(new List<string>()));
                 var overviews = await _dBProcedureRepository.GetOrderOverviewView(parameters);
                 reportInfo.OrderOverviews = overviews.ToList();
 
