@@ -4,12 +4,10 @@ using Avalia.Urdal.API._24SevenIntegration.ClientReference;
 using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API._24SevenIntegration.ProductService;
-using Avalia.Urdal.API._24SevenIntegration.TransactionReference;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -148,7 +146,7 @@ namespace Avalia.Urdal.API.Services
             var clientService = new ClientServiceSoapClient(ClientServiceSoapClient.EndpointConfiguration.ClientServiceSoap);
             clientService.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, clientService.Endpoint.Address.Uri)));
             var groupTypes = await clientService.GetTypeGroupListAsync(TypeGroupModule.Sale);
-            if(groupTypes != null)
+            if (groupTypes != null)
             {
                 return groupTypes.ToList();
             }
@@ -204,7 +202,7 @@ namespace Avalia.Urdal.API.Services
 
             var sp = new CompanySearchParameters() { ChangedAfter = new DateTime(2000, 1, 1) };
             var companies = await companyClient.GetCompaniesAsync(sp, new string[] { "Name", "Type", "Id" });
-            
+
 
             return companies;
         }
@@ -229,25 +227,25 @@ namespace Avalia.Urdal.API.Services
                                                     "Status",
                                                     "PaymentTime"
                                                 };
- 
+
             int page = 1;
             bool canRead = true;
-            while(canRead)
+            while (canRead)
             {
-                var sp = new SyncSearchParameters() { Page = page};
+                var sp = new SyncSearchParameters() { Page = page };
                 var companiesResult = await companyClient.GetCompanySyncListAsync(sp);
                 var items = companiesResult.Items;
 
-                if(items != null && items.Count() > 0)
+                if (items != null && items.Count() > 0)
                 {
                     var ids = items.Select(x => x.CompanyId);
-                    var companies = await companyClient.GetCompaniesAsync(new CompanySearchParameters() {CompanyIds = ids.ToArray() }, propertiesToReturn);
-                    if(companies != null && companies.Count() > 0)
+                    var companies = await companyClient.GetCompaniesAsync(new CompanySearchParameters() { CompanyIds = ids.ToArray() }, propertiesToReturn);
+                    if (companies != null && companies.Count() > 0)
                     {
                         foreach (var company in companies)
                         {
-                            Customer customer = allCustomers.FirstOrDefault(x =>x.TwentyFour7Id != null && x.TwentyFour7Id == company.Id);
-                            if(customer == null)
+                            Customer customer = allCustomers.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == company.Id);
+                            if (customer == null)
                             {
                                 customer = new Customer();
                                 customer.TwentyFour7Id = company.Id;
@@ -255,24 +253,24 @@ namespace Avalia.Urdal.API.Services
                                 customer.Name = company.Name;
                                 customer.PaymentTerm = company.PaymentTime;
                                 customer.IsActive = true;
-                                if(company.EmailAddresses != null)
+                                if (company.EmailAddresses != null)
                                 {
-                                    if(company.EmailAddresses.Work != null)
+                                    if (company.EmailAddresses.Work != null)
                                     {
                                         customer.Email = company.EmailAddresses.Work.Value;
                                     }
-                                    if(company.EmailAddresses.Invoice != null)
+                                    if (company.EmailAddresses.Invoice != null)
                                     {
                                         customer.Invoice_Email = company.EmailAddresses.Invoice.Value;
                                     }
                                 }
-                                if(company.PhoneNumbers != null)
+                                if (company.PhoneNumbers != null)
                                 {
-                                    if(company.PhoneNumbers.Work != null)
+                                    if (company.PhoneNumbers.Work != null)
                                     {
                                         customer.Phone = company.PhoneNumbers.Work.Value;
                                     }
-                                    else if(company.PhoneNumbers.Mobile != null)
+                                    else if (company.PhoneNumbers.Mobile != null)
                                     {
                                         customer.Phone = company.PhoneNumbers.Mobile.Value;
                                     }
@@ -280,24 +278,24 @@ namespace Avalia.Urdal.API.Services
 
                                 customer.OrganizationNumber = company.OrganizationNumber;
 
-                                if(company.Type == CompanyType.Business)
+                                if (company.Type == CompanyType.Business)
                                 {
                                     customer.IsCustomer = true;
                                 }
-                                else if(company.Type == CompanyType.Supplier)
+                                else if (company.Type == CompanyType.Supplier)
                                 {
                                     customer.IsSupplier = true;
                                 }
-                                else if(company.Type == CompanyType.Consumer)
+                                else if (company.Type == CompanyType.Consumer)
                                 {
                                     customer.IsPrivateCustomer = true;
                                 }
 
                                 List<CustomerAddress> customerAddresses = new List<CustomerAddress>();
 
-                                if(company.Addresses != null)
+                                if (company.Addresses != null)
                                 {
-                                    if(company.Addresses.Post != null && !string.IsNullOrEmpty(company.Addresses.Post.Street))
+                                    if (company.Addresses.Post != null && !string.IsNullOrEmpty(company.Addresses.Post.Street))
                                     {
                                         CustomerAddress customerAddress = new CustomerAddress();
                                         customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
@@ -349,10 +347,10 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
 
-                                if(customerAddresses.Count > 0)
+                                if (customerAddresses.Count > 0)
                                 {
                                     var firstAddress = customerAddresses.FirstOrDefault();
-                                    if(firstAddress != null)
+                                    if (firstAddress != null)
                                     {
                                         customer.Address = firstAddress.Address1 ?? firstAddress.Address2;
                                         customer.City = firstAddress.City;
@@ -380,7 +378,7 @@ namespace Avalia.Urdal.API.Services
                     canRead = false;
                 }
                 page++;
-                if(page > companiesResult.TotalPages)
+                if (page > companiesResult.TotalPages)
                 {
                     canRead = false;
                 }
@@ -396,7 +394,7 @@ namespace Avalia.Urdal.API.Services
             var productClient = new ProductServiceSoapClient(ProductServiceSoapClient.EndpointConfiguration.ProductServiceSoap);
             productClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, productClient.Endpoint.Address.Uri)));
 
-            var tsCategories = await productClient.GetCategoriesAsync(new string[] {"Id", "No", "Name" });
+            var tsCategories = await productClient.GetCategoriesAsync(new string[] { "Id", "No", "Name" });
 
             foreach (var tsCategory in tsCategories)
             {
@@ -430,12 +428,12 @@ namespace Avalia.Urdal.API.Services
             sp.DateChanged = new DateTime(2000, 1, 1);
             var productsResult = await productClient.GetProductsAsync(sp, propertiesToReturn);
 
-            if(productsResult != null && productsResult.Count() > 0)
+            if (productsResult != null && productsResult.Count() > 0)
             {
-                foreach(var tsProduct in productsResult)
+                foreach (var tsProduct in productsResult)
                 {
                     var product = allProducts.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsProduct.Id);
-                    if(product == null)
+                    if (product == null)
                     {
                         product = new DAL.Models.Product();
                         product.TwentyFour7Id = tsProduct.Id;
@@ -447,13 +445,13 @@ namespace Avalia.Urdal.API.Services
                         product.Description = tsProduct.Description;
                         product.Weight = (float)tsProduct.Weight;
 
-                        if(product.VATId != 0)
+                        if (product.VATId != 0)
                         {
                             product.SalesPriceIncVat = product.SalesPrice + (product.SalesPrice * product.VATId / 100);
                         }
 
                         var groupObj = allGroups.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsProduct.CategoryId);
-                        if(groupObj != null)
+                        if (groupObj != null)
                         {
                             product.Group_Id = groupObj.Id;
                         }
@@ -576,7 +574,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            
+
             //TypeGroup
 
             var companies = await companyClient.SaveCompaniesAsync(new Company[] { company });
@@ -818,10 +816,10 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     //set sale type
-                    if(customerObj.SaleTypeId != null && customerObj.SaleTypeId != 0)
+                    if (customerObj.SaleTypeId != null && customerObj.SaleTypeId != 0)
                     {
                         var saleTypeObj = await _customerSaleTypeRepository.GetById((int)customerObj.SaleTypeId);
-                        if(saleTypeObj != null && saleTypeObj.TwentyFour7Id != null && saleTypeObj.TwentyFour7Id != 0)
+                        if (saleTypeObj != null && saleTypeObj.TwentyFour7Id != null && saleTypeObj.TwentyFour7Id != 0)
                         {
                             invoiceOrder.TypeOfSaleId = (int)saleTypeObj.TwentyFour7Id;
                         }

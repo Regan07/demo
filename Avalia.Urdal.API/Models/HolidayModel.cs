@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Web;
-
-namespace Avalia.Urdal.API.Models
+﻿namespace Avalia.Urdal.API.Models
 {
     public class HolidayModel
     {

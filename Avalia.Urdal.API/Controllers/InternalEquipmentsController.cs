@@ -1,9 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -11,17 +5,18 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
-using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
 using OfficeOpenXml;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -80,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<PaginationResponse<InternalEquipmentPaginationModel>>> PaginateAndFilter(
             InternalEquipmentPaginationRequest paginationRequest)
         {
-            
+
             return await PaginateInternalEquipments(paginationRequest);
         }
 
@@ -150,7 +145,8 @@ namespace Avalia.Urdal.API.Controllers
                     else if (!string.IsNullOrEmpty(newObj.Serial_Number))
                     {
                         newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
-                        while(allEquipmentsWithoutReference.Any(x => x.Serial_Number == newObj.Serial_Number)) {
+                        while (allEquipmentsWithoutReference.Any(x => x.Serial_Number == newObj.Serial_Number))
+                        {
                             equipmentCloneNumber++;
                             newObj.Serial_Number = $"{newObj.Serial_Number} ({equipmentCloneNumber})";
                         }
@@ -182,7 +178,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<InternalEquipment>> Put(
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<User> userRepository,
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetSingle(x => x.Id == id);
@@ -190,7 +186,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
                 newObj.UpdatedBy = _authServices.GetUserId();
-                
+
                 // sync to sharepoint
                 newObj = await sharePointFolderServices.SyncInternalEquipmentFolder(newObj);
                 return await _dBRepository.Update(newObj);
@@ -321,7 +317,7 @@ namespace Avalia.Urdal.API.Controllers
             return filePath;
         }
 
-        private async  Task<PaginationResponse<InternalEquipmentPaginationModel>> PaginateInternalEquipments (InternalEquipmentPaginationRequest paginationRequest)
+        private async Task<PaginationResponse<InternalEquipmentPaginationModel>> PaginateInternalEquipments(InternalEquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
 

@@ -13,18 +13,18 @@ namespace Avalia.Urdal.DTO
         public string FullName { get; set; }
         public string ToEmailAddress { get; set; }
     }
-    public class BankGuaranteeEmailData: EmailDataBase
+    public class BankGuaranteeEmailData : EmailDataBase
     {
         public int Number { get; set; }
-      
+
     }
-    public class ToDoEmailData: EmailDataBase
+    public class ToDoEmailData : EmailDataBase
     {
         public string TaskStatus { get; set; }
         public string Title { get; set; }
         public DateTime DueDate { get; set; }
     }
-    public class Expertise_EmailDataBase: EmailDataBase
+    public class Expertise_EmailDataBase : EmailDataBase
     {
         public string Title { get; set; }
         public DateTime Expires { get; set; }

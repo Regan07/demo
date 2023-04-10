@@ -365,12 +365,12 @@ namespace Avalia.Urdal.API.Services
                     offerImage.Offer_Id = offer.Id;
                     string webRootPath = _hostingEnvironment.WebRootPath;
                     string filePath = webRootPath + offerImage.File_Path;
-                    if(File.Exists(filePath))
+                    if (File.Exists(filePath))
                     {
                         string fileName = Path.GetFileName(image.File_Path);
                         string newFilePath = ModuleImagesHelper.GetOfferPathAndFilename(_authServices.GetDomain(), _hostingEnvironment.WebRootPath, offer.Id.ToString(), fileName);
                         string destImagePath = _hostingEnvironment.WebRootPath + newFilePath;
-                        if(File.Exists(destImagePath))
+                        if (File.Exists(destImagePath))
                         {
                             File.Delete(destImagePath);
                         }
@@ -504,7 +504,7 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-       
+
         public string GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();

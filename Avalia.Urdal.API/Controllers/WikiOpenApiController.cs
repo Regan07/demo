@@ -5,7 +5,6 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -65,7 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 IDBRepository<OrderChecklist> dbRepository = new DBRepository<OrderChecklist>(_configuration, dbName);
                 var obj = await dbRepository.GetById(id);
-                if(obj == null)
+                if (obj == null)
                 {
                     return NotFound();
                 }
@@ -83,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Updated_By = obj.Updated_By ?? 0;
                     checklist.IncludeFillAndDrain = obj.IncludeFillAndDrain;
                     checklist.NameEdited = obj.NameEdited;
-                    
+
                     /* Set template obj */
                     IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, dbName);
 
@@ -99,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
                 }
             }
-            else if(module_id == (int)ModuleIdConstants.EQUIPMENT)
+            else if (module_id == (int)ModuleIdConstants.EQUIPMENT)
             {
                 IDBRepository<EquipmentChecklist> dbRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
                 var obj = await dbRepository.GetById(id);
@@ -121,7 +120,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Updated_On = obj.Updated_On;
                     checklist.Updated_By = obj.Updated_By ?? 0;
                     checklist.Order_Id = obj.Order_Id ?? 0;
-                    
+
                     /* Set template obj */
                     IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(_configuration, dbName);
                     var checklistTemplate = await checklistRepository.GetSingle(x => x.Id == obj.Checklist_Template_Id);
@@ -163,7 +162,8 @@ namespace Avalia.Urdal.API.Controllers
                     var newObj = await _dBRepository.Update(obj);
                     return true;
                 }
-            } else if ((int)ModuleIdConstants.EQUIPMENT == module)
+            }
+            else if ((int)ModuleIdConstants.EQUIPMENT == module)
             {
                 IDBRepository<EquipmentChecklist> _dBRepository = new DBRepository<EquipmentChecklist>(_configuration, dbName);
                 var obj = await _dBRepository.GetById(id);
@@ -175,7 +175,7 @@ namespace Avalia.Urdal.API.Controllers
                     return true;
                 }
             }
-            
+
             return NotFound();
         }
 
@@ -189,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
                     var headerStr = Request.Headers[Constants.OPEN_API_HEADER];
                     var decryptedStr = HttpUtility.HtmlDecode(headerStr);
                     decryptedStr = EncryptDecryptHelper.Decrypt(decryptedStr);
-                    
+
                     model = JsonConvert.DeserializeObject<WikiShareLinkEncodeModel>(decryptedStr);
                 }
             }
@@ -197,7 +197,7 @@ namespace Avalia.Urdal.API.Controllers
             {
 
             }
-            if(model == null)
+            if (model == null)
             {
                 throw new Exception("Not a valid link!");
             }
@@ -207,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> getDbName(WikiShareLinkEncodeModel model)
         {
             var tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == model.Domain);
-            if(tenantObj == null)
+            if (tenantObj == null)
             {
                 throw new Exception("Not a valid link, no tenant found!");
             }

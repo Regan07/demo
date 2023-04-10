@@ -1,33 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Avalia.Urdal.API.Helpers;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL.ViewModels;
-using Microsoft.AspNetCore.Http;
-using System.Net.Http.Headers;
-using AutoMapper;
 using Avalia.Urdal.DTO.Charts;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -45,7 +28,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             _budgetsRepository = budgetsRepository;
             _budgetServices = budgetServices;
-    }
+        }
 
         [HttpGet]
         [Route("get_view/{module}/{id}/{year}")]
@@ -71,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
                 var obj = await _budgetsRepository.GetSingle(x => x.ProjectId != null && x.ProjectId == id && x.Year == year);
                 if (obj != null)
                 {
-                    
+
                     model.Id = obj.Id;
                     return await _budgetsRepository.Update(model);
                 }

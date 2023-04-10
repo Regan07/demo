@@ -4,11 +4,9 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -33,7 +31,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<SystemUser>> GetByToken(string token)
         {
             var userObj = await _dBRepository.GetSingle(x => x.Password == token);
-            if(userObj == null)
+            if (userObj == null)
             {
                 throw new Exception("Link Expired!");
             }
@@ -67,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
             var userObj = await _dBRepository.GetSingle(x => x.Email != null && x.Email.Equals(email));
             if (userObj != null)
             {
-                if(userObj.IsSharePointUser != null && (bool)userObj.IsSharePointUser)
+                if (userObj.IsSharePointUser != null && (bool)userObj.IsSharePointUser)
                 {
                     throw new System.Exception("No password option is enabled for your user!");
                 }

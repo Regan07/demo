@@ -56,7 +56,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Invoice> Export(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
             var vismaConfig = await _vismaConfigRepository.GetSingle(x => x.Id != 0);
-            if(vismaConfig == null)
+            if (vismaConfig == null)
             {
                 throw new Exception("No visma configuration found!");
             }
@@ -80,11 +80,11 @@ namespace Avalia.Urdal.API.Services
 
             vismaExportHeader.Column_1 = "H";
             var customerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
-            if(customerObj != null && customerObj.Custom_Number != null)
+            if (customerObj != null && customerObj.Custom_Number != null)
             {
                 vismaExportHeader.Column_7 = customerObj.Custom_Number.Value.ToString();//7 kundenummer - CustNo
             }
-            if(orderObj.StartDate != null)
+            if (orderObj.StartDate != null)
             {
                 vismaExportHeader.Column_23 = orderObj.StartDate.Value.ToString("yyyyMMdd");//23 Ordredato - OrdDt (format yyyymmdd)
             }
@@ -95,13 +95,13 @@ namespace Avalia.Urdal.API.Services
             vismaExportHeader.Column_58 = invoice.Your_Reference;
 
             var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-            if(orderEquipments != null && orderEquipments.Count() > 0)
+            if (orderEquipments != null && orderEquipments.Count() > 0)
             {
                 var orderEquipmentObj = orderEquipments.FirstOrDefault();
-                if(orderEquipmentObj != null)
+                if (orderEquipmentObj != null)
                 {
                     var equipment = await _equipmentsRepository.GetById(orderEquipmentObj.Equipment_Id);
-                    if(equipment != null)
+                    if (equipment != null)
                     {
                         vismaExportHeader.Column_30 = equipment.HourMeter != null ? equipment.HourMeter.Value.ToString() : null;
                         vismaExportHeader.Column_83 = equipment.Serial_Number;
@@ -109,10 +109,10 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if(orderObj.ProjectLead_Id != null)
+            if (orderObj.ProjectLead_Id != null)
             {
                 var projectLeadObj = await _usersRepository.GetById((int)orderObj.ProjectLead_Id);
-                if(projectLeadObj != null && !string.IsNullOrEmpty(projectLeadObj.Employee_Number))
+                if (projectLeadObj != null && !string.IsNullOrEmpty(projectLeadObj.Employee_Number))
                 {
                     vismaExportHeader.Column_59 = projectLeadObj.Employee_Number;
                     vismaExportHeader.Column_62 = projectLeadObj.Employee_Number;
@@ -149,15 +149,15 @@ namespace Avalia.Urdal.API.Services
                 line.Column_1 = "L";
                 line.Column_3 = item.Number;
                 line.Column_4 = item.Description;
-                if(item.Qty != null)
+                if (item.Qty != null)
                 {
                     line.Column_5 = item.Qty.Value.ToString();
                 }
-                if(item.Price != null)
+                if (item.Price != null)
                 {
                     line.Column_6 = item.Price.Value.ToString();
                 }
-                if(item.Discount != null)
+                if (item.Discount != null)
                 {
                     line.Column_13 = item.Discount.Value.ToString();
                 }
@@ -178,7 +178,7 @@ namespace Avalia.Urdal.API.Services
             //upload the csv
             await Task.Run(() => UploadToFtp(vismaConfig, ediPath, null));
             //upload the note file
-            if(File.Exists(noteFilePath))
+            if (File.Exists(noteFilePath))
             {
                 await Task.Run(() => UploadToFtp(vismaConfig, noteFilePath, "Memo"));
             }
@@ -280,7 +280,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex.ToString());
                 throw ex;

@@ -1,23 +1,21 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -47,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<DocumentTemplate>> Get()
         {
             var result = await _dBRepository.GetAll();
-            return result.OrderBy(x =>x.Name).ToList();
+            return result.OrderBy(x => x.Name).ToList();
         }
 
         [HttpGet]
@@ -84,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost, DisableRequestSizeLimit]
-        public async Task<ActionResult<DocumentTemplate>> Post([FromServices]IAuthServices autheServices)
+        public async Task<ActionResult<DocumentTemplate>> Post([FromServices] IAuthServices autheServices)
         {
             DocumentTemplate obj = new DocumentTemplate();
 
@@ -183,86 +181,14 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_template_variables")]
         public async Task<ActionResult<TemplateVariablesView>> GetTemplateVariables(
-            [FromServices]IAuthServices authServices,
-            [FromServices]IWebHostEnvironment hostingEnvironment,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IWebHostEnvironment hostingEnvironment,
             int module)
         {
             TemplateVariablesView templateVariablesView = new TemplateVariablesView();
             int userId = authServices.GetUserId();
             templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
-
-            var placeHoldersPath = Path.Combine(hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
-            string moduleName = string.Empty;
-            if (module == (int)ModuleIdConstants.ORDER)//Orders
-            {
-                moduleName = nameof(Order);
-            }
-            else if(module == (int)ModuleIdConstants.CUSTOMER)//Customer
-            {
-                moduleName = nameof(Customer);
-            }
-            else if(module == (int)ModuleIdConstants.EQUIPMENT)//Equipment
-            {
-                moduleName = nameof(Equipment);
-            }
-            else if (module == (int)ModuleIdConstants.OFFER)//Offer
-            {
-                moduleName = nameof(Offer);
-            }
-            else if (module == (int)ModuleIdConstants.PROJECT)//Project
-            {
-                moduleName = nameof(Project);
-            }
-            else if (module == (int)ModuleIdConstants.EMPLOYEE)//Employee
-            {
-                moduleName = nameof(DAL.Models.User);
-            }
-            else if (module == (int)ModuleIdConstants.BUILDING)//Building
-            {
-                moduleName = nameof(Building);
-            }
-            else if (module == (int)ModuleIdConstants.EVENT)//Event
-            {
-                moduleName = nameof(Event);
-            }
-            else if (module == (int)ModuleIdConstants.CHEMICALLIST)//ChemicalList
-            {
-                moduleName = nameof(ChemicalList);
-            }
-            else if (module == (int)ModuleIdConstants.EXPERTISE)//Expertise
-            {
-                moduleName = nameof(Expertise);
-            }
-            else if (module == (int)ModuleIdConstants.TASK)//Todo
-            {
-                moduleName = nameof(ToDo);
-            }
-            else if (module == (int)ModuleIdConstants.INTERNAL_EQUIPMENT)//InternalEquipment
-            {
-                moduleName = nameof(InternalEquipment);
-            }
-            string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
-            if (System.IO.File.Exists(filePath))
-            {
-                var fileContent = System.IO.File.ReadAllText(filePath);
-                if (!string.IsNullOrEmpty(fileContent))
-                {
-                    if(fileContent.Contains("\r"))
-                    {
-                        fileContent = fileContent.Replace("\r", string.Empty);
-                    }
-                    if (fileContent.Contains("\n"))
-                    {
-                        fileContent = fileContent.Replace("\n", string.Empty);
-                    }
-                    var variables = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
-                    templateVariablesView.ModuleFields = variables;
-                }
-            }
-            else
-            {
-                throw new Exception("No such file found: " + filePath);
-            }
+            templateVariablesView.ModuleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             return templateVariablesView;
         }
 
@@ -274,6 +200,29 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
             return result;
+        }
+
+        [HttpPost]
+        [Route("get_placeholder_fields")]
+        public ActionResult<List<ModuleWithFieldsList>> GetPlaceholderFieldsByModules(
+            List<int> moduleIds)
+        {
+            if (moduleIds != null && moduleIds.Count > 0)
+            {
+                List<ModuleWithFieldsList> moduleWithFields = new List<ModuleWithFieldsList>();
+                foreach (int module in moduleIds)
+                {
+                    ModuleWithFieldsList moduleWithField = new ModuleWithFieldsList();
+                    moduleWithField.Module = module;
+                    moduleWithField.Fields = _moduleFolderServices.GetModuleFieldsByModule(module);
+                    moduleWithFields.Add(moduleWithField);
+                }
+                return moduleWithFields;
+            }
+            else
+            {
+                return NotFound();
+            }
         }
     }
 }

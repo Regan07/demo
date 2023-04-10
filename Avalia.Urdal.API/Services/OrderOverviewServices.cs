@@ -4,7 +4,6 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Dapper;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -1225,7 +1224,7 @@ namespace Avalia.Urdal.API.Services
             var rentalApprovals = await _orderRentalApprovalsRepository.GetMultiple(x => !x.IsApproved);
 
             List<OrderRentalApprovalList> approvalList = new List<OrderRentalApprovalList>();
-           // var allOrderoverviewApprovalList = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId > 0 && (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Created_On != null);
+            // var allOrderoverviewApprovalList = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId > 0 && (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Created_On != null);
             if (rentalApprovals != null && rentalApprovals.Count() > 0)
             {
                 var rentalApprovalsGroupedByDateList = rentalApprovals.OrderByDescending(x => x.EndDate).GroupBy(x => x.CreatedOn.Date);
@@ -1305,7 +1304,8 @@ namespace Avalia.Urdal.API.Services
                                                     if (pricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
                                                     {
                                                         equipment.PerDay = (decimal)rentalType.Sum(x => x.PriceExVat);
-                                                    } else if (pricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                                                    }
+                                                    else if (pricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                                                     {
                                                         equipment.PerDay = ((decimal)rentalType.Sum(x => x.PriceExVat) / 31);
                                                     }
@@ -2065,7 +2065,7 @@ namespace Avalia.Urdal.API.Services
         public async Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental)
         {
             var equipmentObj = await _equipmentRepository.GetById(equipmentId);
-            if(equipmentObj != null && equipmentObj.AvailableForRental)
+            if (equipmentObj != null && equipmentObj.AvailableForRental)
             {
                 //if it is a rental equipment don't do auto adding of products
                 return;

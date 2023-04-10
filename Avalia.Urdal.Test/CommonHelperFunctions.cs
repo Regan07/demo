@@ -29,7 +29,7 @@ namespace Avalia.Urdal.Test
             string lastName = string.Empty;
             CommonHelper.GetFirstAndLastNameFromName(name, out firstName, out lastName);
             bool result = false;
-            if(firstName == "Ruban" && lastName == "Felix Joshva")
+            if (firstName == "Ruban" && lastName == "Felix Joshva")
             {
                 result = true;
             }

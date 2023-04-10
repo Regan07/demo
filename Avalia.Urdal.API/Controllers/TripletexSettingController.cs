@@ -1,9 +1,8 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 
@@ -25,8 +24,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<ActionResult<TripletexSetting>> Get()
         {
-            var obj = await _commonManipulations.GetSingle(x =>x.Id != 0);
-            if(obj == null)
+            var obj = await _commonManipulations.GetSingle(x => x.Id != 0);
+            if (obj == null)
             {
                 obj = new TripletexSetting();
             }

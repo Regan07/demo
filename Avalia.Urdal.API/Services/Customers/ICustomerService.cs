@@ -1,7 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Customers
@@ -12,5 +10,6 @@ namespace Avalia.Urdal.API.Services.Customers
         Task<string> ExportCustomers(List<int> customerIds);
         Task ImportCustomers(string filePath);
         Task CreateMainAddressAndFacilityAddress(Customer customer);
+        Task<int> GetNextCustomerNumber();
     }
 }

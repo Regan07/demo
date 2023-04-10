@@ -19,7 +19,7 @@ namespace Avalia.Urdal.API.Services
             IConfiguration configuration)
         {
             _hostingEnvironment = hostingEnvironment;
-             _smtpConfiguration = smtpConfiguration;
+            _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
         }
 

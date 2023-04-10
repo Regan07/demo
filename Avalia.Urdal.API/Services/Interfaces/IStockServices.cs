@@ -1,9 +1,7 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
@@ -19,7 +17,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportMonthUsageData(List<int> productGroupIds);
 
         Task<bool> QuickChangeLocationOnStock(WarehouseOrder warehouseOrder, QuickLocationChange locationChange);
-       // Task<bool> UpdateAvailableQtyOnExistingProducts(List<int> productId, List<Product> products);
-       // bool checkIsProductionOrder(List<Order> orders, OrderOverview material);
+        // Task<bool> UpdateAvailableQtyOnExistingProducts(List<int> productId, List<Product> products);
+        // bool checkIsProductionOrder(List<Order> orders, OrderOverview material);
     }
 }

@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -162,7 +159,8 @@ namespace Avalia.Urdal.API.Models
                                                             "avalia@malermesterurdal.no",
                                                             "vitali@avalia.no",
                                                             "timothy@avalia.no",
-                                                            "sumaiya@processdrive.com"
+                                                            "sumaiya@processdrive.com",
+                                                            "rosy@processdrive.com"
                                                 };
 
         public static int INVALID_TOKEN_STATUS_CODE = 410;
@@ -276,7 +274,7 @@ namespace Avalia.Urdal.API.Models
         public static string BG_JOB_STATUS_PARTIALLY_COMPLETED = "partially_completed";
         public static string BG_JOB_STATUS_COMPLETED = "completed";
         public static string BG_JOB_STATUS_FAILED = "failed";
-        
+
         public static string BG_JOB_ACTION_BULK_DOC_META_UPDATE = "bulk_doc_meta_update";
         public static string BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE = "bulk_doc_header_footer_update";
 
@@ -287,8 +285,7 @@ namespace Avalia.Urdal.API.Models
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
 
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
-
+        public const string STANDARD_FOOTER = "standard_footer";
         public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
-
     }
 }

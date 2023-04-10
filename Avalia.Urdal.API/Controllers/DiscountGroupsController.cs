@@ -1,17 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -51,9 +50,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_by_product/{product_id}")]
         public async Task<ActionResult<DiscountGroup>> GetByProduct(
-            [FromServices]IDBRepository<Product> productsRepository,
-            [FromServices]IDBRepository<ProductSupplier> productSupplierRepository,
-            [FromServices]IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<ProductSupplier> productSupplierRepository,
+            [FromServices] IDBRepository<Customer> customersRepository,
             int product_id)
         {
             DiscountGroup discountGroup = new DiscountGroup();
@@ -61,18 +60,18 @@ namespace Avalia.Urdal.API.Controllers
             if (productObj != null)
             {
                 var mainSupplierObj = await productSupplierRepository.GetSingle(x => x.ProductId == productObj.Id && x.IsMain);
-                if(mainSupplierObj != null)
+                if (mainSupplierObj != null)
                 {
                     var supplier = await customersRepository.GetById(mainSupplierObj.SupplierId);
-                    if(supplier != null)
+                    if (supplier != null)
                     {
                         discountGroup = await _commonManipulations.GetSingle(x => x.Group_Id == productObj.Group_Id
                             && x.CustomerPriority_Id == supplier.Priority);
                     }
-                    
+
                 }
             }
-            if(discountGroup == null)
+            if (discountGroup == null)
             {
                 discountGroup = new DiscountGroup();
             }
@@ -82,9 +81,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_by_product_for_order/{product_id}")]
         public async Task<ActionResult<DiscountGroup>> GetByProductForOrder(
-            [FromServices]IDBRepository<Product> productsRepository,
-            [FromServices]IDBRepository<Order> ordersRepository,
-            [FromServices]IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<Order> ordersRepository,
+            [FromServices] IDBRepository<Customer> customersRepository,
             int product_id, int order_id)
         {
             DiscountGroup discountGroup = new DiscountGroup();
@@ -124,7 +123,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<DiscountGroup>> Post(DiscountGroup obj)
         {
             var existingObjs = await _commonManipulations.GetAll();
-            if(obj.Id == 0)
+            if (obj.Id == 0)
             {
                 if (existingObjs.Any(x => x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
                 {

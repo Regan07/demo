@@ -1,15 +1,10 @@
-﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -23,17 +18,20 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<VismaBusinessApiConfiguration> _vismaBusinessApiConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly ILoggerManager _logger;
 
         public VismaBusinessServices(
             IDBRepository<VismaBusinessApiConfiguration> vismaBusinessApiConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Invoice> invoiceRepository,
             ILoggerManager logger)
         {
             _vismaBusinessApiConfigRepository = vismaBusinessApiConfigRepository;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
+            _invoiceRepository = invoiceRepository;
             _logger = logger;
         }
 
@@ -80,7 +78,8 @@ namespace Avalia.Urdal.API.Services
                     if (model.Id > 0)
                     {
                         model = await _vismaBusinessApiConfigRepository.Update(model);
-                    } else
+                    }
+                    else
                     {
                         model = await _vismaBusinessApiConfigRepository.Add(model);
                     }
@@ -89,11 +88,24 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(model.AccessToken))
             {
-                throw new Exception("visma business configuration access token missing");
+                throw new Exception("Invalid configuration/missing access token");
             }
 
-
             return model;
+        }
+
+        public async Task<List<VismaBusinessVoucherTypes>> GetVoucherTypes()
+        {
+            var response = await MakeAPIRequest("GET", "VoucherTypes");
+            var voucherTypes = JsonConvert.DeserializeObject<List<VismaBusinessVoucherTypes>>(response);
+            return voucherTypes;
+        }
+
+        public async Task<List<VismaBusinessCurrency>> GetCurrencies()
+        {
+            var response = await MakeAPIRequest("GET", "Currencies");
+            var currencies = JsonConvert.DeserializeObject<List<VismaBusinessCurrency>>(response);
+            return currencies;
         }
 
 
@@ -117,7 +129,8 @@ namespace Avalia.Urdal.API.Services
                     response = await MakeAPIRequest("GET", $"Customers/{vismaCustomer.id}", vismaCustomer);
                     vismaCustomer = JsonConvert.DeserializeObject<VismaBusinessCustomerModel>(response);
 
-                } else
+                }
+                else
                 {
                     vismaCustomer.customerNo = 0;
                     var response = await MakeAPIRequest("POST", "Customers", vismaCustomer);
@@ -126,7 +139,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         customer.Custom_Number = vismaCustomer.customerNo;
                         customer.VismaBusiness_Id = vismaCustomer.id;
-                    } else
+                    }
+                    else
                     {
                         var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
                         if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
@@ -135,7 +149,8 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-            } else if (customer.IsSupplier == true)
+            }
+            else if (customer.IsSupplier == true)
             {
                 var vismaSupplier = mapCustomerToVismaSupplier(customer);
 
@@ -213,27 +228,90 @@ namespace Avalia.Urdal.API.Services
 
         #endregion Customer
 
-        public async Task<VismaBusinessOrderModel> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        //public async Task<VismaBusinessOrderModel> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        //{
+        //    var vismaOrder = mapInvoiceToVismaOrder(invoice);
+
+        //    return vismaOrder;
+        //}
+
+        public async Task<VismaBusinessBatch> SyncInvoiceBatch(Invoice invoice)
         {
-            var vismaOrder = mapInvoiceToVismaOrder(invoice);
+            var configModel = await getVismaBusinessConfiguration();
+            var vismaOrder = mapInvoiceToVismaOrder(invoice, configModel);
+
+            var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
+            vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
+            if (vismaOrder != null && vismaOrder.id > 0)
+            {
+                invoice.VismaBusiness_Id = vismaOrder.id;
+                await _invoiceRepository.Update(invoice);
+            }
+            else
+            {
+                var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
+                if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
+                {
+                    throw new Exception(errorObj.detail);
+                }
+            }
 
             return vismaOrder;
         }
 
-        private VismaBusinessOrderModel mapInvoiceToVismaOrder(Invoice invoice)
+        private VismaBusinessBatch mapInvoiceToVismaOrder(Invoice invoice, VismaBusinessApiConfiguration configModel)
         {
-            var vismaOrder = new VismaBusinessOrderModel();
-            vismaOrder.orderDate = (DateTime)invoice.Invoice_Date;
+            var vismaBatch = new VismaBusinessBatch();
+            vismaBatch.origin = 1; // Manual register
+            if (invoice.Type == 1)
+            {
+                vismaBatch.voucherSeriesNo = configModel.InvoiceVoucherSeriesNo ?? 0;
+            }
+            else if (invoice.Type == 2)
+            {
+                vismaBatch.voucherSeriesNo = configModel.CreditNoteVoucherSeriesNo ?? 0;
+            }
+            vismaBatch.valueDate = (DateTime)invoice.Invoice_Date;
+            invoice.Comments = invoice.Comments.Trim();
+            vismaBatch.description = string.IsNullOrEmpty(invoice.Comments) ? $"{(invoice.Type == 1 ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}" : invoice.Comments.Substring(0, 79);
+            vismaBatch.period = DateTime.Now.Month;
+            vismaBatch.year = DateTime.Now.Year;
+            vismaBatch.vouchers = new List<VismaBusinessVocher>();
 
-            return vismaOrder;
+            var invoiceVocher = new VismaBusinessVocher();
+            invoiceVocher.creditAccountNo = configModel.CreditAccount ?? 0;
+            invoiceVocher.creditTaxCode = 0;
+            invoiceVocher.debitAccountNo = configModel.DebitAccount ?? 0;
+            invoiceVocher.debitTaxCode = 0;
+            invoiceVocher.invoiceNo = invoice.Number.ToString();
+            invoiceVocher.voucherDate = (DateTime)invoice.Invoice_Date;
+            invoiceVocher.valueDate = (DateTime)invoice.Invoice_Date;
+            invoiceVocher.dueDate = (DateTime)invoice.Due_Date;
+
+            if (invoice.Type == 1)
+            {
+                invoiceVocher.voucherType = configModel.InvoiceVoucherType ?? 0;
+                invoiceVocher.text = configModel.InvoiceVoucherName;
+            }
+            else if (invoice.Type == 2)
+            {
+                invoiceVocher.voucherType = configModel.CreditNoteVoucherType ?? 0;
+                invoiceVocher.text = configModel.CreditNoteVoucherName;
+            }
+            invoiceVocher.currencyNo = configModel.CurrencyNo ?? 0;
+            invoiceVocher.amountDomestic = invoice.Grand_Total ?? 0;
+            invoiceVocher.amountInCurrency = invoice.Grand_Total ?? 0;
+            vismaBatch.vouchers.Add(invoiceVocher);
+
+            return vismaBatch;
         }
 
-        private async Task<string> MakeAPIRequest(string method, string url, object formData)
+        private async Task<string> MakeAPIRequest(string method, string url, object formData = null)
         {
             try
             {
                 var vismaBusinessApiConfig = await getVismaBusinessConfiguration();
-                
+
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{vismaBusinessApiConfig.AccessToken}");
 
@@ -266,7 +344,8 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
-    
+
     }
 }
+
 

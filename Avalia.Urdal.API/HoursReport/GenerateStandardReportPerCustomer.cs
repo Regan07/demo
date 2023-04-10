@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.DAL.Models;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
@@ -281,9 +280,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                 worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
                                 excelColumnIndex++;
                             }
-                           
+
                         }
-                        
+
                         // SUM
                         row++;
                         var sumCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];

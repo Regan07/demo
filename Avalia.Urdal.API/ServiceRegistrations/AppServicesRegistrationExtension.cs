@@ -1,19 +1,19 @@
-﻿using Avalia.Urdal.API.Services.CommonSettings;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.ReportServices.Interfaces;
-using Avalia.Urdal.API.ReportServices;
-using Avalia.Urdal.API.Services.Interface;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.CoBuilder;
 using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
-using Avalia.Urdal.API.Services.UserAccess;
-using Avalia.Urdal.API.Services.Hours;
+using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Customers;
-using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.DashbaordCalender;
-using Avalia.Urdal.API.Services.Charts;
+using Avalia.Urdal.API.Services.Hours;
+using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.NotificationServices;
+using Avalia.Urdal.API.Services.UserAccess;
 using Avalia.Urdal.DAL.AllChartsDAL;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
 {
@@ -116,6 +116,11 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             /* Order equipment rental */
             services.AddScoped<IOrderRentalEquipmentServices, OrderRentalEquipmentServices>();
+
+            // Default mail content
+            services.AddScoped<IDefaultMailContentServices, DefaultMailContentServices>();
+
+            services.AddScoped<IChemicalListServices, ChemicalListServices>();
         }
     }
 }

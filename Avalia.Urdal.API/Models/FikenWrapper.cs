@@ -1,7 +1,5 @@
-﻿using Avalia.Urdal.DAL.AdminModels;
-using Avalia.Urdal.DAL.Models;
+﻿using System;
 using System.Collections.Generic;
-using System;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -33,8 +31,8 @@ namespace Avalia.Urdal.API.Models
         public bool supplier { get; set; }
         //public long bankAccountNumber { get; set; }
         //public List<FikenContactPerson> contactPerson { get; set; }
-       // public string currency { get; set; }
-       // public string language { get; set; }
+        // public string currency { get; set; }
+        // public string language { get; set; }
         public bool inactive { get; set; }
         public int daysUntilInvoicingDueDate { get; set; }
         public FikenAddress address { get; set; }
@@ -106,10 +104,10 @@ namespace Avalia.Urdal.API.Models
 
     public class FikenInvoiceLine
     {
-        public decimal net { get; set; } 
+        public decimal net { get; set; }
         //public decimal vat { get; set; }
         public string vatType { get; set; }
-       // public decimal gross { get; set; }
+        // public decimal gross { get; set; }
         public decimal vatInPercent { get; set; }
         public decimal unitPrice { get; set; }
         public decimal quantity { get; set; }

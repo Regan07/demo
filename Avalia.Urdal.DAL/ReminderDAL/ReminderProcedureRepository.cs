@@ -1,23 +1,20 @@
-﻿using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
 using Dapper;
 using Microsoft.Extensions.Configuration;
-using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
-using System.Text;
 
 namespace Avalia.Urdal.DAL.ReminderDAL
 {
-    public class ReminderProcedureRepository: IReminderProcedureRepository
+    public class ReminderProcedureRepository : IReminderProcedureRepository
     {
         private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
-       // private readonly ITenantProvider _tenantProvider;
+        // private readonly ITenantProvider _tenantProvider;
         public ReminderProcedureRepository(IConfiguration configuration, string dbName)
         {
             _configuration = configuration;
@@ -37,14 +34,14 @@ namespace Avalia.Urdal.DAL.ReminderDAL
         {
             string query = @"select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='pending'
                             union all
-                            select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='failed' and Number_Of_try!>3  and Notification_Type='" + Enum_NotificationCode .Due_Task_Reminder.ToString()+ "'";
+                            select Id,rel_id,notification_type from NotificationsQueueEmail where notification_status='failed' and Number_Of_try!>3  and Notification_Type='" + Enum_NotificationCode.Due_Task_Reminder.ToString() + "'";
             DynamicParameters parameters = new DynamicParameters();
             return _con.Query<NotificationsQueueEmailModel>(query, parameters, commandType: CommandType.Text).ToList();
         }
         public int UpdateNotificationsStatus_InBulk(string ids)
         {
             string query = "update NotificationsQueueEmail set Notification_Status='in-queue' where id in (select * from string_split(@ids,','))";
-            
+
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@ids", ids);
             return _con.Query<int>(query, parameters, commandType: CommandType.Text).FirstOrDefault();
@@ -80,7 +77,7 @@ namespace Avalia.Urdal.DAL.ReminderDAL
             return _con.Query<BankGuaranteeEmailData>(query, parameters, commandType: CommandType.Text).ToList();
         }
         #endregion
-           public Expertise_EmailDataBase GetExpertiseEmails_ById(int id)
+        public Expertise_EmailDataBase GetExpertiseEmails_ById(int id)
         {
             string query = @"select Exper.*,usr.Email  as ToEmailAddress,usr.Name as FullName  from Expertise as  Exper
                     inner join

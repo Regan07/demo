@@ -5,11 +5,9 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -41,7 +39,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var viewModel = mapper.Map<OrderPlanViewModel>(item);
                 var userObj = allUsers.FirstOrDefault(x => x.Id == item.EmployeeId);
-                if(userObj != null)
+                if (userObj != null)
                 {
                     viewModel.EmployeeName = userObj.Name;
                     viewModel.EmployeeColor = userObj.Color;
@@ -103,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 foreach (var model in models)
                 {
-                    if(model.Employees != null && model.Employees.Count > 0)
+                    if (model.Employees != null && model.Employees.Count > 0)
                     {
                         foreach (var employee in model.Employees)
                         {
@@ -120,7 +118,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
-                    
+
                 }
             }
             return result;

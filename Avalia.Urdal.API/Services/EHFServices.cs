@@ -180,6 +180,10 @@ namespace Avalia.Urdal.API.Services
                                 new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Ref_Invoice_Number)
                             )
                         ) : null,
+                    //OriginatorDocumentReference
+                    invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
+                        ) : null,
                     //ContractDocumentReference
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cacXmlns + "ContractDocumentReference",
                             new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Contact)
@@ -375,12 +379,13 @@ namespace Avalia.Urdal.API.Services
 
             XDocument doc = XDocument.Load(fileName);
             string msg = "";
-            doc.Validate(schemas, (o, e) => {
+            doc.Validate(schemas, (o, e) =>
+            {
                 msg += e.Message + Environment.NewLine;
             });
-            if(!string.IsNullOrEmpty(msg))
+            if (!string.IsNullOrEmpty(msg))
             {
-                throw new Exception("Validation failed: "+ msg);
+                throw new Exception("Validation failed: " + msg);
             }
         }
 
@@ -401,7 +406,7 @@ namespace Avalia.Urdal.API.Services
             List<XElement> listOfElements = new List<XElement>();
             int count = 1;
             bool canShowProductNumberInEHF = true;
-            if(systemConfiguration != null && systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF)
+            if (systemConfiguration != null && systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF)
             {
                 canShowProductNumberInEHF = false;
             }
@@ -413,7 +418,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     taxCode = "E";
                 }
-                
+
                 listOfElements.Add(new XElement(cacXmlns + lineValue,
                     new XElement(cbcXmlns + "ID", new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), count),
                     invoiceItem.Qty != null ? new XElement(cbcXmlns + invoicedQuantity, new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), !string.IsNullOrEmpty(invoiceItem.UnitName) ? new XAttribute("unitCode", GetUnitValue(invoiceItem.UnitName)) : new XAttribute("unitCode", "STK"), invoiceItem.Qty) : null,

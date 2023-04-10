@@ -31,12 +31,12 @@ namespace Avalia.Urdal.API.Services
         {
             var userObj = await _usersRepository.GetById(hourObj.User_Id ?? 0);
             var hrEmails = await getHrResponsibleEmails(userObj);
-            if(hrEmails != null && hrEmails.Count > 0)
+            if (hrEmails != null && hrEmails.Count > 0)
             {
                 string subject = "";
 
                 var subjectTranslation = await _translationsRepository.GetSingle(x => x.SectionKey != null && x.Key != null && x.SectionKey == "timer" && x.Key == "leavenotificationsubject");
-                if(subjectTranslation != null)
+                if (subjectTranslation != null)
                 {
                     subject = subjectTranslation.No_Value;
                 }
@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Services
                 string body = string.Empty;
 
                 var bodyTranslation = await _translationsRepository.GetSingle(x => x.SectionKey != null && x.Key != null && x.SectionKey == "timer" && x.Key == "leavenotificationbody");
-                if(bodyTranslation != null)
+                if (bodyTranslation != null)
                 {
                     body = bodyTranslation.No_Value;
                 }
@@ -56,18 +56,18 @@ namespace Avalia.Urdal.API.Services
                 {
                     userName = userObj.Name;
                 }
-                if(hourObj.Start_Date != null)
+                if (hourObj.Start_Date != null)
                 {
                     startDate = hourObj.Start_Date.Value.ToString("dd.MM.yyyy");
                 }
-                if(hourObj.End_Date != null)
+                if (hourObj.End_Date != null)
                 {
                     endDate = hourObj.End_Date.Value.ToString("dd.MM.yyyy");
                 }
-                if(hourObj.AbsenceType_Id != null)
+                if (hourObj.AbsenceType_Id != null)
                 {
                     var absenceTypeObj = await _absencesRepository.GetSingle(x => x.Id == hourObj.AbsenceType_Id);
-                    if(absenceTypeObj != null)
+                    if (absenceTypeObj != null)
                     {
                         type = absenceTypeObj.Name;
                     }
@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Services
             if (userObj != null && !string.IsNullOrEmpty(userObj.HR_ResponsibleIds))
             {
                 var userIds = JsonConvert.DeserializeObject<List<int>>(userObj.HR_ResponsibleIds);
-                if(userIds != null && userIds.Count > 0)
+                if (userIds != null && userIds.Count > 0)
                 {
                     var users = await _usersRepository.GetMultiple(x => userIds.Contains(x.Id));
                     foreach (var hrUserObj in users)
@@ -95,7 +95,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                
+
             }
             return hrEmails;
         }

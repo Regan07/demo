@@ -1,7 +1,6 @@
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
@@ -901,7 +900,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                    
+
                 var moduleFolderId = await getEquipmentBaseFolder();
                 var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
                 string name = ModuleFolderNamingHelper.GetEquipmentFolderName(obj, modelObj);
@@ -928,7 +927,7 @@ namespace Avalia.Urdal.API.Services
             }
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                
+
                 var moduleFolderId = await getInternalEquipmentBaseFolder();
                 var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
                 var name = ModuleFolderNamingHelper.GetInternalEquipmentFolderName(obj, modelObj);
@@ -1120,7 +1119,8 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(obj);
                     return new SharePointExpenseWrapper() { ExpenseSharepoint_Id = obj.ExpenseSharepoint_Id, ExpenseSharepoint_WebUrl = obj.ExpenseSharepoint_Link };
                 }
-            } else
+            }
+            else
             {
                 return new SharePointExpenseWrapper() { ExpenseSharepoint_Id = obj.ExpenseSharepoint_Id, ExpenseSharepoint_WebUrl = obj.ExpenseSharepoint_Link }; ;
             }

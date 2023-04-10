@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Hours
 {
-    public class HoursService: IHoursService
+    public class HoursService : IHoursService
     {
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IAuthServices _authServices;
@@ -72,15 +72,15 @@ namespace Avalia.Urdal.API.Services.Hours
             parameters.Add("@employees", employees);
 
             //_authServices.GetUserId();
-            IEnumerable<HourDetailModel>  hours = await _dBProcedureManipulations.GetHoursReport(parameters);
+            IEnumerable<HourDetailModel> hours = await _dBProcedureManipulations.GetHoursReport(parameters);
             if (filter.State == "invoiced")
             {
-                hours = hours.Where(x => x.Invoice_Id > 0 && x.State =="approved");
+                hours = hours.Where(x => x.Invoice_Id > 0 && x.State == "approved");
             }
             //var _checkPM= ordersRepository.GetById()
             if (!_authServices.IsAdmin())
             {
-                hours= hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId());
+                hours = hours.Where(x => x.User_Id == _authServices.GetUserId() || x.ProjectLead_Id == _authServices.GetUserId());
             }
 
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -113,13 +113,13 @@ namespace Avalia.Urdal.API.Services.Hours
 
                 worksheet.Cells[$"{columns[column]}{row}"].Value = "Dato";//Date
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
-                
-                
+
+
                 column++;
                 worksheet.Cells[$"{columns[column]}{row}"].Value = "Uke";//Week
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
-                
-               
+
+
                 if (havingProjectModule)
                 {
                     column++;
@@ -130,7 +130,7 @@ namespace Avalia.Urdal.API.Services.Hours
                     worksheet.Cells[$"{columns[column]}{row}"].Value = "prosjekt navn";//Order
                     worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
                 }
-                
+
                 column++;
                 worksheet.Cells[$"{columns[column]}{row}"].Value = havingProjectModule ? "Ordre nummer" : "Prosjekt nummer"; // Order
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
@@ -138,15 +138,15 @@ namespace Avalia.Urdal.API.Services.Hours
                 column++;
                 worksheet.Cells[$"{columns[column]}{row}"].Value = havingProjectModule ? "Ordre navn" : "prosjekt navn";//Order
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
-                
+
                 column++;
                 worksheet.Cells[$"{columns[column]}{row}"].Value = "Klokkeslett";//Clock time 07:00 - 11:00
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
-                
+
                 column++;
                 worksheet.Cells[$"{columns[column]}{row}"].Value = "Timer";//Hours
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
-                
+
                 column++;
                 worksheet.Cells[$"{columns[column]}{row}"].Value = "Tillegg"; // Additions
                 worksheet.Cells[$"{columns[column]}{row}"].Style.Font.Bold = true;
@@ -181,16 +181,16 @@ namespace Avalia.Urdal.API.Services.Hours
 
 
                 //Insert Data in the sheet
-                foreach (var item in hours.OrderBy(x=>x.Start_Date))
+                foreach (var item in hours.OrderBy(x => x.Start_Date))
                 {
                     row++;
                     column = 0;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = item.Start_Date.Value.ToString("dd.MM.yyyy");
-                    
+
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.GetIso8601WeekOfYear(item.Start_Date.Value).ToString();
-                    
-                                      
+
+
                     if (havingProjectModule)
                     {
                         column++;
@@ -201,13 +201,13 @@ namespace Avalia.Urdal.API.Services.Hours
 
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = item.OrderNumber;
-                    
+
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = item.OrderName;
-                    
+
                     column++;
-                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.Start_Date.Value.ToString("HH:mm") +"-"+ item.End_Date.Value.ToString("HH:mm");
-                    
+                    worksheet.Cells[$"{columns[column]}{row}"].Value = item.Start_Date.Value.ToString("HH:mm") + "-" + item.End_Date.Value.ToString("HH:mm");
+
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Amount ?? 0);
 
@@ -231,7 +231,8 @@ namespace Avalia.Urdal.API.Services.Hours
                                     }
                                 }
                             }
-                        }catch
+                        }
+                        catch
                         {
                         }
                     }
@@ -239,7 +240,7 @@ namespace Avalia.Urdal.API.Services.Hours
 
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.Break_Hr ?? 0);
-                    
+
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(item.To_Invoice ?? 0);
 
@@ -254,7 +255,7 @@ namespace Avalia.Urdal.API.Services.Hours
 
                     column++;
                     worksheet.Cells[$"{columns[column]}{row}"].Value = item.Comments;
-                    
+
                     column++;
                     if (item.State == "approved")
                     {
@@ -264,9 +265,9 @@ namespace Avalia.Urdal.API.Services.Hours
                         }
                         else
                         {
-                            worksheet.Cells[$"{columns[column]}{row}"].Value = item.ApprovedByName ;
+                            worksheet.Cells[$"{columns[column]}{row}"].Value = item.ApprovedByName;
                         }
-                        
+
                     }
                     else
                     {

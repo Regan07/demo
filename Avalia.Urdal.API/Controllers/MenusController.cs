@@ -4,8 +4,8 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Net;
@@ -34,7 +34,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (request.WebPageId != 0)
                 {
                     var _existingRecord = await _webPageDb.GetById(request.WebPageId);
-                   
+
                     if (!string.IsNullOrEmpty(request.Name_EN))
                     {
                         _existingRecord.Name_EN = request.Name_EN;
@@ -47,7 +47,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         _existingRecord.Name_PO = request.Name_PO;
                     }
-                    if (_existingRecord.Order_No!= request.Order_No)
+                    if (_existingRecord.Order_No != request.Order_No)
                     {
                         _existingRecord.Order_No = request.Order_No;
                     }
@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Controllers
                     //}
                     await _webPageDb.Update(_existingRecord);
                 }
-                
+
                 return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
             }
             catch (Exception ex)

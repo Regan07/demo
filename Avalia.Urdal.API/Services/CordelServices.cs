@@ -1,18 +1,13 @@
-﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
-using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -42,8 +37,8 @@ namespace Avalia.Urdal.API.Services
             var result = new List<CordelWorkingHourCategory>();
             var response = await MakeAPIRequest("GET", "WorkingHourCategories", null);
             var workingHourCategoryList = JsonConvert.DeserializeObject<List<CordelWorkingHourCategory>>(response);
-            
-            if (workingHourCategoryList != null  && workingHourCategoryList.Count > 0)
+
+            if (workingHourCategoryList != null && workingHourCategoryList.Count > 0)
             {
                 result = workingHourCategoryList;
             }
@@ -137,7 +132,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
-    
+
     }
 }
 

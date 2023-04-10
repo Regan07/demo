@@ -2,16 +2,14 @@
 using Avalia.Urdal.DTO.Charts;
 using Dapper;
 using Microsoft.Extensions.Configuration;
-using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
-using System.Text;
 
 namespace Avalia.Urdal.DAL.AllChartsDAL
 {
-    public class AllChartsProcedureRepository: IAllChartsProcedureRepository
+    public class AllChartsProcedureRepository : IAllChartsProcedureRepository
     {
         private readonly IDbConnection _con;
         private readonly IConfiguration _configuration;
@@ -29,7 +27,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 
         public List<OrdersCost_Vs_Earning_Chart> GetOrdersCost_Vs_Earning_Chart(int orderId)
         {
-          
+
             //TODO : After test, following query will convert in proc
             string query = @"SET NOCOUNT ON;    
                  SELECT     
@@ -57,7 +55,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                  group by  Month(OrderOverview.Created_On)";
 
             DynamicParameters parameters = new DynamicParameters();
-          //  parameters.Add("@Year", year);
+            //  parameters.Add("@Year", year);
             if (orderId > 0)
             {
                 query = query.Replace("#queryWithOrderId", " and  OrderOverview.Order_Id = @order_id ");

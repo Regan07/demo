@@ -39,9 +39,9 @@ namespace Avalia.Urdal.API.Services
                     return null;
                 }
             }
-           
+
         }
-       
+
         static Dictionary<int, string> _monthsEN = new Dictionary<int, string>
         {
             {1, "January"},

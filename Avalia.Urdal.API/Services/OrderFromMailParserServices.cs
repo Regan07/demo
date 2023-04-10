@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -33,6 +34,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
 
         private readonly IOrderOverviewServices _orderOverViewService;
         private readonly IProductPriceHistoryServices _productPriceHistoryServices;
@@ -59,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _orderTypeRepository = new DBRepository<OrderType>(configuration, dbName);
             _salesAccountRepository = new DBRepository<SalesAccount>(configuration, dbName);
             _userRepository = new DBRepository<User>(configuration, dbName);
+            _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(configuration, dbName);
 
             _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, dbName);
             _orderOverViewService = orderOverViewService;
@@ -87,7 +90,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.IsCustomer = true;
                             customer.IsPrivateCustomer = false;
-                        } else if (systemConfig.DefaultCustomerType == 2)
+                        }
+                        else if (systemConfig.DefaultCustomerType == 2)
                         {
                             customer.IsPrivateCustomer = true;
                             customer.IsCustomer = false;
@@ -96,7 +100,20 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 IEnumerable<Customer> allCustomers = await _customerRepository.GetAll();
-                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(allCustomers);
+
+                var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
+                List<string> _enabledIntegrations = new List<string>();
+                if (integrationsObj != null && !string.IsNullOrEmpty(integrationsObj.Integrations))
+                {
+                    _enabledIntegrations = JsonConvert.DeserializeObject<List<string>>(integrationsObj.Integrations);
+                }
+
+                if (_enabledIntegrations == null)
+                {
+                    _enabledIntegrations = new List<string>();
+                }
+                customer.Custom_Number = CustomerHelper.GetNextCustomerNumber(_enabledIntegrations, allCustomers);
+
                 var createdCustomer = await _customerRepository.Add(customer);
                 await createMainAddressAndFacilityAddress(createdCustomer);
                 if (createdCustomer != null)
@@ -120,7 +137,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     DateTime? startDate = CommonHelper.ParseStringToDate(model.OrderCreatedOn);
                     order.StartDate = startDate;
-                } else
+                }
+                else
                 {
                     order.StartDate = DateTime.Now;
                 }
@@ -186,7 +204,8 @@ namespace Avalia.Urdal.API.Services
                         productGroupObj.Name = pcKasseGroup.Name;
                         var updatedGroup = await _productGroupRepository.Update(productGroupObj);
                         addedOrUpdatedGroupId = updatedGroup.Id;
-                    } else
+                    }
+                    else
                     {
                         // add product group!
                         ProductGroup productGroup = new ProductGroup();
@@ -294,7 +313,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> AddOrUpdateBulkOrders(List<OrdersOnBulkSave> orders)
         {
             if (orders == null) return false;
-            
+
             var allUsers = await _userRepository.GetAll();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             var allProducts = await _productRepository.GetAll();
@@ -383,7 +402,8 @@ namespace Avalia.Urdal.API.Services
                         var orderUpdated = await _orderRepository.Update(orderObj);
                         addedOrUpdatedOrderId = orderUpdated.Id;
 
-                    } else
+                    }
+                    else
                     {
                         var newOrder = new Order();
                         // add new order!
@@ -420,14 +440,15 @@ namespace Avalia.Urdal.API.Services
                                     orderProduct.OrderId = addedOrUpdatedOrderId;
                                     var addedEntry = await _orderProductRepository.Add(orderProduct);
                                     entryOrderProductId = addedEntry.Id;
-                                } else
+                                }
+                                else
                                 {
                                     entryOrderProductId = orderProductObj.Id;
                                 }
                             }
 
                             List<OrderOverview> results = new List<OrderOverview>();
-                            
+
                             var orderResultedObj = await _orderRepository.GetById(addedOrUpdatedOrderId);
                             CustomerSaleType customerSaleTypeObj = null;
 

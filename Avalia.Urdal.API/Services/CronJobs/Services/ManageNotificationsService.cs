@@ -1,8 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -32,7 +30,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services
             try
             {
                 var _data = _dBProcedureRepository.GetNotificationsFromQueue();
-                
+
                 string _ids = string.Empty;
                 foreach (var item in _data)
                 {
@@ -46,7 +44,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services
                 foreach (var item in _data)
                 {
                     _sendNotificationsService.SetEmailNotification(item);
-                  
+
                 }
             }
             catch (Exception ex)

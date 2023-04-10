@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace Avalia.Urdal.API.Models
+﻿namespace Avalia.Urdal.API.Models
 {
     public class WikiWrapper
     {

@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _commonManipulations.Add(obj);
 
             await expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = obj.Id, Status = obj.Status, UserId = authServices.GetUserId() });
-            
+
             return newObj;
         }
 
@@ -401,14 +401,14 @@ namespace Avalia.Urdal.API.Controllers
             List<Project> allProjects, List<Order> allOrders, List<User> allUsers)
         {
             List<ExpensesReportResult> results = new List<ExpensesReportResult>();
-            
+
             var getAllExpenses = await _commonManipulations.GetAll();
             var allExpenseItems = await _expenseItemRepo.GetAll();
             var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();
 
             if (request != null)
             {
-                   
+
                 if (request.SaleAccountId != null && request.SaleAccountId > 0)
                 {
                     allExpenseItems = allExpenseItems.Where(x => x.SalesAccountId == request.SaleAccountId);
@@ -458,7 +458,7 @@ namespace Avalia.Urdal.API.Controllers
                         var projectObj = allProjects.Find(x => x.Id == expense.Project_Id);
                         if (projectObj != null)
                         {
-                            string projectName = !string.IsNullOrEmpty(projectObj.Name) ? " - " + projectObj.Name: string.Empty;
+                            string projectName = !string.IsNullOrEmpty(projectObj.Name) ? " - " + projectObj.Name : string.Empty;
                             reportItem.Project_Name = $"{projectObj.Number} {projectName}";
                         }
 
@@ -498,7 +498,7 @@ namespace Avalia.Urdal.API.Controllers
                     // atleast one expense must be there
                     if (expenseItems != null && expenseItems.Count() > 0)
                     {
-                        reportItem.TotalPrice = expenseItems.Sum(x  => x.Price ?? 0);
+                        reportItem.TotalPrice = expenseItems.Sum(x => x.Price ?? 0);
                         results.Add(reportItem);
                     }
 
@@ -522,7 +522,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 reportLogoUrl = commonSetting.Report_Logo;
             }
-            
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
@@ -591,7 +591,7 @@ namespace Avalia.Urdal.API.Controllers
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Project_Name;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
                     }
-                    
+
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Name;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
@@ -601,7 +601,7 @@ namespace Avalia.Urdal.API.Controllers
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CreatedBy_Name;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
-                    
+
                     columnIndex = columnIndex + 1;
                     {
                         var value = Math.Round(item.TotalPrice, 2, MidpointRounding.AwayFromZero);
@@ -612,11 +612,11 @@ namespace Avalia.Urdal.API.Controllers
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
-                    
+
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ExpensePaymentType_Name;// GetPaidWithValue(item.PaidWith);
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
-                    
+
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Sharepoint_ReceiptName;
                     if (!string.IsNullOrEmpty(item.ReceiptLink))
@@ -629,7 +629,7 @@ namespace Avalia.Urdal.API.Controllers
                 // sum row 
                 row++;
                 row++;
-                
+
                 var sumCell = worksheet.Cells[$"A{row}:H{row}"];
                 Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;

@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-
-namespace Avalia.Urdal.API.Models
+﻿namespace Avalia.Urdal.API.Models
 {
     public class HtmlContentModel : PDFHeaderFooter
     {
@@ -12,7 +7,7 @@ namespace Avalia.Urdal.API.Models
         public bool IsLandscape { get; set; }
         public string FileName { get; set; }
     }
-    
+
 
     public class PDFHeaderFooter
     {

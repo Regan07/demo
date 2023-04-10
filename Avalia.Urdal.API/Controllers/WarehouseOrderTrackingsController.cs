@@ -1,19 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -51,7 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> AddDownloadLog(int warehouse_order_id)
         {
             var invoiceObj = await _warehouseOrderRepository.GetById(warehouse_order_id);
-            if(invoiceObj != null)
+            if (invoiceObj != null)
             {
                 WarehouseOrderTracking warehouseOrderTracking = new WarehouseOrderTracking();
                 warehouseOrderTracking.Date_On = DateTime.Now;

@@ -95,7 +95,7 @@ namespace Avalia.Urdal.API.Helpers
             return name;
         }
 
-        public static  string GetTodoFolderName(ToDo obj)
+        public static string GetTodoFolderName(ToDo obj)
         {
             string name = string.Empty;
             if (obj.Title != null)

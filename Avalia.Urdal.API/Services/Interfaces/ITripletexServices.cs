@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DeleteOrder(Order order);
         Task DeleteOrderProduct(OrderOverview orderProduct);
         Task<bool> SubscribeToEvents(string domain);
+        Task<bool> SubscribeToProductEvents(string domain);
         Task<string> ListAllSubscribedEvents();
         Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
         Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers);

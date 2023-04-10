@@ -24,7 +24,7 @@ namespace Avalia.Urdal.API.Services.NotificationServices
             List<NotificationTypes> notificationTypes = new List<NotificationTypes>();
             List<NotificationTypeKeyWords> guaranteeKeyWords = new List<NotificationTypeKeyWords>();
             // bankGuaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{Name}"});
-           guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{ProjectCode}" });
+            guaranteeKeyWords.Add(new NotificationTypeKeyWords { IsMandatory = true, Keyword = "{ProjectCode}" });
 
             //Bank_Guarantee
             notificationTypes.Add(new NotificationTypes

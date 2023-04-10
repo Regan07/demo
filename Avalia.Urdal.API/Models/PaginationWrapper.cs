@@ -1,15 +1,12 @@
 ﻿using Avalia.Urdal.DAL.ViewModels;
-using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
     public class PaginationWrapper
     {
-        
+
     }
 
     public class PaginationResponse<T>

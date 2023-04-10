@@ -1,16 +1,13 @@
-﻿using Avalia.Urdal.API.Models.CoBuilder;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models.CoBuilder;
 using Avalia.Urdal.API.Services.CoBuilder;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Avalia.Urdal.API.Filters;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -22,7 +19,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly ICoBuilderService _coBuilderService;
         private readonly IDBRepository<Order> _orderRepository;
-        
+
         public CoBuilderController(ICoBuilderService coBuilderService, IDBRepository<Order> orderRepository)
         {
             _orderRepository = orderRepository;
@@ -42,10 +39,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var productNumber in request.productNumbers)
                 {
-                     await _coBuilderService.SyncDocumentFromCoBuilder(productNumber, sharePointId);
+                    await _coBuilderService.SyncDocumentFromCoBuilder(productNumber, sharePointId);
                 }
                 return true;
-               
+
             }
             return false;
         }

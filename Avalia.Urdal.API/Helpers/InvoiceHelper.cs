@@ -26,13 +26,13 @@ namespace Avalia.Urdal.API.Helpers
                 invoiceNumber = "00000";
             }
 
-            if (systemConfiguration != null && systemConfiguration.KidNumberTemplate != null)            
+            if (systemConfiguration != null && systemConfiguration.KidNumberTemplate != null)
             {
                 if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_TRUCKTECH && systemConfiguration.CustomerNumberForKidNumberGeneration != null)
                 {
                     return CreateInvoiceKIDNumberForTruckTech(invoiceNumber, systemConfiguration.CustomerNumberForKidNumberGeneration.ToString());
                 }
-                else if(systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_DBLIKK)
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_DBLIKK)
                 {
                     return CreateInvoiceKIDNumberForDBlikk(invoiceNumber, customerAccNo);
                 }

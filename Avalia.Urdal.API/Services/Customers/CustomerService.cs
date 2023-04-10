@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Customers
 {
-    public class CustomerService: ICustomerService
+    public class CustomerService : ICustomerService
     {
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
@@ -22,7 +22,7 @@ namespace Avalia.Urdal.API.Services.Customers
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IModuleFolderServices _sharePointFolderServices;
-        public CustomerService(IDBRepository<Customer> customerRepository, 
+        public CustomerService(IDBRepository<Customer> customerRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Building> buildingsRepository,
             IDBRepository<CustomerBuilding> customerBuildingsRepository,
@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Services.Customers
             //sync to sharepoint
             if (obj.Custom_Number == null || obj.Custom_Number == 0)
             {
-                obj.Custom_Number = await getNumber();
+                obj.Custom_Number = await GetNextCustomerNumber();
             }
             // sync to integrations
             obj = await _syncForIntegrations.On_CustomerCreate(obj);
@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Services.Customers
         {
             var allCustomers = await _customerRepository.GetAll();
             List<Customer> customers = new List<Customer>();
-            if(customerIds != null && customerIds.Count() > 0)
+            if (customerIds != null && customerIds.Count() > 0)
             {
                 customers = allCustomers.Where(x => customerIds.Contains(x.Id)).ToList();
             }
@@ -176,7 +176,7 @@ namespace Avalia.Urdal.API.Services.Customers
                     worksheet.Cells[$"H{row}"].Value = item.Email;
                     worksheet.Cells[$"I{row}"].Value = item.Website;
                     var companyObj = allCustomers.FirstOrDefault(x => x.Id == item.Company_Id);
-                    if(companyObj != null)
+                    if (companyObj != null)
                     {
                         worksheet.Cells[$"J{row}"].Value = companyObj.Name; // need to set the invoice to
                     }
@@ -386,12 +386,12 @@ namespace Avalia.Urdal.API.Services.Customers
                 try
                 {
                     var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
-                    
+
                     if (existingObj == null) existingObj = new Customer();
-                    
+
                     existingObj.Name = item.Name;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
-                    existingObj.Custom_Number = item.Custom_Number == null || item.Custom_Number == 0 ? await getNumber() : item.Custom_Number;
+                    existingObj.Custom_Number = item.Custom_Number == null || item.Custom_Number == 0 ? await GetNextCustomerNumber() : item.Custom_Number;
                     existingObj.Agreement_Number = item.Agreement_Number;
                     existingObj.Industry = item.Industry;
                     existingObj.Phone = item.Phone;
@@ -427,13 +427,13 @@ namespace Avalia.Urdal.API.Services.Customers
                     }
                     catch { }
 
-                    
+
                     var _address = await _customerAddressRepository.GetSingle(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id);
 
-                   
-                     
+
+
                     if (_address == null) _address = new CustomerAddress();
-                    
+
                     _address.Address1 = item.Address;
                     _address.Address2 = string.Empty;
                     _address.PostCode = item.PostCode;
@@ -445,7 +445,8 @@ namespace Avalia.Urdal.API.Services.Customers
                         _address.Type = 1;
                         _address = await _customerAddressRepository.Add(_address);
 
-                    } else
+                    }
+                    else
                     {
                         await _customerAddressRepository.Update(_address);
                     }
@@ -455,34 +456,34 @@ namespace Avalia.Urdal.API.Services.Customers
                         await _syncForIntegrations.On_CustomerAddressUpdate(existingObj, _address);
                     }
                     catch { }
-                    
-                   
 
-                   /* var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.Customer_Id == existingObj.Id).FirstOrDefault();
-                   
-                    if (_contact ==null) _contact = new Contact();
-                    _contact.FirstName = item.ContactFirstName;
-                    _contact.LastName = item.ContactLastName;
-                    _contact.Email = item.Email;
-                    _contact.MobilePhone = item.Phone;
-                    _contact.Telephone = item.ContactPhone;
-                    _contact.Customer_Id = existingObj.Id;
 
-                    if (_contact.Id == 0)
-                    {
-                        _contact = _contactRepository.Add(_contact);
-                    } else
-                    {
-                        _contactRepository.Update(_contact);
-                    }
-                    // sync to integrations
-                    try
-                    {
-                        _syncForIntegrations.On_ContactUpdate(_contact);
-                    }
-                    catch { }*/
-                    
-                     
+
+                    /* var _contact= _contactRepository.GetMultiple(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.Customer_Id == existingObj.Id).FirstOrDefault();
+
+                     if (_contact ==null) _contact = new Contact();
+                     _contact.FirstName = item.ContactFirstName;
+                     _contact.LastName = item.ContactLastName;
+                     _contact.Email = item.Email;
+                     _contact.MobilePhone = item.Phone;
+                     _contact.Telephone = item.ContactPhone;
+                     _contact.Customer_Id = existingObj.Id;
+
+                     if (_contact.Id == 0)
+                     {
+                         _contact = _contactRepository.Add(_contact);
+                     } else
+                     {
+                         _contactRepository.Update(_contact);
+                     }
+                     // sync to integrations
+                     try
+                     {
+                         _syncForIntegrations.On_ContactUpdate(_contact);
+                     }
+                     catch { }*/
+
+
 
                 }
                 catch (Exception ex)
@@ -491,11 +492,12 @@ namespace Avalia.Urdal.API.Services.Customers
                 }
             }
         }
-       
-        private async Task<int> getNumber()
+
+        public async Task<int> GetNextCustomerNumber()
         {
             var allRecords = await _customerRepository.GetAll();
-            return CustomerHelper.GetNextCustomerNumber(allRecords);
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            return CustomerHelper.GetNextCustomerNumber(enabledIntegrations, allRecords);
         }
     }
 }
