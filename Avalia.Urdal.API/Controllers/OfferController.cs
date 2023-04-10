@@ -765,7 +765,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_report")]
         public async Task<IEnumerable<ReportResultOffer>> GetReports(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
             ReportsOfferRequestModel request)
         {
             return await FilterOffersForReport(request);
@@ -775,17 +774,24 @@ namespace Avalia.Urdal.API.Controllers
         {
             DynamicParameters parameters = new DynamicParameters();
 
-            string responsible = string.Empty;
+            string customerIds = string.Empty;
             if (request.Customers != null && request.Customers.Count > 0)
             {
-                responsible = string.Join(",", request.Customers);
+                customerIds = JsonConvert.SerializeObject(request.Customers);
             }
-            parameters.Add("@customerIds", responsible);
+            parameters.Add("@customerIds", customerIds);
 
-            string status = string.Empty;
+            var createdByIds = string.Empty;
+            if (request.CreadtedByIds != null && request.CreadtedByIds.Count > 0)
+            {
+                createdByIds = JsonConvert.SerializeObject(request.CreadtedByIds);
+            }
+            parameters.Add("@createdByIds", createdByIds);
+
+            var status = string.Empty;
             if (request.Status != null && request.Status.Count > 0)
             {
-                status = string.Join(",", request.Status.Select(x => x.ToString()));
+                status = JsonConvert.SerializeObject(request.Status);
             }
             parameters.Add("@status", status);
 
