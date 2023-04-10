@@ -42,6 +42,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
@@ -71,6 +73,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<UnitMatrix> unitMatrixRepository,
+            IDBRepository<ProductSupplier> productSupplierRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -89,6 +93,8 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = usersRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _unitMatrixRepository = unitMatrixRepository;
+            _productSupplierRepository = productSupplierRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
@@ -160,6 +166,19 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<bool> SubscribeToProductEvents(string domain)
+        {
+            var tripletexConfiguration = await getTripletexConfiguration();
+            var eventsList = constructProductEvents(domain);
+            foreach (var item in eventsList)
+            {
+                string url = tripletexConfiguration.Api_Url + "/event/subscription";
+                var response = MakePOSTORPUTRequest(url, await returnSessionToken(), item);
+                Thread.Sleep(5000);//wait for 5 secs
+            }
+            return true;
+        }
+
         public List<Dictionary<string, string>> constructAllEvents(string domain)
         {
             string apiUrl = _configuration["WebAPIUrl"];
@@ -195,22 +214,22 @@ namespace Avalia.Urdal.API.Services
             }
 
             #endregion
-            //#region Product_Events
-            //{
-            //    //product create
-            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-            //    valuePairs.Add("event", "product.create");
-            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
-            //    eventsList.Add(valuePairs);
-            //}
-            //{
-            //    //product update
-            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-            //    valuePairs.Add("event", "product.update");
-            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
-            //    eventsList.Add(valuePairs);
-            //}
-            //#endregion
+            #region Product_Events
+            {
+                //product create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //product update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                eventsList.Add(valuePairs);
+            }
+            #endregion
             //#region Order_Events
             //{
             //    //order create
@@ -257,6 +276,30 @@ namespace Avalia.Urdal.API.Services
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "project.update");
                 valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/project");
+                eventsList.Add(valuePairs);
+            }
+
+            #endregion
+            return eventsList;
+        }
+
+        public List<Dictionary<string, string>> constructProductEvents(string domain)
+        {
+            string apiUrl = _configuration["WebAPIUrl"];
+            List<Dictionary<string, string>> eventsList = new List<Dictionary<string, string>>();
+            #region Product_Events
+            {
+                //product create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //product update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
                 eventsList.Add(valuePairs);
             }
 
@@ -1382,10 +1425,12 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers)
         {
-            var getAllUnits = await _productUnitsRepository.GetAll();
+            var getAllUnitsEnum = await _productUnitsRepository.GetAll();
+            var getAllUnits = getAllUnitsEnum.ToList();
             var getDefaultProductGroup = await _productGroupsRepository.GetSingle(x => x.IsDefault ?? false);
             string productNumber = string.Empty;
             string productName = string.Empty;
+            bool isNewProduct = false;
             Product productObj = await _productsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
             if (productObj == null)
             {
@@ -1393,10 +1438,12 @@ namespace Avalia.Urdal.API.Services
                 productObj.IsActive = true;
                 productObj.Number = tripletexObj.number;
                 productObj.Name = tripletexObj.name;
-
+                productObj.Type = "product";
+                productObj.PriceValidFrom = DateTime.Now.AddDays(-1).Date;
                 //first the add the product once to handle adding duplicate 
                 productObj = await _productsRepository.Add(productObj);
 
+                isNewProduct = true;
             }
             else
             {
@@ -1415,8 +1462,23 @@ namespace Avalia.Urdal.API.Services
 
             // set default values
             productObj.Tax = 25;
-            productObj.VATId = 25;
 
+            if (tripletexObj.vatType != null)
+            {
+                if (tripletexObj.vatType.id == 3)
+                {
+                    productObj.VATId = 25;
+                }
+                else if (tripletexObj.vatType.id == 5)
+                {
+                    productObj.VATId = 0;
+                }
+            }
+            else
+            {
+                productObj.VATId = 25;
+            }
+           
             if (tripletexObj.productUnit != null)
             {
                 var unitObj = await getEntity<TripletexProductUnit>(tripletexObj.productUnit.url);
@@ -1426,6 +1488,15 @@ namespace Avalia.Urdal.API.Services
                     if (getUnitObj != null)
                     {
                         productObj.UnitId = getUnitObj.Id;
+                    }
+                    else
+                    {
+                        getUnitObj = new ProductUnit();
+                        getUnitObj.Name = unitObj.value.commonCode;
+                        getUnitObj.IsActive = true;
+                        getUnitObj.Tripletex_Id = unitObj.value.id.ToString();
+                        getUnitObj = await _productUnitsRepository.Add(getUnitObj);
+                        getAllUnits.Add(getUnitObj);
                     }
                 }
             }
@@ -1444,11 +1515,45 @@ namespace Avalia.Urdal.API.Services
                     productObj.Tripletex_Supplier_Url = tripletexObj.supplier.url;
                 }
             }
-            productObj.ProductTax_Id = 1;//comment it after importing
+            //productObj.ProductTax_Id = 1;//comment it after importing
 
             if (productObj.Id == 0)
             {
                 productObj = await _productsRepository.Add(productObj);
+
+                if (isNewProduct && productObj.UnitId != null)
+                {
+
+                    UnitMatrix unitMatrix = new UnitMatrix();
+                    unitMatrix.ProductId = productObj.Id;
+                    unitMatrix.UnitId = productObj.UnitId;
+                    unitMatrix.IsSaleUnit = true;
+                    unitMatrix.IsSupplier = true;
+                    unitMatrix.Qty = 1;
+                    unitMatrix.OrderQty = 50;
+                    unitMatrix.MinQty = 1;
+                    unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
+
+                    if (productObj.Supplier_Id != null && productObj.Supplier_Id != 0)
+                    {
+                        ProductSupplier productSupplier = new ProductSupplier();
+                        productSupplier.ProductId = productObj.Id;
+                        productSupplier.ArticleName = productObj.Name;
+                        productSupplier.ArticleNumber = productObj.Number;
+                        productSupplier.ProductId = productObj.Id;
+                        productSupplier.SupplierId = (int)productObj.Supplier_Id;
+
+                        productSupplier.SupplierPrice = (float)productObj.CostPrice;
+                        productSupplier.Discounted = (float)productObj.CostPrice;
+                        productSupplier.RealCost = (float)productObj.CostPrice;
+                        productSupplier.RealCostNOK = productObj.CostPrice;
+                        productSupplier.CurrencyId = 3;
+                        productSupplier.IsMain = true;
+                        productSupplier.UnitId = unitMatrix.Id;
+                        await _productSupplierRepository.Add(productSupplier);
+                    }
+
+                }
             }
             else
             {
@@ -1505,7 +1610,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncUnitsFromTripletex(TripletexProductUnit tripletexObj)
         {
-            ProductUnit unitObj = await _productUnitsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
+            if(tripletexObj.commonCode == null)
+            {
+                tripletexObj.commonCode = String.Empty;
+            }
+
+            ProductUnit unitObj = await _productUnitsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString() 
+                                                                        || (!string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == tripletexObj.commonCode.ToLower()));
             if (unitObj == null)
             {
                 unitObj = new ProductUnit();

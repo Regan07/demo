@@ -148,6 +148,7 @@ namespace Avalia.Urdal.API.Models
         public TripletexEntity productUnit { get; set; }
         public TripletexEntity supplier { get; set; }
         public TripletexEntity resaleProduct { get; set; }
+        public TripletexVatType vatType { get; set; }
         public bool isInactive { get; set; }
     }
 

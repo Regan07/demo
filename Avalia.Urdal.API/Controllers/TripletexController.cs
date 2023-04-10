@@ -69,6 +69,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
+        [Route("subscribe_to_product_events")]
+        public async Task<ActionResult<bool>> SubscribeToProductEvents(
+            [FromServices] ITripletexServices _tripletexServices,
+            [FromServices] IAuthServices _authServices
+            )
+        {
+            var domain = _authServices.GetDomain();
+            await _tripletexServices.SubscribeToProductEvents(domain);
+            return true;
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpDelete]
         [Route("delete_subscription/{id}")]
         public async Task<ActionResult<bool>> DeleteSubscription(
@@ -328,23 +341,31 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
-        //[HttpPost]
-        //[Route("product")]
-        //public ActionResult<bool> ProductEvent(TripletexEventResponse model)
-        //{
-        //    _loggerManager.LogInfo("product event is called");
-        //    _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
-        //    if (model != null && model.value != null)
-        //    {
-        //        var strVal = model.value.ToString();
-        //        if (!string.IsNullOrEmpty(strVal))
-        //        {
-        //            Task.Run(() => _tripletexServices.SyncAllUnitFromTripletex());
-        //            _tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), new List<Customer>());
-        //        }
-        //    }
-        //    return true;
-        //}
+        [HttpPost]
+        [Route("product")]
+        public async Task<ActionResult<bool>> ProductEvent(
+            [FromServices] IAdminDBRepository<Tenant> adminRepository,
+            [FromServices] IMapper _mapper,
+            string domain,
+            TripletexEventResponse model)
+        {
+            _loggerManager.LogInfo("Response :" + JsonConvert.SerializeObject(model));
+            if (model != null && model.value != null)
+            {
+                _loggerManager.LogInfo("product event is called " + domain);
+                var tenant = await adminRepository.GetSingle(x => x.Domain.ToLower() == domain.ToLower());
+                if (tenant != null)
+                {
+                    var strVal = model.value.ToString();
+                    if (!string.IsNullOrEmpty(strVal))
+                    {
+                        ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
+                        await tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), new List<Customer>());
+                    }
+                }
+            }
+            return true;
+        }
 
         [HttpPost]
         [Route("product_delete")]
