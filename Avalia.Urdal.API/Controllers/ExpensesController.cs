@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
@@ -398,16 +399,23 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_report_pdf")]
         public async Task<ActionResult<string>> GeneratePdf(
-            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IDBRepository<BackgroundJob> backgroundJobRepo,
             [FromServices] IAuthServices authServices,
             ExpensesReportShareModel model)
         {
-           
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            var username = authServices.GetUserName();
+            var backgroundJob = new BackgroundJob();
+            backgroundJob.CreatedAt = DateTime.Now;
+            backgroundJob.CreatedBy = authServices.GetUserId();
+            backgroundJob.Status = Constants.BG_JOB_STATUS_NEW;
+            backgroundJob.Action = Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE;
+            backgroundJob.Model = JsonConvert.SerializeObject(model);
+            backgroundJob = await backgroundJobRepo.Add(backgroundJob);
 
-            Task.Run(() => createExpenseReportPdfAndSend(_smtpConfiguration, model, username));
-            
+            // var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            // var username = authServices.GetUserName();
+
+            // Task.Run(() => createExpenseReportPdfAndSend(_smtpConfiguration, model, username));
+
             return Ok("We are preparing your report and it will be sent to your email when ready");
 
         }
