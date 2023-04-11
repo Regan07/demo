@@ -252,6 +252,7 @@ namespace Avalia.Urdal.API.Controllers
                     systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == sp_user.UserPrincipalName);
                     if (systemUser != null)
                     {
+                        if (systemUser.Tenants == null) systemUser.Tenants = string.Empty;
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                         if (listOfDomains != null && listOfDomains.Count > 0)
                         {
