@@ -28,11 +28,30 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
         }
 
-        [HttpGet]
-        public async Task<IEnumerable<BackgroundJobViewModel>> Get([FromServices] IDBRepository<User> userRepository)
+        [HttpPost]
+        [Route("filter")]
+        public async Task<IEnumerable<BackgroundJobViewModel>> Get([FromServices] IDBRepository<User> userRepository, BackgroundJobFilterModel filterModel)
         {
             var result = new List<BackgroundJobViewModel>();
             var backgroundJobs = await _commonManipulations.GetAll();
+
+            if (filterModel != null)
+            {
+                if (filterModel.CreatedBy != null && filterModel.CreatedBy.Count > 0)
+                {
+                    backgroundJobs = backgroundJobs.Where(x => filterModel.CreatedBy.Contains(x.CreatedBy ?? 0));
+                }
+
+                if (filterModel.Status != null && filterModel.Status.Count > 0)
+                {
+                    backgroundJobs = backgroundJobs.Where(x => filterModel.Status.Contains(x.Status));
+                }
+
+                if (filterModel.Action != null && filterModel.Action.Count > 0)
+                {
+                    backgroundJobs = backgroundJobs.Where(x => filterModel.Action.Contains(x.Action));
+                }
+            }
 
             if (backgroundJobs != null && backgroundJobs.Count() > 0)
             {
