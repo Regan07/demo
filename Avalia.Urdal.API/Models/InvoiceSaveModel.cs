@@ -1,8 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -72,7 +70,7 @@ namespace Avalia.Urdal.API.Models
         public decimal DG_Percentage { get; set; }
         public decimal Rounding_Value { get; set; }
     }
-    
+
     public class InvoiceEquipmentModel
     {
         public string MachineNames { get; set; }

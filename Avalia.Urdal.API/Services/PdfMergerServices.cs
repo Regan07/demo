@@ -2,11 +2,8 @@
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.Extensions.Configuration;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Web;
 
 namespace Avalia.Urdal.API.Services

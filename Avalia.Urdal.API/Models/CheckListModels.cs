@@ -1,8 +1,4 @@
-﻿using Avalia.Urdal.DAL.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -19,10 +15,10 @@ namespace Avalia.Urdal.API.Models
         public int Status { get; set; }
     }
 
-     public class EquipmentCheckListView
-     {
-         public string Json_Template { get; set; }
-     }
+    public class EquipmentCheckListView
+    {
+        public string Json_Template { get; set; }
+    }
 
     public class ChecklistSaveModel<T>
     {

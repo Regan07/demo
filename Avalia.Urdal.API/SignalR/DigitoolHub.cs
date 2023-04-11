@@ -1,11 +1,11 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Avalia.Urdal.API.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Avalia.Urdal.API.Models;
 
 namespace Avalia.Urdal.API.SignalR
 {
@@ -18,7 +18,7 @@ namespace Avalia.Urdal.API.SignalR
         {
             var domain = getDomain();
             var connectionsList = connections.Where(x => x.Domain == domain && x.UserId == to_user_id);
-            if(connectionsList != null)
+            if (connectionsList != null)
             {
                 foreach (var connection in connectionsList)
                 {

@@ -1,23 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using ProcessDrive.Libs.PDOData.Models;
-using ProcessDrive.Libs.PDOData;
-using Newtonsoft.Json;
-using System.IO;
-using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Services.Interfaces;
-using Shark.PdfConvert;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {

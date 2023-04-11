@@ -1,7 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
@@ -43,6 +42,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
+        private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
@@ -72,6 +73,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<UnitMatrix> unitMatrixRepository,
+            IDBRepository<ProductSupplier> productSupplierRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -90,6 +93,8 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = usersRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _unitMatrixRepository = unitMatrixRepository;
+            _productSupplierRepository = productSupplierRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
@@ -161,6 +166,19 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<bool> SubscribeToProductEvents(string domain)
+        {
+            var tripletexConfiguration = await getTripletexConfiguration();
+            var eventsList = constructProductEvents(domain);
+            foreach (var item in eventsList)
+            {
+                string url = tripletexConfiguration.Api_Url + "/event/subscription";
+                var response = MakePOSTORPUTRequest(url, await returnSessionToken(), item);
+                Thread.Sleep(5000);//wait for 5 secs
+            }
+            return true;
+        }
+
         public List<Dictionary<string, string>> constructAllEvents(string domain)
         {
             string apiUrl = _configuration["WebAPIUrl"];
@@ -196,22 +214,22 @@ namespace Avalia.Urdal.API.Services
             }
 
             #endregion
-            //#region Product_Events
-            //{
-            //    //product create
-            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-            //    valuePairs.Add("event", "product.create");
-            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
-            //    eventsList.Add(valuePairs);
-            //}
-            //{
-            //    //product update
-            //    Dictionary<string, string> valuePairs = new Dictionary<string, string>();
-            //    valuePairs.Add("event", "product.update");
-            //    valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
-            //    eventsList.Add(valuePairs);
-            //}
-            //#endregion
+            #region Product_Events
+            {
+                //product create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //product update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                eventsList.Add(valuePairs);
+            }
+            #endregion
             //#region Order_Events
             //{
             //    //order create
@@ -258,6 +276,30 @@ namespace Avalia.Urdal.API.Services
                 Dictionary<string, string> valuePairs = new Dictionary<string, string>();
                 valuePairs.Add("event", "project.update");
                 valuePairs.Add("targetUrl", $"{apiUrl}api/tripletex/{domain}/project");
+                eventsList.Add(valuePairs);
+            }
+
+            #endregion
+            return eventsList;
+        }
+
+        public List<Dictionary<string, string>> constructProductEvents(string domain)
+        {
+            string apiUrl = _configuration["WebAPIUrl"];
+            List<Dictionary<string, string>> eventsList = new List<Dictionary<string, string>>();
+            #region Product_Events
+            {
+                //product create
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.create");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
+                eventsList.Add(valuePairs);
+            }
+            {
+                //product update
+                Dictionary<string, string> valuePairs = new Dictionary<string, string>();
+                valuePairs.Add("event", "product.update");
+                valuePairs.Add("targetUrl", $"{apiUrl}tripletex/product");
                 eventsList.Add(valuePairs);
             }
 
@@ -321,7 +363,7 @@ namespace Avalia.Urdal.API.Services
                 url = url + $"/{tripletexCustomer.id}";
                 var exists = await makeSureTheRecordExists(_sessionToken, url);
 
-                if(exists)
+                if (exists)
                 {
                     response = MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
                 }
@@ -330,7 +372,7 @@ namespace Avalia.Urdal.API.Services
                     url = tripletexConfiguration.Api_Url + "/customer";
                     //need to handle this
                 }
-                
+
             }
             var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(response);
             if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
@@ -517,7 +559,7 @@ namespace Avalia.Urdal.API.Services
                     try
                     {
                         var existingObj = allCustomers.FirstOrDefault(x => x.Tripletex_Id != null && x.Tripletex_Id == item.id.ToString());
-                        if(existingObj == null || string.IsNullOrEmpty(existingObj.Name))
+                        if (existingObj == null || string.IsNullOrEmpty(existingObj.Name))
                         {
                             await SyncCustomerFromTripletex(item);
                         }
@@ -555,7 +597,7 @@ namespace Avalia.Urdal.API.Services
                             await SyncCustomerFromTripletex(item);
                         }
                     }
-                    catch(Exception ex)
+                    catch (Exception ex)
                     {
                         _logger.LogError($"SyncAllSuppliersFromTripletex() - SupplierName: {item.name}, Error: {ex.ToString()}");
                     }
@@ -600,7 +642,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             customerObj.IsSupplier = tripletexObj.isSupplier;
-            if(tripletexObj.isPrivateIndividual)
+            if (tripletexObj.isPrivateIndividual)
             {
                 customerObj.IsPrivateCustomer = true;
             }
@@ -1383,10 +1425,12 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers)
         {
-            var getAllUnits = await _productUnitsRepository.GetAll();
+            var getAllUnitsEnum = await _productUnitsRepository.GetAll();
+            var getAllUnits = getAllUnitsEnum.ToList();
             var getDefaultProductGroup = await _productGroupsRepository.GetSingle(x => x.IsDefault ?? false);
             string productNumber = string.Empty;
             string productName = string.Empty;
+            bool isNewProduct = false;
             Product productObj = await _productsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
             if (productObj == null)
             {
@@ -1394,10 +1438,12 @@ namespace Avalia.Urdal.API.Services
                 productObj.IsActive = true;
                 productObj.Number = tripletexObj.number;
                 productObj.Name = tripletexObj.name;
-
+                productObj.Type = "product";
+                productObj.PriceValidFrom = DateTime.Now.AddDays(-1).Date;
                 //first the add the product once to handle adding duplicate 
                 productObj = await _productsRepository.Add(productObj);
 
+                isNewProduct = true;
             }
             else
             {
@@ -1416,8 +1462,23 @@ namespace Avalia.Urdal.API.Services
 
             // set default values
             productObj.Tax = 25;
-            productObj.VATId = 25;
 
+            if (tripletexObj.vatType != null)
+            {
+                if (tripletexObj.vatType.id == 3)
+                {
+                    productObj.VATId = 25;
+                }
+                else if (tripletexObj.vatType.id == 5)
+                {
+                    productObj.VATId = 0;
+                }
+            }
+            else
+            {
+                productObj.VATId = 25;
+            }
+           
             if (tripletexObj.productUnit != null)
             {
                 var unitObj = await getEntity<TripletexProductUnit>(tripletexObj.productUnit.url);
@@ -1427,6 +1488,15 @@ namespace Avalia.Urdal.API.Services
                     if (getUnitObj != null)
                     {
                         productObj.UnitId = getUnitObj.Id;
+                    }
+                    else
+                    {
+                        getUnitObj = new ProductUnit();
+                        getUnitObj.Name = unitObj.value.commonCode;
+                        getUnitObj.IsActive = true;
+                        getUnitObj.Tripletex_Id = unitObj.value.id.ToString();
+                        getUnitObj = await _productUnitsRepository.Add(getUnitObj);
+                        getAllUnits.Add(getUnitObj);
                     }
                 }
             }
@@ -1445,11 +1515,45 @@ namespace Avalia.Urdal.API.Services
                     productObj.Tripletex_Supplier_Url = tripletexObj.supplier.url;
                 }
             }
-            productObj.ProductTax_Id = 1;//comment it after importing
+            //productObj.ProductTax_Id = 1;//comment it after importing
 
             if (productObj.Id == 0)
             {
                 productObj = await _productsRepository.Add(productObj);
+
+                if (isNewProduct && productObj.UnitId != null)
+                {
+
+                    UnitMatrix unitMatrix = new UnitMatrix();
+                    unitMatrix.ProductId = productObj.Id;
+                    unitMatrix.UnitId = productObj.UnitId;
+                    unitMatrix.IsSaleUnit = true;
+                    unitMatrix.IsSupplier = true;
+                    unitMatrix.Qty = 1;
+                    unitMatrix.OrderQty = 50;
+                    unitMatrix.MinQty = 1;
+                    unitMatrix = await _unitMatrixRepository.Add(unitMatrix);
+
+                    if (productObj.Supplier_Id != null && productObj.Supplier_Id != 0)
+                    {
+                        ProductSupplier productSupplier = new ProductSupplier();
+                        productSupplier.ProductId = productObj.Id;
+                        productSupplier.ArticleName = productObj.Name;
+                        productSupplier.ArticleNumber = productObj.Number;
+                        productSupplier.ProductId = productObj.Id;
+                        productSupplier.SupplierId = (int)productObj.Supplier_Id;
+
+                        productSupplier.SupplierPrice = (float)productObj.CostPrice;
+                        productSupplier.Discounted = (float)productObj.CostPrice;
+                        productSupplier.RealCost = (float)productObj.CostPrice;
+                        productSupplier.RealCostNOK = productObj.CostPrice;
+                        productSupplier.CurrencyId = 3;
+                        productSupplier.IsMain = true;
+                        productSupplier.UnitId = unitMatrix.Id;
+                        await _productSupplierRepository.Add(productSupplier);
+                    }
+
+                }
             }
             else
             {
@@ -1506,7 +1610,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncUnitsFromTripletex(TripletexProductUnit tripletexObj)
         {
-            ProductUnit unitObj = await _productUnitsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
+            if(tripletexObj.commonCode == null)
+            {
+                tripletexObj.commonCode = String.Empty;
+            }
+
+            ProductUnit unitObj = await _productUnitsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString() 
+                                                                        || (!string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == tripletexObj.commonCode.ToLower()));
             if (unitObj == null)
             {
                 unitObj = new ProductUnit();
@@ -1555,7 +1665,7 @@ namespace Avalia.Urdal.API.Services
                             //make sure the customer exists
                             string customerGetUrl = tripletexSetting.Api_Url + $"/customer/{customerId}";
                             bool customerExists = await makeSureTheRecordExists(authToken, customerGetUrl);
-                            if(!customerExists)
+                            if (!customerExists)
                             {
                                 customerObj.Tripletex_Id = null;
                                 customerObj.Tripletex_Url = null;
@@ -2029,27 +2139,34 @@ namespace Avalia.Urdal.API.Services
         public async Task<int> GetLastInvoiceNumber()
         {
             var lastInvoiceNumber = 0;
-            var tripletexConfiguration = await getTripletexConfiguration();
-            string _sessionToken = await returnSessionToken();
-
-            DateTime invoiceDateTo = DateTime.Now.AddDays(1);
-            DateTime invoiceDateFrom = DateTime.Now.AddDays(-30);
-
-            var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED && x.Invoice_Date != null);
-            if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
+            try
             {
-                var recordWithMaxDate = allcompletedInovices.OrderByDescending(x => x.Invoice_Date).FirstOrDefault();
-                if (recordWithMaxDate != null)
+                var tripletexConfiguration = await getTripletexConfiguration();
+                string _sessionToken = await returnSessionToken();
+
+                DateTime invoiceDateTo = DateTime.Now.AddDays(1);
+                DateTime invoiceDateFrom = DateTime.Now.AddDays(-30);
+
+                var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED && x.Invoice_Date != null && x.Tripletex_Id != null);
+                if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
                 {
-                    invoiceDateFrom = recordWithMaxDate.Invoice_Date.Value.AddDays(-1).Date;
+                    var recordWithMaxDate = allcompletedInovices.OrderByDescending(x => x.Invoice_Date).FirstOrDefault();
+                    if (recordWithMaxDate != null)
+                    {
+                        invoiceDateFrom = recordWithMaxDate.Invoice_Date.Value.AddDays(-1).Date;
+                    }
+                }
+
+                string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
+                var tripletexInvoices = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
+                if (tripletexInvoices != null && tripletexInvoices.Count > 0)
+                {
+                    lastInvoiceNumber = tripletexInvoices.Max(x => x.invoiceNumber);
                 }
             }
-            
-            string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
-            var tripletexInvoices = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
-            if (tripletexInvoices != null && tripletexInvoices.Count > 0)
+            catch(Exception)
             {
-                lastInvoiceNumber = tripletexInvoices.Max(x => x.invoiceNumber);
+
             }
 
             return lastInvoiceNumber;
@@ -2063,67 +2180,67 @@ namespace Avalia.Urdal.API.Services
             //if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             //{
             // 8.02.23 - commenting this logic to create as invoice on tripletex for creditenote as well
-                var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
-                var vatIdAndPercentageMappings = section.Get<List<TripletexVatIdAndPercentageMapping>>();
+            var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
+            var vatIdAndPercentageMappings = section.Get<List<TripletexVatIdAndPercentageMapping>>();
 
-                var orderObj = await _orderRepository.GetById(invoice.Order_Id);
+            var orderObj = await _orderRepository.GetById(invoice.Order_Id);
 
-                var tripletexOrder = await mapOrderToTripletexOrder(orderObj, invoice, _sessionToken, tripletexConfiguration);
-                if (invoice.Number != null)
+            var tripletexOrder = await mapOrderToTripletexOrder(orderObj, invoice, _sessionToken, tripletexConfiguration);
+            if (invoice.Number != null)
+            {
+                //set the same invoice number as the order number
+                tripletexOrder.number = invoice.Number.Value.ToString();
+            }
+
+            var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
+
+            var orderLines = new List<TripletexOrderLine>();
+            var allProducts = await _productsRepository.GetAll();
+
+            foreach (var orderProduct in invoiceItems)
+            {
+                var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                var tripletexOrderLine = mapOrderProductToOrderLine(orderProduct, productObj, vatIdAndPercentageMappings);
+                orderLines.Add(tripletexOrderLine);
+            }
+
+            tripletexOrderWithLines.orderLines = orderLines;
+
+            var tripletexInvoice = await mapInvoiceToTripletexInvoiceModel(invoice);
+
+            tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
+
+            tripletexOrderWithLines.isClosed = false;//as tripletex commented set the order is not closed while creating the invoice, because anyhow the order will be closed below in a separate PUT method.
+
+            tripletexInvoice.orders.Add(tripletexOrderWithLines);
+
+            string url = tripletexConfiguration.Api_Url + "/invoice?sendToCustomer=false";
+            string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
+
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                var tripletexInvoiceObj = tripleTexResponseObj.value;
+                invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
+                invoice.Tripletex_Url = tripletexInvoiceObj.url;
+                // invoice.Number = tripletexInvoiceObj.invoiceNumber;
+
+                var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
+                if (syncedOrder != null)
                 {
-                    //set the same invoice number as the order number
-                    tripletexOrder.number = invoice.Number.Value.ToString();
+                    invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
+                    invoice.Tripletex_Order_Url = syncedOrder.url;
+
+                    //set the order as closed
+                    url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
+                    tripletexOrder.isClosed = true;
+                    tripletexOrder.id = syncedOrder.id;
+                    tripletexOrder.url = syncedOrder.url;
+                    MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
                 }
 
-                var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
-                
-                var orderLines = new List<TripletexOrderLine>();
-                var allProducts = await _productsRepository.GetAll();
-
-                foreach (var orderProduct in invoiceItems)
-                {
-                    var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                    var tripletexOrderLine = mapOrderProductToOrderLine(orderProduct, productObj, vatIdAndPercentageMappings);
-                    orderLines.Add(tripletexOrderLine);
-                }
-
-                tripletexOrderWithLines.orderLines = orderLines;
-
-                var tripletexInvoice = await mapInvoiceToTripletexInvoiceModel(invoice);
-
-                tripletexInvoice.orders = new List<TripletexOrderWithOrderLines>();
-
-                tripletexOrderWithLines.isClosed = false;//as tripletex commented set the order is not closed while creating the invoice, because anyhow the order will be closed below in a separate PUT method.
-
-                tripletexInvoice.orders.Add(tripletexOrderWithLines);
-
-                string url = tripletexConfiguration.Api_Url + "/invoice?sendToCustomer=false";
-                string response = MakePOSTORPUTRequest(url, _sessionToken, tripletexInvoice);
-
-                var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoice>>(response);
-                if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
-                {
-                    var tripletexInvoiceObj = tripleTexResponseObj.value;
-                    invoice.Tripletex_Id = tripletexInvoiceObj.id.ToString();
-                    invoice.Tripletex_Url = tripletexInvoiceObj.url;
-                    // invoice.Number = tripletexInvoiceObj.invoiceNumber;
-
-                    var syncedOrder = tripletexInvoiceObj.orders.FirstOrDefault();
-                    if (syncedOrder != null)
-                    {
-                        invoice.Tripletex_Order_Id = syncedOrder.id.ToString();
-                        invoice.Tripletex_Order_Url = syncedOrder.url;
-
-                        //set the order as closed
-                        url = tripletexConfiguration.Api_Url + $"/order/{syncedOrder.id}";
-                        tripletexOrder.isClosed = true;
-                        tripletexOrder.id = syncedOrder.id;
-                        tripletexOrder.url = syncedOrder.url;
-                        MakePOSTORPUTRequest(url, _sessionToken, tripletexOrder, true);
-                    }
-
-                    return await _invoicesRepository.Update(invoice);
-                }
+                return await _invoicesRepository.Update(invoice);
+            }
             //}
             //else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             //{

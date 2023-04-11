@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Avalia.Urdal.DTO
+﻿namespace Avalia.Urdal.DTO
 {
     public class ProductSearchModel
     {
@@ -26,7 +22,7 @@ namespace Avalia.Urdal.DTO
         public string AlternativeProductNumber_2 { get; set; }
         public decimal? EarningPercentageValue { get; set; }
         public decimal? DiscountPercentageValue { get; set; }
-        
+
         public bool? SetNoDiscountAndEarning { get; set; }
     }
 }

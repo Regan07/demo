@@ -1,15 +1,10 @@
-﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.IdentityModel.Tokens.Jwt;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -83,7 +78,8 @@ namespace Avalia.Urdal.API.Services
                     if (model.Id > 0)
                     {
                         model = await _vismaBusinessApiConfigRepository.Update(model);
-                    } else
+                    }
+                    else
                     {
                         model = await _vismaBusinessApiConfigRepository.Add(model);
                     }
@@ -133,7 +129,8 @@ namespace Avalia.Urdal.API.Services
                     response = await MakeAPIRequest("GET", $"Customers/{vismaCustomer.id}", vismaCustomer);
                     vismaCustomer = JsonConvert.DeserializeObject<VismaBusinessCustomerModel>(response);
 
-                } else
+                }
+                else
                 {
                     vismaCustomer.customerNo = 0;
                     var response = await MakeAPIRequest("POST", "Customers", vismaCustomer);
@@ -142,7 +139,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         customer.Custom_Number = vismaCustomer.customerNo;
                         customer.VismaBusiness_Id = vismaCustomer.id;
-                    } else
+                    }
+                    else
                     {
                         var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
                         if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
@@ -151,7 +149,8 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-            } else if (customer.IsSupplier == true)
+            }
+            else if (customer.IsSupplier == true)
             {
                 var vismaSupplier = mapCustomerToVismaSupplier(customer);
 
@@ -267,7 +266,8 @@ namespace Avalia.Urdal.API.Services
             if (invoice.Type == 1)
             {
                 vismaBatch.voucherSeriesNo = configModel.InvoiceVoucherSeriesNo ?? 0;
-            } else if (invoice.Type == 2)
+            }
+            else if (invoice.Type == 2)
             {
                 vismaBatch.voucherSeriesNo = configModel.CreditNoteVoucherSeriesNo ?? 0;
             }
@@ -311,7 +311,7 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var vismaBusinessApiConfig = await getVismaBusinessConfiguration();
-                
+
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{vismaBusinessApiConfig.AccessToken}");
 
@@ -344,7 +344,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
-    
+
     }
 }
 

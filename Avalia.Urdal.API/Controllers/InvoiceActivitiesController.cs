@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -10,10 +6,13 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -68,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<InvoiceActivityReportResult> result = new List<InvoiceActivityReportResult>();
             var activities = await _invoiceActivitiesRepository.GetAll();
-            if(filter != null)
+            if (filter != null)
             {
                 //if (!string.IsNullOrEmpty(filter.Search))
                 //{
@@ -77,11 +76,11 @@ namespace Avalia.Urdal.API.Controllers
                 //                                || ( x.Recepient != null && x.Recepient.ToLower().Contains(search))
                 //                                ).ToList();
                 //}
-                if(filter.Type != 0)
+                if (filter.Type != 0)
                 {
                     activities = activities.Where(x => x.Type == filter.Type).ToList();
                 }
-                if(filter.Start != null)
+                if (filter.Start != null)
                 {
                     activities = activities.Where(x => x.Date_On.Date >= filter.Start.Value.Date).ToList();
                 }
@@ -94,27 +93,27 @@ namespace Avalia.Urdal.API.Controllers
             var allInvoices = await _invoicesRepository.GetAll();
             foreach (var item in activities)
             {
-               var record = _mapper.Map<InvoiceActivityReportResult>(item);
+                var record = _mapper.Map<InvoiceActivityReportResult>(item);
                 var userObj = allUsers.FirstOrDefault(x => x.Id == record.UserId);
-                if(userObj != null)
+                if (userObj != null)
                 {
                     record.UserInitial = userObj.Initial;
                 }
                 var invoiceObj = allInvoices.FirstOrDefault(x => x.Id == item.Invoice_Id);
-                if(invoiceObj != null)
+                if (invoiceObj != null)
                 {
                     record.InvoiceNumber = invoiceObj.Number;
                     record.InvoiceType = invoiceObj.Type;
                     record.OrderId = invoiceObj.Order_Id;
                     var orderObj = await _ordersRepository.GetById(invoiceObj.Order_Id);
-                    if(orderObj != null)
+                    if (orderObj != null)
                     {
                         record.OrderSharePointId = orderObj.SharePoint_Id;
                         record.OrderResponsibleId = orderObj.Responsible_Id;
                         record.OrderParticipant = orderObj.Participant;
                     }
                 }
-                if(record.Type == Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF)
+                if (record.Type == Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF)
                 {
                     record.Recepient = "EHF";
                 }
@@ -140,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             int invoice_id, string pdf_file_name)
         {
             var invoiceObj = await _invoicesRepository.GetById(invoice_id);
-            if(invoiceObj != null)
+            if (invoiceObj != null)
             {
                 InvoiceActivity invoiceActivity = new InvoiceActivity();
                 invoiceActivity.Date_On = DateTime.Now;
@@ -166,7 +165,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await _invoiceActivitiesRepository.Add(invoiceActivity);
 
-               
+
             }
             return true;
         }

@@ -3,10 +3,9 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -47,7 +46,7 @@ namespace Avalia.Urdal.API.Controllers
             //DynamicParameters parameters = new DynamicParameters();
             //parameters.Add("@order_id", order_id);
             var _list = await dBProcedureRepository.GetOverView(order_id);
-          
+
             return _list;//ALL
             //return _orderOverviewServices.GetOverView(order_id);
         }
@@ -213,7 +212,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-     
+
 
         private async Task deleteRelatedTaxRow(OfferOrderOverview obj)
         {

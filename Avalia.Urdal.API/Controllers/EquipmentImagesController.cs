@@ -1,28 +1,25 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
+using Avalia.Urdal.DAL.ViewModels;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL.ViewModels;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Net.Http.Headers;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -40,8 +37,8 @@ namespace Avalia.Urdal.API.Controllers
         private int userId = 0;
         public EquipmentImagesController(
                 IDBProcedureRepository dBProcedureRepository,
-                IErrorTrackerService errorTrackerService, 
-                IDBRepository<EquipmentImage> equipmentImageRepository, 
+                IErrorTrackerService errorTrackerService,
+                IDBRepository<EquipmentImage> equipmentImageRepository,
                 IAuthServices authServices,
                 IWebHostEnvironment env)
         {
@@ -349,7 +346,7 @@ namespace Avalia.Urdal.API.Controllers
                                     }
                                     catch { }
                                 }
-                                
+
 
                                 if (stream != null)
                                 {

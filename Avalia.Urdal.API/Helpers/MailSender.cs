@@ -4,11 +4,9 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 using System.Net.Mail;
 using System.Threading;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -159,7 +157,7 @@ namespace Avalia.Urdal.API.Helpers
                     }
                     smtp.Send(message);
                 }
-                return new ResultBase { status=true,errorMessage= "email has been sent successfully" };
+                return new ResultBase { status = true, errorMessage = "email has been sent successfully" };
             }
             catch (Exception ex)
             {

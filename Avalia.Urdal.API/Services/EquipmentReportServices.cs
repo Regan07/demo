@@ -3,14 +3,11 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DAL.ViewModels;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
-using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -219,7 +216,7 @@ namespace Avalia.Urdal.API.Services
                     row++;
                     worksheet.Cells[$"A{row}"].Value = "Anleggsnr";
                     worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                    
+
                     worksheet.Cells[$"B{row}"].Value = "Strekkode";
                     worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
 
@@ -228,7 +225,7 @@ namespace Avalia.Urdal.API.Services
 
                     worksheet.Cells[$"D{row}"].Value = "Fabrikat";
                     worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                    
+
                     worksheet.Cells[$"E{row}"].Value = "Modell";
                     worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
 
@@ -241,13 +238,13 @@ namespace Avalia.Urdal.API.Services
                         row++;
                         worksheet.Cells[$"A{row}"].Value = item.Number;
                         worksheet.Cells[$"A{row}"].AutoFitColumns();
-                        
+
                         worksheet.Cells[$"B{row}"].Value = item.Barcode;
                         worksheet.Cells[$"B{row}"].AutoFitColumns();
 
                         worksheet.Cells[$"C{row}"].Value = item.Machine;
                         worksheet.Cells[$"C{row}"].AutoFitColumns();
-                        
+
                         if (item.Fabricate_Id != null && item.Fabricate_Id > 0)
                         {
                             worksheet.Cells[$"D{row}"].Value = allFabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id)?.Name;
@@ -259,13 +256,13 @@ namespace Avalia.Urdal.API.Services
                             worksheet.Cells[$"E{row}"].Value = allModels.FirstOrDefault(x => x.Id == item.Model_Id)?.Name;
                             worksheet.Cells[$"E{row}"].AutoFitColumns();
                         }
-                        
+
                         worksheet.Cells[$"F{row}"].Value = $"{_configuration["PwaUrl"]}{domain}/equipment/{item.Barcode}";
                         worksheet.Cells[$"F{row}"].AutoFitColumns();
-                        
+
                     }
 
-                    for  (int i = 1; i < 6; i++)
+                    for (int i = 1; i < 6; i++)
                     {
                         worksheet.Column(i).AutoFit();
                     }

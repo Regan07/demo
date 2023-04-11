@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.CoBuilder;
-using Avalia.Urdal.API.Models.CoBuilder.Configurations;
 using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -8,7 +7,6 @@ using Avalia.Urdal.DAL.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -55,7 +53,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
             {
                 string coBuilder_ProductNumber = string.Empty;
                 var productObj = await _productRepository.GetSingle(x => x.Number == productNumber);
-                if(productObj != null)
+                if (productObj != null)
                 {
                     string CoBuilder_GTIN = productObj.CoBuilder_GTIN ?? productObj.Number;
                     if (!string.IsNullOrEmpty(CoBuilder_GTIN))
@@ -83,7 +81,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder
                         }
                     }
                 }
-                
+
                 return productDocumentDetails;
             }
             catch (Exception ex)

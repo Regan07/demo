@@ -1,14 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Avalia.Urdal.DTO
+﻿namespace Avalia.Urdal.DTO
 {
     public class StockPaginationWrapper
     {
     }
 
-    public class StockPaginationResult { 
+    public class StockPaginationResult
+    {
         public int ProductId { get; set; }
         public string ProductNumber { get; set; }
         public string Description { get; set; }
@@ -37,7 +34,7 @@ namespace Avalia.Urdal.DTO
 
     }
 
-    public class StockPaginationWarehouse 
+    public class StockPaginationWarehouse
     {
         public int WarehouseId { get; set; }
     }

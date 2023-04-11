@@ -1,5 +1,4 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -8,7 +7,6 @@ using Microsoft.Extensions.Configuration;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -106,13 +104,14 @@ namespace Avalia.Urdal.API.Services
                         {
                             model.Comment = cells[$"I{row}"].Text;
                         }
-                        
+
                         {
                             bool parsedValue = false;
                             if (cells[$"J{row}"].Value is bool)
                             {
                                 parsedValue = (bool)cells[$"J{row}"].Value;
-                            } else
+                            }
+                            else
                             {
                                 var value = cells[$"J{row}"].Text;
                                 if (bool.TryParse(value, out parsedValue))
@@ -163,7 +162,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         read = false;
                     }
-                    
+
                 }
             }
             return models;
@@ -179,7 +178,7 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
-                    if (existingObj == null)  existingObj = new Building();
+                    if (existingObj == null) existingObj = new Building();
                     existingObj.Short_Name = item.Short_Name;
                     existingObj.Address = item.Address;
                     existingObj.Zip = item.Zip;
@@ -207,7 +206,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             //sync to sharepoint
-            await Task.Run(()=> _sharePointFolderServices.BulkSyncBuildingFolders(resultSet));
+            await Task.Run(() => _sharePointFolderServices.BulkSyncBuildingFolders(resultSet));
         }
 
         public string GenerateBuildingsAsXlsx(IEnumerable<Building> records)

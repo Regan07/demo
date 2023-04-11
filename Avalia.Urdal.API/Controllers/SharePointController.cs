@@ -1,21 +1,21 @@
-﻿using System;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Helpers;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
-using Microsoft.AspNetCore.Hosting;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -547,7 +547,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IWebHostEnvironment _env)
         {
             string mainPath = Path.Combine(_env.WebRootPath, "preview", sharepoint_id);
-            if(System.IO.File.Exists(mainPath))
+            if (System.IO.File.Exists(mainPath))
             {
                 Directory.Delete(mainPath, true);
             }
@@ -629,7 +629,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
-                } 
+                }
                 else if (model.Action == Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE)
                 {
                     backgroundJob.Action = Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE;

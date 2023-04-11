@@ -1,25 +1,25 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
-using Newtonsoft.Json;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Helpers;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.IO;
-using Microsoft.AspNetCore.Authorization;
-using System.Net.Http.Headers;
 using Shark.PdfConvert;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -456,8 +456,9 @@ namespace Avalia.Urdal.API.Controllers
                         location.OrderItemId = item.Id;
                         location.Id = defaultLocation.LocationId;
                         location.Name = warehouseLocations.FirstOrDefault(y => y.Id == location.Id)?.Name;
-                        
-                    } else if (warehouseIdToCheck != null)
+
+                    }
+                    else if (warehouseIdToCheck != null)
                     {
                         var warehouseLocationsToSet = warehouseLocations.Where(x => x.WarehouseId == warehouseIdToCheck);
                         if (warehouseLocationsToSet.Count() > 0)
@@ -932,9 +933,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 string folderAzurePath = string.Empty;
                 var getOrder = await _commonManipulations.GetSingle(x => x.Id == orderId);
-                if(getOrder != null)
+                if (getOrder != null)
                 {
-                    if(!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                    if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
                     {
                         folderAzurePath = getOrder.AzureSharePath;
                     }

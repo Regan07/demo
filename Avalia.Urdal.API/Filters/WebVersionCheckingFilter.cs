@@ -1,11 +1,6 @@
-﻿using Avalia.Urdal.API.Models;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Configuration;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Filters
 {
@@ -21,7 +16,7 @@ namespace Avalia.Urdal.API.Filters
 
         public void OnActionExecuted(ActionExecutedContext context)
         {
-            
+
         }
 
         public void OnActionExecuting(ActionExecutingContext context)
@@ -32,17 +27,17 @@ namespace Avalia.Urdal.API.Filters
             var headers = context.HttpContext.Request.Headers;
             if (headers != null && headers.Count > 0)
             {
-                if(headers.ContainsKey(WEB_VERSION_HEADER))
+                if (headers.ContainsKey(WEB_VERSION_HEADER))
                 {
                     var version = headers[WEB_VERSION_HEADER];
-                    if(webVersion != version)
+                    if (webVersion != version)
                     {
                         context.Result = new StatusCodeResult(409);//409 - conflict
 
                         return;
                     }
                 }
-                else if(headers.ContainsKey(PWA_VERSION_HEADER))
+                else if (headers.ContainsKey(PWA_VERSION_HEADER))
                 {
                     var version = headers[PWA_VERSION_HEADER];
                     if (pwaVersion != version)

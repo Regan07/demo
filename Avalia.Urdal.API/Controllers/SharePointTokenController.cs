@@ -1,14 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.API.Filters;
+using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -41,8 +38,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_access_token_from_code")]
         public async Task<ActionResult<SharePointSiteWithAccessToken>> GetAccessTokenFromCode(
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
-            [FromServices]ILoggerManager logger,
-            [FromServices]ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            [FromServices] ILoggerManager logger,
+            [FromServices] ISecondarySharePointGraphServices secondarySharePointGraphServices,
             SharePointGenerateTokenModel model)
         {
             SharePointSiteWithAccessToken siteWithAccessToken = new SharePointSiteWithAccessToken();

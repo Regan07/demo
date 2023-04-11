@@ -3,8 +3,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Sentry;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 
@@ -34,7 +32,7 @@ namespace Avalia.Urdal.API.Extensions
             catch (Exception ex)
             {
                 _logger.LogError(ex.ToString());
-                if(_env.EnvironmentName != "Development")
+                if (_env.EnvironmentName != "Development")
                 {
                     _sentryHub.CaptureException(ex);
                 }

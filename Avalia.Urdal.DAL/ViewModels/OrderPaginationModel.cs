@@ -1,5 +1,4 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -26,7 +25,7 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public int Is_My_Order_Or_UnAssigned { get; set; } // 1-myorder, 2-unassigned,
         public int? NewSupplierInvoicesCount { get; set; }
-        
+
         public float? Total_Ex_Vat { get; set; }
         public float? Total_Incl_Vat { get; set; }
 

@@ -8,7 +8,6 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -137,7 +136,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (PausedOn != null)
                 {
                     rentalPauseAndResume.PausedOn = (DateTime)PausedOn;
-                } else
+                }
+                else
                 {
                     rentalPauseAndResume.PausedOn = DateTime.Now;
                 }
@@ -162,8 +162,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj.IsPaused = false;
                 await _commonManipulations.Update(obj);
-                RentalPauseAndResume rentalPauseAndResume = await rentalPauseAndResumeRepository.GetSingle(x =>x.OrderRentalEquipmentId == obj.Id && x.ResumedOn == null);
-                if(rentalPauseAndResume != null)
+                RentalPauseAndResume rentalPauseAndResume = await rentalPauseAndResumeRepository.GetSingle(x => x.OrderRentalEquipmentId == obj.Id && x.ResumedOn == null);
+                if (rentalPauseAndResume != null)
                 {
                     rentalPauseAndResume.OrderRentalEquipmentId = obj.Id;
                     if (ResumedOn != null)

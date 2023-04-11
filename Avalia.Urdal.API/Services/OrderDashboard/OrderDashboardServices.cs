@@ -1,15 +1,11 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.AllChartsDAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO.Charts;
-using Dapper;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -69,7 +65,7 @@ namespace Avalia.Urdal.API.Services
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
 
             List<string> dashboardPrefferedColumns = new List<string>();
-            if(!string.IsNullOrEmpty(systemConfig.DashboardColumns))
+            if (!string.IsNullOrEmpty(systemConfig.DashboardColumns))
             {
                 dashboardPrefferedColumns = JsonConvert.DeserializeObject<List<string>>(systemConfig.DashboardColumns);
             }
@@ -116,12 +112,13 @@ namespace Avalia.Urdal.API.Services
                         expectedSale = 0;
                         expectedCost = 0;
                         expectedEarning = 0;
-                        
+
                         if (model.Year > 0)
                         {
                             var budget = await _budgetRepository.GetSingle(x => x.ProjectId == model.ProjectId && x.Year == model.Year);
                             expectedSale = (budget.NewSales ?? 0) + (budget.RestFromLastYear ?? 0);
-                        } else // all year
+                        }
+                        else // all year
                         {
                             IEnumerable<Budget> budgets = await _budgetRepository.GetMultiple(x => x.ProjectId == model.ProjectId);
                             if (budgets != null && budgets.Count() > 0)
@@ -130,7 +127,8 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     var singleBudget = budgets.ToList()[0];
                                     expectedSale = (singleBudget.NewSales ?? 0) + (singleBudget.RestFromLastYear ?? 0);
-                                } else expectedSale = budgets.Sum(x => x.NewSales ?? 0);
+                                }
+                                else expectedSale = budgets.Sum(x => x.NewSales ?? 0);
                             }
                         }
                     }
@@ -163,7 +161,7 @@ namespace Avalia.Urdal.API.Services
                 var hours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && orderIds.Contains(x.Order_Id ?? 0) && x.Invoice_Id == null);
                 if (hours.Count() > 0)
                 {
-                    result.Hours_To_Approve = hours.Where(x =>  x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED || x.State == Constants.HOUR_STATE_DELIVERED).Sum(x => x.To_Invoice) ?? 0;
+                    result.Hours_To_Approve = hours.Where(x => x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED || x.State == Constants.HOUR_STATE_DELIVERED).Sum(x => x.To_Invoice) ?? 0;
                     result.Hours_To_Invoice = hours.Where(x => x.State != null || x.State == Constants.HOUR_STATE_APPROVED && x.IsAddedToOverview != true).Sum(x => x.To_Invoice) ?? 0;
                 }
 
@@ -278,15 +276,15 @@ namespace Avalia.Urdal.API.Services
                             else
                             {
                                 var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                                if(workTypeObj != null)
+                                if (workTypeObj != null)
                                 {
                                     orderHourCostPrice = workTypeObj.Price != null ? (float)workTypeObj.Price : 0;
                                 }
                             }
 
-                            if(orderHourCostPrice != 0)
+                            if (orderHourCostPrice != 0)
                             {
-                                hoursCost = hoursCost  + ((float)hour.To_Invoice * orderHourCostPrice);
+                                hoursCost = hoursCost + ((float)hour.To_Invoice * orderHourCostPrice);
                             }
                         }
                     }
@@ -342,8 +340,8 @@ namespace Avalia.Urdal.API.Services
                     Value = Math.Round(actualCostFromSupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero),
                     Order = 6
                 });
-                
-                
+
+
                 // Sale Price Calculation
                 var invoices = await _invoiceRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Status == Constants.INVOICE_STATUS_COMPLETED);
 
@@ -360,7 +358,7 @@ namespace Avalia.Urdal.API.Services
                     invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= model.EndDate);
                 }
 
-                var salePrice = invoices.Sum(x =>  x.Total_Sum ?? 0);
+                var salePrice = invoices.Sum(x => x.Total_Sum ?? 0);
                 salePrice = salePrice + (decimal)totalBalanceSale;
                 result.Sales_Report.Add(new DashboardChartResult()
                 {
@@ -387,12 +385,12 @@ namespace Avalia.Urdal.API.Services
 
             }
 
-            if(dashboardPrefferedColumns != null && dashboardPrefferedColumns.Count > 0)
+            if (dashboardPrefferedColumns != null && dashboardPrefferedColumns.Count > 0)
             {
                 List<DashboardChartResult> finalDashboardCharts = new List<DashboardChartResult>();
                 foreach (var item in result.Sales_Report)
                 {
-                    if(dashboardPrefferedColumns.Contains(item.Name))
+                    if (dashboardPrefferedColumns.Contains(item.Name))
                     {
                         finalDashboardCharts.Add(item);
                     }
@@ -416,7 +414,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     ordersList.Add(orderObj);
                 }
-            } else if (model.ProjectId > 0)
+            }
+            else if (model.ProjectId > 0)
             {
                 var ordersResult = await _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
                 ordersList = ordersResult.ToList();
@@ -436,7 +435,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (model.StartDate != null && model.EndDate != null)
                 {
-                    hours = hours.Where(x => 
+                    hours = hours.Where(x =>
                                 (x.End_Date >= model.StartDate && x.End_Date <= model.EndDate) ||
                                 (x.Start_Date >= model.StartDate && x.Start_Date <= model.EndDate) ||
                                 (model.StartDate >= x.Start_Date && model.StartDate <= x.End_Date ||
@@ -450,7 +449,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     hours = hours.Where(x => x.Start_Date <= model.EndDate || x.End_Date <= model.EndDate).ToList();
                 }
-                
+
                 var allHourAdditions = await _houradditionRepository.GetAll();
                 foreach (var order in ordersList)
                 {
@@ -464,11 +463,11 @@ namespace Avalia.Urdal.API.Services
                             {
                                 isUserInvolved = true;
                             }
-                            
+
                             if (!isUserInvolved && !string.IsNullOrEmpty(order.Participant))
                             {
                                 var currentOrderParticipants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
-                                
+
                                 if (currentOrderParticipants != null && currentOrderParticipants.Count > 0)
                                 {
                                     if (model.Users.Intersect(currentOrderParticipants).Any())
@@ -495,7 +494,7 @@ namespace Avalia.Urdal.API.Services
                         orderDashboardResult.HoursData.HourAdditionsResult = new List<OrderDashboardHourAdditionsResult>();
                         if (orderHours.Count() > 0)
                         {
-                            foreach(var orderHour in orderHours)
+                            foreach (var orderHour in orderHours)
                             {
                                 orderDashboardResult.HoursData.Total_Hours += orderHour.To_Invoice ?? 0;
                                 orderDashboardResult.HoursData.Total_Break_Hours += orderHour.Break_Hr ?? 0;
@@ -504,7 +503,7 @@ namespace Avalia.Urdal.API.Services
                                     try
                                     {
                                         var orderHourAdditons = JsonConvert.DeserializeObject<List<OrderDashboardHourAdditionsResult>>(orderHour.HourAdditions);
-                                        foreach(var orderHourAdditon in orderHourAdditons)
+                                        foreach (var orderHourAdditon in orderHourAdditons)
                                         {
                                             var hourAdditionIndex = orderDashboardResult.HoursData.HourAdditionsResult.FindIndex(x => x.Addition_Id == orderHourAdditon.Addition_Id);
                                             if (hourAdditionIndex > -1)
@@ -512,17 +511,19 @@ namespace Avalia.Urdal.API.Services
                                                 // if already exists
                                                 orderDashboardResult.HoursData.HourAdditionsResult[hourAdditionIndex].Addition_Hours += orderHourAdditon.Addition_Hours;
 
-                                            } else
+                                            }
+                                            else
                                             {
                                                 orderDashboardResult.HoursData.HourAdditionsResult.Add(new OrderDashboardHourAdditionsResult()
                                                 {
                                                     Addition_Id = orderHourAdditon.Addition_Id,
                                                     Addition_Hours = orderHourAdditon.Addition_Hours,
                                                     Addition_Name = allHourAdditions.FirstOrDefault(x => x.Id == orderHourAdditon.Addition_Id)?.Name
-                                                }); 
+                                                });
                                             }
                                         }
-                                    } catch
+                                    }
+                                    catch
                                     {
 
                                     }
@@ -539,7 +540,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             return result;
-            
+
         }
 
 

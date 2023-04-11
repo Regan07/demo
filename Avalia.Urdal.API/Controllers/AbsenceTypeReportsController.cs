@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.HoursReport;
 using Avalia.Urdal.API.Models;
@@ -15,11 +9,16 @@ using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Shark.PdfConvert;
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -172,7 +171,7 @@ namespace Avalia.Urdal.API.Controllers
             List<int> validUsersList = new List<int>();
             validUsersList.Add(_authServices.GetUserId());
             var myEmployees = await getUsersForWhomIAmTheHRResponsible();
-            if(myEmployees != null && myEmployees.Count > 0)
+            if (myEmployees != null && myEmployees.Count > 0)
             {
                 validUsersList.AddRange(myEmployees);
             }
@@ -181,7 +180,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 validUsersList = validUsersList.Where(x => filter.Employees.Contains(x)).ToList();
             }
-            if(validUsersList == null || validUsersList.Count == 0)
+            if (validUsersList == null || validUsersList.Count == 0)
             {
                 return hours.ToList();
             }

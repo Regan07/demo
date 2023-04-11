@@ -154,7 +154,7 @@ namespace Avalia.Urdal.API.Services
             batteryChart.Labels = new List<string>();
             batteryChart.LineChartItems = new List<LineChartItem>();
 
-            var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.DateOn != null && x.DateOn.Value.Date >= filter.Date.Date 
+            var records = await _sensorDataRepository.GetMultiple(x => x.EquipmentId != 0 && x.DateOn != null && x.DateOn.Value.Date >= filter.Date.Date
                                                                         && x.DateOn.Value.Date <= filter.EndDate.Date && !string.IsNullOrEmpty(x.Data));
             if (records != null && records.Count() > 0)
             {

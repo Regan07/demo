@@ -6,7 +6,6 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -56,7 +55,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var records = messageResult.data.data;
                 messages.AddRange(records);
-                if(!string.IsNullOrEmpty(messageResult.data.next_page_url))
+                if (!string.IsNullOrEmpty(messageResult.data.next_page_url))
                 {
                     pageNumber++;
                     url = $"https://rest.clicksend.com/v3/sms/history?page={pageNumber}&date_from=&date_to=&limit=100";
@@ -120,7 +119,8 @@ namespace Avalia.Urdal.API.Services
                         smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
                         await _smsSentTrackRepository.Add(smsSentTrack);
                     }
-                } else if (!string.IsNullOrEmpty(result.response_msg))
+                }
+                else if (!string.IsNullOrEmpty(result.response_msg))
                 {
                     throw new Exception(result.response_msg);
                 }
@@ -130,7 +130,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<ClickSendTokenAndSender> getAuthToken()
         {
-            
+
             var _clickSendConfiguration = await _clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
             if (_clickSendConfiguration == null || string.IsNullOrEmpty(_clickSendConfiguration.UserName) || string.IsNullOrEmpty(_clickSendConfiguration.Password))
             {

@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-
-namespace Avalia.Urdal.DTO.Charts
+﻿namespace Avalia.Urdal.DTO.Charts
 {
     public class OrdersCost_Vs_Earning_Chart
     {
@@ -10,5 +7,5 @@ namespace Avalia.Urdal.DTO.Charts
         public int InvoiceMonth { get; set; }
         public int RecordType { get; set; }
     }
-    
+
 }

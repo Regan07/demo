@@ -1,22 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -82,7 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj.Status = Constants.CCSHEET_STATE_RECOUNT;
                 var sheetObj = await _commonManipulations.GetById(id);
-                if(sheetObj != null)
+                if (sheetObj != null)
                 {
                     sheetObj.Status = Constants.CCSHEET_STATE_RECOUNT;
                     await _commonManipulations.Update(sheetObj);
@@ -117,7 +116,7 @@ namespace Avalia.Urdal.API.Controllers
                     var unUsedGroups = productGroupIds.Where(x => groupIds.Contains(x)).ToList();
                     return unUsedGroups.Count > 0;
                 }
-                else if(model.LocationIds != null && model.LocationIds.Count > 0 && !string.IsNullOrEmpty(obj.LocationIds))
+                else if (model.LocationIds != null && model.LocationIds.Count > 0 && !string.IsNullOrEmpty(obj.LocationIds))
                 {
                     var locationIdsValue = model.LocationIds;
                     var locationIds = JsonConvert.DeserializeObject<List<int>>(obj.LocationIds);
@@ -188,7 +187,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("save_counted/{id}")]
         public async Task<ActionResult<CCSheetSaveCountedModel>> SaveCounted([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, int id, float? count)
         {
-            
+
             var obj = await ccItemsManipulations.GetById(id);
             if (obj != null)
             {
@@ -197,7 +196,7 @@ namespace Avalia.Urdal.API.Controllers
                 CCSheetSaveCountedModel result = new CCSheetSaveCountedModel();
                 result.CCSheetItem = updatedObj;
                 var anyNotCountedRecords = await ccItemsManipulations.GetMultiple(x => x.CCSheetId == obj.CCSheetId && (x.Counted == null || x.LocationId == 0));
-                if(anyNotCountedRecords != null && anyNotCountedRecords.Count() > 0)
+                if (anyNotCountedRecords != null && anyNotCountedRecords.Count() > 0)
                 {
                     result.AllCounted = false;
                 }
@@ -216,7 +215,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_counted_pwa/{id}")]
-        public async Task<ActionResult<CCSheetItem>> SaveCountedForPWA([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, 
+        public async Task<ActionResult<CCSheetItem>> SaveCountedForPWA([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations,
                 int id, float count, int isContinueCouting)
         {
             var obj = await ccItemsManipulations.GetById(id);

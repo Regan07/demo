@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
@@ -9,15 +5,18 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Avalia.Urdal.DAL.ViewModels;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -179,7 +178,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (Next_Visit == null)
                 {
                     model.Next_Visit = Last_Visit == null ? Next_Visit : Last_Visit.Value.AddMonths(model.ServiceInterval ?? 0);
-                } else
+                }
+                else
                 {
                     model.Next_Visit = Next_Visit;
                 }
@@ -261,7 +261,7 @@ namespace Avalia.Urdal.API.Controllers
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
                 IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
-                
+
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == offerObj.Customer_Id);
@@ -492,7 +492,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Equipment> pDOData, PDOQuery query)//, Query query
-            {
+        {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
@@ -999,7 +999,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return 0;
         }
-        private DynamicParameters GetpaginateParameters (EquipmentPaginationRequest paginationRequest)
+        private DynamicParameters GetpaginateParameters(EquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
 

@@ -4,7 +4,6 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
 
@@ -30,7 +29,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<AzureStorageSetting>> Post(
-            [FromServices]IAzureStorageServices azureStorageServices,
+            [FromServices] IAzureStorageServices azureStorageServices,
             AzureStorageSetting model)
         {
             var record = await _dBRepository.GetSingle(x => x.Id != 0);

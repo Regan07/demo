@@ -4,7 +4,6 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Azure;
 using Azure.Storage.Files.Shares;
 using Azure.Storage.Files.Shares.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -288,7 +287,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         var uploadedFile = await _azureStorageServices.UploadFile(current_folder_path, fullPath, null);
-                        
+
                         result.Add(uploadedFile);
                     }
                 }

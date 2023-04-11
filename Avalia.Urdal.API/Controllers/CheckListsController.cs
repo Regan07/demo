@@ -1,31 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Shark.PdfConvert;
-using Spire.Pdf;
 using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
+using Spire.Pdf;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -198,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            
+
             return true;
 
         }
@@ -239,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
                         //Load pdf file and check for it has form elements
                         PdfDocument doc = new PdfDocument();
                         doc.LoadFromFile(fullPath);
-                       // if (doc.Form == null) throw new Exception("There is no form elements in template");
+                        // if (doc.Form == null) throw new Exception("There is no form elements in template");
 
 
                         checklistObj.PdfTemplatePath = newFileName;
@@ -312,7 +309,7 @@ namespace Avalia.Urdal.API.Controllers
             int id,
             string module)
         {
-            int checklistTemplateId =  0;
+            int checklistTemplateId = 0;
             string checklistName = "checklist_export";
             int moduleId = 0;
             int recordId = 0;
@@ -326,7 +323,8 @@ namespace Avalia.Urdal.API.Controllers
                     moduleId = 1;
                     recordId = obj.Order_Id;
                 }
-            } else if (module == "equipment")
+            }
+            else if (module == "equipment")
             {
                 var obj = await equipmentChecklistRepository.GetById(id);
                 if (obj != null)
@@ -356,11 +354,12 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             Directory.CreateDirectory(filesLocation);
                         }
-                        
+
                         try
                         {
                             await getChecklistDocumentsPdf(model.ChecklistApi_ChecklistId, filesLocation);
-                        } catch
+                        }
+                        catch
                         {
                             // will add handling
                         }
@@ -385,10 +384,10 @@ namespace Avalia.Urdal.API.Controllers
                             var moduleFieldValues = await sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
                             foreach (var item in moduleFieldValues)
                             {
-                                
+
                                 var field = new ChecklistPdfTemplateFieldDataSet();
                                 field.Type = FieldTypes.TEXT;
-                                field.Name = "{"+item.Key+"}";
+                                field.Name = "{" + item.Key + "}";
                                 field.Value = item.Value;
                                 model.Fields.Add(field);
                                 // spireDocServices.ReplacePdfPlaceholdersWithValues(destMappedPdfPath, moduleFieldValues);
@@ -413,7 +412,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
             }
-            
+
             return NotFound();
         }
 

@@ -1,19 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -87,7 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@ccsheet_id", paginationRequest.CCSheetId);
             parameters.Add("@location_id", paginationRequest.LocationId);
             int getOnlyMismatching = 0;
-            if(paginationRequest.GetOnlyMismatching)
+            if (paginationRequest.GetOnlyMismatching)
             {
                 getOnlyMismatching = 1;
             }
@@ -121,7 +120,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<CCSheetItem>> Post(
-            [FromServices]IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<Product> productsRepository,
             CCSheetItem obj)
         {
             var ccsheetItems = await _dBRepository.GetMultiple(x => x.CCSheetId == obj.CCSheetId && x.ProductId == obj.ProductId && x.LocationId == obj.LocationId);
@@ -149,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.SalesPrice = productObj.CostPrice ?? 0;
             }
             var newObj = await _dBRepository.Add(obj);
-            
+
             return newObj;
         }
 
