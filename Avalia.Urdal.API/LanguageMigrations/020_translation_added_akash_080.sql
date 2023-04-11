@@ -883,3 +883,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layou
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'layout', N'preparingWorkspace', N'Please wait preparing your workspace', N'Please wait preparing your workspace', N'Please wait preparing your workspace')
 END; 
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'willPrepareAndSendThroughEmail')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'reports', N'willPrepareAndSendThroughEmail', N'We are preparing your report and it will be sent to your email when ready', N'We are preparing your report and it will be sent to your email when ready', N'We are preparing your report and it will be sent to your email when ready')
+END;
