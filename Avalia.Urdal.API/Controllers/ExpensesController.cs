@@ -393,7 +393,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_report")]
         public async Task<List<ExpensesReportResult>> GetReports(ExpensesReportFilter request)
         {
-            return await GetReportResult(request);
+            return await getExpensesForReport(request);
         }
 
         [HttpPost]
@@ -411,105 +411,19 @@ namespace Avalia.Urdal.API.Controllers
             backgroundJob.Model = JsonConvert.SerializeObject(model);
             backgroundJob = await backgroundJobRepo.Add(backgroundJob);
 
-            // var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            // var username = authServices.GetUserName();
-
-            // Task.Run(() => createExpenseReportPdfAndSend(_smtpConfiguration, model, username));
-
             return Ok("We are preparing your report and it will be sent to your email when ready");
 
-        }
-
-        private async Task createExpenseReportPdfAndSend (SmtpConfiguration smtpConfiguration, ExpensesReportShareModel model, string username)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            var records = await GetReportResult(model.ReportFilter);
-            records = records.Where(x => !string.IsNullOrEmpty(x.Sharepoint_Id)).ToList();
-            
-            string fileName = $"{model.HtmlContentModel.VisibleFileName}.pdf";
-            string filePath = tempDir + fileName;
-
-            string htmlContent = CommonHelper.Base64Decode(model.HtmlContentModel.Content);
-
-            string attachmentSection = await constructReceiptSection(records);
-
-            htmlContent = htmlContent.Replace("{{attachments_section}}", attachmentSection);
-
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"],
-                PageHeaderHtml = string.Empty,
-                PageFooterHtml = string.Empty
-            });
-
-            string body = "Hi, Please find attached the expense report.";
-            string subject = $"{_configuration["SystemName"]} Expense Rapport";
-
-            AttachmentModel attachment = new AttachmentModel();
-            attachment.OriginalFileName = Path.GetFileName(filePath);
-            attachment.PhysicalPath = filePath;
-
-            MailSender.SendMail(smtpConfiguration, smtpConfiguration.From, new List<string>() { username }, null, null, subject, body, new List<AttachmentModel>() { attachment });
-        }
-
-        private async Task<string> constructReceiptSection(List<ExpensesReportResult> expenses)
-        {
-            string attachmentSection = string.Empty;
-            if (expenses != null && expenses.Count > 0)
-            {
-                string attachmentsTempDir = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
-                int receiptIndex = 1;
-                for (int i = 0; i < expenses.Count; i++)
-                {
-                    var attachmentPath = await _sharePointGraphServices.DownloadFile(expenses[i].Sharepoint_Id, attachmentsTempDir);
-                    if (System.IO.File.Exists(attachmentPath))
-                    {
-                        attachmentSection = attachmentSection + getHtmlForReceipt(expenses[i], attachmentPath, receiptIndex);
-                        receiptIndex++;
-                    }
-                }
-                attachmentSection = $"<div class='container' style='page-break-before: always;'>{attachmentSection}</div>";
-            }
-            return attachmentSection;
-        }
-
-        private string getHtmlForReceipt (ExpensesReportResult expense, string attachmentPath, int receiptIndex)
-        {
-            string pageBreakStyle = receiptIndex % 2 == 0 ? "page-break-after: always;" : "";
-            string base64 = $"data:image/jpg;base64,{imageToBase64(attachmentPath)}";
-            string htmlContent = $"<div class='row mb1 custom-border' style='margin-right: 7px; margin-left: 7px;{pageBreakStyle}'>"
-                    + @"<div class='col-xs-8 img-row-custom-height' style='page-break-inside: avoid;'>"
-                         +@"<div style = 'background-image: url(""" +base64 + @""")' class='my-1 img-responsive img-custom-styles'></div></div>"
-                         + $"<div class='col-xs-4 mt-20'>"
-                          + $"  <p> Title: <strong>{expense.Title}</ strong > </p> "
-                          + $"  <p> Date: <strong>{expense.Date.Value.ToString("dd.MM.yyyy")}</ strong > </p>"
-                      + @"</div> </div>";
-
-            return htmlContent;
-        }
-
-        private string imageToBase64(string imagePath)
-        {
-            // Read the image file as a byte array
-            byte[] imageBytes = System.IO.File.ReadAllBytes(imagePath);
-            // Convert the byte array to a Base64-encoded string
-            string base64String = Convert.ToBase64String(imageBytes);
-
-            return base64String;
         }
 
         [HttpPost]
         [Route("generate_xlsx")]
         public async Task<ActionResult<string>> GenerateXlsxReport(ExpensesReportFilter request)
         {
-            var results = await GetReportResult(request);
+            var results = await getExpensesForReport(request);
             return Path.GetFileName(await GenerateReportExcel("Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
         }
 
-        private async Task<List<ExpensesReportResult>> GetReportResult(ExpensesReportFilter request)
+        private async Task<List<ExpensesReportResult>> getExpensesForReport(ExpensesReportFilter request)
         {
             List<ExpensesReportResult> results = new List<ExpensesReportResult>();
             
