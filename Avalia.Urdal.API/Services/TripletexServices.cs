@@ -2139,27 +2139,34 @@ namespace Avalia.Urdal.API.Services
         public async Task<int> GetLastInvoiceNumber()
         {
             var lastInvoiceNumber = 0;
-            var tripletexConfiguration = await getTripletexConfiguration();
-            string _sessionToken = await returnSessionToken();
-
-            DateTime invoiceDateTo = DateTime.Now.AddDays(1);
-            DateTime invoiceDateFrom = DateTime.Now.AddDays(-30);
-
-            var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED && x.Invoice_Date != null);
-            if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
+            try
             {
-                var recordWithMaxDate = allcompletedInovices.OrderByDescending(x => x.Invoice_Date).FirstOrDefault();
-                if (recordWithMaxDate != null)
+                var tripletexConfiguration = await getTripletexConfiguration();
+                string _sessionToken = await returnSessionToken();
+
+                DateTime invoiceDateTo = DateTime.Now.AddDays(1);
+                DateTime invoiceDateFrom = DateTime.Now.AddDays(-30);
+
+                var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED && x.Invoice_Date != null && x.Tripletex_Id != null);
+                if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
                 {
-                    invoiceDateFrom = recordWithMaxDate.Invoice_Date.Value.AddDays(-1).Date;
+                    var recordWithMaxDate = allcompletedInovices.OrderByDescending(x => x.Invoice_Date).FirstOrDefault();
+                    if (recordWithMaxDate != null)
+                    {
+                        invoiceDateFrom = recordWithMaxDate.Invoice_Date.Value.AddDays(-1).Date;
+                    }
+                }
+
+                string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
+                var tripletexInvoices = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
+                if (tripletexInvoices != null && tripletexInvoices.Count > 0)
+                {
+                    lastInvoiceNumber = tripletexInvoices.Max(x => x.invoiceNumber);
                 }
             }
-
-            string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
-            var tripletexInvoices = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
-            if (tripletexInvoices != null && tripletexInvoices.Count > 0)
+            catch(Exception)
             {
-                lastInvoiceNumber = tripletexInvoices.Max(x => x.invoiceNumber);
+
             }
 
             return lastInvoiceNumber;
