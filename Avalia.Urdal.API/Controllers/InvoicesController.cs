@@ -249,7 +249,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null, string.Empty);
             return invoice;
         }
 
@@ -257,7 +257,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order_for_rental/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids, ids.Description);
             if (invoice != null)
             {
                 var orderObj = await _orderRepository.GetById(invoice.Order_Id);
@@ -289,7 +289,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 InvoiceItemBulkSave itemBulkSave = new InvoiceItemBulkSave();
                 itemBulkSave.Items = invoiceItems.ToList();
-                await _invoiceServices.AddOrUpdateInvoiceItems(invoice.Id, itemBulkSave, ids.Description);
+                await _invoiceServices.AddOrUpdateInvoiceItems(invoice.Id, itemBulkSave);
                 return invoice;
             }
             return null;
@@ -324,7 +324,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (orderOverviews != null && orderOverviews.Count > 0)
                 {
                     var orderOverviewIds = orderOverviews.Select(x => x.Id).ToList();
-                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
+                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, string.Empty);
                 }
 
             }
