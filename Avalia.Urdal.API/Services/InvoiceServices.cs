@@ -47,7 +47,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
-        private readonly IDBRepository<OrderRentalEquipmentProduct> _rentalProductsRepository;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -78,7 +77,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<OrderHistory> orderHistoryRepository,
-            IDBRepository<OrderRentalEquipmentProduct> rentalProductsRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -115,7 +113,6 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _equipmentRepository = equipmentRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
-            _rentalProductsRepository = rentalProductsRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
@@ -378,13 +375,10 @@ namespace Avalia.Urdal.API.Services
                                                     && (x.Is_Excluded_From_Invoice != true)
                                                     );
                     var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
-                    var allRentalProducts = new List<OrderRentalEquipmentProduct>();
+
                     if (specificOrderLines != null && specificOrderLines.Count > 0)
                     {
                         orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
-                        var rentalProductIds = orderOverviews.Select(x => x.EquipmentRentalProductId).ToList();
-
-                        allRentalProducts = (List<OrderRentalEquipmentProduct>)await _rentalProductsRepository.GetMultiple(x => rentalProductIds.Contains(x.Id));
                     }
 
                     Dictionary<int, int> parentRows = new Dictionary<int, int>();
