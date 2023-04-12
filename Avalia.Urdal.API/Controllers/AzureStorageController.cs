@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -301,6 +302,38 @@ namespace Avalia.Urdal.API.Controllers
         {
             string filePath = await _azureStorageServices.DownloadFile(current_folder_path, file_name);
             return Path.GetFileName(filePath);
+        }
+        [HttpPost]
+        [Route("convert_to_pdf/{id}/{module_id}")]
+        public async Task<ActionResult<bool>> ConvertToPdf(
+            [FromServices] ISpireDocServices spireDocServices,
+            int id, int module_id, string current_folder_path, string file_name)
+        {
+            bool isConverted = false;
+            if (string.IsNullOrEmpty(current_folder_path))
+            {
+                current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
+            }
+
+            string azureFilePath = await _azureStorageServices.DownloadFile(current_folder_path, file_name);
+            if (!string.IsNullOrEmpty(azureFilePath))
+            {
+                string newFileName = Path.GetFileNameWithoutExtension(file_name) + ".pdf";
+                var newPdfPath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), newFileName);
+                var pdfPath = spireDocServices.ConvertFileToPdf(azureFilePath, newPdfPath);
+
+                if (System.IO.File.Exists(pdfPath))
+                {
+                    var uploadedFile = await _azureStorageServices.UploadFile(current_folder_path, pdfPath, null);
+                    // Implement upload part here
+                    isConverted = true;
+                }
+                else
+                {
+                    throw new Exception("No converted file found!");
+                }
+            }
+            return isConverted;
         }
 
         [HttpGet]

@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
         }
 
-        public string MergeDocuments(string filesLocation, string destFileName)
+        public string MergeDocuments(string filesLocation, string destFileName, bool isDocumentToPdf = false)
         {
             var tempPath = CommonHelper.GetTempFolderPath();
             using (Process process = new Process())
@@ -27,6 +27,7 @@ namespace Avalia.Urdal.API.Services
                 process.StartInfo.CreateNoWindow = false;
                 process.StartInfo.RedirectStandardOutput = true;
                 process.StartInfo.RedirectStandardError = true;
+                if (isDocumentToPdf) destFileName = $"{Path.GetFileNameWithoutExtension(destFileName)}.pdf";
                 string outputFile = tempPath + destFileName;
                 process.StartInfo.Arguments = $"{HttpUtility.UrlEncode(filesLocation)} {HttpUtility.UrlEncode(outputFile)} {HttpUtility.UrlEncode(destFileName)}";
                 process.Start();

@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
@@ -6,6 +7,15 @@ namespace Avalia.Urdal.API.Models
     public class BackgroundJobWrapper
     {
 
+    }
+
+    public class BackgroundJobFilterModel
+    {
+        public List<string> Action { get; set; }
+        public List<string> Status { get; set; }
+        public List<int> CreatedBy { get; set; }
+        public DateTime? CreatedAtFrom { get; set; }
+        public DateTime? CreatedAtTill { get; set; }
     }
 
     public class BackgroundJobViewModel : BackgroundJob
