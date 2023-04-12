@@ -736,7 +736,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Unit_Id = defaultUnit.Id;
                         }
-                        orderOverview.Vat = 25;
+                        orderOverview.Vat = orderProduct.Vat ?? 25;
                     }
 
                     orderOverview.Comments = orderProduct.Comments;
@@ -746,7 +746,6 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.To_Invoice = (decimal)orderProduct.Qty;
                     orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
                     orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
-
                     orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
 
                     //orderride the values by customer sale type
