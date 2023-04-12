@@ -1266,7 +1266,12 @@ namespace Avalia.Urdal.API.Services
                                 if (orderObj != null)
                                 {
                                     equipment.OrderId = orderObj.Id;
-                                    equipment.OrderName = orderObj.Name;
+                                    equipment.OrderNumber = orderObj.Number;
+                                    equipment.OrderSharepointId = orderObj.SharePoint_Id;
+                                    equipment.OrderResponsibleId = orderObj.Responsible_Id;
+                                    equipment.OrderParticipants = orderObj.Participant;
+                                    equipment.OrderProjectLeadId = orderObj.ProjectLead_Id;
+                                    equipment.OrderStatus = orderObj.Status;
 
                                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
                                     if (customerObj != null)
