@@ -671,15 +671,19 @@ namespace Avalia.Urdal.API.Controllers
 
                         //copy the equipment products 
                         var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
+                        List<EquipmentProduct> products = new List<EquipmentProduct>();
                         if (equipmentProducts.Count() > 0)
                         {
                             foreach (var item in equipmentProducts)
                             {
                                 item.Id = 0;
                                 item.Equipment_Id = newObj.Id;
+                                products.Add(item);
                             }
-                            await equipmentProductRepository.AddMultiple(equipmentProducts.ToList());
+                            await equipmentProductRepository.AddMultiple(products);
                         }
+
+                        //Copy 
                     }
                 }
             }
