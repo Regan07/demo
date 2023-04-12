@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	HideEquipmentDetailsOnInvoice bit;

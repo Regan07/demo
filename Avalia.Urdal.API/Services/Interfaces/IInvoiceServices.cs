@@ -7,7 +7,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IInvoiceServices
     {
-        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, string description);
+        Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines);
         Task<bool> CanCreateInvoice(int order_id);
 
         Task<IEnumerable<Invoice>> GetExistingStandardInvoices(int orderId);
@@ -18,7 +18,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportToUni(List<int> invoiceIds);
         Task<string> ExportInvoicesAsExcel(MultipleIntIds ids);
         Task<SharePointIdAndAzurePath> UploadInvoicePdfToDMS(Invoice invoice, string fileName);
-        Task<InvoiceAndInvoiceItems> AddOrUpdateInvoiceItems(int invoiceId, InvoiceItemBulkSave items);
+        Task<InvoiceAndInvoiceItems> AddOrUpdateInvoiceItems(int invoiceId, InvoiceItemBulkSave items, string description);
         Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId);
         Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId);
 

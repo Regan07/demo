@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentRepository = orderEquipmentRepository;
         }
 
-        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, string description)
+        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
 
@@ -146,7 +146,8 @@ namespace Avalia.Urdal.API.Services
                 invoice.Type = Constants.INVOICE_TYPE_INVOICE;
                 invoice.Invoice_Date = DateTime.Now;
                 invoice.Status = Constants.INVOICE_STATUS_DRAFT;
-                invoice.Comments = $"{order.Description} {(!string.IsNullOrEmpty(order.Description) ? "\n" : "")} {(!string.IsNullOrEmpty(description) ? description : "")}";
+                invoice.Comments = order.Description;
+                //invoice.Comments = $"{order.Description} {(!string.IsNullOrEmpty(order.Description) ? "\n" : "")} {(!string.IsNullOrEmpty(description) ? description : "")}";
                 invoice.Tasks_Performed = order.Tasks_Performed;
                 invoice.ReferenceComment = order.InvoiceReference;
                 var orderPaymentTerm = order.Payment_Term ?? 0;
@@ -752,7 +753,7 @@ namespace Avalia.Urdal.API.Services
         //}
 
         public async Task<InvoiceAndInvoiceItems> AddOrUpdateInvoiceItems(int invoiceId,
-            InvoiceItemBulkSave items)
+            InvoiceItemBulkSave items, string description)
         {
             var invoiceObj = await _invoiceRepository.GetById(invoiceId);
             if (invoiceObj != null)
@@ -766,6 +767,7 @@ namespace Avalia.Urdal.API.Services
                         orderIndex++;
                         item.Order_Index = orderIndex;
                         item.Invoice_Id = invoiceId;
+                        item.Comments = string.IsNullOrEmpty(description) ? item.Comments : $"{description} {item.Comments}";
                         if (item.Id == 0)
                         {
                             var newObj = await _invoiceItemRepository.Add(item);

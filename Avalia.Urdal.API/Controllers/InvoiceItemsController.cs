@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISyncForIntegrations syncForIntegrations,
             int id, InvoiceItemBulkSave items)
         {
-            return await invoiceServices.AddOrUpdateInvoiceItems(id, items);
+            return await invoiceServices.AddOrUpdateInvoiceItems(id, items, string.Empty);
         }
 
         [HttpPost]
