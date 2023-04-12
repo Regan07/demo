@@ -736,6 +736,37 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("create_digital_sign")]
+        public async Task<ActionResult<VismaSignDocumentViewModel>> CreateDigitalSignature(
+            [FromServices] IVismaSignServices vismaSignServices,
+            VismaSignPostModel model)//file id
+        {
+            var filePath = await _sharePointGraphServices.DownloadFile(model.SharepointId);
+            if (System.IO.File.Exists(filePath))
+            {
+                var documentUri = await vismaSignServices.DocumentCreate(model.Document);
+
+                if (!string.IsNullOrEmpty(documentUri))
+                {
+                    if (model.Invites != null && model.Invites.Count > 0)
+                    {
+                        var invitees = await vismaSignServices.DocumentAddInvitations(documentUri, model.Invites);
+                    }
+
+                    // upload documnet 
+                    await vismaSignServices.DocumentAddFile(documentUri, filePath);
+
+                    var documentObj = await vismaSignServices.DocumentGet(documentUri);
+
+                    return documentObj;
+                }
+
+            }
+
+            return null;
+        }
+
+        [HttpGet]
         [Route("download/{id}")]
         public async Task<ActionResult<string>> Download(string id)//file id
         {

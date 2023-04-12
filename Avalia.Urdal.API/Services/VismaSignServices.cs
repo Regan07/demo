@@ -1,6 +1,8 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -34,27 +36,14 @@ namespace Avalia.Urdal.API.Services
         // https://sign.visma.net/api/docs/v1/partners/
 
 
-        //    sample code 
-        //    var documentUri = await vismaSign.DocumentCreate("{\"document\":{\"name\":\"C# Test document\"}}");
-        //    Console.WriteLine("Created document: " + documentUri);
+        
 
-        //    WebClient client = new WebClient();
-        //    byte[] fileContent = client.DownloadData("https://sign.visma.net/empty.pdf");
-        //    await vismaSign.DocumentAddFile(documentUri, fileContent);
-
-        //    var invitations = await vismaSign.DocumentAddInvitations(documentUri, "[{\"email\":\"petri.koivula@fraktio.fi\"}]");
-
-        //    var documents = await vismaSign.DocumentSearch("offset=0");
-        //    Console.WriteLine(documents);
-
-        public async Task<string> DocumentCreate(string body)
+        public async Task<string> DocumentCreate(VismaSignDocument document)
         {
-            var request = new HttpRequestMessage(
-                HttpMethod.Post,
-                _baseUrl + "/api/v1/document/"
-            );
-
-            request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+            var payload = new VismaSignDocumentCreateModel() { document = document };
+            var body = JsonConvert.SerializeObject(payload);
+            var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/api/v1/document/");
+            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
 
             var response = await client.SendAsync(request);
@@ -64,42 +53,37 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Document create failed");
             }
 
-            return response.Headers.Location.ToString();
+            var documentUri = response.Headers.Location.ToString();
+            return documentUri;
         }
 
-        public async Task DocumentAddFile(string documentUri, byte[] fileContent, string filename = null)
+        public async Task DocumentAddFile(string documentUri, string filePath, string filename = null)
         {
-            var request = new HttpRequestMessage(
-                HttpMethod.Post,
-                documentUri + "/files" +
-                (
-                    filename != null ?
-                    ("?filename=" + HttpUtility.UrlEncode(filename)) :
-                    ""
-                )
-            );
-
-            var requestContent = new ByteArrayContent(fileContent);
-            requestContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-            request.Content = requestContent;
-            request = await WithAuthHeaders(request);
-
-            var response = await client.SendAsync(request);
-
-            if (!response.IsSuccessStatusCode)
+            if (System.IO.File.Exists(filePath))
             {
-                throw new Exception("Document file add failed");
+                byte[] fileBytes = System.IO.File.ReadAllBytes(filePath);
+
+                var request = new HttpRequestMessage(HttpMethod.Post, documentUri + "/files" + (filename != null ? ("?filename=" + HttpUtility.UrlEncode(filename)) : ""));
+            
+                var requestContent = new ByteArrayContent(fileBytes);
+                requestContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+                request.Content = requestContent;
+                request = await WithAuthHeaders(request);
+
+                var response = await client.SendAsync(request);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw new Exception("Document file add failed");
+                }
             }
         }
 
-        public async Task<string> DocumentAddInvitations(string documentUri, string body)
+        public async Task<string> DocumentAddInvitations(string documentUri, List<VismaSignInvite> invites)
         {
-            var request = new HttpRequestMessage(
-                HttpMethod.Post,
-                documentUri + "/invitations"
-            );
-
-            request.Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json");
+            var request = new HttpRequestMessage(HttpMethod.Post, documentUri + "/invitations");
+            var body = JsonConvert.SerializeObject(invites);
+            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
 
             var response = await client.SendAsync(request);
@@ -114,11 +98,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> DocumentSearch(string query)
         {
-            var request = await WithAuthHeaders(new HttpRequestMessage(
-                HttpMethod.Get,
-                _baseUrl + "/api/v1/document/" + (query != null ? "?" + query : "")
-            ));
-
+            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _baseUrl + "/api/v1/document/" + (query != null ? "?" + query : "")));
             var response = await client.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
@@ -129,13 +109,9 @@ namespace Avalia.Urdal.API.Services
             return await response.Content.ReadAsStringAsync();
         }
 
-        public async Task<string> DocumentGet(string documentUri)
+        public async Task<VismaSignDocumentViewModel> DocumentGet(string documentUri)
         {
-            var request = await WithAuthHeaders(new HttpRequestMessage(
-                HttpMethod.Get,
-                documentUri
-            ));
-
+            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, documentUri));
             var response = await client.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
@@ -143,7 +119,11 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Document get failed");
             }
 
-            return await response.Content.ReadAsStringAsync();
+            var resposnseText = await response.Content.ReadAsStringAsync();
+
+            var document = JsonConvert.DeserializeObject<VismaSignDocumentViewModel>(resposnseText);
+
+            return document;
         }
 
         private async Task<HttpRequestMessage> WithAuthHeaders(HttpRequestMessage request)
