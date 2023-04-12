@@ -115,11 +115,11 @@ namespace Avalia.Urdal.API.Services
             budget_ChartJsonData.sum_earning = viewObj.Quarter1_TotalInvoiceExVat + viewObj.Quarter2_TotalInvoiceExVat + viewObj.Quarter3_TotalInvoiceExVat + viewObj.Quarter4_TotalInvoiceExVat;
             budget_ChartJsonData.categories = new List<string>() { "Q1", "Q2", "Q3", "Q4" };
             budget_ChartJsonData.series = new List<Base_Chart_SeriesData>();
-            budget_ChartJsonData.series.Add(new Base_Chart_SeriesData() { name = "budget", data = new List<decimal> { viewObj.Quarter1 ?? 0, viewObj.Quarter2 ?? 0, viewObj.Quarter3 ?? 0, viewObj.Quarter4 ?? 0} });
+            budget_ChartJsonData.series.Add(new Base_Chart_SeriesData() { name = "budget", data = new List<decimal> { viewObj.Quarter1 ?? 0, viewObj.Quarter2 ?? 0, viewObj.Quarter3 ?? 0, viewObj.Quarter4 ?? 0 } });
             budget_ChartJsonData.series.Add(new Base_Chart_SeriesData() { name = "earning", data = new List<decimal> { viewObj.Quarter1_TotalInvoiceExVat, viewObj.Quarter2_TotalInvoiceExVat, viewObj.Quarter3_TotalInvoiceExVat, viewObj.Quarter4_TotalInvoiceExVat } });
 
             return budget_ChartJsonData;
         }
-        
+
     }
 }

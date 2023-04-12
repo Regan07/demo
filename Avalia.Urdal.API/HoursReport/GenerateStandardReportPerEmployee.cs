@@ -404,7 +404,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                     break;
                             }
 
-                                
+
                             worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
                             excelColumnIndex++;
                         }

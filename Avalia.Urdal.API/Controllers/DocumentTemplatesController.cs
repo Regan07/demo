@@ -1,23 +1,21 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -47,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<DocumentTemplate>> Get()
         {
             var result = await _dBRepository.GetAll();
-            return result.OrderBy(x =>x.Name).ToList();
+            return result.OrderBy(x => x.Name).ToList();
         }
 
         [HttpGet]
@@ -84,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost, DisableRequestSizeLimit]
-        public async Task<ActionResult<DocumentTemplate>> Post([FromServices]IAuthServices autheServices)
+        public async Task<ActionResult<DocumentTemplate>> Post([FromServices] IAuthServices autheServices)
         {
             DocumentTemplate obj = new DocumentTemplate();
 
@@ -183,8 +181,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_template_variables")]
         public async Task<ActionResult<TemplateVariablesView>> GetTemplateVariables(
-            [FromServices]IAuthServices authServices,
-            [FromServices]IWebHostEnvironment hostingEnvironment,
+            [FromServices] IAuthServices authServices,
+            [FromServices] IWebHostEnvironment hostingEnvironment,
             int module)
         {
             TemplateVariablesView templateVariablesView = new TemplateVariablesView();
@@ -212,7 +210,7 @@ namespace Avalia.Urdal.API.Controllers
             if (moduleIds != null && moduleIds.Count > 0)
             {
                 List<ModuleWithFieldsList> moduleWithFields = new List<ModuleWithFieldsList>();
-                foreach(int module in moduleIds)
+                foreach (int module in moduleIds)
                 {
                     ModuleWithFieldsList moduleWithField = new ModuleWithFieldsList();
                     moduleWithField.Module = module;
@@ -220,7 +218,8 @@ namespace Avalia.Urdal.API.Controllers
                     moduleWithFields.Add(moduleWithField);
                 }
                 return moduleWithFields;
-            } else
+            }
+            else
             {
                 return NotFound();
             }

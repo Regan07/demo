@@ -1,25 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Net.Http.Headers;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using OfficeOpenXml;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -139,7 +136,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Expertise>> Post([FromServices] IModuleFolderServices sharePointFolderServices, Expertise obj)
         {
             //sync to sharepoint
-            obj =  await sharePointFolderServices.SyncExpertiseFolder(obj);
+            obj = await sharePointFolderServices.SyncExpertiseFolder(obj);
 
             var newObj = await _dBRepository.Add(obj);
             return newObj;
@@ -235,13 +232,13 @@ namespace Avalia.Urdal.API.Controllers
                 if (expertises.Count() > 0)
                 {
                     // store product meta data 
-                    foreach(var expertise in expertises)
+                    foreach (var expertise in expertises)
                     {
                         row++;
                         worksheet.Cells[$"A{row}"].Value = expertise.Title;
 
                         if (!string.IsNullOrEmpty(expertise.User_Name))
-                        { 
+                        {
                             worksheet.Cells[$"B{row}"].Value = expertise.User_Name;
                         }
 

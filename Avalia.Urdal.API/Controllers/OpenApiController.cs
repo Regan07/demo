@@ -1,24 +1,19 @@
-﻿using System;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Dapper;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
-using Avalia.Urdal.DAL.AdminModels;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL;
-using Dapper;
-using Newtonsoft.Json;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Helpers;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -168,7 +163,7 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("No sharepoint setting found!");
             }
 
-            if(string.IsNullOrEmpty(sharePointSetting.AccessToken))
+            if (string.IsNullOrEmpty(sharePointSetting.AccessToken))
             {
                 throw new Exception("No super admin sharepoint token found! Please contact the administrator");
             }

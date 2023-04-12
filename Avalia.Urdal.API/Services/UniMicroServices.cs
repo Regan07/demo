@@ -1,7 +1,6 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
@@ -240,7 +239,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
-                throw new Exception("Something went wrong during UniMicro syncing! Error: " + ex.Message +$"\n {response}");
+                throw new Exception("Something went wrong during UniMicro syncing! Error: " + ex.Message + $"\n {response}");
             }
         }
 
@@ -409,22 +408,22 @@ namespace Avalia.Urdal.API.Services
                 {
                     uniMicroContactObj.Digitool_ID = contact.Id;
                     uniMicroContactObj.Info.Name = $"{contact.FirstName} {contact.LastName}";
-                        /*if (uniMicroContactObj.Info.DefaultPhone == null)
-                        {
-                            
-                            uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModelWithGuid();
-                            uniMicroContactObj.Info.DefaultPhone._createguid = Guid.NewGuid().ToString();
-                        }*/
-                        if (!string.IsNullOrEmpty(contact.MobilePhone))
-                        {
-                            uniMicroContactObj.Info.DefaultPhone.Number = contact.MobilePhone;
-                            uniMicroContactObj.Info.DefaultPhone.Type = 150102; //  150102 - for moblie
-                        }
-                        /*if (uniMicroContactObj.Info.DefaultEmail == null)
-                        {
-                            uniMicroContactObj.Info.DefaultEmail = new UniMicroEmailModelWithGuid();
-                            uniMicroContactObj.Info.DefaultEmail._createguid = Guid.NewGuid().ToString();
-                        }*/
+                    /*if (uniMicroContactObj.Info.DefaultPhone == null)
+                    {
+
+                        uniMicroContactObj.Info.DefaultPhone = new UniMicroPhoneModelWithGuid();
+                        uniMicroContactObj.Info.DefaultPhone._createguid = Guid.NewGuid().ToString();
+                    }*/
+                    if (!string.IsNullOrEmpty(contact.MobilePhone))
+                    {
+                        uniMicroContactObj.Info.DefaultPhone.Number = contact.MobilePhone;
+                        uniMicroContactObj.Info.DefaultPhone.Type = 150102; //  150102 - for moblie
+                    }
+                    /*if (uniMicroContactObj.Info.DefaultEmail == null)
+                    {
+                        uniMicroContactObj.Info.DefaultEmail = new UniMicroEmailModelWithGuid();
+                        uniMicroContactObj.Info.DefaultEmail._createguid = Guid.NewGuid().ToString();
+                    }*/
                     if (!string.IsNullOrEmpty(contact.Email))
                     {
                         uniMicroContactObj.Info.DefaultEmail.EmailAddress = contact.Email;
@@ -631,7 +630,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            if(invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 var allProducts = await _productsRepository.GetAll();
                 var allUnits = await _productUnitsRepository.GetAll();
@@ -664,7 +663,7 @@ namespace Avalia.Urdal.API.Services
                     if (ourReferenceObj != null)
                     {
                         uniOrder.OurReference = ourReferenceObj.Name;
-                
+
                     }
                 }
                 var uniProjectId = 0;
@@ -774,16 +773,16 @@ namespace Avalia.Urdal.API.Services
                 if (uniOrderObj != null && uniOrderObj.ID > 0)
                 {
                     await MakeAPIRequest("POST", $"{url}/{uniOrderObj.ID}?action=register", uniOrderObj);
-                    
+
                     string newUniOrderResponse = await MakeAPIRequest("GET", $"{url}/{uniOrderObj.ID}??hateoas=true&expand=DefaultDimensions,DefaultDimensions.Project", null);
                     var newUniOrderObj = JsonConvert.DeserializeObject<dynamic>(newUniOrderResponse);
-                    
+
                     string orderItemsResponse = await MakeAPIRequest("GET", $"api/biz/orderitems?filter=CustomerOrderID eq {uniOrderObj.ID}&hateoas=false&expand=Product.VatType,VatType,Account,Dimensions.Info,Dimensions.Project.ProjectTasks,ItemSource.Details", null);
                     newUniOrderObj.Items = JsonConvert.DeserializeObject<dynamic>(orderItemsResponse);
 
                     string invoiceResponse = await MakeAPIRequest("PUT", $"{url}/{uniOrderObj.ID}?action=transfer-to-invoice", newUniOrderObj);
                     var uniInvoiceObj = JsonConvert.DeserializeObject<UniMicroInvoice>(invoiceResponse);
-                    
+
                     if (invoice.Invoice_Date != null)
                     {
                         uniInvoiceObj.InvoiceDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-dd");
@@ -809,15 +808,15 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            else if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE && invoice.Invoice_Ref != null)
             {
                 var parentInvoice = await _invoicesRepository.GetById((int)invoice.Invoice_Ref);
-                if(parentInvoice != null && parentInvoice.UniMicro_Id != 0)
+                if (parentInvoice != null && parentInvoice.UniMicro_Id != 0)
                 {
                     string url = $"api/biz/invoices/{parentInvoice.UniMicro_Id}?action=create-credit-draft-invoice";
                     string response = await MakeAPIRequest("PUT", url, string.Empty);
                     var creditNoteResponse = JsonConvert.DeserializeObject<UniMicroInvoiceResponse>(response);
-                    if(creditNoteResponse != null)
+                    if (creditNoteResponse != null)
                     {
                         url = $"api/biz/invoices/{creditNoteResponse.ID}?action=invoice";
                         var invoicedResponse = await MakeAPIRequest("POST", url, string.Empty);
@@ -876,11 +875,11 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                
+
                 throw new Exception("UniMicro error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
         }
-    
+
     }
 }
 

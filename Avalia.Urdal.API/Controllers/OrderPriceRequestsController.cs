@@ -1,22 +1,15 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using AutoMapper;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -51,24 +44,24 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var item in requests)
             {
-                if(!string.IsNullOrEmpty(item.SelectedOrderlineIds))
+                if (!string.IsNullOrEmpty(item.SelectedOrderlineIds))
                 {
                     var orderLineIds = JsonConvert.DeserializeObject<List<int>>(item.SelectedOrderlineIds);
-                    if(orderLineIds.Contains(orderline_id))
+                    if (orderLineIds.Contains(orderline_id))
                     {
                         var viewModel = _mapper.Map<OrderPriceRequestViewModel>(item);
 
                         var customerObj = allCustomers.FirstOrDefault(x => x.Id == viewModel.SupplierId);
-                        if(customerObj != null)
+                        if (customerObj != null)
                         {
                             viewModel.SupplierName = customerObj.Name;
                             viewModel.SupplierLanguage = customerObj.Language;
                         }
 
-                        if(!string.IsNullOrEmpty(item.ContactIds))
+                        if (!string.IsNullOrEmpty(item.ContactIds))
                         {
                             var contactIds = JsonConvert.DeserializeObject<List<int>>(item.ContactIds);
-                            if(contactIds != null && contactIds.Count > 0)
+                            if (contactIds != null && contactIds.Count > 0)
                             {
                                 var contacts = allContacts.Where(x => contactIds.Contains(x.Id));
                                 viewModel.SupplierContacts = contacts;

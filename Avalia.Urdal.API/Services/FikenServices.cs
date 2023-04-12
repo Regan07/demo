@@ -1,18 +1,10 @@
-﻿using AutoMapper;
-using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL;
-using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using DbUp;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -50,7 +42,7 @@ namespace Avalia.Urdal.API.Services
             _salesAccountRepository = salesAccountRepository;
             _stocksRepository = stocksRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
-            _ordersRepository= ordersRepository;
+            _ordersRepository = ordersRepository;
             _productsRepository = productsRepository;
             _invoicesRepository = invoicesRepository;
         }
@@ -155,7 +147,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> SyncContact(Contact contact)
         {
             var customerObj = await _customersRepository.GetById(contact.Customer_Id);
-            if(!string.IsNullOrEmpty(customerObj.Fiken_Id))
+            if (!string.IsNullOrEmpty(customerObj.Fiken_Id))
             {
                 FikenContactPerson fikenContact = new FikenContactPerson();
                 fikenContact.name = string.Concat(contact.FirstName ?? String.Empty, " ", contact.LastName ?? String.Empty);
@@ -188,10 +180,10 @@ namespace Avalia.Urdal.API.Services
             fikenProduct.name = product.Name;
             fikenProduct.productNumber = product.Number;
             fikenProduct.unitPrice = product.SalesPrice ?? 0;
-            fikenProduct.unitPrice  = fikenProduct.unitPrice * 100;//need to do this for fiken
+            fikenProduct.unitPrice = fikenProduct.unitPrice * 100;//need to do this for fiken
             fikenProduct.active = product.IsActive ?? false;
 
-            if(product.SalesAccountId != null)
+            if (product.SalesAccountId != null)
             {
                 var saleAccountObj = await _salesAccountRepository.GetById(product.SalesAccountId ?? 0);
                 if (saleAccountObj != null)
@@ -201,21 +193,21 @@ namespace Avalia.Urdal.API.Services
             }
             fikenProduct.note = product.Description ?? product.Comment;
             var allStocks = await _stocksRepository.GetMultiple(x => x.ProductId == product.Id);
-            if(allStocks != null)
+            if (allStocks != null)
             {
                 fikenProduct.stock = allStocks.Sum(x => x.OnStock);
             }
 
-            if(product.VATId != null)
+            if (product.VATId != null)
             {
                 var vatType = _fikenAPIConfiguration.VatTypes.FirstOrDefault(x => x.Vat == product.VATId);
-                if(vatType != null)
+                if (vatType != null)
                 {
                     fikenProduct.vatType = vatType.Value;
                 }
             }
 
-            if(string.IsNullOrEmpty(fikenProduct.vatType))
+            if (string.IsNullOrEmpty(fikenProduct.vatType))
             {
                 fikenProduct.vatType = "none";
             }
@@ -238,7 +230,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            if(invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 FikenInvoice fikenInvoice = new FikenInvoice();
                 fikenInvoice.invoiceText = invoice.Comments;
@@ -286,20 +278,20 @@ namespace Avalia.Urdal.API.Services
                     fikenLine.unitPrice = fikenLine.unitPrice * 100;
                     fikenLine.net = fikenLine.unitPrice * fikenLine.quantity;
 
-                    if(invoiceItem.Product_Id != null)
+                    if (invoiceItem.Product_Id != null)
                     {
                         var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
-                        if(productObj != null && !string.IsNullOrEmpty(productObj.Fiken_Id))
+                        if (productObj != null && !string.IsNullOrEmpty(productObj.Fiken_Id))
                         {
                             Int64 productId = 0;
-                            if(Int64.TryParse(productObj.Fiken_Id, out productId))
+                            if (Int64.TryParse(productObj.Fiken_Id, out productId))
                             {
                                 fikenLine.productId = productId;
                                 fikenLine.productName = null;
                             }
                         }
                     }
-                    
+
 
                     var vatType = _fikenAPIConfiguration.VatTypes.FirstOrDefault(x => x.Vat == invoiceItem.Vat);
                     if (vatType != null)
@@ -312,7 +304,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     fikenLine.vatInPercent = invoiceItem.Vat ?? 0;
-                    if(fikenLine.vatInPercent > 0)
+                    if (fikenLine.vatInPercent > 0)
                     {
                         // fikenLine.vat = Math.Round(fikenLine.unitPrice * fikenLine.vatInPercent / 100, 2, MidpointRounding.AwayFromZero);
                     }
@@ -329,7 +321,7 @@ namespace Avalia.Urdal.API.Services
                 var idStr = response.Split('/').Last();
 
                 //need to set invoice as manually sent
-                if(!string.IsNullOrEmpty(idStr))
+                if (!string.IsNullOrEmpty(idStr))
                 {
                     url = $"invoices/{idStr}";
                     FikenSetInvoiceAsSentModel fikenSetInvoiceAsSentModel = new FikenSetInvoiceAsSentModel();
@@ -345,17 +337,17 @@ namespace Avalia.Urdal.API.Services
                 }
                 return idStr;
             }
-            else if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
                 var relatedInvoice = await _invoicesRepository.GetById(invoice.Invoice_Ref ?? 0);
-                if(relatedInvoice != null && !string.IsNullOrEmpty(relatedInvoice.Fiken_Id))
+                if (relatedInvoice != null && !string.IsNullOrEmpty(relatedInvoice.Fiken_Id))
                 {
                     Int64 invoiceId = 0;
                     if (Int64.TryParse(relatedInvoice.Fiken_Id, out invoiceId))
                     {
                         FikenCreditNote fikenCreditNote = new FikenCreditNote();
                         fikenCreditNote.invoiceId = invoiceId;
-                        if(invoice.Invoice_Date != null)
+                        if (invoice.Invoice_Date != null)
                         {
                             fikenCreditNote.issueDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-dd");
                         }
@@ -392,7 +384,7 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        
+
 
         private FikenContact mapCustomerToFikenCustomer(FikenContact fikenCustomer, Customer customer)
         {
@@ -403,17 +395,17 @@ namespace Avalia.Urdal.API.Services
                 fikenCustomer.organizationNumber = orgNumber;
             }
 
-            if(customer.Custom_Number != null && customer.Custom_Number != 0)
+            if (customer.Custom_Number != null && customer.Custom_Number != 0)
             {
                 //fikenCustomer.customerNumber = customer.Custom_Number ?? 0;
                 fikenCustomer.memberNumber = customer.Custom_Number ?? 0;
             }
             decimal phone = 0;
-            if(decimal.TryParse(customer.Phone, out phone))
+            if (decimal.TryParse(customer.Phone, out phone))
             {
                 fikenCustomer.phoneNumber = phone;
             }
-            
+
 
             fikenCustomer.daysUntilInvoicingDueDate = customer.PaymentTerm ?? 0;
             if ((customer.IsCustomer != null && (bool)customer.IsCustomer) || (customer.IsPrivateCustomer != null && (bool)customer.IsPrivateCustomer))
@@ -421,7 +413,7 @@ namespace Avalia.Urdal.API.Services
                 fikenCustomer.customer = true;
             }
 
-            if(customer.IsSupplier != null && (bool)customer.IsSupplier)
+            if (customer.IsSupplier != null && (bool)customer.IsSupplier)
             {
                 fikenCustomer.supplier = true;
             }
@@ -456,7 +448,7 @@ namespace Avalia.Urdal.API.Services
             //    fikenCustomer.contactPerson = new List<FikenContactPerson>();
             //    foreach (var contact in contacts)
             //    {
-                    
+
             //    }
             //}
 
@@ -470,18 +462,18 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var faikenCofigObj = await getFaikenConfiguration();
-                if(faikenCofigObj.ExpiresIn <= DateTime.Now)
+                if (faikenCofigObj.ExpiresIn <= DateTime.Now)
                 {
                     var accessTokenResult = await GetAccessTokenFromRefreshToken(faikenCofigObj);
                     faikenCofigObj.AccessToken = accessTokenResult.AccessToken;
                 }
-                
+
                 string accessToken = faikenCofigObj.AccessToken;
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
                 string baseUrl = _fikenAPIConfiguration.ApiUrl;
                 if (url != "companies") baseUrl += $"companies/{faikenCofigObj.Slug}/";
-                
+
                 HttpResponseMessage response = new HttpResponseMessage();
                 var uri = new Uri(baseUrl + url);
 
@@ -512,7 +504,7 @@ namespace Avalia.Urdal.API.Services
                 if (response.Headers != null && response.Headers.Contains("Location"))
                 {
                     var value = response.Headers.FirstOrDefault(x => x.Key == "Location").Value.FirstOrDefault();
-                    if(!string.IsNullOrEmpty(value))
+                    if (!string.IsNullOrEmpty(value))
                     {
                         return value;
                     }

@@ -1,22 +1,22 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using System.Linq;
-using Avalia.Urdal.DAL.AdminModels;
-using Avalia.Urdal.DAL;
 using Microsoft.Extensions.Configuration;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    
+
     public class TranslationController : ControllerBase
     {
         private readonly IAdminDBRepository<Translation> _dBRepository;
@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 //update translation on all tenants
-                if(changedWords.Count > 0)
+                if (changedWords.Count > 0)
                 {
                     await updateTranslationsOnAllOtherTenants(changedWords);
                 }
@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var changedWord in changedWords)
                 {
                     var word = allWords.FirstOrDefault(x => x.SectionKey == changedWord.SectionKey && x.Key == changedWord.Key);
-                    if(word != null)
+                    if (word != null)
                     {
                         word.En_Value = changedWord.En_Value;
                         word.No_Value = changedWord.No_Value;

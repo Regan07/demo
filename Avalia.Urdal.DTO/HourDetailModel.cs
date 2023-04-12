@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Avalia.Urdal.DTO
 {
@@ -25,7 +23,7 @@ namespace Avalia.Urdal.DTO
         public int? ExternalSystem_Id { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
-        public string OrderAddress{ get; set; }
+        public string OrderAddress { get; set; }
         public virtual int Order_CustomerId { get; set; }
         public virtual int? Order_Status { get; set; }
         public int? ProjectLead_Id { get; set; }
@@ -58,7 +56,7 @@ namespace Avalia.Urdal.DTO
         public string HourAdditions { get; set; }
 
         // Order Project
-        public string  OrderProjectNumber { get; set; }
+        public string OrderProjectNumber { get; set; }
         public string OrderProjectName { get; set; }
         public int? OrderProjectId { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }

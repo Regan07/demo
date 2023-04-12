@@ -1,6 +1,4 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using OfficeOpenXml;
@@ -13,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
-    public class SalesAccountServices: ISalesAccountServices
+    public class SalesAccountServices : ISalesAccountServices
     {
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         public SalesAccountServices(IDBRepository<SalesAccount> salesAccountRepository)
@@ -25,7 +23,7 @@ namespace Avalia.Urdal.API.Services
         {
             var allSalesAccounts = await _salesAccountRepository.GetAll();
             List<SalesAccount> salesAccounts = new List<SalesAccount>();
-            if(ids != null && ids.Count() > 0)
+            if (ids != null && ids.Count() > 0)
             {
                 salesAccounts = allSalesAccounts.Where(x => ids.Contains(x.Id)).ToList();
             }
@@ -170,9 +168,9 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     var existingObj = existingObjs.FirstOrDefault(x => x.AccountNumber == item.AccountNumber);
-                    
+
                     if (existingObj == null) existingObj = new SalesAccount();
-                    
+
                     existingObj.Name = item.Name;
                     existingObj.IsActive = item.IsActive;
                     existingObj.ForExpense = item.ForExpense;

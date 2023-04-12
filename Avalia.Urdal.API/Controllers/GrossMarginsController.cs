@@ -1,18 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -64,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IProductServices productsRepository)
         {
             var existingObjs = await _commonManipulations.GetAll();
-            if(existingObjs.Any(x =>x.Group_Id == obj.Group_Id && x.Supplier_Id == obj.Supplier_Id))
+            if (existingObjs.Any(x => x.Group_Id == obj.Group_Id && x.Supplier_Id == obj.Supplier_Id))
             {
                 throw new Exception("This combination of group and supplier already exists!");
             }

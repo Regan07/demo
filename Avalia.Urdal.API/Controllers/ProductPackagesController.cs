@@ -1,19 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -111,7 +109,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (!isMain && i == 0 && isSameContent)
                     {
                         paddingIndex = paddingIndex + 2;
-                    } else
+                    }
+                    else
                     {
                         isSameContent = false;
                     }
@@ -129,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         product.SupplierName = customerObj.Name;
                     }
-                    
+
                     listOfProducts.Add(product);
                     if (getProduct.IsPackage)
                     {
@@ -155,7 +154,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 PackageProduct product = new PackageProduct();
                 var getProduct = products.FirstOrDefault(x => x.Id == objs[i].ProductId);
-                
+
                 if (getProduct != null)
                 {
                     product.Product = getProduct;

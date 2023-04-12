@@ -1,7 +1,7 @@
-﻿using Dapper.FastCrud;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL.Interfaces;
+﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
+using Dapper.FastCrud;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -9,7 +9,6 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL

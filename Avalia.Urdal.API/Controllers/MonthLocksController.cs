@@ -1,17 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -73,8 +71,8 @@ namespace Avalia.Urdal.API.Controllers
                 await _dBRepository.Delete(item);
             }
 
-            var newObj = await _dBRepository.GetSingle(x =>x.Year == obj.Year && x.Month == obj.Month);
-            if(newObj == null)
+            var newObj = await _dBRepository.GetSingle(x => x.Year == obj.Year && x.Month == obj.Month);
+            if (newObj == null)
             {
                 newObj = obj;
                 newObj = await _dBRepository.Add(obj);
@@ -100,14 +98,14 @@ namespace Avalia.Urdal.API.Controllers
             var existingObjs = await _dBRepository.GetMultiple(x => x.Year == year && x.Month == month && x.User_Id != null && x.User_Id != 0);
             foreach (var item in existingObjs)
             {
-                if(!users.Contains((int)item.User_Id))
+                if (!users.Contains((int)item.User_Id))
                 {
                     await _dBRepository.Delete(item);
                 }
             }
             foreach (var item in users)
             {
-                if(!existingObjs.Any(x =>x.User_Id == item))
+                if (!existingObjs.Any(x => x.User_Id == item))
                 {
                     MonthLock monthLock = new MonthLock();
                     monthLock.For_All = false;

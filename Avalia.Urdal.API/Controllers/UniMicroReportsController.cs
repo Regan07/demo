@@ -1,18 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IEnumerable<UniMicroReportViewModel>> Get([FromServices]IDBProcedureRepository dBProcedureManipulations)
+        public async Task<IEnumerable<UniMicroReportViewModel>> Get([FromServices] IDBProcedureRepository dBProcedureManipulations)
         {
             return await dBProcedureManipulations.GetExternalReportViewModels();
         }
@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var records = await _unimicroReportServices.GetUniMicroReport(id);
             var filePath = _unimicroReportServices.CreateXlsx(records);
-            
+
             var integrationSetting = await integrationSettings.GetSingle(x => x.Id > 0);
 
             List<AttachmentModel> attachments = new List<AttachmentModel>();

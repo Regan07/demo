@@ -3,10 +3,6 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -51,7 +47,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<OrderImage, OfferImage>();
             CreateMap<OfferImage, OrderImage>();
             CreateMap<OfferEarningAndDiscount, OrderEearningAndDiscount>();
-            CreateMap<OrderEearningAndDiscount, OfferEarningAndDiscount> ();
+            CreateMap<OrderEearningAndDiscount, OfferEarningAndDiscount>();
             CreateMap<OrderEquipment, OfferEquipment>();
             CreateMap<OfferEquipment, OrderEquipment>();
             CreateMap<CustomerEearningAndDiscount, OfferEarningAndDiscount>();

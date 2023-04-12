@@ -6,7 +6,7 @@ namespace Avalia.Urdal.API.Models
 {
     public class BackgroundJobWrapper
     {
-       
+
     }
 
     public class BackgroundJobFilterModel

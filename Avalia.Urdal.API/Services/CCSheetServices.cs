@@ -56,13 +56,13 @@ namespace Avalia.Urdal.API.Services
             sheet.ModifiedBy = _authServices.GetUserId();
             sheet.Status = Constants.CCSHEET_STATE_ON_GOING;
 
-            if(!string.IsNullOrEmpty(sheet.GroupIds) && string.IsNullOrEmpty(sheet.LocationIds))
+            if (!string.IsNullOrEmpty(sheet.GroupIds) && string.IsNullOrEmpty(sheet.LocationIds))
             {
                 var locationGroups = JsonConvert.DeserializeObject<List<int>>(sheet.GroupIds);
-                if(locationGroups != null && locationGroups.Count > 0)
+                if (locationGroups != null && locationGroups.Count > 0)
                 {
                     var locations = await _warehouseLocationManipulations.GetMultiple(x => x.GroupId != null && locationGroups.Contains((int)x.GroupId) && x.WarehouseId == sheet.WarehouseId);
-                    if(locations != null && locations.Count() > 0)
+                    if (locations != null && locations.Count() > 0)
                     {
                         var allLocationIds = locations.Select(x => x.Id).ToList();
                         sheet.LocationIds = JsonConvert.SerializeObject(allLocationIds);
@@ -176,7 +176,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     wrapper.ProductGroupNames = groupNames;
                 }
-                if(!string.IsNullOrEmpty(sheetObj.LocationIds))
+                if (!string.IsNullOrEmpty(sheetObj.LocationIds))
                 {
                     wrapper.LocationIds = sheetObj.LocationIds;
                     List<string> locationNames = new List<string>();
@@ -469,7 +469,7 @@ namespace Avalia.Urdal.API.Services
             if (sheet != null && !string.IsNullOrEmpty(sheet.LocationIds))
             {
                 var locations = JsonConvert.DeserializeObject<List<int>>(sheet.LocationIds);
-                if(locations != null && locations.Count > 0)
+                if (locations != null && locations.Count > 0)
                 {
                     allStocks = allStocks.Where(x => locations.Contains(x.LocationId));
                 }

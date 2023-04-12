@@ -252,7 +252,7 @@ namespace Avalia.Urdal.API.Services
             model.code = product.Barcode ?? "";
             model.sku_code = product.Number;
             model.description = !string.IsNullOrEmpty(model.description) ? model.description : product.Name;
-            
+
             model.color = "2ead44";//green
 
             model.name = !string.IsNullOrEmpty(product.ShortName) ? product.ShortName : product.Name;
@@ -382,7 +382,7 @@ namespace Avalia.Urdal.API.Services
                     model.code = product.Barcode ?? "";
                     model.sku_code = product.Number;
                     model.description = !string.IsNullOrEmpty(model.description) ? model.description : product.Name;
-                
+
                     model.color = "2ead44";//green
 
                     model.name = !string.IsNullOrEmpty(product.ShortName) ? product.ShortName : product.Name;

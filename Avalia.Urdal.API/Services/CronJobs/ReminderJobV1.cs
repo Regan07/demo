@@ -8,8 +8,6 @@ using Avalia.Urdal.DTO;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -31,16 +29,16 @@ namespace Avalia.Urdal.API.Services.CronJobs
             _smtpConfiguration = smtpConfiguration;
             _tenantsRepository = new AdminDBRepository<Tenant>(_configuration.GetConnectionString("AdminConnString"));
             _errorTrackerService = errorTrackerService;
-            
+
         }
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            _timer = new Timer(DoJob, null,0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(30));//the job will be called again after 30 mins
+            _timer = new Timer(DoJob, null, 0, (int)TimeSpanUtil.ConvertMinutesToMilliseconds(30));//the job will be called again after 30 mins
             return Task.CompletedTask;
         }
         async void DoJob(object state)
         {
-            var allTenants = await _tenantsRepository.GetMultiple(x =>x.IsActive != null && (bool)x.IsActive);
+            var allTenants = await _tenantsRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
 
             foreach (var tenant in allTenants)
             {
@@ -62,9 +60,9 @@ namespace Avalia.Urdal.API.Services.CronJobs
         {
             //The amount of time to delay before the invoking the callback method specified when the Timer was constructed,
             //in milliseconds.Specify Infinite to prevent the timer from restarting.Specify zero (0) to restart the timer immediately.
-             _timer?.Change(Timeout.Infinite,0);
-           // _timer?.Dispose();
-           // _errorTrackerService.LogError("Reminder Job is Stop", "Reminder Job is Stop", ErrorPriority.Severe);
+            _timer?.Change(Timeout.Infinite, 0);
+            // _timer?.Dispose();
+            // _errorTrackerService.LogError("Reminder Job is Stop", "Reminder Job is Stop", ErrorPriority.Severe);
             return Task.CompletedTask;
         }
 

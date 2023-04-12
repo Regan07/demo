@@ -4,13 +4,11 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
-using Avalia.Urdal.DTO.ToDo;
+using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
@@ -19,9 +17,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
-using Avalia.Urdal.DAL.ViewModels;
-using Avalia.Urdal.API.SignalR;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -87,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<ToDo> pDOData, PDOQuery query)//, Query query
         {
-           
+
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
@@ -202,7 +197,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return newObj;
         }
-        
+
         [HttpPut("{id}")]
         public async Task<ActionResult<ToDo>> Put(int id, ToDo obj)
         {
@@ -249,7 +244,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-                
+
                 string oldTitle = obj.Title;
                 var newObj = await _toDoList.Update(obj);
                 if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
@@ -258,7 +253,7 @@ namespace Avalia.Urdal.API.Controllers
                     await addNotification($"You are assigned to task '{obj.Title}'", newObj.Id, newObj.AssignedTo ?? 0);
                 }
                 newObj = await _sharePointFolderServices.SyncTodoFolder(newObj);
-                    
+
                 if (oldTitle != newObj.Title)
                 {
                     await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);

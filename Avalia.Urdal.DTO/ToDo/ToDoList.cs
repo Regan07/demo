@@ -1,10 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace Avalia.Urdal.DTO.ToDo
 {
-    public class ToDoResult: TotalPages
+    public class ToDoResult : TotalPages
     {
         public IEnumerable<ToDoModel> result { get; set; }
     }
@@ -24,5 +23,5 @@ namespace Avalia.Urdal.DTO.ToDo
         public string CustomerName { get; set; }
         public string EquipmentName { get; set; }
     }
-   
+
 }

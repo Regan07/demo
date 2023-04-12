@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Services
                 return true;
             }
             var equipmentObj = await _equipmentsRepository.GetSingle(x => x.SensorId != null && x.SensorId == postModel.sensor_id);
-            if(equipmentObj == null)
+            if (equipmentObj == null)
             {
                 equipmentObj = new Equipment();
                 equipmentObj.Machine = postModel.sensor_name;
@@ -49,7 +49,7 @@ namespace Avalia.Urdal.API.Services
                 equipmentObj.Number = postModel.sensor_name;
 
                 var defaultFabricateObj = await _equipmentFabricateRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                if(defaultFabricateObj != null)
+                if (defaultFabricateObj != null)
                 {
                     equipmentObj.Fabricate_Id = defaultFabricateObj.Id;
                 }
@@ -86,7 +86,7 @@ namespace Avalia.Urdal.API.Services
             var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorData.Data);
             if (sensorReadingData != null && equipmentObj.CreateDeviationForTemperature != null && (bool)equipmentObj.CreateDeviationForTemperature)
             {
-                if ((equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= sensorReadingData.temperature) 
+                if ((equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= sensorReadingData.temperature)
                     || (equipmentObj.MinTemperature != null && equipmentObj.MinTemperature >= sensorReadingData.temperature))
                 {
                     Event deviation = new Event();

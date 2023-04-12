@@ -90,7 +90,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             customer.IsCustomer = true;
                             customer.IsPrivateCustomer = false;
-                        } else if (systemConfig.DefaultCustomerType == 2)
+                        }
+                        else if (systemConfig.DefaultCustomerType == 2)
                         {
                             customer.IsPrivateCustomer = true;
                             customer.IsCustomer = false;
@@ -136,7 +137,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     DateTime? startDate = CommonHelper.ParseStringToDate(model.OrderCreatedOn);
                     order.StartDate = startDate;
-                } else
+                }
+                else
                 {
                     order.StartDate = DateTime.Now;
                 }
@@ -202,7 +204,8 @@ namespace Avalia.Urdal.API.Services
                         productGroupObj.Name = pcKasseGroup.Name;
                         var updatedGroup = await _productGroupRepository.Update(productGroupObj);
                         addedOrUpdatedGroupId = updatedGroup.Id;
-                    } else
+                    }
+                    else
                     {
                         // add product group!
                         ProductGroup productGroup = new ProductGroup();
@@ -310,7 +313,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> AddOrUpdateBulkOrders(List<OrdersOnBulkSave> orders)
         {
             if (orders == null) return false;
-            
+
             var allUsers = await _userRepository.GetAll();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             var allProducts = await _productRepository.GetAll();
@@ -399,7 +402,8 @@ namespace Avalia.Urdal.API.Services
                         var orderUpdated = await _orderRepository.Update(orderObj);
                         addedOrUpdatedOrderId = orderUpdated.Id;
 
-                    } else
+                    }
+                    else
                     {
                         var newOrder = new Order();
                         // add new order!
@@ -436,14 +440,15 @@ namespace Avalia.Urdal.API.Services
                                     orderProduct.OrderId = addedOrUpdatedOrderId;
                                     var addedEntry = await _orderProductRepository.Add(orderProduct);
                                     entryOrderProductId = addedEntry.Id;
-                                } else
+                                }
+                                else
                                 {
                                     entryOrderProductId = orderProductObj.Id;
                                 }
                             }
 
                             List<OrderOverview> results = new List<OrderOverview>();
-                            
+
                             var orderResultedObj = await _orderRepository.GetById(addedOrUpdatedOrderId);
                             CustomerSaleType customerSaleTypeObj = null;
 

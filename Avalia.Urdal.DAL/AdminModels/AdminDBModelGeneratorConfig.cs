@@ -14,7 +14,6 @@ namespace Avalia.Urdal.DAL.AdminModels
     using System;
     using System.ComponentModel.DataAnnotations;
     using System.ComponentModel.DataAnnotations.Schema;
-    using System.Collections.Generic;
 
     /// <summary>
     /// A class which represents the SchemaVersions table.

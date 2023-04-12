@@ -1,13 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IdentityModel.Tokens.Jwt;
-using System.IO;
-using System.Linq;
-using System.Security.Claims;
-using System.Text;
-using System.Threading.Tasks;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -21,13 +12,17 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Clients.ActiveDirectory;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
-using Renci.SshNet;
+using System;
+using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
+using System.Linq;
+using System.Security.Claims;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -49,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             _systemUsersRepository = systemUsersRepository;
         }
 
-       // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test()//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
@@ -58,7 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             throw new Exception("Test sentry");
             // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
             // var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
-           // await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
+            // await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
 
             return true;
         }
@@ -166,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
                             domain = tenant.Domain;
 
                             //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
-                            if(tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
+                            if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
                             {
                                 sharePointConfigDone = true;
                             }
@@ -283,9 +278,9 @@ namespace Avalia.Urdal.API.Controllers
                     IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                     IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
 
-                    if(originalDomain == customerDomain)
+                    if (originalDomain == customerDomain)
                     {
-                        
+
                         //check for same site if only the 
                         var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
                         if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
@@ -341,12 +336,12 @@ namespace Avalia.Urdal.API.Controllers
                             user.Is_Active = true;
                             user = await _commonManipulations.Add(user);
 
-                            if(!isSharePointUserFromAnotherDomain)
+                            if (!isSharePointUserFromAnotherDomain)
                             {
                                 //need to make sure systemuser
                                 await makeSureSystemUserForNewSharePointUser(user, customerDomain);
                             }
-                            
+
                         }
 
                         isSharePointUser = true;
@@ -548,7 +543,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                 user = await _commonManipulations.GetSingle(x => x.UserName == currentUser.UserName);
-                if(user == null)
+                if (user == null)
                 {
                     return Unauthorized();
                 }
@@ -841,7 +836,7 @@ namespace Avalia.Urdal.API.Controllers
 
         private void checkIfTenantIsActive(Tenant tenant)
         {
-            if(tenant != null && tenant.IsActive != null && (bool)tenant.IsActive)
+            if (tenant != null && tenant.IsActive != null && (bool)tenant.IsActive)
             {
 
             }

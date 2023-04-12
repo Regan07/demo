@@ -1,18 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -60,24 +57,24 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<OrderBuilding>> Post(
-            [FromServices]IDBRepository<Order> orderRepository,
-            [FromServices]IDBRepository<CustomerBuilding> customerBuildingRepository,
-            [FromServices]IOrderOverviewServices orderOverviewServices,
-            [FromServices]IDBRepository<Building> buildingsRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IDBRepository<Building> buildingsRepository,
             OrderBuilding obj)
         {
             var existingObj = await _dBRepository.GetSingle(x => x.Order_Id == obj.Order_Id && x.Building_Id == obj.Building_Id);
-            if(existingObj == null)
+            if (existingObj == null)
             {
                 var newObj = await _dBRepository.Add(obj);
 
                 //check for building existence in customer
                 var orderObj = await orderRepository.GetById(obj.Order_Id);
-                if(orderObj != null)
+                if (orderObj != null)
                 {
-                    var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == orderObj.CustomerId 
+                    var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == orderObj.CustomerId
                                 && x.Building_Id == obj.Building_Id);
-                    if(customerBuilding == null)
+                    if (customerBuilding == null)
                     {
                         customerBuilding = new CustomerBuilding();
                         customerBuilding.Building_Id = obj.Building_Id;
@@ -86,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     var buildingObj = await buildingsRepository.GetById(newObj.Building_Id);
-                    if(buildingObj != null && !string.IsNullOrEmpty(buildingObj.ProductGroupIds))
+                    if (buildingObj != null && !string.IsNullOrEmpty(buildingObj.ProductGroupIds))
                     {
                         //need to add auto add products
                         await orderOverviewServices.AutoAddProductsToOrderOnCreation(orderObj, buildingObj);
@@ -99,7 +96,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return existingObj;
             }
-            
+
         }
 
         [HttpPut("{id}")]

@@ -6,7 +6,6 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -64,14 +63,14 @@ namespace Avalia.Urdal.API.Controllers
             int orderoverview_id)
         {
             var packListObj = await packingListItemRepository.GetSingle(x => x.OrderOverviewId == orderoverview_id);
-            if(packListObj != null)
+            if (packListObj != null)
             {
                 var packObj = await packingListRepository.GetSingle(x => x.Id == packListObj.PackingListId);
-                if(packObj != null)
+                if (packObj != null)
                 {
                     var result = mapper.Map<PackingListViewModel>(packObj);
 
-                    if(result.PackedBy != null)
+                    if (result.PackedBy != null)
                     {
                         var userObj = await usersRepository.GetById((int)result.PackedBy);
                         if (userObj != null)

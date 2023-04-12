@@ -770,7 +770,7 @@ namespace Avalia.Urdal.API.Controllers
             return await FilterOffersForReport(request);
         }
 
-        private async Task<IEnumerable<ReportResultOffer>> FilterOffersForReport (ReportsOfferRequestModel request) 
+        private async Task<IEnumerable<ReportResultOffer>> FilterOffersForReport(ReportsOfferRequestModel request)
         {
             DynamicParameters parameters = new DynamicParameters();
 
@@ -896,7 +896,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private string GeneratePdfReport(string content, string offerNumber, string headerString="")//, CommonSetting commonSetting
+        private string GeneratePdfReport(string content, string offerNumber, string headerString = "")//, CommonSetting commonSetting
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string fileName = $"Tilbud_{offerNumber}.pdf";

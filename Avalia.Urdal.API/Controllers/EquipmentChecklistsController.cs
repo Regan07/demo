@@ -1,22 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -72,17 +71,17 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_checklists/{equipment_id}")]
         public async Task<IEnumerable<EquipmentChecklistViewModel>> GetOrderAndEquipmentChecklists(
-            [FromServices]IDBRepository<User> usersRepository,
-            [FromServices]IDBRepository<Order> orderRepository,
-            [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
-            [FromServices]IDBRepository<Equipment> equipmentsRepo,
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            [FromServices] IDBRepository<Equipment> equipmentsRepo,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IMapper mapper,
             int equipment_id, int order_id)
         {
             var models = await equipmentModelRepo.GetAll();
-            var fabricates = await equipmentFabricateRepo.GetAll(); 
+            var fabricates = await equipmentFabricateRepo.GetAll();
             var equipments = await equipmentsRepo.GetAll();
             var allProducts = await productsRepository.GetAll();
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
@@ -93,8 +92,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             var users = await usersRepository.GetAll();
             var orders = await orderRepository.GetAll();
-            
-            
+
+
             foreach (var item in orderChecklists)
             {
                 EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
@@ -105,7 +104,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Equipment_Id = item.Equipment_Id;
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 var equipmentObj = equipments.FirstOrDefault(x => x.Id == item.Equipment_Id);
-                if(equipmentObj != null)
+                if (equipmentObj != null)
                 {
                     checklist.Equipment_Name = equipmentObj.Number;
                     checklist.Equipment_Serial_Number = equipmentObj.Serial_Number;
@@ -113,7 +112,7 @@ namespace Avalia.Urdal.API.Controllers
                     var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
                     if (modelObj != null)
                     {
-                        checklist.Equipment_Model_Name= modelObj.Name;
+                        checklist.Equipment_Model_Name = modelObj.Name;
                     }
                     var fabObj = fabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
                     if (fabObj != null)
@@ -141,7 +140,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Created_By_Initial = createdByUserobj.Initial;
                 }
                 var orderObj = orders.FirstOrDefault(x => x.Id == item.Order_Id);
-                if(orderObj != null)
+                if (orderObj != null)
                 {
                     checklist.Order_Number = orderObj.Number;
                 }
@@ -171,18 +170,18 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_last_created_checklists/{equipment_id}")]
         public async Task<IEnumerable<EquipmentChecklistViewModel>> GetLastCreatedEquipmentChecklists(
-            [FromServices]IDBRepository<User> usersRepository,
-            [FromServices]IDBRepository<Order> orderRepository,
-            [FromServices]IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
-            [FromServices]IDBRepository<Equipment> equipmentsRepo,
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            [FromServices] IDBRepository<Equipment> equipmentsRepo,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IMapper mapper,
             int equipment_id, int order_id)
         {
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
             var orderChecklistsEnumList = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id && x.Order_Id != order_id);
-            var orderChecklists = orderChecklistsEnumList.OrderByDescending(x =>x.Updated_On).ToList();
+            var orderChecklists = orderChecklistsEnumList.OrderByDescending(x => x.Updated_On).ToList();
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
             var equipments = await equipmentsRepo.GetAll();
@@ -191,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
             var allProducts = await productsRepository.GetAll();
 
             var lastOrder = orderChecklists.FirstOrDefault(x => x.Order_Id != null);
-            if(lastOrder != null)
+            if (lastOrder != null)
             {
                 orderChecklists = orderChecklists.Where(x => x.Order_Id == lastOrder.Order_Id).ToList();
             }
@@ -326,9 +325,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
-           // [FromServices] ISharePointGraphServices sharePointServices,
+            // [FromServices] ISharePointGraphServices sharePointServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
-            [FromServices]IOrderOverviewServices orderOverviewServices,
+            [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IChecklistApiServices checklistApiServices,
             int id, ChecklistSaveModel<EquipmentChecklist> checklistSaveModel)
         {
@@ -396,7 +395,7 @@ namespace Avalia.Urdal.API.Controllers
                                 equipmentObj = await sharePointFolderServices.SyncEquipmentFolder(equipmentObj);
                                 string subFolderName = "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, equipmentObj.AzureSharePath, subFolderName);
-                                
+
                                 var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
                                 if (uploadedFile != null)
                                 {

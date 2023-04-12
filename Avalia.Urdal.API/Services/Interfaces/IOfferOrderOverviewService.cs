@@ -1,6 +1,4 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO.Offer;
-using Dapper;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 

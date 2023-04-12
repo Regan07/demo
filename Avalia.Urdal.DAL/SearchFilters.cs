@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL
 {
@@ -12,7 +10,7 @@ namespace Avalia.Urdal.DAL
         public bool descending { get; set; }
         public string search { get; set; }
     }
-    public class ToDoSearchRequest: SearchFilters
+    public class ToDoSearchRequest : SearchFilters
     {
         public int assignedTo { get; set; }
         public List<string> taskStatus { get; set; }
