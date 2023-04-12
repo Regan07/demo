@@ -3,12 +3,10 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -69,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<DefaultTermAndContent>> Post(DefaultTermAndContent obj)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.LocationId == obj.LocationId);
-            if(existingObj != null)
+            if (existingObj != null)
             {
                 obj.Id = existingObj.Id;
                 return await _commonManipulations.Update(obj);
@@ -79,7 +77,7 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _commonManipulations.Add(obj);
                 return newObj;
             }
-            
+
         }
 
     }

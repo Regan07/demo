@@ -86,7 +86,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (dashboardWidgetObj.IsEnabled == true)
                 {
-                    switch(dashboardWidgetObj.ActionFor)
+                    switch (dashboardWidgetObj.ActionFor)
                     {
                         case "totalCustomers":
                             var allCustomers = await _customersRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
@@ -169,7 +169,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<DashboardWidetResult> GetDashboardData(bool fromPwa)
         {
-           
+
 
             int userId = _authServices.GetUserId();
             var allCustomers = await _customersRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
@@ -213,7 +213,7 @@ namespace Avalia.Urdal.API.Services
                 dashboardWidetResult.TotalOfferValue = result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
                 dashboardWidetResult.TotalAcceptedOfferValue = result.Where(c => c.RecordType == 4).FirstOrDefault().TotalValue;
             }*/
-            
+
             return dashboardWidetResult;
         }
 
@@ -312,7 +312,7 @@ namespace Avalia.Urdal.API.Services
             if (orders != null)
             {
                 var entries = from F in orders
-                              group F by new { Year = F.StartDate.Value.Year, Week = Math.Floor((decimal)F.StartDate.Value.DayOfYear / 7)  } into FGroup
+                              group F by new { Year = F.StartDate.Value.Year, Week = Math.Floor((decimal)F.StartDate.Value.DayOfYear / 7) } into FGroup
                               orderby FGroup.Key.Year, FGroup.Key.Week
                               select new
                               {
@@ -330,7 +330,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         var records = entries.Where(x => x.Week == week && x.Year == year);
                         barChart.Labels.Add($"Week-{week}-{year}");
-                        barChart.Values.Add(records.Sum(x =>x.Count));
+                        barChart.Values.Add(records.Sum(x => x.Count));
                     }
                 }
 
@@ -347,7 +347,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var startYear = start.Year;
                 var endYear = end.Year;
-                
+
                 for (int year = startYear; year <= endYear; year++)
                 {
                     for (int month = start.Month; month <= end.Month; month++)
@@ -373,7 +373,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var startYear = start.Year;
                 var endYear = end.Year;
-                
+
                 for (int year = startYear; year <= endYear; year++)
                 {
                     var records = orders.Where(x => x.StartDate != null && x.StartDate.Value.Year == year);

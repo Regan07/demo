@@ -1,11 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Shark.PdfConvert;
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services

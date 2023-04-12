@@ -9,7 +9,6 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -444,10 +443,10 @@ namespace Avalia.Urdal.API.Services
 
             var setting = await getSetting();
             var hseBaseFolderPath = await FindHseBaseFolderId();
-            
+
             var eventsFolder = await _azureStorageServices.FindOrCreateFolder(hseBaseFolderPath, setting.SharePointFolderNames.EventsFolder, null);//create order folder inside of customer folder and create current order folder
             var moduleFolderPath = eventsFolder.Path;
-            
+
             string name = ModuleFolderNamingHelper.GetEventFolderName(obj);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);

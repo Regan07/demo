@@ -1,7 +1,5 @@
 ﻿using Avalia.Urdal.DTO.Charts;
-using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace Avalia.Urdal.DAL.AllChartsDAL
 {

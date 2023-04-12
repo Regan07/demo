@@ -1,25 +1,24 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Shark.PdfConvert;
-using System.Text.RegularExpressions;
 using Newtonsoft.Json;
+using Shark.PdfConvert;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -92,19 +91,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
             var orderObj = await _ordersRepository.GetById(order_id);
-            if(orderObj != null)
+            if (orderObj != null)
             {
                 reportInfo.Order = orderObj;
                 var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
-                if(customerObj != null)
+                if (customerObj != null)
                 {
                     reportInfo.Customer = customerObj;
-                    if(orderObj.DeliveryAddress != 0)
+                    if (orderObj.DeliveryAddress != 0)
                     {
                         reportInfo.Customer_Address = await _customerAddressRepository.GetById(orderObj.DeliveryAddress);
                     }
 
-                    if(reportInfo.Customer_Address == null)
+                    if (reportInfo.Customer_Address == null)
                     {
                         var customerAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
                         if (customerAddress != null)
@@ -120,12 +119,13 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
-                    
+
                     Customer invoiceTo = null;
                     if (orderObj.InvoiceTo > 0)
                     {
                         invoiceTo = await _customersRepository.GetById(orderObj.InvoiceTo);
-                    } else
+                    }
+                    else
                     {
                         if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
                         {
@@ -136,7 +136,7 @@ namespace Avalia.Urdal.API.Controllers
                             invoiceTo = await _customersRepository.GetById(orderObj.CustomerId);
                         }
                     }
-                    if(invoiceTo != null)
+                    if (invoiceTo != null)
                     {
                         reportInfo.InvoiceTo = invoiceTo;
                         var invoiceToAddress = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == invoiceTo.Id);
@@ -155,15 +155,15 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if(orderObj.ProjectAddressId != null && orderObj.ProjectAddressId != 0)
+                if (orderObj.ProjectAddressId != null && orderObj.ProjectAddressId != 0)
                 {
                     reportInfo.Delivery_Address = await _customerAddressRepository.GetById((int)orderObj.ProjectAddressId);
                 }
 
-                if(orderObj.ProjectLead_Id != null)
+                if (orderObj.ProjectLead_Id != null)
                 {
                     var projectlead = await _usersRepository.GetById(orderObj.ProjectLead_Id ?? 0);
-                    if(projectlead != null)
+                    if (projectlead != null)
                     {
                         reportInfo.ProjectLeader = projectlead;
                     }
@@ -178,14 +178,14 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 var contactObj = await _contactsRepository.GetById(orderObj.Contact_Id ?? 0);
-                if(contactObj != null)
+                if (contactObj != null)
                 {
                     reportInfo.Contact = contactObj;
                 }
 
                 //order buildings
                 var orderBuildingRelations = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                if(orderBuildingRelations != null && orderBuildingRelations.Count() > 0)
+                if (orderBuildingRelations != null && orderBuildingRelations.Count() > 0)
                 {
                     var orderAddressIds = orderBuildingRelations.Select(x => x.Building_Id);
                     var orderBuildings = await _buildingsRepository.GetMultiple(x => orderAddressIds.Contains(x.Id));
@@ -193,13 +193,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var orderType = await _orderTypesRepository.GetById(orderObj.Type_Id ?? 0);
-                if(orderType != null)
+                if (orderType != null)
                 {
                     reportInfo.Order_Type = orderType;
                 }
 
                 var orderEquipments = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
-                if(orderEquipments != null && orderEquipments.Count() > 0)
+                if (orderEquipments != null && orderEquipments.Count() > 0)
                 {
                     var equipmentids = orderEquipments.Select(x => x.Equipment_Id).ToList();
                     var equipments = await _equipmentsRepository.GetMultiple(x => equipmentids.Contains(x.Id));
@@ -323,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var orderChecklists = await _orderChecklistsRepository.GetMultiple(x => x.Order_Id == id && !string.IsNullOrEmpty(x.SharePoint_Id));
                 var equipmentChecklists = await _equipmentChecklistsRepository.GetMultiple(x => x.Order_Id == id);
-                if ((orderChecklists != null && orderChecklists.Count() > 0) || 
+                if ((orderChecklists != null && orderChecklists.Count() > 0) ||
                     (equipmentChecklists != null && equipmentChecklists.Count() > 0))
                 {
                     var tempPath = CommonHelper.GetTempFolderPath();
@@ -383,11 +383,11 @@ namespace Avalia.Urdal.API.Controllers
 
             //need to upload the file to sharepoint/azure
             string sharePointOrAzurePath = orderObj.SharePoint_Id;
-            if(string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(orderObj.AzureSharePath))
+            if (string.IsNullOrEmpty(sharePointOrAzurePath) && !string.IsNullOrEmpty(orderObj.AzureSharePath))
             {
                 sharePointOrAzurePath = orderObj.AzureSharePath;
             }
-            if(!string.IsNullOrEmpty(sharePointOrAzurePath))
+            if (!string.IsNullOrEmpty(sharePointOrAzurePath))
             {
                 await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
             }

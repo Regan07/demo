@@ -1,24 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Microsoft.AspNetCore.Authorization;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Services.Customers;
-using Avalia.Urdal.API.Helpers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.IO;
-using System.Net.Http.Headers;
-using Avalia.Urdal.DTO;
-using Dapper;
-using Avalia.Urdal.DAL.ViewModels;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {

@@ -79,7 +79,8 @@ namespace Avalia.Urdal.API.Services
                     await _rentalEquipmentsRepository.Update(newObj);
                 }
                 return newObj;
-            } else
+            }
+            else
             {
                 return null;
             }

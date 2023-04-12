@@ -587,3 +587,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'getVoucherData', N'Get voucher details', N'Get voucher details', N'Get voucher details')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'hideEquipmentDetailsOnInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'admin', N'hideEquipmentDetailsOnInvoice', N'Hide equipment data on invoice', N'Hide equipment data on invoice', N'Hide equipment data on invoice')
+END;

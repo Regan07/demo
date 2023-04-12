@@ -1,18 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -106,14 +106,14 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_suppliers_for_orderbilling/{order_id}")]
         public async Task<ActionResult<List<ProductSupplierViewModel>>> GetSuppliersForOrderBilling(
-            [FromServices]IDBRepository<OrderOverview> orderMaterialsRepository,
-            [FromServices]IDBRepository<Customer> customersRepository,
-            [FromServices]IMapper mapper,
+            [FromServices] IDBRepository<OrderOverview> orderMaterialsRepository,
+            [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IMapper mapper,
             int order_id)
         {
             List<ProductSupplierViewModel> result = new List<ProductSupplierViewModel>();
             var materials = await orderMaterialsRepository.GetMultiple(x => x.Order_Id == order_id);
-            if(materials != null && materials.Count() > 0)
+            if (materials != null && materials.Count() > 0)
             {
                 var products = materials.Select(x => x.Product_Id).ToList();
                 var suppliers = await _dBRepository.GetMultiple(x => x.ProductId != null && products.Contains(x.ProductId ?? 0));
@@ -122,7 +122,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     ProductSupplierViewModel supplierViewModel = mapper.Map<ProductSupplierViewModel>(supplier);
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == supplier.SupplierId);
-                    if(customerObj != null)
+                    if (customerObj != null)
                     {
                         supplierViewModel.SupplierName = customerObj.Name;
                     }
@@ -172,7 +172,7 @@ namespace Avalia.Urdal.API.Controllers
             )
         {
             var obj = await orderOverviewRepository.GetById(orderline_id);
-            if(obj != null && obj.Product_Id != null)
+            if (obj != null && obj.Product_Id != null)
             {
                 obj.SupplierId = supplier_id;
 
@@ -188,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                     supplierObj.ArticleNumber = productObj.Number;
                     supplierObj.CurrencyId = customerObj.CurrencyId;
                     float costPrice = 0;
-                    if(obj.Net_Price != null)
+                    if (obj.Net_Price != null)
                     {
                         costPrice = (float)obj.Net_Price;
                     }
@@ -199,14 +199,14 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var currencyHistories = await currencyRepository.GetMultiple(x => x.CurrencyId == supplierObj.CurrencyId);
                         var currencyObj = currencyHistories.OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= DateTime.Now.Date);
-                       
+
                         if (currencyObj != null)
                         {
                             exchangeRate = currencyObj.ExchangeRate;
                         }
                     }
 
-                    if(costPrice != 0)
+                    if (costPrice != 0)
                     {
                         var actualCost = (float)Math.Round(costPrice / exchangeRate, 2);
                         supplierObj.SupplierPrice = actualCost;
@@ -215,14 +215,14 @@ namespace Avalia.Urdal.API.Controllers
                         supplierObj.RealCost = actualCost;
                     }
 
-                    if(productObj.UnitId != null || obj.Unit_Id != null)
+                    if (productObj.UnitId != null || obj.Unit_Id != null)
                     {
                         var unitId = 0;
-                        if(productObj.UnitId != null)
+                        if (productObj.UnitId != null)
                         {
                             unitId = (int)productObj.UnitId;
                         }
-                        else if(obj.Unit_Id != null)
+                        else if (obj.Unit_Id != null)
                         {
                             unitId = (int)obj.Unit_Id;
                         }
@@ -232,7 +232,7 @@ namespace Avalia.Urdal.API.Controllers
                             supplierObj.UnitId = unitmatrixObj.Id;
                         }
                     }
-                    
+
                     await _dBRepository.Add(supplierObj);
 
                 }
@@ -302,13 +302,13 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.IsMain)
             {
                 var getProduct = await _productRepository.GetSingle(x => x.Id == obj.ProductId && !x.IsPackage);
-                if (getProduct != null && getProduct.Group_Id != null) 
+                if (getProduct != null && getProduct.Group_Id != null)
                 {
                     var oldObject = CommonHelper.Clone<Product>(getProduct);
 
                     var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == getProduct.Group_Id
                                         && x.Supplier_Id == obj.SupplierId);
-                    if(grossMarginObj != null)
+                    if (grossMarginObj != null)
                     {
                         getProduct.GrosMargin = grossMarginObj.Gross_Margin;
                     }
@@ -318,7 +318,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     getProduct.CostPrice = obj.RealCostNOK;
                     var salesPrice = obj.RealCostNOK;
-                   
+
                     if (getProduct.GrosMargin != null)
                     {
                         getProduct.SalesPrice = (obj.RealCostNOK * (getProduct.GrosMargin / 100)) + (obj.RealCostNOK ?? 0);

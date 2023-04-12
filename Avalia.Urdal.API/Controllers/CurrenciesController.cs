@@ -1,17 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
-                if(update_all_prices)
+                if (update_all_prices)
                 {
                     await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
                 }
@@ -139,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var currencyId in ids.ids)
                 {
-                   await checkIfCurrencyHaveBeenUsed(currencyId);
+                    await checkIfCurrencyHaveBeenUsed(currencyId);
                 }
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }

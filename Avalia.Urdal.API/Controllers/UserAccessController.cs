@@ -5,12 +5,10 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.UserAccess;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
@@ -36,9 +34,9 @@ namespace Avalia.Urdal.API.Controllers
         }
         [HttpGet]
         [Route("get_user_access_list/{user_role_id}/{language}")]
-        public ActionResult<UserAccessResponse> GetUserAccessListAsync(int user_role_id,string language="en")
+        public ActionResult<UserAccessResponse> GetUserAccessListAsync(int user_role_id, string language = "en")
         {
-            return _userAccessService.GetListAsync(language,user_role_id);
+            return _userAccessService.GetListAsync(language, user_role_id);
         }
         [HttpGet]
         [Route("get_user_menus/{language}")]
@@ -58,7 +56,7 @@ namespace Avalia.Urdal.API.Controllers
 
             try
             {
-                var _extingAllAccess = await _userAccessDb.GetMultiple(x => x.RoleId==request.role_Id);
+                var _extingAllAccess = await _userAccessDb.GetMultiple(x => x.RoleId == request.role_Id);
                 foreach (var item in request.userAccess)
                 {
                     UserAccess userAccess = new UserAccess();
@@ -67,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
                     userAccess.Privilege = item.Privilege;
                     userAccess.WebPageId = item.WebPageId;
                     userAccess.RoleId = request.role_Id;
-                  var _webPage = _extingAllAccess.Where(x => x.RoleId == request.role_Id && x.WebPageId == item.WebPageId).FirstOrDefault();
+                    var _webPage = _extingAllAccess.Where(x => x.RoleId == request.role_Id && x.WebPageId == item.WebPageId).FirstOrDefault();
                     if (_webPage == null)
                     {
                         if (item.Id == 0)//insert
@@ -91,19 +89,19 @@ namespace Avalia.Urdal.API.Controllers
                         await _userAccessDb.Update(userAccess);
                     }
                 }
-                return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK};
+                return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK };
             }
             catch (Exception ex)
             {
 
                 return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = ex.Message };
             }
-          //  var newObj = _userAccessDb.Add(obj);
-           
-        //    return newObj;
+            //  var newObj = _userAccessDb.Add(obj);
+
+            //    return newObj;
         }
 
-     
+
 
     }
 }

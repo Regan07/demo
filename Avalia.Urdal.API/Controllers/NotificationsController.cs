@@ -1,15 +1,13 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -38,7 +36,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("clear_all_notifications")]
         public async Task<ActionResult<bool>> DeleteMultiple()
-        { var _data = await _notificationsQueueEmail.GetAll();
+        {
+            var _data = await _notificationsQueueEmail.GetAll();
             foreach (var item in _data)
             {
                 return await _notificationsQueueEmail.Delete(item);
@@ -61,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var userId = _authServices.GetUserId();
             var records = await _notificationRepository.GetMultiple(x => x.ForUserId != null && x.ForUserId == userId);
-            return records.OrderByDescending(x =>x.DateAt);
+            return records.OrderByDescending(x => x.DateAt);
         }
 
         [HttpPost]
@@ -83,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<bool> SetAsRead(int id)
         {
             var record = await _notificationRepository.GetById(id);
-            if(record != null)
+            if (record != null)
             {
                 record.IsRead = true;
                 await _notificationRepository.Update(record);

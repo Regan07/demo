@@ -1,0 +1,1 @@
+﻿Update WebPage set Path = '/invoice_approval' where Path = 'invoice_approval'

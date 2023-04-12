@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -11,12 +7,14 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Shark.PdfConvert;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -316,7 +314,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (checklistObj.Status != null) obj.Status = checklistObj.Status;
                     if (!string.IsNullOrEmpty(checklistObj.Name)) obj.Name = checklistObj.Name;
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
-                    obj.ChecklistProgressPercentage= checklistObj.ChecklistProgressPercentage;
+                    obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
@@ -340,12 +338,12 @@ namespace Avalia.Urdal.API.Controllers
                                 filename = filename + "-" + userObj.Initial ?? string.Empty;
                             }
                             filename = filename + "-" + obj.Name;
-                            
+
                             filename = CommonHelper.getSafeNameForSharepoint(filename);
                             filename = filename + ".pdf";
                             string pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), filename);
 
-                            if(await checklistApiServices.IsChecklistCreatedOnDigitool(newObj.Checklist_Template_Id ?? 0))
+                            if (await checklistApiServices.IsChecklistCreatedOnDigitool(newObj.Checklist_Template_Id ?? 0))
                             {
                                 pdfFile = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), checklistSaveModel.ReportFileName);
                             }

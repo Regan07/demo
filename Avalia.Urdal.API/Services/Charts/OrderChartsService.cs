@@ -31,46 +31,46 @@ namespace Avalia.Urdal.API.Services.Charts
             }
 
             Base_Chart_SeriesData _make_X_JsonData = new Base_Chart_SeriesData();
-                //RecordType=1 Products
-                _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_ProductsEN : LanguageTranslatorService.Cost_ProductsNO;
-               // _make_X_JsonData.color = "#4F7942";
-                List<decimal> _amount = new List<decimal>();
-                for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
+            //RecordType=1 Products
+            _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_ProductsEN : LanguageTranslatorService.Cost_ProductsNO;
+            // _make_X_JsonData.color = "#4F7942";
+            List<decimal> _amount = new List<decimal>();
+            for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
+            {
+                var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 1).FirstOrDefault();
+                if (item != null)
                 {
-                       var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 1).FirstOrDefault();
-                        if (item != null)
-                        {
-                            _amount.Add(item.Cost);
-                            _sum_cost = _sum_cost + item.Cost;
-                        }
-                        else
-                        {
-                        _amount.Add(0);
-                        }
+                    _amount.Add(item.Cost);
+                    _sum_cost = _sum_cost + item.Cost;
                 }
-                _make_X_JsonData.data = _amount;
-                _seriesData.Add(_make_X_JsonData);
+                else
+                {
+                    _amount.Add(0);
+                }
+            }
+            _make_X_JsonData.data = _amount;
+            _seriesData.Add(_make_X_JsonData);
 
             //***********Earning Products
             _make_X_JsonData = new Base_Chart_SeriesData();
             _amount = new List<decimal>();
             _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_ProductsEN : LanguageTranslatorService.Earning_ProductsNO;
-          ///  _make_X_JsonData.color = "#008000";
+            ///  _make_X_JsonData.color = "#008000";
             for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
+            {
+                var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 1).FirstOrDefault();
+                if (item != null)
                 {
-                            var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 1).FirstOrDefault();
-                            if (item != null)
-                            {
-                                _amount.Add(item.Earning);
-                                _sum_earning = _sum_earning + item.Earning;
-                            }
-                            else
-                            {
-                                _amount.Add(0);
-                            }
+                    _amount.Add(item.Earning);
+                    _sum_earning = _sum_earning + item.Earning;
                 }
-                _make_X_JsonData.data = _amount;
-                _seriesData.Add(_make_X_JsonData);
+                else
+                {
+                    _amount.Add(0);
+                }
+            }
+            _make_X_JsonData.data = _amount;
+            _seriesData.Add(_make_X_JsonData);
 
             //RecordType=0 hours
             //***************Cost Hours
@@ -79,43 +79,43 @@ namespace Avalia.Urdal.API.Services.Charts
             _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Cost_HoursEN : LanguageTranslatorService.Cost_HoursNO;
             //_make_X_JsonData.color = "#4CBB17";
             for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
+            {
+                var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 0).FirstOrDefault();
+                if (item != null)
                 {
-                        var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType ==0).FirstOrDefault();
-                        if (item != null)
-                        {
-                            _amount.Add(item.Cost);
-                            _sum_cost = _sum_cost + item.Cost;
-                        }
-                        else
-                        {
-                            _amount.Add(0);
-                        }
+                    _amount.Add(item.Cost);
+                    _sum_cost = _sum_cost + item.Cost;
+                }
+                else
+                {
+                    _amount.Add(0);
+                }
             }
-                _make_X_JsonData.data = _amount;
-                _seriesData.Add(_make_X_JsonData);
+            _make_X_JsonData.data = _amount;
+            _seriesData.Add(_make_X_JsonData);
 
             //***********Earning Hours
             _make_X_JsonData = new Base_Chart_SeriesData();
             _amount = new List<decimal>();
             _make_X_JsonData.name = language == "en" ? LanguageTranslatorService.Earning_HoursEN : LanguageTranslatorService.Earning_HoursNO;
-           // _make_X_JsonData.color = "#90EE90";
+            // _make_X_JsonData.color = "#90EE90";
             for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
+            {
+
+                var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 0).FirstOrDefault();
+                if (item != null)
                 {
-               
-                        var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.RecordType == 0).FirstOrDefault();
-                        if (item != null)
-                        {
-                            _amount.Add(item.Earning);
-                            _sum_earning = _sum_earning + item.Earning;
-                        }
-                        else
-                        {
-                            _amount.Add(0);
-                        }
+                    _amount.Add(item.Earning);
+                    _sum_earning = _sum_earning + item.Earning;
+                }
+                else
+                {
+                    _amount.Add(0);
+                }
             }
-                _make_X_JsonData.data = _amount;
-                _seriesData.Add(_make_X_JsonData);
-            
+            _make_X_JsonData.data = _amount;
+            _seriesData.Add(_make_X_JsonData);
+
             response.series = _seriesData;
             response.categories = _categoriesData;
             response.sum_cost = _sum_cost;
@@ -145,7 +145,7 @@ namespace Avalia.Urdal.API.Services.Charts
             {
                 _make_X_JsonData = new Base_Chart_SeriesData();
                 _make_X_JsonData.name = productSale.Name;
-                   List<decimal> _amount = new List<decimal>();
+                List<decimal> _amount = new List<decimal>();
                 for (int InvoiceMonth = 1; InvoiceMonth <= 12; InvoiceMonth++)
                 {
                     var item = result.Where(x => x.InvoiceMonth == InvoiceMonth && x.Product_Id == productSale.Product_Id).FirstOrDefault();
@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Services.Charts
                 _make_X_JsonData.data = _amount;
                 _seriesData.Add(_make_X_JsonData);
             }
-            
+
             response.series = _seriesData;
             response.categories = _categoriesData;
             return response;
@@ -177,8 +177,8 @@ namespace Avalia.Urdal.API.Services.Charts
 
             Base_DonutChart_SeriesData _make_X_JsonData = new Base_DonutChart_SeriesData();
             //RecordType=1 Products
-         
-            foreach (var productSale in result.OrderByDescending(x=>x.Sale).Take(5))
+
+            foreach (var productSale in result.OrderByDescending(x => x.Sale).Take(5))
             {
                 _make_X_JsonData = new Base_DonutChart_SeriesData();
                 _make_X_JsonData.name = productSale.Name;
@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Services.Charts
             }
 
             response.series = _seriesData;
-            
+
             return response;
         }
     }

@@ -4,12 +4,9 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.Extensions.Configuration;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -86,7 +83,7 @@ namespace Avalia.Urdal.API.Services
 
                         //Name
                         model.Name = cells[$"B{row}"].Text;
-                        
+
                         // Customer
                         var customerName = cells[$"C{row}"].Text;
                         model.Customer_Id = allCustomers.Count() > 0 ? allCustomers.FirstOrDefault(x => x.Name == customerName)?.Id : 0;
@@ -183,7 +180,7 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
-                            
+
                         }
 
                         // Description
@@ -191,7 +188,7 @@ namespace Avalia.Urdal.API.Services
 
                         // Project Lead
                         var responsibleName = cells[$"K{row}"].Text;
-                        model.Responsible_Id = allUsers.Count()> 0 ? allUsers.FirstOrDefault(x => x.Name == responsibleName)?.Id : 0;
+                        model.Responsible_Id = allUsers.Count() > 0 ? allUsers.FirstOrDefault(x => x.Name == responsibleName)?.Id : 0;
 
                         //Responsible Status
                         model.Responsible_Status = cells[$"L{row}"].Text;
@@ -202,7 +199,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         read = false;
                     }
-                    
+
                 }
             }
             return models;
@@ -218,7 +215,7 @@ namespace Avalia.Urdal.API.Services
                 try
                 {
                     var existingObj = existingObjs.FirstOrDefault(x => x.Number == item.Number);
-                    if (existingObj == null)  existingObj = new Project();
+                    if (existingObj == null) existingObj = new Project();
                     existingObj.Number = item.Number;
                     existingObj.Name = item.Name;
                     existingObj.Contact_Id = item.Contact_Id;
@@ -335,7 +332,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 status = statusObj.Name;
                             }
-                        } else
+                        }
+                        else
                         {
                             switch (item.Status)
                             {

@@ -17,7 +17,6 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -116,7 +115,7 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentRepository = orderEquipmentRepository;
         }
 
-        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, string description)
+        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
 
@@ -147,7 +146,8 @@ namespace Avalia.Urdal.API.Services
                 invoice.Type = Constants.INVOICE_TYPE_INVOICE;
                 invoice.Invoice_Date = DateTime.Now;
                 invoice.Status = Constants.INVOICE_STATUS_DRAFT;
-                invoice.Comments = $"{order.Description} {(!string.IsNullOrEmpty(order.Description) ? "\n" : "")} {(!string.IsNullOrEmpty(description) ? description : "")}";
+                invoice.Comments = order.Description;
+                //invoice.Comments = $"{order.Description} {(!string.IsNullOrEmpty(order.Description) ? "\n" : "")} {(!string.IsNullOrEmpty(description) ? description : "")}";
                 invoice.Tasks_Performed = order.Tasks_Performed;
                 invoice.ReferenceComment = order.InvoiceReference;
                 var orderPaymentTerm = order.Payment_Term ?? 0;
@@ -753,7 +753,7 @@ namespace Avalia.Urdal.API.Services
         //}
 
         public async Task<InvoiceAndInvoiceItems> AddOrUpdateInvoiceItems(int invoiceId,
-            InvoiceItemBulkSave items)
+            InvoiceItemBulkSave items, string description)
         {
             var invoiceObj = await _invoiceRepository.GetById(invoiceId);
             if (invoiceObj != null)
@@ -767,6 +767,7 @@ namespace Avalia.Urdal.API.Services
                         orderIndex++;
                         item.Order_Index = orderIndex;
                         item.Invoice_Id = invoiceId;
+                        item.Comments = string.IsNullOrEmpty(description) ? item.Comments : $"{description} {item.Comments}";
                         if (item.Id == 0)
                         {
                             var newObj = await _invoiceItemRepository.Add(item);
@@ -1743,6 +1744,7 @@ namespace Avalia.Urdal.API.Services
             var involvedOrderIds = allInvoices.Select(x => x.Order_Id).ToList();
             var allOrders = await _orderRepository.GetMultiple(x => involvedOrderIds.Contains(x.Id));
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemInfomation == null) systemInfomation = new SystemConfiguration();
             var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderId);
             var allEquipments = await _equipmentRepository.GetAll();
@@ -1802,7 +1804,8 @@ namespace Avalia.Urdal.API.Services
                         creationModel.CustomerObjData = JsonConvert.DeserializeObject<Customer>(creationModel.CustomerData);
                         if (!string.IsNullOrEmpty(creationModel.CustomerObjData.Language))
                         {
-                            customerLocale = creationModel.CustomerObjData.Language;
+                            string captilizeTheFirstWordInLang = firstCharToUpper(creationModel.CustomerObjData.Language);
+                            customerLocale = captilizeTheFirstWordInLang;
                         }
                     }
                 }
@@ -2064,6 +2067,13 @@ namespace Avalia.Urdal.API.Services
             }
 
             return expando;
+        }
+
+        public static string firstCharToUpper(string input)
+        {
+            var arr = input.ToCharArray();
+            arr[0] = Char.ToUpperInvariant(arr[0]);
+            return new String(arr);
         }
 
         private bool IsAdminRole()

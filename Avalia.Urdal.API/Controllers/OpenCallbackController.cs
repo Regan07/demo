@@ -1,22 +1,15 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
-using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using HtmlAgilityPack;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
-using NLog;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -91,6 +84,18 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
                     IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
+
+                    // 
+                    foreach(var prouct in products)
+                    {
+                        var defaultVatPercentage = 15; // for foods, they have default vat %
+                        prouct.Vat = defaultVatPercentage;
+                        var price = (prouct.Price ?? 0) / (1 + ((float)(prouct.Vat ?? 0) / 100));
+
+                        prouct.Price = price;
+                        prouct.Cost = price;
+                    }
+
                     await orderFromMailServices.CreateOrderFromMailParser(model, products);
                     return true;
                 }

@@ -1,18 +1,16 @@
-﻿using System;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
-using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -28,11 +26,30 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
         }
 
-        [HttpGet]
-        public async Task<IEnumerable<BackgroundJobViewModel>> Get([FromServices] IDBRepository<User> userRepository)
+        [HttpPost]
+        [Route("filter")]
+        public async Task<IEnumerable<BackgroundJobViewModel>> Get([FromServices] IDBRepository<User> userRepository, BackgroundJobFilterModel filterModel)
         {
             var result = new List<BackgroundJobViewModel>();
             var backgroundJobs = await _commonManipulations.GetAll();
+
+            if (filterModel != null)
+            {
+                if (filterModel.CreatedBy != null && filterModel.CreatedBy.Count > 0)
+                {
+                    backgroundJobs = backgroundJobs.Where(x => filterModel.CreatedBy.Contains(x.CreatedBy ?? 0));
+                }
+
+                if (filterModel.Status != null && filterModel.Status.Count > 0)
+                {
+                    backgroundJobs = backgroundJobs.Where(x => filterModel.Status.Contains(x.Status));
+                }
+
+                if (filterModel.Action != null && filterModel.Action.Count > 0)
+                {
+                    backgroundJobs = backgroundJobs.Where(x => filterModel.Action.Contains(x.Action));
+                }
+            }
 
             if (backgroundJobs != null && backgroundJobs.Count() > 0)
             {

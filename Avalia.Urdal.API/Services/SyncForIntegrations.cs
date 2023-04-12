@@ -3,7 +3,6 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -1047,12 +1046,12 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
             {
-               await _shopboxServices.OnProduct_ImportShopBox(product);
+                await _shopboxServices.OnProduct_ImportShopBox(product);
             }
 
             if (_enabledIntegrations.Contains(Integrations.OPENCART))
             {
-               await _opencartServices.OnProduct_ImportOpencart(product);
+                await _opencartServices.OnProduct_ImportOpencart(product);
             }
 
             return true;
@@ -1139,12 +1138,12 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
             {
-                   await _shopboxServices.DeleteCategory((int)productCategory.Shopbox_Id);
+                await _shopboxServices.DeleteCategory((int)productCategory.Shopbox_Id);
             }
 
             if (_enabledIntegrations.Contains(Integrations.OPENCART))
             {
-               await _opencartServices.DeleteCategory((int)productCategory.Opencart_Id);
+                await _opencartServices.DeleteCategory((int)productCategory.Opencart_Id);
             }
 
             return productCategory;
@@ -1543,7 +1542,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     obj.TwentyFour7Id = tsProduct.Id;
 
-                    if(obj.Id != 0)
+                    if (obj.Id != 0)
                     {
                         await _workTypesRepository.Update(obj);
                     }
@@ -1563,10 +1562,10 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.CORDEL))
             {
-                
+
             }
 
-            
+
             return hour;
         }
 
@@ -1589,7 +1588,7 @@ namespace Avalia.Urdal.API.Services
             {
 
             }
-            
+
             return hour;
         }
 

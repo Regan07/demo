@@ -3,12 +3,10 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO.UserAccess;
 using Dapper;
 using Microsoft.Extensions.Configuration;
-using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.UserAccess
 {
@@ -19,7 +17,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
         private readonly IAuthServices _authServices;
         private readonly ITenantProvider _tenantProvider;
 
-        public UserAccessService(IConfiguration configuration, 
+        public UserAccessService(IConfiguration configuration,
             ITenantProvider tenantProvider,
             IAuthServices authServices)
         {
@@ -32,10 +30,10 @@ namespace Avalia.Urdal.API.Services.UserAccess
             _con = new SqlConnection(connString);
         }
 
-        public UserAccessResponse GetListAsync(string language,int UserRoleId)
+        public UserAccessResponse GetListAsync(string language, int UserRoleId)
         {
             UserAccessResponse userAccessResponse = new UserAccessResponse();
-            List <UserAccessList> mainMenus = new List<UserAccessList>();
+            List<UserAccessList> mainMenus = new List<UserAccessList>();
             List<UserAccessList> settingsMenus = new List<UserAccessList>();
             List<UserAccessList> mobileMenus = new List<UserAccessList>();
             try
@@ -49,11 +47,11 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 parameters.Add("@UserRoleId", UserRoleId);
                 parameters.Add("@language", language);
                 var _data = _con.Query<UserAccessList>(query, parameters, commandType: CommandType.Text).ToList();
-                foreach (var item in _data.Where(x=>x.Parent_Id==0 && x.Is_Setting_Page == false && x.Is_Mobile_Page == false).OrderBy(x=>x.Order_No))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == false && x.Is_Mobile_Page == false).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserAccessList> childPages = new List<UserAccessList>();
-                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId ).OrderBy(x => x.Order_No))
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId).OrderBy(x => x.Order_No))
                     {
                         childPages.Add(new UserAccessList
                         {
@@ -64,8 +62,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             Name_EN = subPage.Name_EN,
                             Name_NO = subPage.Name_NO,
                             Name_PO = subPage.Name_PO,
-                            Order_No =subPage.Order_No,
-                            icon =subPage.icon,
+                            Order_No = subPage.Order_No,
+                            icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
                             WebPageId = subPage.WebPageId,
                             ID = subPage.ID
@@ -86,15 +84,15 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         Parent_Id = item.Parent_Id,
                         WebPageId = item.WebPageId,
                         ID = item.ID,
-                        HasChildPages= _hasChildPage,
-                        ChildPages= childPages
+                        HasChildPages = _hasChildPage,
+                        ChildPages = childPages
                     });
-                    
+
                 }
-               
+
 
                 //settings menus
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == true && x.Is_Mobile_Page==false).OrderBy(x => x.Order_No))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Setting_Page == true && x.Is_Mobile_Page == false).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserAccessList> childPages = new List<UserAccessList>();
@@ -138,7 +136,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 }
 
                 //Is_Mobile_Page
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Mobile_Page == true  ).OrderBy(x => x.Order_No))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.Is_Mobile_Page == true).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserAccessList> childPages = new List<UserAccessList>();
@@ -148,10 +146,10 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         {
                             CanAccessPage = subPage.CanAccessPage,
                             Is_Setting_Page = subPage.Is_Setting_Page,
-                            Is_Mobile_Page=subPage.Is_Mobile_Page,
+                            Is_Mobile_Page = subPage.Is_Mobile_Page,
                             Name = subPage.Name,
-                            Name_EN=subPage.Name_EN,
-                            Name_NO=subPage.Name_NO,
+                            Name_EN = subPage.Name_EN,
+                            Name_NO = subPage.Name_NO,
                             Name_PO = subPage.Name_PO,
                             Order_No = subPage.Order_No,
                             icon = subPage.icon,
@@ -186,7 +184,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 userAccessResponse.mobile_web_app_menus = mobileMenus;
 
                 return userAccessResponse;
-            
+
             }
             catch
             {
@@ -228,11 +226,11 @@ namespace Avalia.Urdal.API.Services.UserAccess
 
 
                 parameters.Add("@language", language);
-               // parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
-              
+                // parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
+
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings==false).OrderBy(x => x.Order_No))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == false).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserMenus> childPages = new List<UserMenus>();
@@ -245,12 +243,12 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             to = subPage.to,
                             icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
-                            ModuleId=subPage.ModuleId,
+                            ModuleId = subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
                             TranslationKey = subPage.TranslationKey,
-                            En_Name=subPage.En_Name,
-                            No_Name=subPage.No_Name,
-                            Po_Name=subPage.Po_Name
+                            En_Name = subPage.En_Name,
+                            No_Name = subPage.No_Name,
+                            Po_Name = subPage.Po_Name
                         });
                         _hasChildPage = true;
                     }
@@ -272,7 +270,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                     });
 
                 }
-              
+
 
                 //Settings Menus
                 foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == true).OrderBy(x => x.Order_No))
@@ -404,23 +402,23 @@ namespace Avalia.Urdal.API.Services.UserAccess
 
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
-                foreach (var item in _data.Where(x => x.Parent_Id == 0 ).OrderBy(x => x.Order_No))
+                foreach (var item in _data.Where(x => x.Parent_Id == 0).OrderBy(x => x.Order_No))
                 {
                     bool _hasChildPage = false;
                     List<UserMenus> childPages = new List<UserMenus>();
-                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId && x.Type==1).OrderBy(x => x.Order_No))
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId && x.Type == 1).OrderBy(x => x.Order_No))
                     {
                         childPages.Add(new UserMenus
                         {
                             isSettings = subPage.isSettings,
                             title = subPage.title,
                             to = subPage.to,
-                            Type=subPage.Type,
+                            Type = subPage.Type,
                             icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
                             ModuleId = subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
-                            IsEnabled=true,
+                            IsEnabled = true,
                             TranslationKey = item.TranslationKey,
                             En_Name = item.En_Name,
                             No_Name = item.No_Name,
@@ -433,7 +431,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         isSettings = item.isSettings,
                         title = item.title,
                         to = item.to,
-                        Type=item.Type,
+                        Type = item.Type,
                         icon = item.icon,
                         ModuleId = item.ModuleId,
                         Parent_Id = item.Parent_Id,
@@ -448,7 +446,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                     });
 
                 }
-        
+
                 userMenusResponse.mobile_web_app_menus = mobileMenus;
                 userMenusResponse.main_menus = mainMenus;
                 return userMenusResponse;

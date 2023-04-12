@@ -1,5 +1,4 @@
-﻿using Avalia.Urdal.API.Models;
-using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using System.Collections.Generic;
 using System.Threading.Tasks;

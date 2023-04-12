@@ -1,7 +1,4 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {

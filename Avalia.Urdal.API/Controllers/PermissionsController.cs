@@ -1,16 +1,14 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -20,7 +18,7 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class PermissionsController : ControllerBase
     {
-        private readonly IDBRepository<Permission> _dBRepository; 
+        private readonly IDBRepository<Permission> _dBRepository;
         public PermissionsController(IDBRepository<Permission> dBRepository)
         {
             _dBRepository = dBRepository;
@@ -29,12 +27,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_current_users_permission")]
         public async Task<ActionResult<List<string>>> GetCurrentUsersPermission(
-            [FromServices]IDBRepository<User> usersRepository,
-            [FromServices]IAuthServices authServices
+            [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IAuthServices authServices
             )
         {
             var user = await usersRepository.GetById(authServices.GetUserId());
-            if(user == null)
+            if (user == null)
             {
                 return NotFound();
             }
@@ -55,7 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             if (records != null && records.Count() > 0)
             {
                 var groupedByRoleId = records.GroupBy(x => x.RoleId);
-                foreach(var group in groupedByRoleId)
+                foreach (var group in groupedByRoleId)
                 {
                     viewModels.Add(new PermissionViewModel() { RoleId = group.Key, Permissions = group.Select(x => x.Action).ToList() });
                 }
@@ -66,8 +64,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Permission>> Post(Permission permission)
         {
-            var record = await _dBRepository.GetSingle(x =>x.RoleId == permission.RoleId && x.Action == permission.Action);
-            if(record == null)
+            var record = await _dBRepository.GetSingle(x => x.RoleId == permission.RoleId && x.Action == permission.Action);
+            if (record == null)
             {
                 return await _dBRepository.Add(new Permission { Action = permission.Action, RoleId = permission.RoleId });
             }

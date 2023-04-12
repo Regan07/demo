@@ -5,7 +5,6 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -67,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<DefaultMailContent>> Post(DefaultMailContent obj)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Action.Equals(obj.Action));
-            if(existingObj != null)
+            if (existingObj != null)
             {
                 obj.Id = existingObj.Id;
                 return await _commonManipulations.Update(obj);
@@ -76,7 +75,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _commonManipulations.Add(obj);
                 return newObj;
-            }   
+            }
         }
 
         [HttpPost]
@@ -84,9 +83,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> BulkUpdate(List<DefaultMailContent> defaultMailContents)
         {
             var updated = false;
-            if(defaultMailContents != null && defaultMailContents.Count > 0)
+            if (defaultMailContents != null && defaultMailContents.Count > 0)
             {
-                foreach(var obj in defaultMailContents)
+                foreach (var obj in defaultMailContents)
                 {
                     var existingObj = await _commonManipulations.GetSingle(x => x.Action.Equals(obj.Action));
                     if (existingObj != null)
@@ -99,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                         var newObj = await _commonManipulations.Add(obj);
                     }
                 }
-                updated= true;
+                updated = true;
             }
             return updated;
         }

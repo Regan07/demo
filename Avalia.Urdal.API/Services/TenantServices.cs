@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Services
             await Task.Run(() => createTheTenantDB(tenant.DBName));
 
             //enable integrations
-            if(model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
+            if (model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
             {
                 IDBRepository<EnabledIntegration> enabledIntegrationRepo = new DBRepository<EnabledIntegration>(_configuration, tenant.DBName);
                 var record = await enabledIntegrationRepo.GetSingle(x => x.Id != 0);

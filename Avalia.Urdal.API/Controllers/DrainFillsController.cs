@@ -1,17 +1,15 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -49,12 +47,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_by_equipment/{equipment_id}")]
         public async Task<IEnumerable<DrainFill>> GetByEquipment(
-            [FromServices]IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
+            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
             int equipment_id)
         {
             var checklists = await equipmentChecklistsRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             var checklistIds = checklists.Select(x => x.Id).ToList();
-            if(checklistIds != null)
+            if (checklistIds != null)
             {
                 return await _dBRepository.GetMultiple(x => checklistIds.Contains(x.ChecklistId));
             }
@@ -64,25 +62,25 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_dataset_for_cooling_report/{equipment_id}")]
         public async Task<ActionResult<DrainFillReportResult>> GetCoolingReportResult(
-            [FromServices]IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
-            [FromServices]IDBRepository<Equipment> equipmentsRepository,
-            [FromServices]IDBRepository<EquipmentType> equipmentTypesRepository,
-            [FromServices]IDBRepository<EquipmentModel> equipmentModelsRepository,
-            [FromServices]IDBRepository<EquipmentFabricate> equipmentFabricatesRepository,
-            [FromServices]IDBRepository<Refrigerant> refrigerantsRepository,
-            [FromServices]IDBRepository<Building> buildingsRepository,
-            [FromServices]IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
+            [FromServices] IDBRepository<Equipment> equipmentsRepository,
+            [FromServices] IDBRepository<EquipmentType> equipmentTypesRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelsRepository,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricatesRepository,
+            [FromServices] IDBRepository<Refrigerant> refrigerantsRepository,
+            [FromServices] IDBRepository<Building> buildingsRepository,
+            [FromServices] IDBRepository<Customer> customersRepository,
             int equipment_id)
         {
             DrainFillReportResult result = new DrainFillReportResult();
             var equipment = await equipmentsRepository.GetById(equipment_id);
-            if(equipment == null)
+            if (equipment == null)
             {
                 return NotFound();
             }
             result.Equipment = equipment;
             result.Customer = await customersRepository.GetById(result.Equipment.Customer_Id ?? 0);
-            if(result.Customer == null)
+            if (result.Customer == null)
             {
                 result.Customer = new Customer();
             }
@@ -120,13 +118,13 @@ namespace Avalia.Urdal.API.Controllers
             if (checklistIds != null)
             {
                 var drainFills = await _dBRepository.GetMultiple(x => checklistIds.Contains(x.ChecklistId));
-                if(drainFills != null)
+                if (drainFills != null)
                 {
                     foreach (var drainFill in drainFills)
                     {
                         var viewModel = _mapper.Map<DrainFillViewModel>(drainFill);
                         var userObj = users.FirstOrDefault(x => x.Id == drainFill.UserId);
-                        if(userObj != null)
+                        if (userObj != null)
                         {
                             viewModel.UserInitial = userObj.Initial;
                         }
@@ -139,11 +137,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet("{id}")]
         public async Task<ActionResult<DrainFillViewModel>> Get(
-            [FromServices]IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<Product> productsRepository,
             int id)
         {
             var drainAndFill = await _dBRepository.GetById(id);
-            if(drainAndFill == null)
+            if (drainAndFill == null)
             {
                 return NotFound();
             }
@@ -174,7 +172,7 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _dBRepository.GetSingle(x => x.ChecklistId == obj.ChecklistId);
             obj.UserId = _authServices.GetUserId();
             var userObj = await _usersRepository.GetById(obj.UserId);
-            if(userObj != null)
+            if (userObj != null)
             {
                 obj.CertificateNumber = userObj.CertificateNumber;
             }

@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-
-namespace Avalia.Urdal.API.Models.CoBuilder.Configurations
+﻿namespace Avalia.Urdal.API.Models.CoBuilder.Configurations
 {
     //public interface ICoBuilderAPIConfiguration
     //{

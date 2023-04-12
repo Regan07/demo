@@ -8,7 +8,6 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -77,7 +76,7 @@ namespace Avalia.Urdal.API.Services
 
             DBRepository<CheckList> toTenantChecklistRepository = new DBRepository<CheckList>(_configuration, toTenant.DBName);
 
-            if(model.SpecificIds != null && model.SpecificIds.Count > 0)
+            if (model.SpecificIds != null && model.SpecificIds.Count > 0)
             {
                 allChecklists = allChecklists.Where(x => model.SpecificIds.Contains(x.Id));
             }

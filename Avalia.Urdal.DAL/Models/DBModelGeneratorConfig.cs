@@ -781,20 +781,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the DefaultMailContent table.
-    /// </summary>
-    [Table("DefaultMailContent", Schema = "dbo")]
-    public partial class DefaultMailContent
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Action { get; set; }
-        public virtual string Content { get; set; }
-        public virtual DateTime? ModifiedOn { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the UserImage table.
     /// </summary>
     [Table("UserImage", Schema = "dbo")]
@@ -1172,6 +1158,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowCheckboxToNotifiyAdditionalWork { get; set; }
         public virtual string LanguageOptions { get; set; }
         public virtual bool? CanAppendOrganizationNumberPostfix { get; set; }
+        public virtual bool? HideEquipmentDetailsOnInvoice { get; set; }
     }
 
     /// <summary>
@@ -3781,6 +3768,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Status { get; set; }
         public virtual string Action { get; set; }
         public virtual string Model { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DefaultMailContent table.
+    /// </summary>
+    [Table("DefaultMailContent", Schema = "dbo")]
+    public partial class DefaultMailContent
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
     }
 
     /// <summary>

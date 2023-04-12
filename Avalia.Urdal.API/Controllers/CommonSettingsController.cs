@@ -1,16 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -64,7 +60,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<CommonSetting>> Post(CommonSetting obj)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
-            if(existingObj == null)
+            if (existingObj == null)
             {
                 if (string.IsNullOrEmpty(obj.Company_Day_Start_Time))
                 {

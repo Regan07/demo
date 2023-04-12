@@ -1,18 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.Net.Http.Headers;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -86,15 +85,15 @@ namespace Avalia.Urdal.API.Controllers
                 System.IO.File.Copy(filePath, destPath);
 
                 return fileName;
-/*
-                var memory = new MemoryStream();
-                using (var stream = new FileStream(filePath, FileMode.Open))
-                {
-                    await stream.CopyToAsync(memory);
-                }
-                memory.Position = 0;
-                string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
-                return File(memory, mimeType, obj.FileOriginalName);*/
+                /*
+                                var memory = new MemoryStream();
+                                using (var stream = new FileStream(filePath, FileMode.Open))
+                                {
+                                    await stream.CopyToAsync(memory);
+                                }
+                                memory.Position = 0;
+                                string mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(filePath));
+                                return File(memory, mimeType, obj.FileOriginalName);*/
             }
             else
             {

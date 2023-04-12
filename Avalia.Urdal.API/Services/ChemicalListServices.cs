@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Services
 
             var allChemicalList = await chemicalListTemplateRepo.GetAll();
 
-            if(model.SpecificIds != null && model.SpecificIds.Count > 0)
+            if (model.SpecificIds != null && model.SpecificIds.Count > 0)
             {
                 allChemicalList = allChemicalList.Where(x => model.SpecificIds.Contains(x.Id));
             }
