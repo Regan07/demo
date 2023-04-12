@@ -78,5 +78,14 @@ namespace Avalia.Urdal.API.Models
         public float Addition_Hours { get; set; }
 
     }
+    public class PcKasseFilterModel
+    {
+        public DateTime? Sale_Start_Date { get; set; }
+        public DateTime? Sale_End_Date { get; set; }
+        public DateTime? Sale_By_Group_Startdate { get; set; }
+        public DateTime? Sale_By_Group_Enddate { get; set; }
+        public DateTime? Sale_By_Product_Startdate { get; set; }
+        public DateTime? Sale_By_Product_Enddate { get; set; }
+    }
 
 }
