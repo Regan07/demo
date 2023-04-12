@@ -1742,6 +1742,7 @@ namespace Avalia.Urdal.API.Services
             var involvedOrderIds = allInvoices.Select(x => x.Order_Id).ToList();
             var allOrders = await _orderRepository.GetMultiple(x => involvedOrderIds.Contains(x.Id));
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            if (systemInfomation == null) systemInfomation = new SystemConfiguration();
             var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderId);
             var allEquipments = await _equipmentRepository.GetAll();
@@ -1801,7 +1802,8 @@ namespace Avalia.Urdal.API.Services
                         creationModel.CustomerObjData = JsonConvert.DeserializeObject<Customer>(creationModel.CustomerData);
                         if (!string.IsNullOrEmpty(creationModel.CustomerObjData.Language))
                         {
-                            customerLocale = creationModel.CustomerObjData.Language;
+                            string captilizeTheFirstWordInLang = firstCharToUpper(creationModel.CustomerObjData.Language);
+                            customerLocale = captilizeTheFirstWordInLang;
                         }
                     }
                 }
@@ -2063,6 +2065,13 @@ namespace Avalia.Urdal.API.Services
             }
 
             return expando;
+        }
+
+        public static string firstCharToUpper(string input)
+        {
+            var arr = input.ToCharArray();
+            arr[0] = Char.ToUpperInvariant(arr[0]);
+            return new String(arr);
         }
 
         private bool IsAdminRole()

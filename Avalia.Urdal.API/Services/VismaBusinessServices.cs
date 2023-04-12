@@ -273,7 +273,23 @@ namespace Avalia.Urdal.API.Services
             }
             vismaBatch.valueDate = (DateTime)invoice.Invoice_Date;
             invoice.Comments = invoice.Comments.Trim();
-            vismaBatch.description = string.IsNullOrEmpty(invoice.Comments) ? $"{(invoice.Type == 1 ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}" : invoice.Comments.Substring(0, 79);
+            string description = string.Empty;
+            if (string.IsNullOrEmpty(invoice.Comments))
+            {
+                description = $"{(invoice.Type == 1 ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}";
+            }
+            else
+            {
+                if(invoice.Comments.Length <= 79)
+                {
+                    description = invoice.Comments;
+                }
+                else
+                {
+                    description = invoice.Comments.Substring(0, 79);
+                }
+            }
+            vismaBatch.description = description; 
             vismaBatch.period = DateTime.Now.Month;
             vismaBatch.year = DateTime.Now.Year;
             vismaBatch.vouchers = new List<VismaBusinessVocher>();
