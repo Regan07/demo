@@ -179,9 +179,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_pckasse_dashboard_result")]
-        public async Task<PcKasseDashboard> GetPcKasseDashboardResult()
+        public async Task<PcKasseDashboard> GetPcKasseDashboardResult(PcKasseFilterModel pcKasseFilterModel)
         {
-            var result = await _dashboardServices.GetPcKasseDashboardAsync();
+            var result = await _dashboardServices.GetPcKasseDashboardAsync(pcKasseFilterModel);
             return result;
         }
 
