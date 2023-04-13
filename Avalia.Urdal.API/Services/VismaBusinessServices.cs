@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<Order> _orderRepository;
         private readonly ILoggerManager _logger;
 
         public VismaBusinessServices(
@@ -26,12 +27,14 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Invoice> invoiceRepository,
+            IDBRepository<Order> orderRepository,
             ILoggerManager logger)
         {
             _vismaBusinessApiConfigRepository = vismaBusinessApiConfigRepository;
             _customerAddressRepository = customerAddressRepository;
             _customerRepository = customerRepository;
             _invoiceRepository = invoiceRepository;
+            _orderRepository = orderRepository;
             _logger = logger;
         }
 
@@ -237,29 +240,37 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<VismaBusinessBatch> SyncInvoiceBatch(Invoice invoice)
         {
-            var configModel = await getVismaBusinessConfiguration();
-            var vismaOrder = mapInvoiceToVismaOrder(invoice, configModel);
-
-            var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
-            vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
-            if (vismaOrder != null && vismaOrder.id > 0)
+            if (invoice != null)
             {
-                invoice.VismaBusiness_Id = vismaOrder.id;
-                await _invoiceRepository.Update(invoice);
+                var configModel = await getVismaBusinessConfiguration();
+                var orderObj = await _orderRepository.GetById(invoice.Order_Id);
+                var vismaOrder = mapInvoiceToVismaOrder(invoice, configModel, orderObj);
+
+                var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
+                vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
+                if (vismaOrder != null && vismaOrder.id > 0)
+                {
+                    invoice.VismaBusiness_Id = vismaOrder.id;
+                    await _invoiceRepository.Update(invoice);
+                }
+                else
+                {
+                    var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
+                    if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
+                    {
+                        throw new Exception(errorObj.detail);
+                    }
+                }
+
+                return vismaOrder;
             }
             else
             {
-                var errorObj = JsonConvert.DeserializeObject<VismaBusinessErrorInfoModel>(response);
-                if (errorObj != null && !string.IsNullOrEmpty(errorObj.detail))
-                {
-                    throw new Exception(errorObj.detail);
-                }
+                return new VismaBusinessBatch();
             }
-
-            return vismaOrder;
         }
 
-        private VismaBusinessBatch mapInvoiceToVismaOrder(Invoice invoice, VismaBusinessApiConfiguration configModel)
+        private VismaBusinessBatch mapInvoiceToVismaOrder(Invoice invoice, VismaBusinessApiConfiguration configModel, Order orderObj)
         {
             var vismaBatch = new VismaBusinessBatch();
             vismaBatch.origin = 1; // Manual register
@@ -295,10 +306,26 @@ namespace Avalia.Urdal.API.Services
             vismaBatch.year = DateTime.Now.Year;
             vismaBatch.vouchers = new List<VismaBusinessVocher>();
 
+            int orderCustomerNumber = configModel.DebitAccount ?? 0;
+            int orderCatetoryForCreditAccount = configModel.CreditAccount ?? 0;
+            if (invoice.OrderCustomerData != null)
+            {
+                Customer orderCustomerData = JsonConvert.DeserializeObject<Customer>(invoice.OrderCustomerData);
+                if (orderCustomerData != null)
+                {
+                    orderCustomerNumber = orderCustomerData.Custom_Number ?? 0;
+                }
+            }
+
+            if (orderObj != null)
+            {
+                orderCatetoryForCreditAccount = orderObj.Category_Id ?? 0;
+            }
+
             var invoiceVocher = new VismaBusinessVocher();
-            invoiceVocher.creditAccountNo = configModel.CreditAccount ?? 0;
+            invoiceVocher.creditAccountNo = orderCatetoryForCreditAccount;
             invoiceVocher.creditTaxCode = 0;
-            invoiceVocher.debitAccountNo = configModel.DebitAccount ?? 0;
+            invoiceVocher.debitAccountNo = orderCustomerNumber;
             invoiceVocher.debitTaxCode = 0;
             invoiceVocher.invoiceNo = invoice.Number.ToString();
             invoiceVocher.voucherDate = (DateTime)invoice.Invoice_Date;
