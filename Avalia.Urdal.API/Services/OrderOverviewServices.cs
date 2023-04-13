@@ -197,6 +197,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.CheckListRowId = orderProduct.CheckListRowId;
                     orderOverview.EquipmentRentalId = orderProduct.EquipmentRentalId;
                     orderOverview.EquipmentRentalProductId = orderProduct.EquipmentRentalProductId;
+                    orderOverview.PcKasse_Id = orderProduct.PcKasse_Id;
                     var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
                     //decimal productTax = 0;
                     if (productObj != null)
