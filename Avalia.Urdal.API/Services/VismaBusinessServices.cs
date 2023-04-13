@@ -272,7 +272,7 @@ namespace Avalia.Urdal.API.Services
                 vismaBatch.voucherSeriesNo = configModel.CreditNoteVoucherSeriesNo ?? 0;
             }
             vismaBatch.valueDate = (DateTime)invoice.Invoice_Date;
-            invoice.Comments = invoice.Comments.Trim();
+            
             string description = string.Empty;
             if (string.IsNullOrEmpty(invoice.Comments))
             {
@@ -280,7 +280,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                if(invoice.Comments.Length <= 79)
+                invoice.Comments = invoice.Comments.Trim();
+                if (invoice.Comments.Length <= 79)
                 {
                     description = invoice.Comments;
                 }
