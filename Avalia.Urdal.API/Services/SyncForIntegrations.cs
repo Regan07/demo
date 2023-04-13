@@ -1380,16 +1380,18 @@ namespace Avalia.Urdal.API.Services
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
                     }
 
+                    Customer customerObj = null;
                     if (invoice.OrderCustomerData != null)
                     {
-                        var customerObj = JsonConvert.DeserializeObject<Customer>(invoice.OrderCustomerData);
-                        if (customerObj != null && (customerObj.VismaBusiness_Id == null || customerObj.VismaBusiness_Id == 0))
+                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.OrderCustomerData);
+                        if (orderCustomerObj != null && (orderCustomerObj.VismaBusiness_Id == null || orderCustomerObj.VismaBusiness_Id == 0))
                         {
                             // Sync the customer first! since we use customernumber as voucher Debit account number.
-                            await _vismaBusinessServices.SyncCustomer(customerObj);
+                            orderCustomerObj = await _vismaBusinessServices.SyncCustomer(orderCustomerObj);
+                            customerObj = await _customersRepository.Update(orderCustomerObj);
                         }
                     }
-                    await _vismaBusinessServices.SyncInvoiceBatch(invoice);
+                    await _vismaBusinessServices.SyncInvoiceBatch(invoice, customerObj);
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA))

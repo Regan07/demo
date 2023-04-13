@@ -241,7 +241,7 @@ namespace Avalia.Urdal.API.Services
         //    return vismaOrder;
         //}
 
-        public async Task<VismaBusinessBatch> SyncInvoiceBatch(Invoice invoice)
+        public async Task<VismaBusinessBatch> SyncInvoiceBatch(Invoice invoice, Customer newCustomerSyncedToVisma = null)
         {
             if (invoice != null)
             {
@@ -252,7 +252,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderCategory = await _orderCategoryRepository.GetById(orderObj.Category_Id ?? 0);
                 }
-                var vismaOrder = mapInvoiceToVismaOrder(invoice, configModel, orderObj, orderCategory);
+                var vismaOrder = mapInvoiceToVismaOrder(invoice, configModel, orderCategory, newCustomerSyncedToVisma);
 
                 var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
                 vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
@@ -278,7 +278,8 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private VismaBusinessBatch mapInvoiceToVismaOrder(Invoice invoice, VismaBusinessApiConfiguration configModel, Order orderObj, OrderCategory orderCategory)
+        private VismaBusinessBatch mapInvoiceToVismaOrder(Invoice invoice, VismaBusinessApiConfiguration configModel,
+            OrderCategory orderCategory, Customer newCustomerSyncedWithVisma = null)
         {
             var vismaBatch = new VismaBusinessBatch();
             vismaBatch.origin = 1; // Manual register
@@ -316,7 +317,12 @@ namespace Avalia.Urdal.API.Services
 
             int orderCustomerNumber = 0;
             int orderCatetoryForCreditAccount = 0;
-            if (invoice.OrderCustomerData != null)
+
+            if (newCustomerSyncedWithVisma != null)
+            {
+                orderCustomerNumber = newCustomerSyncedWithVisma.Custom_Number ?? 0;
+            }
+            else if (invoice.OrderCustomerData != null)
             {
                 Customer orderCustomerData = JsonConvert.DeserializeObject<Customer>(invoice.OrderCustomerData);
                 if (orderCustomerData != null)
