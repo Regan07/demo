@@ -1869,7 +1869,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private TripletexOrderLine mapOrderProductToOrderLine(InvoiceItem orderProduct, Product product, List<TripletexVatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
+        private TripletexOrderLine mapOrderProductToOrderLine(Invoice invoice, InvoiceItem orderProduct, Product product, List<TripletexVatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
         {
             TripletexOrderLine line = new TripletexOrderLine();
             //if (!string.IsNullOrEmpty(orderProduct.Tripletex_Id))
@@ -1906,6 +1906,16 @@ namespace Avalia.Urdal.API.Services
             line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;
             line.unitCostCurrency = orderProduct.Net_Price != null ? (float)orderProduct.Net_Price : 0;
             line.unitPriceExcludingVatCurrency = orderProduct.Base_Price != null ? (float)orderProduct.Base_Price : 0;
+
+            if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                //if the invoice type is creditnote, then make discount to positive
+                if(line.discount < 0)
+                {
+                    line.discount = line.discount * -1;
+                }
+            }
+
             return line;
         }
 
@@ -2199,7 +2209,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var orderProduct in invoiceItems)
             {
                 var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                var tripletexOrderLine = mapOrderProductToOrderLine(orderProduct, productObj, vatIdAndPercentageMappings);
+                var tripletexOrderLine = mapOrderProductToOrderLine(invoice, orderProduct, productObj, vatIdAndPercentageMappings);
                 orderLines.Add(tripletexOrderLine);
             }
 
