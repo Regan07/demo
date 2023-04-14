@@ -116,7 +116,10 @@ namespace Avalia.Urdal.API.Services
                         if (model.Year > 0)
                         {
                             var budget = await _budgetRepository.GetSingle(x => x.ProjectId == model.ProjectId && x.Year == model.Year);
-                            expectedSale = (budget.NewSales ?? 0) + (budget.RestFromLastYear ?? 0);
+                            if (budget != null)
+                            {
+                                expectedSale = (budget.NewSales ?? 0) + (budget.RestFromLastYear ?? 0);
+                            }
                         }
                         else // all year
                         {
