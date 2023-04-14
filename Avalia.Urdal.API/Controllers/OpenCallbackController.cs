@@ -84,6 +84,18 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     IOrderOverviewServices orderOverviewServices = new OrderOverviewServices(_configuration, tenantObj.DBName);
                     IOrderFromMailParserServices orderFromMailServices = new OrderFromMailParserServices(_configuration, tenantObj.DBName, orderOverviewServices);
+
+                    // 
+                    foreach(var prouct in products)
+                    {
+                        var defaultVatPercentage = 15; // for foods, they have default vat %
+                        prouct.Vat = defaultVatPercentage;
+                        var price = (prouct.Price ?? 0) / (1 + ((float)(prouct.Vat ?? 0) / 100));
+
+                        prouct.Price = price;
+                        prouct.Cost = price;
+                    }
+
                     await orderFromMailServices.CreateOrderFromMailParser(model, products);
                     return true;
                 }

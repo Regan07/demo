@@ -883,3 +883,88 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layou
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'layout', N'preparingWorkspace', N'Please wait preparing your workspace', N'Please wait preparing your workspace', N'Please wait preparing your workspace')
 END; 
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'willPrepareAndSendThroughEmail')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'reports', N'willPrepareAndSendThroughEmail', N'We are preparing your report and it will be sent to your email when ready', N'We are preparing your report and it will be sent to your email when ready', N'We are preparing your report and it will be sent to your email when ready')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'documentSignature')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'documentSignature', N'Document signature', N'Document signature', N'Document signature')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'documentSignature')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'documentSignature', N'Document signature', N'Document signature', N'Document signature')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'validityTime')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'validityTime', N'Validity time', N'Validity time', N'Validity time')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'signers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'signers', N'Signers', N'Signers', N'Signers')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'emailDocumentsAfterSigning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'emailDocumentsAfterSigning', N'Email documents after signing', N'Email documents after signing', N'Email documents after signing')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'requireSigneeToReadDocument')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'requireSigneeToReadDocument', N'Require the signee to read the document', N'Require the signee to read the document', N'Require the signee to read the document')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'signaturesInSpecificOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'signaturesInSpecificOrder', N'Signatures in a specific order', N'Signatures in a specific order', N'Signatures in a specific order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'signaturesInSpecificOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'signaturesInSpecificOrder', N'Signatures in a specific order', N'Signatures in a specific order', N'Signatures in a specific order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'addSigner')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'addSigner', N'Add signer', N'Add signer', N'Add signer')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'allowSigningWithoutStrongAuthentication')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'allowSigningWithoutStrongAuthentication', N'Allow signing without strong authentication', N'Allow signing without strong authentication', N'Allow signing without strong authentication')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'signAsOrganization')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'signAsOrganization', N'Sign as organization', N'Sign as organization', N'Sign as organization')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'notifyInviteesWhenEveryoneHasSigned')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'notifyInviteesWhenEveryoneHasSigned', N'Notify invitees when everyone has signed', N'Notify invitees when everyone has signed', N'Notify invitees when everyone has signed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'emailMessage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'emailMessage', N'Email message', N'Email message', N'Email message')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'invitationSetting')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'invitationSetting', N'Invitation setting', N'Invitation setting', N'Invitation setting')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'invitationValidTill')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'invitationValidTill', N'Invitation is valid until', N'Invitation is valid until', N'Invitation is valid until')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'hasReminder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'documents', N'hasReminder', N'Has reminder', N'Has reminder', N'Has reminder')
+END;

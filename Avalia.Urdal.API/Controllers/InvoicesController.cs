@@ -36,59 +36,44 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IInvoiceServices _invoiceServices;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
-        private readonly IDBRepository<Hour> _hoursRepository;
-        private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
-        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
-        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderOverviewServices _orderOverviewServices;
-        private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<InvoiceItem> invoiceItemRepository,
-            IDBRepository<Hour> hoursRepository,
             IDBRepository<Order> orderRepository,
-            IDBRepository<OrderProduct> orderProductRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
-            IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
-            IDBRepository<User> usersRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             ISyncForIntegrations syncForIntegrations,
-            IOrderOverviewServices orderOverviewServices,
-            IDBRepository<OrderHistory> orderHistoriesRepository)
+            IOrderOverviewServices orderOverviewServices)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
             _hostingEnvironment = hostingEnvironment;
             _invoiceItemRepository = invoiceItemRepository;
-            _hoursRepository = hoursRepository;
-            _orderProductRepository = orderProductRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _invoiceChecklistRepository = invoiceChecklistRepository;
-            _orderOverviewRepository = orderOverviewRepository;
             _invoiceActivitiesRepository = invoiceActivitiesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
-            _usersRepository = usersRepository;
             _configuration = configuration;
             _authServices = authServices;
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewServices = orderOverviewServices;
-            _orderHistoriesRepository = orderHistoriesRepository;
             _orderRepository = orderRepository;
         }
 
@@ -264,7 +249,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null, string.Empty);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
             return invoice;
         }
 
@@ -272,7 +257,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order_for_rental/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids, ids.Description);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids);
             if (invoice != null)
             {
                 var orderObj = await _orderRepository.GetById(invoice.Order_Id);
@@ -339,7 +324,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (orderOverviews != null && orderOverviews.Count > 0)
                 {
                     var orderOverviewIds = orderOverviews.Select(x => x.Id).ToList();
-                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, string.Empty);
+                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
                 }
 
             }

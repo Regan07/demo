@@ -273,9 +273,15 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        public async Task<PcKasseDashboard> GetPcKasseDashboardAsync()
+        public async Task<PcKasseDashboard> GetPcKasseDashboardAsync(PcKasseFilterModel pcKasseFilterModel)
         {
             DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("sale_start_date", pcKasseFilterModel.Sale_Start_Date != null ? CommonHelper.GetSQLDateTime((DateTime)pcKasseFilterModel.Sale_Start_Date) : "1950-01-01 00:00:00");
+            parameters.Add("sale_end_date", pcKasseFilterModel.Sale_End_Date != null ? CommonHelper.GetSQLDateTime((DateTime)pcKasseFilterModel.Sale_End_Date) : "9999-01-01 00:00:00");
+            parameters.Add("sale_by_group_startdate", pcKasseFilterModel.Sale_By_Group_Startdate != null ? CommonHelper.GetSQLDateTime((DateTime)pcKasseFilterModel.Sale_By_Group_Startdate) : "1950-01-01 00:00:00");
+            parameters.Add("sale_by_group_enddate", pcKasseFilterModel.Sale_By_Group_Enddate != null ? CommonHelper.GetSQLDateTime((DateTime)pcKasseFilterModel.Sale_By_Group_Enddate) : "9999-01-01 00:00:00");
+            parameters.Add("sale_by_product_startdate", pcKasseFilterModel.Sale_By_Product_Startdate != null ? CommonHelper.GetSQLDateTime((DateTime)pcKasseFilterModel.Sale_By_Product_Startdate) : "1950-01-01 00:00:00");
+            parameters.Add("sale_by_product_enddate", pcKasseFilterModel.Sale_By_Product_Enddate != null ? CommonHelper.GetSQLDateTime((DateTime)pcKasseFilterModel.Sale_By_Product_Enddate) : "9999-01-01 00:00:00");
             var records = await _dBProcedureRepository.GetDashboardDataForPcKasse(parameters);
             return records;
         }
