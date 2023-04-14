@@ -318,6 +318,8 @@ namespace Avalia.Urdal.API.Services
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             var allProducts = await _productRepository.GetAll();
             var allOrderProducts = await _orderProductRepository.GetAll();
+            var allWarehouses = await _warehouseRepository.GetAll();
+            var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
             foreach (var order in orders)
             {
@@ -428,164 +430,56 @@ namespace Avalia.Urdal.API.Services
                     // Sync OrderLines
                     if (pcKassesOrderLines != null)
                     {
+                        List<OrderProduct> orderProducts = new List<OrderProduct>();
+                        // Loop throgh the rental products
                         foreach (var line in pcKassesOrderLines)
                         {
-                            var orderProduct = line.OrderProduct;
-                            var entryOrderProductId = 0;
-                            if (orderProduct != null)
+                            var orderLineObj = line.OrderProduct;
+                            if (orderLineObj != null)
                             {
-                                var orderProductObj = allOrderProducts.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == orderProduct.PcKasse_Id);
+                                var orderProductObj = allOrderProducts.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == orderLineObj.PcKasse_Id);
                                 if (orderProductObj == null)
                                 {
+                                    OrderProduct orderProduct = new OrderProduct();
                                     orderProduct.OrderId = addedOrUpdatedOrderId;
-                                    var addedEntry = await _orderProductRepository.Add(orderProduct);
-                                    entryOrderProductId = addedEntry.Id;
-                                }
-                                else
+                                    orderProduct.PcKasse_Id = orderLineObj.PcKasse_Id;
+                                    orderProduct.Cost = (orderLineObj.Cost ?? 0);
+                                    orderProduct.Price = (orderLineObj.Price ?? 0);
+                                    orderProduct.Discount = orderLineObj.Discount;
+
+                                    var productObj = allProducts.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == orderLineObj.ProductId);
+                                    if (productObj != null)
+                                    {
+                                        orderProduct.ProductId = productObj.Id;
+                                        orderProduct.ProductNumber = productObj.Number;
+                                        orderProduct.Product_Text = string.IsNullOrEmpty(orderLineObj.Product_Text) ? productObj.Name : orderLineObj.Product_Text;
+                                        orderProduct.ProductGroupId = productObj.Group_Id;
+                                    }
+
+                                    orderProduct.Qty = orderLineObj.Qty;
+                                    orderProduct.DateUsed = orderLineObj.DateUsed != null ? orderLineObj.DateUsed : DateTime.Now.Date;
+                                    orderProduct = await _orderOverViewService.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+
+                                    orderProduct = await _orderProductRepository.Add(orderProduct);
+
+                                    orderProducts.Add(orderProduct);
+                                } else
                                 {
-                                    entryOrderProductId = orderProductObj.Id;
+                                    OrderProduct orderProduct = orderProductObj;
+                                    orderProductObj.Cost = (orderLineObj.Cost ?? 0);
+                                    orderProductObj.Price = (orderLineObj.Price ?? 0);
+                                    orderProductObj.Discount = orderLineObj.Discount;
+                                    orderProductObj.Qty = orderLineObj.Qty;
+                                    orderProductObj.Product_Text = orderLineObj.Product_Text;
+                                    orderProductObj.DateUsed = orderLineObj.DateUsed != null ? orderLineObj.DateUsed : DateTime.Now.Date;
+                                    orderProduct = await _orderProductRepository.Update(orderProductObj);
+
+                                    orderProducts.Add(orderProduct);
                                 }
                             }
-
-                            List<OrderOverview> results = new List<OrderOverview>();
-
-                            var orderResultedObj = await _orderRepository.GetById(addedOrUpdatedOrderId);
-                            CustomerSaleType customerSaleTypeObj = null;
-
-                            if (orderResultedObj != null && orderResultedObj.CustomerId != 0)
-                            {
-                                var customerObj = await _customerRepository.GetById(orderResultedObj.CustomerId);
-                                if (customerObj != null && customerObj.SaleTypeId != null)
-                                {
-                                    customerSaleTypeObj = await _customerSalesTypeRepository.GetById((int)customerObj.SaleTypeId);
-                                }
-                            }
-
-                            var employeeIdForOrderLine = 0;
-                            if (!string.IsNullOrEmpty(line.EmployeeEmail))
-                            {
-                                var employee = allUsers.ToList().Find(x => x.Email == line.EmployeeEmail);
-                                if (employee != null)
-                                {
-                                    employeeIdForOrderLine = employee.Id;
-                                }
-                            }
-
-                            var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == addedOrUpdatedOrderId);
-                            var orderOverviews = orderOverviewsAsync.ToList();
-
-                            var lastOrderIndex = orderOverviews.Max(x => x.Order_Index);
-
-                            OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.PcKasse_Id != null && x.PcKasse_Id == orderProduct.PcKasse_Id);
-                            if (orderOverview == null)
-                            {
-                                orderOverview = new OrderOverview();
-                                orderOverview.PcKasse_Id = orderProduct.PcKasse_Id;
-                                orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now.Date : orderProduct.DateUsed;
-                                orderOverview.Created_By = employeeIdForOrderLine;
-                            }
-
-                            orderOverview.Modified_On = DateTime.Now;
-                            orderOverview.Modified_By = employeeIdForOrderLine;
-                            orderOverview.Order_Id = orderResultedObj.Id;
-                            orderOverview.Entry_Id = entryOrderProductId;
-                            orderOverview.Earning_Percentage = orderProduct.Earning_Percentage;
-                            orderOverview.Supplier_InvoiceNumber = orderProduct.Supplier_InvoiceNumber;
-                            orderOverview.Supplier_InvoiceId = orderProduct.Supplier_InvoiceId;
-                            orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
-                            orderOverview.ProductGroupId = orderProduct.ProductGroupId;
-
-                            var productObj = allProducts.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == orderProduct.ProductId);
-                            //decimal productTax = 0;
-                            if (productObj != null)
-                            {
-                                orderOverview.Product_Id = productObj.Id;
-                                orderOverview.Is_Rate = productObj.Is_Rate;
-                                if (string.IsNullOrEmpty(orderProduct.ProductNumber))
-                                {
-                                    orderOverview.Number = productObj.Number;
-                                }
-                                else
-                                {
-                                    orderOverview.Number = orderProduct.ProductNumber;
-                                }
-                                if (string.IsNullOrEmpty(orderProduct.Product_Text))
-                                {
-                                    orderOverview.Description = productObj.Name;
-                                }
-                                else
-                                {
-                                    orderOverview.Description = orderProduct.Product_Text;
-                                }
-
-                                var unitObj = await _productUnitRepository.GetById(productObj.UnitId ?? 0);
-                                if (unitObj != null)
-                                {
-                                    orderOverview.Unit_Id = unitObj.Id;
-                                }
-
-                                orderOverview.Vat = line.VatPercentage;
-
-                                if (orderOverview.Vat == null)
-                                {
-                                    orderOverview.Vat = 25;
-                                }
-                            }
-                            else
-                            {
-                                orderOverview.Description = orderProduct.Product_Text;
-                                orderOverview.Number = orderProduct.ProductNumber;
-                                var defaultUnit = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                                if (defaultUnit != null)
-                                {
-                                    orderOverview.Unit_Id = defaultUnit.Id;
-                                }
-                                orderOverview.Vat = line.VatPercentage;
-                            }
-
-                            orderOverview.Comments = orderProduct.Comments;
-                            orderOverview.InternalComments = orderProduct.InternalComments;
-                            orderOverview.Qty = (decimal)orderProduct.Qty;
-                            orderOverview.Entered_Qty = orderOverview.Qty;
-                            orderOverview.To_Invoice = (decimal)orderProduct.Qty;
-                            orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
-                            orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
-
-                            orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
-
-                            //orderride the values by customer sale type
-                            if (customerSaleTypeObj != null)
-                            {
-                                if (customerSaleTypeObj.DefaultVatValue != null)
-                                {
-                                    orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
-                                }
-                                if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
-                                {
-                                    orderOverview.Base_Price = orderOverview.Net_Price;
-                                }
-                            }
-
-                            orderOverview = _orderOverViewService.DoAllSummingForOrderOverview(orderOverview);
-
-                            orderOverview.SupplierId = orderProduct.Supplier_Id;
-                            orderOverview.BatchNumber = orderProduct.BatchNumber;
-                            orderOverview.WarehouseId = orderProduct.WarehouseId;
-                            orderOverview.LocationId = orderProduct.LocationId;
-
-                            if (orderOverview.Id == 0)
-                            {
-                                orderOverview.Order_Index = lastOrderIndex;
-                                orderOverview = await _orderOverviewRepository.Add(orderOverview);
-                                lastOrderIndex++;
-                                orderOverviews.Add(orderOverview);
-                            }
-                            else
-                            {
-                                orderOverview = await _orderOverviewRepository.Update(orderOverview);
-                            }
-                            results.Add(orderOverview);
                         }
+
+                        await _orderOverViewService.AddOrUpdateFromProduct(orderProducts);
                     }
                 }
             }
@@ -642,152 +536,31 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<List<OrderOverview>> AddOrUpdateOrderLines(List<OrderProduct> orderProducts, Order order)
         {
+            var allWarehouses = await _warehouseRepository.GetAll();
+            var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
             if (orderProducts != null)
             {
-                foreach (var product in orderProducts)
+                List<OrderProduct> orderProductsList = new List<OrderProduct>();
+                foreach (var line in orderProductsList)
                 {
-                    if (product.PcKasse_Id == null)
-                    {
-                        product.OrderId = order.Id;
-                        await _orderProductRepository.Add(product);
-                    }
-                }
-            }
+                    OrderProduct orderProduct = new OrderProduct();
+                    orderProduct.OrderId = order.Id;
+                    orderProduct.Cost = line.Price;
+                    orderProduct.Price = line.Price;
+                    orderProduct.Product_Text = line.Product_Text;
+                    orderProduct.Qty = line.Qty;
+                    orderProduct.DateUsed = DateTime.Now.Date;
+                    orderProduct = await _orderOverViewService.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
 
-            List<OrderOverview> results = new List<OrderOverview>();
-            if (orderProducts != null && orderProducts.Count > 0)
+                    orderProduct = await _orderProductRepository.Add(orderProduct);
+
+                    orderProducts.Add(orderProduct);
+                }
+                return await _orderOverViewService.AddOrUpdateFromProduct(orderProducts);
+            } else
             {
-                int orderId = orderProducts.FirstOrDefault().OrderId;
-                var orderObj = await _orderRepository.GetById(orderId);
-                CustomerSaleType customerSaleTypeObj = null;
-
-                if (orderObj != null && orderObj.CustomerId != 0)
-                {
-                    var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
-                    if (customerObj != null && customerObj.SaleTypeId != null)
-                    {
-                        customerSaleTypeObj = await _customerSalesTypeRepository.GetById((int)customerObj.SaleTypeId);
-                    }
-                }
-
-                var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
-                var orderOverviews = orderOverviewsAsync.ToList();
-
-                var lastOrderIndex = orderOverviews.Max(x => x.Order_Index);
-
-                foreach (var orderProduct in orderProducts)
-                {
-                    orderId = orderProduct.OrderId;
-                    OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-                    if (orderOverview == null)
-                    {
-                        orderOverview = new OrderOverview();
-                    }
-                    orderOverview.Order_Id = orderProduct.OrderId;
-                    orderOverview.Entry_Id = orderProduct.Id;
-                    orderOverview.Earning_Percentage = orderProduct.Earning_Percentage;
-                    orderOverview.Supplier_InvoiceNumber = orderProduct.Supplier_InvoiceNumber;
-                    orderOverview.Supplier_InvoiceId = orderProduct.Supplier_InvoiceId;
-                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
-                    orderOverview.ProductGroupId = orderProduct.ProductGroupId;
-                    orderOverview.ExpenseId = orderProduct.ExpenseId;
-                    var productObj = await _productRepository.GetById(orderProduct.ProductId ?? 0);
-                    //decimal productTax = 0;
-                    if (productObj != null)
-                    {
-                        orderOverview.Product_Id = productObj.Id;
-                        orderOverview.Is_Rate = productObj.Is_Rate;
-                        if (string.IsNullOrEmpty(orderProduct.ProductNumber))
-                        {
-                            orderOverview.Number = productObj.Number;
-                        }
-                        else
-                        {
-                            orderOverview.Number = orderProduct.ProductNumber;
-                        }
-                        if (string.IsNullOrEmpty(orderProduct.Product_Text))
-                        {
-                            orderOverview.Description = productObj.Name;
-                        }
-                        else
-                        {
-                            orderOverview.Description = orderProduct.Product_Text;
-                        }
-
-                        var unitObj = await _productUnitRepository.GetById(productObj.UnitId ?? 0);
-                        if (unitObj != null)
-                        {
-                            orderOverview.Unit_Id = unitObj.Id;
-                        }
-
-                        orderOverview.Vat = productObj.VATId;
-
-                        if (orderOverview.Vat == null)
-                        {
-                            orderOverview.Vat = 25;
-                        }
-                    }
-                    else
-                    {
-                        orderOverview.Description = orderProduct.Product_Text;
-                        orderOverview.Number = orderProduct.ProductNumber;
-                        var defaultUnit = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                        if (defaultUnit != null)
-                        {
-                            orderOverview.Unit_Id = defaultUnit.Id;
-                        }
-                        orderOverview.Vat = 25;
-                    }
-
-                    orderOverview.Comments = orderProduct.Comments;
-                    orderOverview.InternalComments = orderProduct.InternalComments;
-                    orderOverview.Qty = (decimal)orderProduct.Qty;
-                    orderOverview.Entered_Qty = orderOverview.Qty;
-                    orderOverview.To_Invoice = (decimal)orderProduct.Qty;
-                    orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
-                    orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
-
-                    orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
-
-                    //orderride the values by customer sale type
-                    if (customerSaleTypeObj != null)
-                    {
-                        if (customerSaleTypeObj.DefaultVatValue != null)
-                        {
-                            orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
-                        }
-                        if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
-                        {
-                            orderOverview.Base_Price = orderOverview.Net_Price;
-                        }
-                    }
-
-                    orderOverview = _orderOverViewService.DoAllSummingForOrderOverview(orderOverview);
-                    orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now.Date : orderProduct.DateUsed;
-                    orderOverview.Created_By = orderProduct.UserId;
-                    orderOverview.Modified_On = DateTime.Now;
-                    orderOverview.Modified_By = orderProduct.UserId;
-
-                    orderOverview.SupplierId = orderProduct.Supplier_Id;
-                    orderOverview.BatchNumber = orderProduct.BatchNumber;
-                    orderOverview.WarehouseId = orderProduct.WarehouseId;
-                    orderOverview.LocationId = orderProduct.LocationId;
-
-                    if (orderOverview.Id == 0)
-                    {
-                        orderOverview.Order_Index = lastOrderIndex;
-                        orderOverview = await _orderOverviewRepository.Add(orderOverview);
-                        lastOrderIndex++;
-                        orderOverviews.Add(orderOverview);
-                    }
-                    else
-                    {
-                        orderOverview = await _orderOverviewRepository.Update(orderOverview);
-                    }
-                    results.Add(orderOverview);
-                }
+                return new List<OrderOverview>();
             }
-            return results;
         }
     }
 }

@@ -197,6 +197,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.CheckListRowId = orderProduct.CheckListRowId;
                     orderOverview.EquipmentRentalId = orderProduct.EquipmentRentalId;
                     orderOverview.EquipmentRentalProductId = orderProduct.EquipmentRentalProductId;
+                    orderOverview.PcKasse_Id = orderProduct.PcKasse_Id;
                     var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
                     //decimal productTax = 0;
                     if (productObj != null)
@@ -1266,7 +1267,12 @@ namespace Avalia.Urdal.API.Services
                                 if (orderObj != null)
                                 {
                                     equipment.OrderId = orderObj.Id;
-                                    equipment.OrderName = orderObj.Name;
+                                    equipment.OrderNumber = orderObj.Number;
+                                    equipment.OrderSharepointId = orderObj.SharePoint_Id;
+                                    equipment.OrderResponsibleId = orderObj.Responsible_Id;
+                                    equipment.OrderParticipants = orderObj.Participant;
+                                    equipment.OrderProjectLeadId = orderObj.ProjectLead_Id;
+                                    equipment.OrderStatus = orderObj.Status;
 
                                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
                                     if (customerObj != null)
@@ -1303,11 +1309,25 @@ namespace Avalia.Urdal.API.Services
                                                 {
                                                     if (pricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
                                                     {
-                                                        equipment.PerDay = (decimal)rentalType.Sum(x => x.PriceExVat);
+                                                        decimal totalPerDay = 0;
+                                                        foreach (var item in rentalType)
+                                                        {
+                                                            float qty = item.Qty ?? 0;
+                                                            decimal price = item.PriceExVat ?? 0;
+                                                            totalPerDay = totalPerDay + ((decimal)qty * price);
+                                                        }
+                                                        equipment.PerDay = totalPerDay;
                                                     }
                                                     else if (pricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                                                     {
-                                                        equipment.PerDay = ((decimal)rentalType.Sum(x => x.PriceExVat) / 31);
+                                                        decimal totalPerDay = 0;
+                                                        foreach (var item in rentalType)
+                                                        {
+                                                            float qty = item.Qty ?? 0;
+                                                            decimal price = item.PriceExVat ?? 0;
+                                                            totalPerDay = totalPerDay + ((decimal)qty * price);
+                                                        }
+                                                        equipment.PerDay = Math.Round(totalPerDay / 31, 2, MidpointRounding.AwayFromZero);
                                                     }
                                                 }
                                             }
@@ -1316,7 +1336,14 @@ namespace Avalia.Urdal.API.Services
                                                 var updatePriceDataIndex = equipment.RentalTypesForOneTime.FindIndex(x => x.Type == getTypeObj.RentalType);
                                                 if (updatePriceDataIndex != -1)
                                                 {
-                                                    equipment.RentalTypesForOneTime[updatePriceDataIndex].Amount = (decimal)rentalType.Sum(x => x.PriceExVat);
+                                                    decimal totalPerDay = 0;
+                                                    foreach (var item in rentalType)
+                                                    {
+                                                        float qty = item.Qty ?? 0;
+                                                        decimal price = item.PriceExVat ?? 0;
+                                                        totalPerDay = totalPerDay + ((decimal)qty * price);
+                                                    }
+                                                    equipment.RentalTypesForOneTime[updatePriceDataIndex].Amount = totalPerDay;// (decimal)rentalType.Sum(x => x.PriceExVat * x.Qty);
                                                 }
                                             }
                                         }

@@ -13,6 +13,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? CreatedTo { get; set; }
         public List<int> Status { get; set; }
         public List<int> Customers { get; set; }
+        public List<int> CreadtedByIds { get; set; }
         public int? Type_Id { get; set; }
         public int? ProjectLeadId { get; set; }
         public List<string> Columns { get; set; }

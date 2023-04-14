@@ -1081,8 +1081,8 @@ namespace Avalia.Urdal.API.Services
                 System.IO.Directory.CreateDirectory(downloadPath);
             }
             var fileName = string.IsNullOrEmpty(fileNamePrefix) ? item.Name : $"{fileNamePrefix}{item.Name}";
-            string dskFilePath = System.IO.Path.Combine(downloadPath, fileName);
-            using (System.IO.FileStream Local_stream = System.IO.File.Open(dskFilePath, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite))
+            string dskFilePath = Path.Combine(downloadPath, fileName);
+            using (FileStream Local_stream = System.IO.File.Open(dskFilePath, FileMode.Create, FileAccess.ReadWrite))
             {
                 var Sp_Stream = itemContent;
                 //open the file stream and write the file 

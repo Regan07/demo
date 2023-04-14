@@ -12,6 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<DashboardWidetResult> GetDashboardData(bool fromPwa);
         Task<BarChart> GetOrderData(DashboardOrderFilter filter);
         Task<List<DashboardWidgetViewModel>> GetDashboardWidgets(bool fromPwa);
-        Task<PcKasseDashboard> GetPcKasseDashboardAsync();
+        Task<PcKasseDashboard> GetPcKasseDashboardAsync(PcKasseFilterModel pcKasseFilterModel);
     }
 }
