@@ -502,6 +502,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the AutomatedSmsEntry table.
+    /// </summary>
+    [Table("AutomatedSmsEntry", Schema = "dbo")]
+    public partial class AutomatedSmsEntry
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual DateTime? NotifiedTime { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual int? SmsSettingId { get; set; }
+        public virtual int? EquipmentId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the WebPage table.
     /// </summary>
     [Table("WebPage", Schema = "dbo")]
