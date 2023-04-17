@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+add
+	BudgetExceed_Notification_SentAt datetime

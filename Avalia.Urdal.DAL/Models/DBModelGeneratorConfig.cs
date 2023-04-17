@@ -1174,6 +1174,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string LanguageOptions { get; set; }
         public virtual bool? CanAppendOrganizationNumberPostfix { get; set; }
         public virtual bool? HideEquipmentDetailsOnInvoice { get; set; }
+        public virtual DateTime? BudgetExceed_Notification_SentAt { get; set; }
     }
 
     /// <summary>
