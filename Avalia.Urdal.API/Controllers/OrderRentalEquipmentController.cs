@@ -24,9 +24,12 @@ namespace Avalia.Urdal.API.Controllers
     public class OrderRentalEquipmentController : ControllerBase
     {
         private readonly IDBRepository<OrderRentalEquipment> _commonManipulations;
-        public OrderRentalEquipmentController(IDBRepository<OrderRentalEquipment> commonManipulations)
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentManipulations;
+        public OrderRentalEquipmentController(IDBRepository<OrderRentalEquipment> commonManipulations,
+            IDBRepository<OrderEquipment> orderEquipmentManipulations)
         {
             _commonManipulations = commonManipulations;
+            _orderEquipmentManipulations = orderEquipmentManipulations;
         }
 
         [HttpGet]
@@ -208,6 +211,22 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
+                var allEquipments = await _orderEquipmentManipulations.GetAll();
+                // Delete it's OrderEquipment Relation
+                foreach (var id in ids.ids)
+                {
+                    var orderRentalEquipment = await _commonManipulations.GetById(id);
+                    if (orderRentalEquipment != null)
+                    {
+                        var orderEquipments = allEquipments.Where(x => x.Equipment_Id == orderRentalEquipment.EquipmentId && x.Order_Id == orderRentalEquipment.OrderId);
+                        if (orderEquipments != null)
+                        {
+                            var orderEquipmentIds = orderEquipments.Select(x => x.Id).ToList();
+                            if (orderEquipmentIds == null) orderEquipmentIds = new List<int>();
+                            await _orderEquipmentManipulations.DeleteMultiple(x => orderEquipmentIds.Contains(x.Id));
+                        }
+                    }
+                }
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
