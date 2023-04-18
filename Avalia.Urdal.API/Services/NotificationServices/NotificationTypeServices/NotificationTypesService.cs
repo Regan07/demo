@@ -5,6 +5,7 @@ using Avalia.Urdal.DTO.Enum;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.NotificationServices.NotificationTypeServices
 {
@@ -18,9 +19,9 @@ namespace Avalia.Urdal.API.Services.NotificationServices.NotificationTypeService
             _notificationTemplate = new ReminderProcedureRepository(_configuration, dBName);
         }
 
-        public NotificationTemplate GetNotificationTemplateByCode(Enum_NotificationCode TypeCode)
+        public async Task<NotificationTemplate> GetNotificationTemplateByCode(Enum_NotificationCode TypeCode)
         {
-            NotificationTemplate messageBody = _notificationTemplate.GetMessageBody(TypeCode.ToString());
+            NotificationTemplate messageBody = await _notificationTemplate.GetMessageBody(TypeCode.ToString());
             if (messageBody == null)
             {
                 NotificationTypes tmpBody = GetNotificationTypes(TypeCode.ToString());

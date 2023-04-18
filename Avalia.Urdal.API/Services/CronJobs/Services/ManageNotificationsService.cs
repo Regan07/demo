@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Microsoft.Extensions.Configuration;
 using System;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.CronJobs.Services
 {
@@ -25,11 +26,11 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services
             _dBProcedureRepository = new ReminderProcedureRepository(_configuration, dbName);
             _sendNotificationsService = new SendNotificationsService(_configuration, _smtpConfiguration, dbName);
         }
-        public void SendNotifications()
+        public async Task SendNotifications()
         {
             try
             {
-                var _data = _dBProcedureRepository.GetNotificationsFromQueue();
+                var _data = await _dBProcedureRepository.GetNotificationsFromQueue();
 
                 string _ids = string.Empty;
                 foreach (var item in _data)
@@ -38,12 +39,12 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services
                 }
                 if (_ids.Length > 0)
                 {
-                    _dBProcedureRepository.UpdateNotificationsStatus_InBulk(_ids);
+                    await _dBProcedureRepository.UpdateNotificationsStatus_InBulk(_ids);
                 }
 
                 foreach (var item in _data)
                 {
-                    _sendNotificationsService.SetEmailNotification(item);
+                    await _sendNotificationsService.SetEmailNotification(item);
 
                 }
             }
@@ -54,11 +55,11 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services
             }
         }
 
-        public void SetNotificationsInQueue()
+        public async Task SetNotificationsInQueue()
         {
             try
             {
-                _dBProcedureRepository.SetNotificationsInQueue();
+                await _dBProcedureRepository.SetNotificationsInQueue();
             }
             catch (Exception ex)
             {
