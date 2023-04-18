@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Services
                     return invoice;
                 }
 
-                invoice = await ConstructNewInvoiceObj(order);
+                invoice = await constructNewInvoiceObj(order);
                 invoice = await _invoiceRepository.Add(invoice);
 
                 decimal totalSum = 0;
@@ -245,49 +245,14 @@ namespace Avalia.Urdal.API.Services
                     var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
                     var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
 
-                    var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
-                                                    && (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                    // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
-                                                    && (x.Is_Excluded != true)
-                                                    && (x.Is_Excluded_From_Invoice != true)
-                                                    );
-                    var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
-
-                    if (specificOrderLines != null && specificOrderLines.Count > 0)
-                    {
-                        orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
-                    }
+                    var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLines);
 
                     Dictionary<int, int> parentRows = new Dictionary<int, int>();
 
                     foreach (var item in orderOverviews)
                     {
-                        var invoiceItem = _mapper.Map<InvoiceItem>(item);
-                        invoiceItem.Qty = item.To_Invoice ?? 0;
-                        invoiceItem.Is_Hour_Or_UsedProduct = true;
-                        invoiceItem.Invoice_Id = invoice.Id;
-
-                        var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
-                        if (unitObj != null)
-                        {
-                            invoiceItem.ProductUnitName = unitObj.Name;
-                        }
-
-                        if (item.Product_Id != null && item.Product_Id != 0)
-                        {
-                            if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
-                            {
-                                var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
-                                if (productObj != null)
-                                {
-                                    invoiceItem.ProductNumber = productObj.Number;
-                                }
-                            }
-                            else
-                            {
-                                invoiceItem.Product_Id = null;//need to make this null for other type of entries than product since it is making conflicts with product id
-                            }
-                        }
+                        //NOTE: any business logic changes here must be implemented in 
+                        var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts);
 
                         //update the respective hour or product entry
                         if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
@@ -310,19 +275,8 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        //calculate the sale price if the earning was set
-                        if (item.Earning_Percentage != null && item.Earning_Percentage != 0)
-                        {
-
-                            var salePrice = item.Base_Price ?? 0;
-                            var salePriceInvEarning = salePrice + (Math.Round(salePrice * (decimal)item.Earning_Percentage / 100, 2, MidpointRounding.AwayFromZero));
-                            invoiceItem.Base_Price = salePriceInvEarning;
-                        }
-
-                        //check the calculation once
-                        makeSureInvoicelineCalculationIsCorrect(invoiceItem);
-
                         invoiceItem = await _invoiceItemRepository.Add(invoiceItem);
+
                         if (item.Is_Parent_Row != null && (bool)item.Is_Parent_Row)
                         {
                             parentRows.Add(item.Id, invoiceItem.Id);
@@ -370,7 +324,23 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        private async Task<Invoice> ConstructNewInvoiceObj(Order order)
+        private List<OrderOverview> getOrderLinesToInvoice(int order_id, IEnumerable<OrderOverview> allOrderOverviews, List<int> specificOrderLines)
+        {
+            var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
+                                                    && (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                    && (x.Is_Excluded != true)
+                                                    && (x.Is_Excluded_From_Invoice != true)
+                                                    );
+            var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
+
+            if (specificOrderLines != null && specificOrderLines.Count > 0)
+            {
+                orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
+            }
+            return orderOverviews;
+        }
+
+        private async Task<Invoice> constructNewInvoiceObj(Order order)
         {
             Invoice invoice = new Invoice();
             invoice.Order_Id = order.Id;
@@ -501,6 +471,92 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
+        private InvoiceItem constructInvoiceItem(OrderOverview item, Invoice invoice, IEnumerable<ProductUnit> allUnits, IEnumerable<Product> allProducts)
+        {
+            var invoiceItem = _mapper.Map<InvoiceItem>(item);
+            invoiceItem.Qty = item.To_Invoice ?? 0;
+            invoiceItem.Is_Hour_Or_UsedProduct = true;
+            invoiceItem.Invoice_Id = invoice.Id;
+
+            var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+            if (unitObj != null)
+            {
+                invoiceItem.ProductUnitName = unitObj.Name;
+            }
+
+            if (item.Product_Id != null && item.Product_Id != 0)
+            {
+                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                    if (productObj != null)
+                    {
+                        invoiceItem.ProductNumber = productObj.Number;
+                    }
+                }
+                else
+                {
+                    invoiceItem.Product_Id = null;//need to make this null for other type of entries than product since it is making conflicts with product id
+                }
+            }
+
+            //calculate the sale price if the earning was set
+            if (item.Earning_Percentage != null && item.Earning_Percentage != 0)
+            {
+                var salePrice = item.Base_Price ?? 0;
+                var salePriceInvEarning = salePrice + (Math.Round(salePrice * (decimal)item.Earning_Percentage / 100, 2, MidpointRounding.AwayFromZero));
+                invoiceItem.Base_Price = salePriceInvEarning;
+            }
+
+            //check the calculation once
+            makeSureInvoicelineCalculationIsCorrect(invoiceItem);
+            return invoiceItem;
+        }
+
+        public async Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds)
+        {
+            InvoiceAndInvoiceItems result = new InvoiceAndInvoiceItems();
+
+            var orderObj = await _orderRepository.GetById(order_id);
+            if(orderObj == null)
+            {
+                throw new Exception("Order is not found!");
+            }
+
+            var canCreateInvoice = await CanCreateInvoice(order_id);
+            if (!canCreateInvoice)
+            {
+                throw new Exception("No items found to create invoice.");
+            }
+
+            decimal totalSum = 0;
+            decimal mva = 0;
+
+            List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
+            var allUnits = await _unitsRepository.GetAll();
+            var allProducts = await _productRepository.GetAll();
+
+            var invoice = await constructNewInvoiceObj(orderObj);
+            var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+            var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
+            foreach (var item in orderOverviews)
+            {
+                var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts);
+                invoiceItems.Add(invoiceItem);
+
+                decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
+                decimal vatVal = invoiceItem.Vat ?? 0;
+                totalSum = totalSum + sumExtVatValue;
+                mva = mva + (sumExtVatValue * vatVal / 100);
+            }
+
+            decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+            invoice.Grand_Total = grandTotal;
+
+            result.Invoice = invoice;
+            result.InvoiceItems = invoiceItems;
+            return result;
+        }
 
         //public List<InvoiceCompleteActionResult> SaveBulkInvoices()
         //{
@@ -1744,14 +1800,31 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region INVOICE_HTML_GENERATION_LOGIC
-        public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId)
+        public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems)
         {
-            var invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == invoiceId);
-            //var involvedOrderIds = allInvoices.Select(x => x.Order_Id).ToList();
+            Invoice invoiceObj = null;
+            IEnumerable<InvoiceItem> listOfInvoiceItems = null;
+
+            if(invoiceId != 0)
+            {
+                invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == invoiceId);
+                listOfInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
+            }
+            else if(invoiceAndInvoiceItems != null)
+            {
+                invoiceObj = invoiceAndInvoiceItems.Invoice;
+                listOfInvoiceItems = invoiceAndInvoiceItems.InvoiceItems;
+            }
+
+            if(invoiceObj == null)
+            {
+                throw new Exception("No Invoice is found!");
+            }
+            
             var orderObj = await _orderRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemInfomation == null) systemInfomation = new SystemConfiguration();
-            var listOfInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
+            
             var allTranslations = await _translationRepository.GetAll();
 
             var orderEquipments = new List<EquipmentData>();
