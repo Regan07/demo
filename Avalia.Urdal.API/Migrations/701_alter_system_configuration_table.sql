@@ -1,0 +1,4 @@
+﻿Alter table SystemConfiguration
+add
+	BudgetExceed_Notification_SentAt datetime,
+	Equipment_NextVisit_Reminder_SentAt datetime
