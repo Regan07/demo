@@ -1744,29 +1744,35 @@ namespace Avalia.Urdal.API.Services
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemInfomation == null) systemInfomation = new SystemConfiguration();
             var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
-            var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderId);
-            var allEquipments = await _equipmentRepository.GetAll();
+            
             var allTranslations = await _translationRepository.GetAll();
 
             var orderEquipments = new List<EquipmentData>();
             var invoiceEquipmentsList = new InvoiceEquipmentModel();
-            foreach (var orderEquipment in allOrderEquipments)
+            if(systemInfomation.HideEquipmentDetailsOnInvoice == null || systemInfomation.HideEquipmentDetailsOnInvoice == false)
             {
-                var isExistingAlready = orderEquipments.Find(x => x.Equipment_Id == orderEquipment.Equipment_Id);
-                if (isExistingAlready == null)
-                {
-                    var rawOrderEquipmentData = JsonConvert.SerializeObject(orderEquipment);
-                    var orderEquipmentModel = JsonConvert.DeserializeObject<EquipmentData>(rawOrderEquipmentData);
+                var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderId);
+                var allEquipments = await _equipmentRepository.GetAll();
 
-                    var equipmentObj = allEquipments.Single(x => x.Id == orderEquipment.Equipment_Id);
-                    if (equipmentObj != null)
+                foreach (var orderEquipment in allOrderEquipments)
+                {
+                    var isExistingAlready = orderEquipments.Find(x => x.Equipment_Id == orderEquipment.Equipment_Id);
+                    if (isExistingAlready == null)
                     {
-                        orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
-                        orderEquipmentModel.Equipment_Number = equipmentObj.Number;
+                        var rawOrderEquipmentData = JsonConvert.SerializeObject(orderEquipment);
+                        var orderEquipmentModel = JsonConvert.DeserializeObject<EquipmentData>(rawOrderEquipmentData);
+
+                        var equipmentObj = allEquipments.Single(x => x.Id == orderEquipment.Equipment_Id);
+                        if (equipmentObj != null)
+                        {
+                            orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
+                            orderEquipmentModel.Equipment_Number = equipmentObj.Number;
+                        }
+                        orderEquipments.Add(orderEquipmentModel);
                     }
-                    orderEquipments.Add(orderEquipmentModel);
                 }
             }
+            
             if (orderEquipments != null && orderEquipments.Count() > 0)
             {
                 var listOfMachineNames = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Machine)).Select(x => x.Equipment_Machine).ToList();
