@@ -380,6 +380,23 @@ namespace Avalia.Urdal.API.Helpers
             return formatted;
         }
 
+        public static string FormatNumberToNorwegianFormat(decimal value, bool considerZero = false)
+        {
+            string formatted = string.Empty;
+            if (value != 0)
+            {
+                var nfi = (NumberFormatInfo)CultureInfo.InvariantCulture.NumberFormat.Clone();
+                nfi.NumberGroupSeparator = " ";
+                formatted = value.ToString("#,0.00", nfi);
+                formatted = formatted.Replace('.', ',');
+            }
+            else if (considerZero)
+            {
+                formatted = "0,00";
+            }
+            return formatted;
+        }
+
         public static string GetHourStateString(string state)
         {
             string stateText = "";
