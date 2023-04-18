@@ -140,133 +140,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     return invoice;
                 }
-                invoice.Order_Id = order_id;
-                invoice.OrderCustomer_Id = order.CustomerId;
-                invoice.Your_Reference = order.Your_Reference;
-                invoice.Type = Constants.INVOICE_TYPE_INVOICE;
-                invoice.Invoice_Date = DateTime.Now;
-                invoice.Status = Constants.INVOICE_STATUS_DRAFT;
-                invoice.Comments = order.Description;
-                invoice.Tasks_Performed = order.Tasks_Performed;
-                invoice.ReferenceComment = order.InvoiceReference;
-                var orderPaymentTerm = order.Payment_Term ?? 0;
 
-                bool isInvoiceToCustomerIsDifferent = false;
-                var customerObj = await _companyRepository.GetById(order.CustomerId);
-                if (customerObj != null)
-                {
-                    invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
-                    invoice.OrderCustomerName = customerObj.Name;
-                    /*if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
-                    {
-                        customerObj = _companyRepository.GetById(customerId);
-                    }
-                    else if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
-                    {
-                        customerObj = _companyRepository.GetById(customerObj.Company_Id ?? 0);
-                    }*/
-                    if (order.InvoiceTo > 0)
-                    {
-                        customerObj = await _companyRepository.GetById(order.InvoiceTo);
-                        if (customerObj != null)
-                        {
-                            isInvoiceToCustomerIsDifferent = true;
-                        }
-                    }
-                    if (customerObj == null)
-                    {
-                        customerObj = new Customer();
-                    }
-                    invoice.Customer_Id = customerObj.Id;
-                    invoice.CustomerData = JsonConvert.SerializeObject(customerObj);
-                    invoice.CustomerName = customerObj.Name;
-                    invoice.CustomerSupplyDiscountRate = customerObj.Supply_Discount_Rate;
-                }
-                else
-                {
-                    invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
-                    invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
-                }
-
-                if (order.Project_Id != null)
-                {
-                    var projectObj = await _projectsRepository.GetById(order.Project_Id ?? 0);
-                    if (projectObj != null)
-                    {
-                        var projectSimplifiedObj = _mapper.Map<ProjectSimplifiedModel>(projectObj);
-                        invoice.ProjectData = JsonConvert.SerializeObject(projectSimplifiedObj);
-                    }
-                }
-
-                var customerAddress = await _customerAddressRepository.GetById(order.DeliveryAddress);
-
-                if (isInvoiceToCustomerIsDifferent)//if the invoice to customer is different take the address from him
-                {
-                    customerAddress = null;
-                }
-
-                if (customerAddress == null)
-                {
-                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id && x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
-                }
-
-                if (customerAddress == null)
-                {
-                    //take and set the address
-                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
-                                                x.IsDefault != null && (bool)x.IsDefault);
-                }
-
-                if (customerAddress == null)
-                {
-                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
-                }
-                if (customerAddress == null)
-                {
-                    customerAddress = new CustomerAddress();
-                }
-                invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
-
-                if (customerObj == null)
-                {
-                    customerObj = new Customer();
-                }
-
-                int? defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
-                invoice.Payment_Term = defaultPaymentTerms;
-                invoice.Due_Date = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
-
-                if (order.Contact_Id != null)
-                {
-                    var contactObj = await _contactsRepository.GetById(order.Contact_Id ?? 0);
-                    if (contactObj != null)
-                    {
-                        invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
-                    }
-                }
-                var userId = _authServices.GetUserId();
-                var userObj = await _usersRepository.GetById(userId);
-                if (userObj != null)
-                {
-                    invoice.CreatedBy = userId;
-                    invoice.Modified_By = userId;
-                    invoice.CreatedByName = userObj.Name;
-                    invoice.CreatedByInitial = userObj.Initial;
-                    invoice.ModifiedByName = userObj.Name;
-                    invoice.ModifiedByInitial = userObj.Initial;
-                }
-                invoice.Modified_On = DateTime.Now;
-                invoice.CreatedOn = DateTime.Now;
-
-                //set commonsetting data
-                var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
-                if (commonSetting == null)
-                {
-                    commonSetting = new CommonSetting();
-                }
-                invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
-
+                invoice = await ConstructNewInvoiceObj(order);
                 invoice = await _invoiceRepository.Add(invoice);
+
                 decimal totalSum = 0;
                 decimal mva = 0;
 
@@ -490,6 +367,137 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Invoice creation failed due to following error :" + ex.Message);
             }
 
+            return invoice;
+        }
+
+        private async Task<Invoice> ConstructNewInvoiceObj(Order order)
+        {
+            Invoice invoice = new Invoice();
+            invoice.Order_Id = order.Id;
+            invoice.OrderCustomer_Id = order.CustomerId;
+            invoice.Your_Reference = order.Your_Reference;
+            invoice.Type = Constants.INVOICE_TYPE_INVOICE;
+            invoice.Invoice_Date = DateTime.Now;
+            invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+            invoice.Comments = order.Description;
+            invoice.Tasks_Performed = order.Tasks_Performed;
+            invoice.ReferenceComment = order.InvoiceReference;
+            var orderPaymentTerm = order.Payment_Term ?? 0;
+
+            bool isInvoiceToCustomerIsDifferent = false;
+            var customerObj = await _companyRepository.GetById(order.CustomerId);
+            if (customerObj != null)
+            {
+                invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
+                invoice.OrderCustomerName = customerObj.Name;
+                /*if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
+                {
+                    customerObj = _companyRepository.GetById(customerId);
+                }
+                else if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
+                {
+                    customerObj = _companyRepository.GetById(customerObj.Company_Id ?? 0);
+                }*/
+                if (order.InvoiceTo > 0)
+                {
+                    customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                    if (customerObj != null)
+                    {
+                        isInvoiceToCustomerIsDifferent = true;
+                    }
+                }
+                if (customerObj == null)
+                {
+                    customerObj = new Customer();
+                }
+                invoice.Customer_Id = customerObj.Id;
+                invoice.CustomerData = JsonConvert.SerializeObject(customerObj);
+                invoice.CustomerName = customerObj.Name;
+                invoice.CustomerSupplyDiscountRate = customerObj.Supply_Discount_Rate;
+            }
+            else
+            {
+                invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
+                invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
+            }
+
+            if (order.Project_Id != null)
+            {
+                var projectObj = await _projectsRepository.GetById(order.Project_Id ?? 0);
+                if (projectObj != null)
+                {
+                    var projectSimplifiedObj = _mapper.Map<ProjectSimplifiedModel>(projectObj);
+                    invoice.ProjectData = JsonConvert.SerializeObject(projectSimplifiedObj);
+                }
+            }
+
+            var customerAddress = await _customerAddressRepository.GetById(order.DeliveryAddress);
+
+            if (isInvoiceToCustomerIsDifferent)//if the invoice to customer is different take the address from him
+            {
+                customerAddress = null;
+            }
+
+            if (customerAddress == null)
+            {
+                customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id && x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
+            }
+
+            if (customerAddress == null)
+            {
+                //take and set the address
+                customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
+                                            x.IsDefault != null && (bool)x.IsDefault);
+            }
+
+            if (customerAddress == null)
+            {
+                customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
+            }
+            if (customerAddress == null)
+            {
+                customerAddress = new CustomerAddress();
+            }
+            invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
+
+            if (customerObj == null)
+            {
+                customerObj = new Customer();
+            }
+
+            int? defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
+            invoice.Payment_Term = defaultPaymentTerms;
+            invoice.Due_Date = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
+
+            if (order.Contact_Id != null)
+            {
+                var contactObj = await _contactsRepository.GetById(order.Contact_Id ?? 0);
+                if (contactObj != null)
+                {
+                    invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
+                }
+            }
+            var userId = _authServices.GetUserId();
+            var userObj = await _usersRepository.GetById(userId);
+            if (userObj != null)
+            {
+                invoice.CreatedBy = userId;
+                invoice.Modified_By = userId;
+                invoice.CreatedByName = userObj.Name;
+                invoice.CreatedByInitial = userObj.Initial;
+                invoice.ModifiedByName = userObj.Name;
+                invoice.ModifiedByInitial = userObj.Initial;
+            }
+            invoice.Modified_On = DateTime.Now;
+            invoice.CreatedOn = DateTime.Now;
+
+            //set commonsetting data
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
+            if (commonSetting == null)
+            {
+                commonSetting = new CommonSetting();
+            }
+            invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
             return invoice;
         }
 
@@ -1738,13 +1746,12 @@ namespace Avalia.Urdal.API.Services
         #region INVOICE_HTML_GENERATION_LOGIC
         public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId)
         {
-            var allInvoices = await _invoiceRepository.GetMultiple(x => x.Id == invoiceId);
-            var involvedOrderIds = allInvoices.Select(x => x.Order_Id).ToList();
-            var allOrders = await _orderRepository.GetMultiple(x => involvedOrderIds.Contains(x.Id));
+            var invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == invoiceId);
+            //var involvedOrderIds = allInvoices.Select(x => x.Order_Id).ToList();
+            var orderObj = await _orderRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemInfomation == null) systemInfomation = new SystemConfiguration();
-            var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
-            
+            var listOfInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
             var allTranslations = await _translationRepository.GetAll();
 
             var orderEquipments = new List<EquipmentData>();
@@ -1789,7 +1796,7 @@ namespace Avalia.Urdal.API.Services
             string[] vatList = { "Vat" };
             string[] priceAndUnitList = { "Price", "ProductUnitName" };
 
-            var invoiceObj = allInvoices.ToList().Find(x => x.Id == invoiceId);
+            //var invoiceObj = allInvoices.ToList().Find(x => x.Id == invoiceId);
             if (invoiceObj != null)
             {
                 InvoicePayloadForHtmlCreationModel creationModel = new InvoicePayloadForHtmlCreationModel();
@@ -1822,7 +1829,7 @@ namespace Avalia.Urdal.API.Services
                 if (systemInfomation.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfomation.DontShowProductNumberInInvoicePDFAndEHF) headers = headers.Where(x => x.Value != "Number").ToList();
                 headers = headers.Where(x => !pricesList.Contains(x.Value)).ToList();
 
-                var listOfInvoiceItems = allInvoiceItems.Where(x => x.Invoice_Id == invoiceId);
+                //var listOfInvoiceItems = allInvoiceItems.Where(x => x.Invoice_Id == invoiceId);
                 foreach (var element in listOfInvoiceItems)
                 {
                     var number = !string.IsNullOrEmpty(element.Number) ? element.Number : element.ProductNumber;
@@ -1873,7 +1880,7 @@ namespace Avalia.Urdal.API.Services
                     creationModel.CommonSettingObjData = JsonConvert.DeserializeObject<CommonSetting>(creationModel.CommonSettingData);
                 }
                 // have to add thousand separetor!
-                var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
+                //var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
                 if (orderObj != null)
                 {
                     creationModel.Order_Number = orderObj.Number.ToString();
