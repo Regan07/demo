@@ -206,6 +206,8 @@ namespace Avalia.Urdal.API.Services
             var taxLine = new DuettVoucherLines();
             taxLine.accountNumber = duettConfiguration.TaxtLineAccountCode;
             taxLine.voucherType = duettConfiguration.TaxLineVoucherType ?? 1;
+
+
             taxLine.amount = (double)invoice.Grand_Total - (double)invoice.Total_Sum;
             taxLine.description = invoice.Comments;
             taxLine.taxCode = duettConfiguration.TaxLineVatCode;
@@ -215,6 +217,11 @@ namespace Avalia.Urdal.API.Services
             var saleAccountLine = new DuettVoucherLines();
             saleAccountLine.accountNumber = duettConfiguration.SaleAccountCode;
             saleAccountLine.voucherType = duettConfiguration.SaleAccountVoucherType ?? 1;
+            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                saleAccountLine.voucherType = 124; // 3 - invoice, 4 - credit note 
+            }
+
             saleAccountLine.amount = (double)invoice.Total_Sum * -1;
             saleAccountLine.description = invoice.Comments;
             duettVouchers.Add(saleAccountLine);
