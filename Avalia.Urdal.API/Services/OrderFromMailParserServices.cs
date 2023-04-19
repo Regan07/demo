@@ -581,7 +581,7 @@ namespace Avalia.Urdal.API.Services
             if (orderProducts != null)
             {
                 List<OrderProduct> orderProductsList = new List<OrderProduct>();
-                foreach (var line in orderProductsList)
+                foreach (var line in orderProducts)
                 {
                     OrderProduct orderProduct = new OrderProduct();
                     orderProduct.OrderId = order.Id;
@@ -594,9 +594,9 @@ namespace Avalia.Urdal.API.Services
 
                     orderProduct = await _orderProductRepository.Add(orderProduct);
 
-                    orderProducts.Add(orderProduct);
+                    orderProductsList.Add(orderProduct);
                 }
-                return await _orderOverViewService.AddOrUpdateFromProduct(orderProducts);
+                return await _orderOverViewService.AddOrUpdateFromProduct(orderProductsList);
             } else
             {
                 return new List<OrderOverview>();
