@@ -149,6 +149,7 @@ namespace Avalia.Urdal.API.Services
             _stockRepository = new DBRepository<Stock>(_configuration, dbName);
             _productWarehouseLocationRepository = new DBRepository<ProductWarehouseLocation>(_configuration, dbName);
             _orderEarningAndDiscountRepository = new DBRepository<OrderEearningAndDiscount>(_configuration, dbName);
+            _customerSaleTypesRepository = new DBRepository<CustomerSaleType>(_configuration, dbName);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)

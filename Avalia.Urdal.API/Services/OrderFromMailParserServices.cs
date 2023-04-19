@@ -320,6 +320,8 @@ namespace Avalia.Urdal.API.Services
             var allOrderProducts = await _orderProductRepository.GetAll();
             var allWarehouses = await _warehouseRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
+            var categoryList = await _orderCategoryRepository.GetAll();
+            var typeList = await _orderTypeRepository.GetAll();
 
             foreach (var order in orders)
             {
@@ -336,7 +338,7 @@ namespace Avalia.Urdal.API.Services
                     var addedOrUpdatedCustomerId = 0;
                     if (customerObj != null)
                     {
-                        // update product group!
+                        // update Customer!
                         customerObj.Name = pcKasseCustomer.Name;
                         customerObj.Email = pcKasseCustomer.Email;
                         customerObj.Phone = pcKasseCustomer.Phone;
@@ -355,8 +357,18 @@ namespace Avalia.Urdal.API.Services
                     {
                         // add Customer!
                         Customer customer = new Customer();
-                        customer.Name = pcKasseCustomer.Name;
-                        customer.PcKasse_Id = pcKasseCustomer.PcKasse_Id;
+                        customerObj.Name = pcKasseCustomer.Name;
+                        customerObj.Email = pcKasseCustomer.Email;
+                        customerObj.Phone = pcKasseCustomer.Phone;
+                        customerObj.Custom_Number = pcKasseCustomer.Custom_Number;
+                        customerObj.OrganizationNumber = pcKasseCustomer.OrganizationNumber;
+                        customerObj.PaymentTerm = pcKasseCustomer.PaymentTerm;
+                        customerObj.Address = pcKasseCustomer.Address;
+                        customerObj.PostCode = pcKasseCustomer.PostCode;
+                        customerObj.City = pcKasseCustomer.City;
+                        customerObj.PcKasse_Id = pcKasseCustomer.PcKasse_Id;
+
+                        customer.IsActive = true;
                         if (systemConfig != null)
                         {
                             if (systemConfig.DefaultCustomerType != null)
@@ -401,9 +413,12 @@ namespace Avalia.Urdal.API.Services
                         orderObj.StartDate = pcKasseOrder.Order.StartDate;
                         orderObj.EndDate = pcKasseOrder.Order.EndDate;
                         orderObj.Description = pcKasseOrder.Order.Description;
+
+                        orderObj.Updated_On = DateTime.Now;
+                        orderObj.Updated_By = employeeId;
+
                         var orderUpdated = await _orderRepository.Update(orderObj);
                         addedOrUpdatedOrderId = orderUpdated.Id;
-
                     }
                     else
                     {
@@ -423,8 +438,33 @@ namespace Avalia.Urdal.API.Services
                         newOrder.Participant = null;
                         newOrder.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
 
+                        var categoryObj = categoryList.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (categoryObj != null)
+                        {
+                            newOrder.Category_Id = categoryObj.Id;
+                        }
+
+                        var typeObj = typeList.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (typeObj != null)
+                        {
+                            newOrder.Type_Id = typeObj.Id;
+                        }
+
+                        newOrder.Updated_On = DateTime.Now;
+                        newOrder.Created_On = DateTime.Now;
+                        newOrder.Created_By = employeeId;
+                        newOrder.Updated_By = employeeId;
+
                         var orderAdded = await _orderRepository.Add(newOrder);
                         addedOrUpdatedOrderId = orderAdded.Id;
+
+                        //add history
+                        OrderHistory orderHistory = new OrderHistory();
+                        orderHistory.OrderId = orderAdded.Id;
+                        orderHistory.Status = orderAdded.Status;
+                        orderHistory.UpdatedOn = DateTime.Now;
+                        orderHistory.Comments = "Synced from Solheim DB!";
+                        await _orderHistoryRepository.Add(orderHistory);
                     }
 
                     // Sync OrderLines
