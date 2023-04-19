@@ -120,7 +120,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_invoice_html_contents/{orderId}/{invoiceId}")]
         public async Task<ActionResult<string>> GenerateInvoiceHtmlContents(int orderId, int invoiceId)
         {
-            var result = await _invoiceServices.GenerateInvoiceHtmlContent(orderId, invoiceId);
+            var result = await _invoiceServices.GenerateInvoiceHtmlContent(orderId, invoiceId, null);
             return result;
         }
 
@@ -723,6 +723,62 @@ namespace Avalia.Urdal.API.Controllers
                 Directory.CreateDirectory(invoidePdfpreviewFilePath);
             }
             invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + htmlContent.FileName;
+
+            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+            {
+                System.IO.File.Delete(invoidePdfpreviewFilePath);
+            }
+            System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
+            InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
+            invoicePreviewModal.Domain = domain;
+            invoicePreviewModal.FileName = Path.GetFileName(invoidePdfpreviewFilePath);
+            return invoicePreviewModal;
+        }
+
+        [HttpPost]
+        [Route("get_invoice_preview_for_rental/{order_id}/{rental_approval_id}")]
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreviewForRental(int order_id, int rental_approval_id,
+            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            [FromServices] IAuthServices authServices)
+        {
+            var rentalApprovalObj = await orderRentalApprovalRepository.GetById(rental_approval_id);
+            if (rentalApprovalObj == null)
+            {
+                return NotFound();
+            }
+            var orderOverviews = await orderOverviewRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalApprovalObj.OrderRentalEquipmentId);
+            List<int> specificOrderLineIds = new List<int>();
+            if(orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                specificOrderLineIds = orderOverviews.Select(x => x.Id).ToList();
+            }
+            else
+            {
+                throw new Exception("No orderline is found!");
+            }
+            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds);
+            var invoiceObj = invoiceAndInvoiceItems.Invoice;
+
+            var htmlContent = await _invoiceServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems);
+            string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
+
+            var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
+            if (!invoiceObj.CommonSettingData.Contains("OrganizationNumberPostFix")) getSettingsData.OrganizationNumberPostFix = "MVA";
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent, fileName, getSettingsData, systemConfig);
+
+            var domain = authServices.GetDomain();
+            var invoidePdfpreviewFilePath = _hostingEnvironment.WebRootPath + "/InvoicePreview/" + authServices.GetDomain() + "/";
+
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+            if (!Directory.Exists(invoidePdfpreviewFilePath))
+            {
+                Directory.CreateDirectory(invoidePdfpreviewFilePath);
+            }
+            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + fileName;
 
             if (System.IO.File.Exists(invoidePdfpreviewFilePath))
             {
