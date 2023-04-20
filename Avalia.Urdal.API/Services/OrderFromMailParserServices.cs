@@ -357,16 +357,16 @@ namespace Avalia.Urdal.API.Services
                     {
                         // add Customer!
                         Customer customer = new Customer();
-                        customerObj.Name = pcKasseCustomer.Name;
-                        customerObj.Email = pcKasseCustomer.Email;
-                        customerObj.Phone = pcKasseCustomer.Phone;
-                        customerObj.Custom_Number = pcKasseCustomer.Custom_Number;
-                        customerObj.OrganizationNumber = pcKasseCustomer.OrganizationNumber;
-                        customerObj.PaymentTerm = pcKasseCustomer.PaymentTerm;
-                        customerObj.Address = pcKasseCustomer.Address;
-                        customerObj.PostCode = pcKasseCustomer.PostCode;
-                        customerObj.City = pcKasseCustomer.City;
-                        customerObj.PcKasse_Id = pcKasseCustomer.PcKasse_Id;
+                        customer.Name = pcKasseCustomer.Name;
+                        customer.Email = pcKasseCustomer.Email;
+                        customer.Phone = pcKasseCustomer.Phone;
+                        customer.Custom_Number = pcKasseCustomer.Custom_Number;
+                        customer.OrganizationNumber = pcKasseCustomer.OrganizationNumber;
+                        customer.PaymentTerm = pcKasseCustomer.PaymentTerm;
+                        customer.Address = pcKasseCustomer.Address;
+                        customer.PostCode = pcKasseCustomer.PostCode;
+                        customer.City = pcKasseCustomer.City;
+                        customer.PcKasse_Id = pcKasseCustomer.PcKasse_Id;
 
                         customer.IsActive = true;
                         if (systemConfig != null)
@@ -386,7 +386,7 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        var newlyAddedGroup = await _customerRepository.Add(pcKasseCustomer);
+                        var newlyAddedGroup = await _customerRepository.Add(customer);
                         addedOrUpdatedCustomerId = newlyAddedGroup.Id;
                     }
                     pcKasseOrder.Order.CustomerId = addedOrUpdatedCustomerId;
