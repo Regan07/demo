@@ -77,6 +77,7 @@ namespace Avalia.Urdal.API.Models
         public List<int> EquipmentIds { get; set; }
         public string OrderStatusColor { get; set; }
         public string OrderCustomerName { get; set; }
+        public string OrderNumber { get; set; }
         public int OrderCustomerId { get; set; }
         public string OrderSharepointId { get; set; }
         public string OrderTypeName { get; set; }

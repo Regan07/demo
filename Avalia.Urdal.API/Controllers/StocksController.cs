@@ -283,8 +283,28 @@ namespace Avalia.Urdal.API.Controllers
 
                 search_term = search_term ?? "";
                 warehouseLocations = warehouseLocations.OrderBy(x => x.IsDefault);
-                warehouseLocations = warehouseLocations.Where(x => x.Name.Contains(search_term) || (existingLocation != null && existingLocation.Id == x.Id)
-                                                                                                    || (productDefaultWarehouseLocation != null && productDefaultWarehouseLocation.LocationId == x.Id)).Take(50);
+
+                WarehouseLocation existingLocationObj = null;
+                WarehouseLocation defaultLocationObj = null;
+
+                if (existingLocation != null)
+                {
+                    existingLocationObj = warehouseLocations.FirstOrDefault(x => existingLocation.Id == x.Id);
+                }
+
+                if (productDefaultWarehouseLocation != null)
+                {
+                    defaultLocationObj = warehouseLocations.FirstOrDefault(x => productDefaultWarehouseLocation.LocationId == x.Id);
+                }
+
+                warehouseLocations = warehouseLocations.Where(x => x.Name.Contains(search_term)).Take(50);
+                if (defaultLocationObj != null || existingLocationObj != null)
+                {
+                    var listOflocations = warehouseLocations.ToList();
+                    if (defaultLocationObj != null) listOflocations.Add(defaultLocationObj);
+                    if (existingLocationObj != null) listOflocations.Add(existingLocationObj);
+                    warehouseLocations = listOflocations;
+                }
             }
 
             if (stocks != null && stocks.Count() > 0)

@@ -112,6 +112,7 @@ namespace Avalia.Urdal.API.Models
 
     public class TripletexValidationMessage
     {
+        public string field { get; set; }
         public string message { get; set; }
     }
 

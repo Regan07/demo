@@ -589,7 +589,6 @@ namespace Avalia.Urdal.API.Controllers
             //sync to sharepoint
             obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
-            //var userObj = _usersRepository.GetById(userId);
             if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
             {
                 if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
@@ -657,17 +656,10 @@ namespace Avalia.Urdal.API.Controllers
                     obj.SumNotifyPercentage = building.SumNotifyPercentage;
                     obj.NotifyWhenSumReach = building.NotifyWhenSumReach;
 
-                    //obj.Earning_Percentage = building.Products_Earning_Percentage;
-                    //obj.Hours_Earning_Percentage = building.Hours_Earning_Percentage;
-                    //obj.Hours_Discount = (double)(building.Hours_Discount ?? 0);
-                    //obj.Products_Discount = (double)(building.Products_Discount ?? 0);
-
                     obj.IsHourlyBased = building.IsHourlyBased;
                     obj.HourCostPrice = building.HourCostPrice;
                     obj.HourSalePrice = building.HourSalePrice;
                     obj.RoundTrip_Km = building.RoundTrip_Km;
-
-
                 }
             }
 

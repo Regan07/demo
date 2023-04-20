@@ -1,8 +1,10 @@
-﻿namespace Avalia.Urdal.API.Services.CronJobs.Services
+﻿using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.CronJobs.Services
 {
     public interface IManageNotificationsService
     {
-        void SetNotificationsInQueue();
-        void SendNotifications();
+        Task SetNotificationsInQueue();
+        Task SendNotifications();
     }
 }
