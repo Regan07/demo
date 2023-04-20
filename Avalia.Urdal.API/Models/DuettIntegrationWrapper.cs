@@ -109,7 +109,7 @@ namespace Avalia.Urdal.API.Models
         public int? accountingPeriod { get; set; }
         public string accountNumber { get; set; }
         public string SupplierNumber { get; set; }
-        public double amount { get; set; }
+        public decimal amount { get; set; }
         public string customerNumber { get; set; }
         public string description { get; set; }
         public string dueDate { get; set; }

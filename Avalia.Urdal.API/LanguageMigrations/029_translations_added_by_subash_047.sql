@@ -592,3 +592,38 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'admin', N'hideEquipmentDetailsOnInvoice', N'Hide equipment data on invoice', N'Hide equipment data on invoice', N'Hide equipment data on invoice')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'saleAccountVoucherTypeForCreditNote')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'saleAccountVoucherTypeForCreditNote', N'Sales account voucher type for creditnote', N'Sales account voucher type for creditnote', N'Sales account voucher type for creditnote')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'roundingValueVoucherType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'roundingValueVoucherType', N'Rounding value voucher type', N'Rounding value voucher type', N'Rounding value voucher type')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'roundingValueAccountCode')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'roundingValueAccountCode', N'Rounding value account code', N'Rounding value account code', N'Rounding value account code')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'totalSumLine')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'totalSumLine', N'Total sum line', N'Total sum line', N'Total sum line')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'sumExVatLine')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'sumExVatLine', N'Sum ex vat line', N'Sum ex vat line', N'Sum ex vat line')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'taxLine')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'taxLine', N'Tax line', N'Tax line', N'Tax line')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'roundingLine')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'roundingLine', N'Rounding line', N'Rounding line', N'Rounding line')
+END;

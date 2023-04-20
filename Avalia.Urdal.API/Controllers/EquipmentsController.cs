@@ -735,7 +735,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderStatusList = await orderStatusListRepository.GetAll();
             var rentalOrderType = await orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
-            var orders = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null && x.RentEnd != null &&
+            var orderRentalEquipment = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null && x.RentEnd != null &&
                                                                 ((x.RentStart >= filter.Start && x.RentStart <= filter.End) ||
                                                                     (x.RentEnd >= filter.Start && x.RentEnd <= filter.End) ||
                                                                     (filter.Start >= x.RentStart && filter.Start <= x.RentEnd) ||
@@ -743,12 +743,12 @@ namespace Avalia.Urdal.API.Controllers
                                                                 );
 
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
-            if (orders.Count() > 0)
+            if (orderRentalEquipment.Count() > 0)
             {
                 var userId = authServices.GetUserId();
                 var allOrderEquipmetns = await orderEquipmentsRepository.GetAll();
                 var allCustomers = await customersRepository.GetAll();
-                result = JsonConvert.DeserializeObject<List<OrderWithRentalEquipments>>(JsonConvert.SerializeObject(orders));
+                result = JsonConvert.DeserializeObject<List<OrderWithRentalEquipments>>(JsonConvert.SerializeObject(orderRentalEquipment));
 
 
                 foreach (var orderRental in result)
@@ -765,6 +765,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             orderRental.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
                         }
+                        orderRental.OrderNumber = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
                         orderRental.OrderCustomerName = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId)?.Name;
                         orderRental.OrderCustomerId = orderObj.CustomerId;
                         orderRental.OrderSharepointId = orderObj.SharePoint_Id;
