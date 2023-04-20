@@ -243,13 +243,13 @@ namespace Avalia.Urdal.API.Services
                     getAllOrders = getAllOrders.Where(x => x.Project_Id != null && x.Project_Id > 0 && request.Projects.Contains((int)x.Project_Id)).ToList();
                 }
 
-                if (request.Order_Id != null && request.Order_Id != 0)
+                if (request.Order_Id != null && request.Order_Id > 0)
                 {
                     if (request.Include_Sub_Project == true)
                     {
                         List<int> _ids = new List<int>();
                         _ids.Add((int)request.Order_Id);
-                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id == request.Order_Id);
+                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id != null && x.Main_Order_Id == request.Order_Id);
                         foreach (var item in _subProjects)
                         {
                             _ids.Add(item.Id);
@@ -268,7 +268,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (request.ProjectLeadId != null && request.ProjectLeadId != 0)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.ProjectLead_Id == request.ProjectLeadId).ToList();
+                    getAllOrders = getAllOrders.Where(x => x.ProjectLead_Id != null && x.ProjectLead_Id == request.ProjectLeadId);
                 }
 
                 if (request.Status != null && request.Status.Count > 0)
@@ -277,23 +277,23 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (request.StartDate != null)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_On >= request.StartDate);
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On >= request.StartDate);
                 }
                 if (request.EndDate != null)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_On <= request.EndDate);
+                    getAllOrders = getAllOrders.Where(x => x.Created_On != null && x.Created_On <= request.EndDate);
                 }
                 if (request.Category_Id != null && request.Category_Id != 0)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Category_Id == request.Category_Id);
+                    getAllOrders = getAllOrders.Where(x => x.Category_Id != null && x.Category_Id == request.Category_Id);
                 }
                 if (request.Type_Id != null && request.Type_Id != 0)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Type_Id == request.Type_Id);
+                    getAllOrders = getAllOrders.Where(x => x.Type_Id != null && x.Type_Id == request.Type_Id);
                 }
                 if (request.CreatedBy != null && request.CreatedBy != 0)
                 {
-                    getAllOrders = getAllOrders.Where(x => x.Created_By == request.CreatedBy);
+                    getAllOrders = getAllOrders.Where(x => x.Created_By != null && x.Created_By == request.CreatedBy);
                 }
             }
 
@@ -304,7 +304,7 @@ namespace Avalia.Urdal.API.Services
                     OrderReportResult reportItem = new OrderReportResult();
                     reportItem.Id = order.Id;
 
-                    reportItem.CreatedBy = order.Created_By;
+                    reportItem.CreatedBy = order.Created_By ?? 0;
                     var createdByObj = allUsers.FirstOrDefault(x => x.Id == reportItem.CreatedBy);
                     if (createdByObj != null)
                     {
