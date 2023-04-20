@@ -94,16 +94,22 @@ namespace Avalia.Urdal.API.Services
             };
 
             var content = new FormUrlEncodedContent(pairs);
-            _logger.LogInfo("UNI model passed in GetAccessTokenFromCode() : " + JsonConvert.SerializeObject(pairs));
             var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
             var resposnseText = await result.Content.ReadAsStringAsync();
-            _logger.LogInfo("UNI Response in GetAccessTokenFromCode() : " + resposnseText);
             var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
+            if (string.IsNullOrEmpty(tokenObj.access_token))
+            {
+                throw new Exception("UniMicro: Login Failed");
+            }
             return await updateTokenValues(model, tokenObj);
         }
 
         public async Task<UniMicroConfiguration> GetAccessTokenFromRefreshToken(UniMicroConfiguration model)
         {
+            if (string.IsNullOrEmpty(model.RefreshToken))
+            {
+                throw new Exception("UniMicro: Authentication failed (Refresh token is missing).");
+            }
             if (model.ExpiresIn < DateTime.Now) // reduced 10 mins for safety
             {
                 var httpClient = new HttpClient();
@@ -117,17 +123,12 @@ namespace Avalia.Urdal.API.Services
                 };
 
                 var content = new FormUrlEncodedContent(pairs);
-                _logger.LogInfo("UNI model passed in GetAccessTokenFromCode() : " + JsonConvert.SerializeObject(pairs));
                 var result = await httpClient.PostAsync(new Uri($"{_uniMicroAPIConfiguration.AuthUrl}token"), content);
                 var resposnseText = await result.Content.ReadAsStringAsync();
-                _logger.LogInfo("UNI Response in GetAccessTokenFromRefreshToken() : " + resposnseText);
                 var tokenObj = JsonConvert.DeserializeObject<UniMicroAccessTokenFromCodeModel>(resposnseText);
                 return await updateTokenValues(model, tokenObj);
             }
-            else
-            {
-                return model;
-            }
+            return model;
 
         }
 
@@ -135,7 +136,7 @@ namespace Avalia.Urdal.API.Services
         {
             model.AccessToken = tokenObj.access_token;
             model.RefreshToken = tokenObj.refresh_token;
-            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-5); // for safety
+            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety
             return await _uniMicroConfigRepository.Update(model);
         }
 
@@ -837,8 +838,8 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var _uniMicroConfiguration = await getUniMicroConfiguration();
-                if (string.IsNullOrEmpty(_uniMicroConfiguration.AccessToken)) throw new Exception("Accesstoken missing in uni configuration");
                 var accessTokenResult = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
+                if (string.IsNullOrEmpty(_uniMicroConfiguration.AccessToken)) throw new Exception("Accesstoken missing in uni configuration");
                 string accessToken = accessTokenResult.AccessToken;
                 var jwtSecurityToken = new JwtSecurityToken(accessToken);
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
