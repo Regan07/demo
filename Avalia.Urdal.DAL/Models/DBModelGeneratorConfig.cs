@@ -820,6 +820,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Group_Id { get; set; }
         public virtual string EarningGroups { get; set; }
         public virtual string Cordel_Id { get; set; }
+        public virtual int UniMicro_Id { get; set; }
     }
 
     /// <summary>
