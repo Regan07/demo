@@ -978,3 +978,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layou
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'layout', N'beta', N'Beta', N'Beta', N'Beta')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'rememberToResendIinoviceOrEHF')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'invoice', N'rememberToResendIinoviceOrEHF', N'Important: Remember to resend the invoice as either EHF or on Mail based on how it was completed (see the history)', N'Important: Remember to resend the invoice as either EHF or on Mail based on how it was completed (see the history)', N'Important: Remember to resend the invoice as either EHF or on Mail based on how it was completed (see the history)')
+END;
