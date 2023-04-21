@@ -1602,6 +1602,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var tsProduct = await _uniMicroServices.SyncWorkTypeAsProduct(obj);
+                if (tsProduct != null)
+                {
+                    obj.UniMicro_Id = tsProduct.ID;
+
+                    if (obj.Id != 0)
+                    {
+                        await _workTypesRepository.Update(obj);
+                    }
+                }
+            }
+
             return obj;
         }
 
