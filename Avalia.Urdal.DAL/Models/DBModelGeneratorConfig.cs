@@ -4092,6 +4092,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Cordel_Id { get; set; }
         public virtual int? EquipmentRentalId { get; set; }
         public virtual int? EquipmentRentalProductId { get; set; }
+        public virtual int? ExpenseItemId { get; set; }
     }
 
     /// <summary>
@@ -4250,6 +4251,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Vat { get; set; }
         public virtual int? EquipmentRentalId { get; set; }
         public virtual int? EquipmentRentalProductId { get; set; }
+        public virtual int? ExpenseItemId { get; set; }
     }
 
     /// <summary>
