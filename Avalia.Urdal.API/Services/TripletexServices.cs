@@ -2152,24 +2152,12 @@ namespace Avalia.Urdal.API.Services
             {
                 var tripletexConfiguration = await getTripletexConfiguration();
                 string _sessionToken = await returnSessionToken();
-
-                DateTime invoiceDateTo = DateTime.Now.AddYears(5); // added 5 years
-                DateTime invoiceDateFrom = DateTime.Now;
-
-                var tripletexInvoices = new List<TripletexInvoice>();
-
-                while ((tripletexInvoices == null || tripletexInvoices.Count == 0) && invoiceDateFrom > DateTime.Now.AddYears(-1))
+                string url = tripletexConfiguration.Api_Url + "/invoice/settings?fields=*";
+                var response = MakeGETRequest(url, _sessionToken);
+                var invoiceSettingObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoiceSetting>>(response);
+                if (invoiceSettingObj != null && invoiceSettingObj.value != null && invoiceSettingObj.value.nextInvoiceNumber != null)
                 {
-                    invoiceDateFrom = invoiceDateFrom.AddDays(-30);
-
-                    string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
-                    var result = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
-                    tripletexInvoices.AddRange(result);
-                }
-
-                if (tripletexInvoices != null && tripletexInvoices.Count > 0)
-                {
-                    lastInvoiceNumber = tripletexInvoices.Max(x => x.invoiceNumber);
+                    lastInvoiceNumber = (int)invoiceSettingObj.value.nextInvoiceNumber - 1;
                 }
             }
             catch (Exception ex)
