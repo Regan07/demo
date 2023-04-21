@@ -21,6 +21,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
         // Project Services
         Task<UniMicroProject> SyncProject(Project project);
+        Task<UniMicroProject> SyncProjectFromOrder(Order order);
         Task DeleteProject(Project project);
 
     }

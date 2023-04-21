@@ -539,12 +539,12 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var newProjectObj = await _uniMicroServices.SyncProject(project);
-                if (newProjectObj != null && newProjectObj.ID > 0)
-                {
-                    project.UniMicro_Id = newProjectObj.ID;
-                    await _projectsRepository.Update(project);
-                }
+                //var newProjectObj = await _uniMicroServices.SyncProject(project);
+                //if (newProjectObj != null && newProjectObj.ID > 0)
+                //{
+                //    project.UniMicro_Id = newProjectObj.ID;
+                //    await _projectsRepository.Update(project);
+                //}
             }
             return project;
         }
@@ -570,12 +570,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var newProjectObj = await _uniMicroServices.SyncProject(project);
-                if (newProjectObj != null && newProjectObj.ID > 0)
-                {
-                    project.UniMicro_Id = newProjectObj.ID;
-                    await _projectsRepository.Update(project);
-                }
+                //var newProjectObj = await _uniMicroServices.SyncProject(project);
+                //if (newProjectObj != null && newProjectObj.ID > 0)
+                //{
+                //    project.UniMicro_Id = newProjectObj.ID;
+                //    await _projectsRepository.Update(project);
+                //}
             }
             return project;
         }
@@ -595,7 +595,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                await _uniMicroServices.DeleteProject(project);
+                //await _uniMicroServices.DeleteProject(project);
             }
             return project;
         }
@@ -616,10 +616,10 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                foreach (var project in projects)
-                {
-                    await _uniMicroServices.DeleteProject(project);
-                }
+                //foreach (var project in projects)
+                //{
+                //    await _uniMicroServices.DeleteProject(project);
+                //}
             }
             return projects;
         }
@@ -1192,6 +1192,15 @@ namespace Avalia.Urdal.API.Services
                     order.PowerOfficeId = poId;
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var newProjectObj = await _uniMicroServices.SyncProjectFromOrder(order);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                    order.UniMicro_Id = newProjectObj.ID;
+                    await _ordersRepository.Update(order);
+                }
+            }
 
             return order;
         }
@@ -1220,6 +1229,15 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(order);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var newProjectObj = await _uniMicroServices.SyncProjectFromOrder(order);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                    order.UniMicro_Id = newProjectObj.ID;
+                    await _ordersRepository.Update(order);
+                }
+            }
 
             return order;
         }
@@ -1236,8 +1254,31 @@ namespace Avalia.Urdal.API.Services
             {
 
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+               await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+            }
 
             return order;
+        }
+
+        public async Task<List<Order>> On_OrderDelete(List<Order> orders)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+            }
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+            }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                foreach (var order in orders)
+                {
+                    await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+                }
+            }
+            return orders;
         }
         #endregion
 
