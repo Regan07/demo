@@ -495,7 +495,10 @@ namespace Avalia.Urdal.API.Services
                                         orderProduct.Product_Text = string.IsNullOrEmpty(orderLineObj.Product_Text) ? productObj.Name : orderLineObj.Product_Text;
                                         orderProduct.ProductGroupId = productObj.Group_Id;
                                     }
-
+                                    else
+                                    {
+                                        orderProduct.Product_Text = orderLineObj.Product_Text;
+                                    }
                                     orderProduct.Qty = orderLineObj.Qty;
                                     orderProduct.DateUsed = orderLineObj.DateUsed != null ? orderLineObj.DateUsed : DateTime.Now.Date;
                                     orderProduct = await _orderOverViewService.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
