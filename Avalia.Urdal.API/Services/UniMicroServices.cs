@@ -32,6 +32,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<WorkType> _workTypesRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly ILoggerManager _logger;
         private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
@@ -51,6 +53,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Product> productsRepository,
+            IDBRepository<WorkType> workTypesRepository,
+            IDBRepository<Hour> hoursRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -67,6 +71,8 @@ namespace Avalia.Urdal.API.Services
             _projectRepository = projectRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
             _productsRepository = productsRepository;
+            _workTypesRepository = workTypesRepository;
+            _hoursRepository = hoursRepository;
             _logger = logger;
         }
 
@@ -808,17 +814,35 @@ namespace Avalia.Urdal.API.Services
 
             var allProducts = await _productsRepository.GetAll();
             var allUnits = await _productUnitsRepository.GetAll();
+            var allWorkTypes = await _workTypesRepository.GetAll();
+            var allHours = await _hoursRepository.GetAll();
             int sortOrder = 1;
             foreach (var invoiceItem in invoiceItems)
             {
-                var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
                 var uniMicroOrderItem = new UniMicroInvoiceItem();
                 uniMicroOrderItem.ItemText = invoiceItem.Description;
                 uniMicroOrderItem.Unit = "EA"; // for test
-                if (productObj != null)
+                if (invoiceItem.Product_Id != null)
+                { 
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
+                    if (productObj != null && productObj.UniMicro_Id > 0)
+                    {
+                        uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
+                        uniMicroOrderItem.ItemText = productObj.Name;
+                    }
+                }
+                else if (invoiceItem.Hour_Ref_Id != null)
                 {
-                    uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
-                    uniMicroOrderItem.ItemText = productObj.Name;
+                    var hourObj = allHours.FirstOrDefault(x => x.Id == invoiceItem.Hour_Ref_Id);
+                    if (hourObj != null && hourObj.Work_Id != null)
+                    {
+                        var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
+                        if (workTypeObj != null && workTypeObj.UniMicro_Id > 0)
+                        {
+                            uniMicroOrderItem.ProductID = workTypeObj.UniMicro_Id;
+                            uniMicroOrderItem.ItemText = workTypeObj.Name;
+                        }
+                    }
                 }
                 if (invoiceItem.Unit_Id != null)
                 {
