@@ -496,6 +496,65 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<UniMicroProduct> SyncWorkTypeAsProduct(WorkType product)
+        {
+            try
+            {
+                string url = "api/biz/products";
+                string response = string.Empty;
+                if (product.UniMicro_Id == 0)
+                {
+                    var uniMicroCustomer = mapWorkTypeToUniMicroProduct(new UniMicroProduct(), product);
+                    response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+                }
+                else
+                {
+                    url = url + $"/{product.UniMicro_Id}";
+                    var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                    var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
+                    var uniMicroProduct = mapWorkTypeToUniMicroProduct(existUniMicroProduct, product);
+                    response = await MakeAPIRequest("PUT", url, uniMicroProduct);
+                }
+
+
+                var productObj = JsonConvert.DeserializeObject<UniMicroProduct>(response);
+                if (productObj._validationResults != null && productObj._validationResults.Count > 0)
+                {
+                    var results = productObj._validationResults.Values.First();
+                    var validationResults = JsonConvert.DeserializeObject<List<UniValidationResults>>(JsonConvert.SerializeObject(results));
+                    if (validationResults != null)
+                    {
+                        string validationMessage = string.Empty;
+                        foreach (var validationResult in validationResults)
+                        {
+                            validationMessage += validationResult.Message;
+                        }
+                        throw new Exception(validationMessage);
+                    }
+                }
+                return productObj;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}");
+            }
+        }
+
+        private UniMicroProduct mapWorkTypeToUniMicroProduct(UniMicroProduct uniMicroProduct, WorkType workType)
+        {
+            uniMicroProduct.Name = workType.Name;
+            uniMicroProduct.CostPrice = (double)(workType.Price ?? 0);
+            uniMicroProduct.PriceExVat = (double)(workType.Sale_Price ?? 0);
+            uniMicroProduct.VatTypeID = 11;//set as default 25%
+            uniMicroProduct.PriceIncVat = uniMicroProduct.PriceExVat + (uniMicroProduct.PriceExVat * (25 / 100));
+            uniMicroProduct.Type = "1"; // Default ID for now (1 -> LargerProdukt) in softrig producttype
+            uniMicroProduct.PartName = workType.Number;
+            uniMicroProduct.ExternalProductNumber = workType.Number;
+            if (uniMicroProduct.ID == 0) uniMicroProduct.Dimensions = new UniMicroDimensions();
+
+            return uniMicroProduct;
+        }
+
         private async Task<UniMicroProduct> mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
         {
             uniMicroProduct.Name = product.Name;
