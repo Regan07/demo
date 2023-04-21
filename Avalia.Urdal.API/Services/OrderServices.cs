@@ -396,10 +396,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var hour in getOverviewOrderHours)
                 {
                     overviewHoursIds.Add(hour.Entry_Id);
-
-                    var getHours = (decimal)hour.Qty;
-                    reportItem.TotalHours += getHours;
-
+                    reportItem.TotalHours += hour.Qty ?? 0;
                     reportItem.HoursCost += hour.Cost ?? 0;
                     decimal uninvoicedCost = 0;
                     if (hour.Invoice_Id == null && hour.Invoice_Item_Id == null)
@@ -410,35 +407,35 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var getOrderHours = getAllHours.Where(x => x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id)).ToList();
+            var getOrderHours = getAllHours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id)).ToList();
             if (getOrderHours != null)
             {
                 foreach (var hour in getOrderHours)
                 {
-                    var getHours = (decimal)hour.To_Invoice;
+                    var getHours = (decimal)(hour.To_Invoice ?? 0);
                     reportItem.TotalHours += getHours;
 
                     decimal workTypeCost = 0;
                     if (order.IsHourlyBased == true)
                     {
-                        workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
+                        workTypeCost = (decimal)(order.HourCostPrice ?? 0);
                     }
                     else
                     {
                         if (getHourCostFromEmployee)
                         {
-                            var hourUserObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
-                            workTypeCost = hourUserObj != null && hourUserObj.Cost_Per_Hour != null ? (decimal)hourUserObj.Cost_Per_Hour : 0;
+                            var hourUserObj = allUsers.FirstOrDefault(x => x.Id == (hour.User_Id ?? 0));
+                            if (hourUserObj != null && hourUserObj.Cost_Per_Hour != null)
+                            {
+                                workTypeCost = (decimal)(hourUserObj.Cost_Per_Hour ?? 0);
+                            }
                         }
                         else
                         {
-                            if (hour.Work_Id != null)
+                            var workTypeObj = workTypes.FirstOrDefault(x => x.Id == (hour.Work_Id ?? 0));
+                            if (workTypeObj != null && workTypeObj.Price != null)
                             {
-                                var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                                if (workTypeObj != null && workTypeObj.Price != null)
-                                {
-                                    workTypeCost = (decimal)workTypeObj.Price;
-                                }
+                                workTypeCost = (decimal)workTypeObj.Price;
                             }
                         }
                     }
@@ -458,7 +455,7 @@ namespace Avalia.Urdal.API.Services
             decimal sumOfSupplierInvoices = 0;
             if (!isFromProjectAndDontCalculateSupplierInvCost)
             {
-                var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
+                var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId != null && x.OrderId == order.Id);
                 if (supplierInvoices != null && supplierInvoices.Count() > 0)
                 {
 

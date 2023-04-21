@@ -197,6 +197,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
                     orderOverview.ProductGroupId = orderProduct.ProductGroupId;
                     orderOverview.ExpenseId = orderProduct.ExpenseId;
+                    orderOverview.ExpenseItemId = orderProduct.ExpenseItemId;
                     orderOverview.CheckListFormId = orderProduct.CheckListFormId;
                     orderOverview.CheckListRowId = orderProduct.CheckListRowId;
                     orderOverview.EquipmentRentalId = orderProduct.EquipmentRentalId;
