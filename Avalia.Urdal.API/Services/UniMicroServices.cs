@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_uniMicroConfiguration == null)
             {
-                _uniMicroConfiguration = new UniMicroConfiguration();
+               throw new Exception("UniMicro configuration is missing");
             }
             return _uniMicroConfiguration;
         }
@@ -838,9 +838,9 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var _uniMicroConfiguration = await getUniMicroConfiguration();
-                var accessTokenResult = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
+                _uniMicroConfiguration = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
                 if (string.IsNullOrEmpty(_uniMicroConfiguration.AccessToken)) throw new Exception("Accesstoken missing in uni configuration");
-                string accessToken = accessTokenResult.AccessToken;
+                string accessToken = _uniMicroConfiguration.AccessToken;
                 var jwtSecurityToken = new JwtSecurityToken(accessToken);
                 jwtSecurityToken.Payload.TryGetValue("AppFramework", out var baseUrl);
                 jwtSecurityToken.Payload.TryGetValue("companyKey", out var companyKey);
