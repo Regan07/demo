@@ -1477,7 +1477,7 @@ namespace Avalia.Urdal.API.Services
             {
                 productObj.VATId = 25;
             }
-           
+
             if (tripletexObj.productUnit != null)
             {
                 var unitObj = await getEntity<TripletexProductUnit>(tripletexObj.productUnit.url);
@@ -1609,12 +1609,12 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncUnitsFromTripletex(TripletexProductUnit tripletexObj)
         {
-            if(tripletexObj.commonCode == null)
+            if (tripletexObj.commonCode == null)
             {
                 tripletexObj.commonCode = String.Empty;
             }
 
-            ProductUnit unitObj = await _productUnitsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString() 
+            ProductUnit unitObj = await _productUnitsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString()
                                                                         || (!string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == tripletexObj.commonCode.ToLower()));
             if (unitObj == null)
             {
@@ -1907,10 +1907,10 @@ namespace Avalia.Urdal.API.Services
             line.unitCostCurrency = orderProduct.Net_Price != null ? (float)orderProduct.Net_Price : 0;
             line.unitPriceExcludingVatCurrency = orderProduct.Base_Price != null ? (float)orderProduct.Base_Price : 0;
 
-            if(invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
                 //if the invoice type is creditnote, then make discount to positive
-                if(line.discount < 0)
+                if (line.discount < 0)
                 {
                     line.discount = line.discount * -1;
                 }
@@ -2153,31 +2153,29 @@ namespace Avalia.Urdal.API.Services
                 var tripletexConfiguration = await getTripletexConfiguration();
                 string _sessionToken = await returnSessionToken();
 
-                DateTime invoiceDateTo = DateTime.Now.AddDays(1);
-                DateTime invoiceDateFrom = DateTime.Now.AddDays(-30);
+                DateTime invoiceDateTo = DateTime.Now.AddYears(5); // added 5 years
+                DateTime invoiceDateFrom = DateTime.Now;
 
-                var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED && x.Invoice_Date != null && x.Tripletex_Id != null);
-                if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
+                var tripletexInvoices = new List<TripletexInvoice>();
+
+                while ((tripletexInvoices == null || tripletexInvoices.Count == 0) && invoiceDateFrom > DateTime.Now.AddYears(-1))
                 {
-                    var recordWithMaxDate = allcompletedInovices.OrderByDescending(x => x.Invoice_Date).FirstOrDefault();
-                    if (recordWithMaxDate != null)
-                    {
-                        invoiceDateFrom = recordWithMaxDate.Invoice_Date.Value.AddDays(-1).Date;
-                    }
+                    invoiceDateFrom = invoiceDateFrom.AddDays(-30);
+
+                    string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
+                    var result = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
+                    tripletexInvoices.AddRange(result);
                 }
 
-                string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
-                var tripletexInvoices = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
                 if (tripletexInvoices != null && tripletexInvoices.Count > 0)
                 {
                     lastInvoiceNumber = tripletexInvoices.Max(x => x.invoiceNumber);
                 }
             }
-            catch(Exception)
+            catch (Exception ex)
             {
-
+                _logger.LogError("GetLastInvoiceNumber() : " + ex.ToString());
             }
-
             return lastInvoiceNumber;
         }
 
