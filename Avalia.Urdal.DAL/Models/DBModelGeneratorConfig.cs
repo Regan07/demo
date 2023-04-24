@@ -1095,6 +1095,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HideEquipmentDetailsOnInvoice { get; set; }
         public virtual DateTime? BudgetExceed_Notification_SentAt { get; set; }
         public virtual DateTime? Equipment_NextVisit_Reminder_SentAt { get; set; }
+        public virtual int? Order_Confirmation_Pdf_Template_File_Id { get; set; }
     }
 
     /// <summary>
