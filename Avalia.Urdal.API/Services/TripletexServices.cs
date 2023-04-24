@@ -1477,7 +1477,7 @@ namespace Avalia.Urdal.API.Services
             {
                 productObj.VATId = 25;
             }
-           
+
             if (tripletexObj.productUnit != null)
             {
                 var unitObj = await getEntity<TripletexProductUnit>(tripletexObj.productUnit.url);
@@ -1609,12 +1609,12 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncUnitsFromTripletex(TripletexProductUnit tripletexObj)
         {
-            if(tripletexObj.commonCode == null)
+            if (tripletexObj.commonCode == null)
             {
                 tripletexObj.commonCode = String.Empty;
             }
 
-            ProductUnit unitObj = await _productUnitsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString() 
+            ProductUnit unitObj = await _productUnitsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString()
                                                                         || (!string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == tripletexObj.commonCode.ToLower()));
             if (unitObj == null)
             {
@@ -1869,7 +1869,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private TripletexOrderLine mapOrderProductToOrderLine(InvoiceItem orderProduct, Product product, List<TripletexVatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
+        private TripletexOrderLine mapOrderProductToOrderLine(Invoice invoice, InvoiceItem orderProduct, Product product, List<TripletexVatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
         {
             TripletexOrderLine line = new TripletexOrderLine();
             //if (!string.IsNullOrEmpty(orderProduct.Tripletex_Id))
@@ -1906,6 +1906,16 @@ namespace Avalia.Urdal.API.Services
             line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;
             line.unitCostCurrency = orderProduct.Net_Price != null ? (float)orderProduct.Net_Price : 0;
             line.unitPriceExcludingVatCurrency = orderProduct.Base_Price != null ? (float)orderProduct.Base_Price : 0;
+
+            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                //if the invoice type is creditnote, then make discount to positive
+                if (line.discount < 0)
+                {
+                    line.discount = line.discount * -1;
+                }
+            }
+
             return line;
         }
 
@@ -2142,32 +2152,18 @@ namespace Avalia.Urdal.API.Services
             {
                 var tripletexConfiguration = await getTripletexConfiguration();
                 string _sessionToken = await returnSessionToken();
-
-                DateTime invoiceDateTo = DateTime.Now.AddDays(1);
-                DateTime invoiceDateFrom = DateTime.Now.AddDays(-30);
-
-                var allcompletedInovices = await _invoicesRepository.GetMultiple(x => x.Status == Constants.INVOICE_STATUS_COMPLETED && x.Invoice_Date != null && x.Tripletex_Id != null);
-                if (allcompletedInovices != null && allcompletedInovices.Count() > 0)
+                string url = tripletexConfiguration.Api_Url + "/invoice/settings?fields=*";
+                var response = MakeGETRequest(url, _sessionToken);
+                var invoiceSettingObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexInvoiceSetting>>(response);
+                if (invoiceSettingObj != null && invoiceSettingObj.value != null && invoiceSettingObj.value.nextInvoiceNumber != null)
                 {
-                    var recordWithMaxDate = allcompletedInovices.OrderByDescending(x => x.Invoice_Date).FirstOrDefault();
-                    if (recordWithMaxDate != null)
-                    {
-                        invoiceDateFrom = recordWithMaxDate.Invoice_Date.Value.AddDays(-1).Date;
-                    }
-                }
-
-                string additionalQueryParams = $"invoiceDateFrom={invoiceDateFrom.ToString(_tripletexDateFormat)}&invoiceDateTo={invoiceDateTo.ToString(_tripletexDateFormat)}";
-                var tripletexInvoices = getRecordsFromTripletex<TripletexInvoice>(_sessionToken, $"{tripletexConfiguration.Api_Url}/invoice", 0, _fetchTripletexRecordsCount, new List<TripletexInvoice>(), additionalQueryParams);
-                if (tripletexInvoices != null && tripletexInvoices.Count > 0)
-                {
-                    lastInvoiceNumber = tripletexInvoices.Max(x => x.invoiceNumber);
+                    lastInvoiceNumber = (int)invoiceSettingObj.value.nextInvoiceNumber - 1;
                 }
             }
-            catch(Exception)
+            catch (Exception ex)
             {
-
+                _logger.LogError("GetLastInvoiceNumber() : " + ex.ToString());
             }
-
             return lastInvoiceNumber;
         }
 
@@ -2199,7 +2195,7 @@ namespace Avalia.Urdal.API.Services
             foreach (var orderProduct in invoiceItems)
             {
                 var productObj = allProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
-                var tripletexOrderLine = mapOrderProductToOrderLine(orderProduct, productObj, vatIdAndPercentageMappings);
+                var tripletexOrderLine = mapOrderProductToOrderLine(invoice, orderProduct, productObj, vatIdAndPercentageMappings);
                 orderLines.Add(tripletexOrderLine);
             }
 

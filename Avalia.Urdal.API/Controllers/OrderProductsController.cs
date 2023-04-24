@@ -173,7 +173,7 @@ namespace Avalia.Urdal.API.Controllers
             List<string> productIds = new List<string>();
             if (list != null)
             {
-
+                var allOrderProductWithExpenseItemIdSet = await _dBRepository.GetMultiple(x  => x.ExpenseItemId != null && x.ExpenseItemId != 0);
                 for (int i = 0; i < list.Count; i++)
                 {
                     list[i].OrderId = id;
@@ -206,6 +206,11 @@ namespace Avalia.Urdal.API.Controllers
                                 var spDoc = await _documentManagementServices.UploadFile(sharePointId, tempFilePath, new Dictionary<string, object>());
                             }
                         }
+                    }
+                    if (list[i].ExpenseItemId != null && list[i].ExpenseItemId != 0)
+                    {
+                        var expenseItemOrderProduct = allOrderProductWithExpenseItemIdSet.FirstOrDefault(x => x.ExpenseItemId == list[i].ExpenseItemId);
+                        if (expenseItemOrderProduct != null) list[i].Id = expenseItemOrderProduct.Id;
                     }
                     if (list[i].Id != 0)
                     {
