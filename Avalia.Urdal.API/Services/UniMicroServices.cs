@@ -825,10 +825,24 @@ namespace Avalia.Urdal.API.Services
                 if (invoiceItem.Product_Id != null)
                 { 
                     var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
-                    if (productObj != null && productObj.UniMicro_Id > 0)
+                    if (productObj != null)
                     {
-                        uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
-                        uniMicroOrderItem.ItemText = productObj.Name;
+                        if (productObj.UniMicro_Id > 0)
+                        {
+                            uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
+                            uniMicroOrderItem.ItemText = productObj.Name;
+                        } else
+                        {
+                            //sync the product
+                            var uniProduct = await SyncProduct(productObj);
+                            if (uniProduct != null && uniProduct.ID > 0)
+                            {
+                                productObj.UniMicro_Id = uniProduct.ID;
+                                productObj = await _productsRepository.Update(productObj);
+                                uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
+                                uniMicroOrderItem.ItemText = productObj.Name;
+                            }
+                        }
                     }
                 }
                 else if (invoiceItem.Hour_Ref_Id != null)
@@ -837,10 +851,25 @@ namespace Avalia.Urdal.API.Services
                     if (hourObj != null && hourObj.Work_Id != null)
                     {
                         var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
-                        if (workTypeObj != null && workTypeObj.UniMicro_Id > 0)
+                        if (workTypeObj != null) 
                         {
-                            uniMicroOrderItem.ProductID = workTypeObj.UniMicro_Id;
-                            uniMicroOrderItem.ItemText = workTypeObj.Name;
+                            if (workTypeObj.UniMicro_Id > 0)
+                            {
+                                uniMicroOrderItem.ProductID = workTypeObj.UniMicro_Id;
+                                uniMicroOrderItem.ItemText = workTypeObj.Name;
+                            }
+                            else
+                            {
+                                //sync the product
+                                var uniProduct = await SyncWorkTypeAsProduct(workTypeObj);
+                                if (uniProduct != null && uniProduct.ID > 0)
+                                {
+                                    workTypeObj.TwentyFour7Id = uniProduct.ID;
+                                    workTypeObj = await _workTypesRepository.Update(workTypeObj);
+                                    uniMicroOrderItem.ProductID = workTypeObj.UniMicro_Id;
+                                    uniMicroOrderItem.ItemText = workTypeObj.Name;
+                                }
+                            }
                         }
                     }
                 }
