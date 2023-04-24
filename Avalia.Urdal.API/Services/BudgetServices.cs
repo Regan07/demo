@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.Services
 
                             //calculate Q4 costs 
                             {
-                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
                                 var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
                                 if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
                                 {
