@@ -627,3 +627,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'integration', N'roundingLine', N'Rounding line', N'Rounding line', N'Rounding line')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipmentRental' AND [Key] = 'pricePerDay')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'equipmentRental', N'pricePerDay', N'Price per day', N'Pris per dag', N'Price per day')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipmentRental' AND [Key] = 'startFee')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'equipmentRental', N'startFee', N'Start fee', N'Oppstart', N'Start fee')
+END;
