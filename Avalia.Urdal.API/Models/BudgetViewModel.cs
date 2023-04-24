@@ -9,6 +9,10 @@ namespace Avalia.Urdal.API.Models
         public decimal Quarter3_TotalInvoiceExVat { get; set; }
         public decimal Quarter4_TotalInvoiceExVat { get; set; }
         public string UpdatedBy_Username { get; set; }
+        public decimal Quarter1_TotalCost { get; set; }
+        public decimal Quarter2_TotalCost { get; set; }
+        public decimal Quarter3_TotalCost { get; set; }
+        public decimal Quarter4_TotalCost { get; set; }
     }
 
 }

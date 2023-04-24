@@ -17,19 +17,31 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Budget> _budgetsRepository;
         private readonly IMapper _mapper;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
+        private readonly IDBRepository<WorkType> _workTypeRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         public BudgetServices(IDBRepository<Budget> budgetsRepository,
             IMapper mapper,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Invoice> invoicesRepository,
-            IDBRepository<User> usersRepository)
+            IDBRepository<User> usersRepository,
+            IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<Hour> hoursRepository,
+            IDBRepository<WorkType> workTypeRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository)
         {
             _budgetsRepository = budgetsRepository;
             _mapper = mapper;
             _ordersRepository = ordersRepository;
             _invoicesRepository = invoicesRepository;
             _usersRepository = usersRepository;
+            _orderOverviewRepository = orderOverviewRepository;
+            _hoursRepository = hoursRepository;
+            _workTypeRepository = workTypeRepository;
+            _systemConfigRepository = systemConfigRepository;
         }
 
         public async Task<BudgetViewModel> GetView(int module, int id, int year)
@@ -89,6 +101,107 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                         }
+
+                        // order overview prodcts and hours total costs grouped by quarter
+                        var ordersOverviewProductsAndHours = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR));
+                        List<int> overviewHoursIds = ordersOverviewProductsAndHours.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).Select(x => x.Entry_Id).ToList();
+                        if (ordersOverviewProductsAndHours != null && ordersOverviewProductsAndHours.Count() > 0)
+                        {
+                            DateTime startDate = DateTime.Now;
+                            DateTime endDate = DateTime.Now;
+                            //calculate Q1 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
+                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
+                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
+                                {
+                                    viewModel.Quarter1_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                            //calculate Q2 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
+                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
+                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
+                                {
+                                    viewModel.Quarter2_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                            //calculate Q3 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
+                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
+                                {
+                                    viewModel.Quarter3_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                            //calculate Q4 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
+                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
+                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
+                                {
+                                    viewModel.Quarter4_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                        }
+
+                        // Calculate hours cost that are not added into order overview yet
+                        var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
+                        bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+                        var allUsers = await _usersRepository.GetAll();
+                        var allWorkTypes = await _workTypeRepository.GetAll();
+                        var ordersHours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
+                        if (ordersHours != null && ordersHours.Count() > 0)
+                        {
+                            DateTime startDate = DateTime.Now;
+                            DateTime endDate = DateTime.Now;
+
+                            //calculate Q1 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
+                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
+                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
+                                {
+                                    // Calculate total cost and add with exisitng total costs
+                                    viewModel.Quarter1_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
+                                }
+                            }
+                            
+                            //calculate Q2 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
+                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
+                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
+                                {
+                                    // Calculate total cost and add with exisitng total costs
+                                    viewModel.Quarter2_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
+                                }
+                            }
+
+                            //calculate Q3 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
+                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
+                                {
+                                    // Calculate total cost and add with exisitng total costs
+                                    viewModel.Quarter3_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
+                                }
+                            }
+
+                            //calculate Q4 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
+                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
+                                {
+                                    // Calculate total cost and add with exisitng total costs
+                                    viewModel.Quarter4_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
+                                }
+                            }
+                        }
                     }
 
                 }
@@ -119,6 +232,55 @@ namespace Avalia.Urdal.API.Services
             budget_ChartJsonData.series.Add(new Base_Chart_SeriesData() { name = "earning", data = new List<decimal> { viewObj.Quarter1_TotalInvoiceExVat, viewObj.Quarter2_TotalInvoiceExVat, viewObj.Quarter3_TotalInvoiceExVat, viewObj.Quarter4_TotalInvoiceExVat } });
 
             return budget_ChartJsonData;
+        }
+        private decimal GetHoursTotalCosts(IEnumerable<Hour> allHours, IEnumerable<WorkType> allWorkTypes, IEnumerable<User> allUsers, bool getHourCostFromEmployee, IEnumerable<Order> orders)
+        {
+            double hoursCost = 0;
+            if (allHours != null && allHours.Count() > 0)
+            {
+                var hoursGroupedByOrderIds = allHours.GroupBy(x => x.Order_Id);
+                if (hoursGroupedByOrderIds != null && hoursGroupedByOrderIds.Count() > 0)
+                {
+                    foreach(var hours in hoursGroupedByOrderIds)
+                    {
+                        float orderHourCostPrice = 0;
+                        var order = orders.FirstOrDefault(x => x.Id == hours.Key);
+                        if (order != null)
+                        {
+                            if (order.IsHourlyBased == true)
+                            {
+                                orderHourCostPrice = order.HourCostPrice != null ? (float)order.HourCostPrice : 0;
+                                hoursCost = hours.Sum(x => (float)x.To_Invoice * orderHourCostPrice);
+                            }
+                            else
+                            {
+                                foreach (var hour in hours)
+                                {
+                                    if (getHourCostFromEmployee)
+                                    {
+                                        var userObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
+                                        orderHourCostPrice = userObj != null && userObj.Cost_Per_Hour != null ? (float)userObj.Cost_Per_Hour : 0;
+                                    }
+                                    else
+                                    {
+                                        var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                                        if (workTypeObj != null)
+                                        {
+                                            orderHourCostPrice = workTypeObj.Price != null ? (float)workTypeObj.Price : 0;
+                                        }
+                                    }
+
+                                    if (orderHourCostPrice != 0)
+                                    {
+                                        hoursCost = hoursCost + ((float)hour.To_Invoice * orderHourCostPrice);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return (decimal)hoursCost;
         }
 
     }
