@@ -792,10 +792,24 @@ namespace Avalia.Urdal.API.Services
                 uniMicroInvoice.PaymentDueDate = invoice.Due_Date.Value.ToString("yyyy-MM-dd");
             }
             var customerObj = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
-            if (customerObj != null && customerObj.UniMicro_Id > 0)
+            if (customerObj != null)
             {
-                uniMicroInvoice.CustomerID = customerObj.UniMicro_Id;
-                uniMicroInvoice.CustomerName = customerObj.Name;
+                if (customerObj.UniMicro_Id > 0)
+                {
+                    uniMicroInvoice.CustomerID = customerObj.UniMicro_Id;
+                    uniMicroInvoice.CustomerName = customerObj.Name;
+                } else
+                {
+                    //sync the customer
+                    var uniCustomer = await SyncCustomer(customerObj);
+                    if (uniCustomer != null && uniCustomer.ID > 0)
+                    {
+                        customerObj.UniMicro_Id = uniCustomer.ID;
+                        customerObj = await _customerRepository.Update(customerObj);
+                        uniMicroInvoice.CustomerID = customerObj.UniMicro_Id;
+                        uniMicroInvoice.CustomerName = customerObj.Name;
+                    }
+                }
             }
             uniMicroInvoice.OurReference = invoice.OurReferenceName ?? String.Empty;
             uniMicroInvoice.YourReference = invoice.Your_Reference;
