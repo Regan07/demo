@@ -103,7 +103,9 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         // order overview prodcts and hours total costs grouped by quarter
-                        var ordersOverviewProductsAndHours = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR));
+                        var ordersOverviewProductsAndHours = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id)
+                        && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
+                        && x.Parent_Row == null || x.Parent_Row == 0);
                         List<int> overviewHoursIds = ordersOverviewProductsAndHours.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).Select(x => x.Entry_Id).ToList();
                         if (ordersOverviewProductsAndHours != null && ordersOverviewProductsAndHours.Count() > 0)
                         {
