@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -16,28 +17,28 @@ namespace Avalia.Urdal.API.Services
     public class VismaBusinessServices : IVismaBusinessServices
     {
         private readonly IDBRepository<VismaBusinessApiConfiguration> _vismaBusinessApiConfigRepository;
-        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
-        private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
+        private readonly IDBRepository<SalesAccount> _saleAccountsRepository;
         private readonly ILoggerManager _logger;
 
         public VismaBusinessServices(
             IDBRepository<VismaBusinessApiConfiguration> vismaBusinessApiConfigRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<Customer> customerRepository,
             IDBRepository<Invoice> invoiceRepository,
+            IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
+            IDBRepository<SalesAccount> saleAccountsRepository,
             ILoggerManager logger)
         {
             _vismaBusinessApiConfigRepository = vismaBusinessApiConfigRepository;
-            _customerAddressRepository = customerAddressRepository;
-            _customerRepository = customerRepository;
             _invoiceRepository = invoiceRepository;
+            _invoiceItemsRepository = invoiceItemsRepository;
             _orderRepository = orderRepository;
             _orderCategoryRepository = orderCategoryRepository;
+            _saleAccountsRepository = saleAccountsRepository;
             _logger = logger;
         }
 
@@ -252,7 +253,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     orderCategory = await _orderCategoryRepository.GetById(orderObj.Category_Id ?? 0);
                 }
-                var vismaOrder = mapInvoiceToVismaOrder(invoice, configModel, orderCategory, newCustomerSyncedToVisma);
+                var vismaOrder = await mapInvoiceToVismaOrder(invoice, configModel, orderCategory, newCustomerSyncedToVisma);
 
                 var response = await MakeAPIRequest("POST", "Batches?updateBatch=false", vismaOrder);
                 vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
@@ -278,9 +279,12 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private VismaBusinessBatch mapInvoiceToVismaOrder(Invoice invoice, VismaBusinessApiConfiguration configModel,
+        private async Task<VismaBusinessBatch> mapInvoiceToVismaOrder(Invoice invoice, VismaBusinessApiConfiguration configModel,
             OrderCategory orderCategory, Customer newCustomerSyncedWithVisma = null)
         {
+            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+            var allSaleAccounts = await _saleAccountsRepository.GetAll();
+
             var vismaBatch = new VismaBusinessBatch();
             vismaBatch.origin = 1; // Manual register
             if (invoice.Type == 1)
@@ -316,7 +320,7 @@ namespace Avalia.Urdal.API.Services
             vismaBatch.vouchers = new List<VismaBusinessVocher>();
 
             int orderCustomerNumber = 0;
-            int orderCatetoryForCreditAccount = 0;
+            int orderCategoryForCreditAccount = 0;
 
             if (newCustomerSyncedWithVisma != null)
             {
@@ -337,12 +341,14 @@ namespace Avalia.Urdal.API.Services
 
                 if (Int32.TryParse(orderCategory.Name, out creditNumber))
                 {
-                    orderCatetoryForCreditAccount = creditNumber;
+                    orderCategoryForCreditAccount = creditNumber;
                 }
             }
 
+            var totalInvoiceSum = invoiceItems.Sum(x => x.Price);
+
             var invoiceVocher = new VismaBusinessVocher();
-            invoiceVocher.creditAccountNo = orderCatetoryForCreditAccount;
+            invoiceVocher.creditAccountNo = orderCategoryForCreditAccount;
             invoiceVocher.creditTaxCode = 0;
             invoiceVocher.debitAccountNo = orderCustomerNumber;
             invoiceVocher.debitTaxCode = 0;
@@ -362,9 +368,12 @@ namespace Avalia.Urdal.API.Services
                 invoiceVocher.text = configModel.CreditNoteVoucherName;
             }
             invoiceVocher.currencyNo = configModel.CurrencyNo ?? 0;
-            invoiceVocher.amountDomestic = invoice.Grand_Total ?? 0;
-            invoiceVocher.amountInCurrency = invoice.Grand_Total ?? 0;
+            invoiceVocher.amountDomestic = totalInvoiceSum ?? 0;
+            invoiceVocher.amountInCurrency = totalInvoiceSum ?? 0;
             vismaBatch.vouchers.Add(invoiceVocher);
+
+            //if(invoiceItems.Any(x =>x.sale))
+            //var groupedByAccountList = invoiceItems.GroupBy(x =>x.)
 
             return vismaBatch;
         }

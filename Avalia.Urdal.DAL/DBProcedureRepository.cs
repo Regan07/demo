@@ -3,6 +3,7 @@ using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Offer;
+using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
@@ -904,5 +905,16 @@ namespace Avalia.Urdal.DAL
         }
 
         #endregion WarehouseProcedures
+
+        #region Production
+        public async Task<IEnumerable<ProductStockModel>> GetProductStockModels()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductStockModel>("P_GetRawMaterialStocksWithWarehouseAndLocation", null, commandType: CommandType.StoredProcedure);
+            }
+        }
+        #endregion
     }
 }

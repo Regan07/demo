@@ -208,6 +208,7 @@ namespace Avalia.Urdal.API.Services
                     if (productObj != null)
                     {
                         orderOverview.Product_Id = productObj.Id;
+                        orderOverview.SaleAccountId = productObj.SalesAccountId;
                         orderOverview.Is_Rate = productObj.Is_Rate;
                         if (string.IsNullOrEmpty(orderProduct.ProductNumber))
                         {
