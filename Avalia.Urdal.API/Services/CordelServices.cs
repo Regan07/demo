@@ -95,7 +95,7 @@ namespace Avalia.Urdal.API.Services
         #region Order
         public async Task<CordelOrder> SyncOrder(Order order)
         {
-            var uniqueId = Guid.NewGuid().ToString();
+            var uniqueId = DateTime.Now.ToString("yyyyMMddHHmmssfff");
             var payload = await mapCordelOrder(order, uniqueId);
             var response = await MakeAPIRequest("POST", "Orders", payload);
             var cordelOrder = JsonConvert.DeserializeObject<CordelOrder>(response);
@@ -103,13 +103,15 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var workingHour in cordelOrder.WorkingHours)
                 {
-                    var hourId = CommonHelper.ParseStringToInt(workingHour.ExternalId);
+                    var hourIdStr = workingHour.ExternalId.Replace($"{uniqueId}_", "");
+                    var hourId = CommonHelper.ParseStringToInt(hourIdStr);
                     if (hourId > 0)
                     {
                         var hourObj = await _hourRepository.GetById(hourId);
                         if (hourObj != null)
                         {
                             hourObj.Cordel_Id = workingHour.Id;
+                            await _hourRepository.Update(hourObj);
                         }
                     }
                 }
@@ -202,7 +204,7 @@ namespace Avalia.Urdal.API.Services
             }
 
 
-            cordelWorkingHour.ExternalId = hour.Id.ToString();
+            cordelWorkingHour.ExternalId = $"{uniqueId}_{hour.Id}";
             return cordelWorkingHour;
         }
 
