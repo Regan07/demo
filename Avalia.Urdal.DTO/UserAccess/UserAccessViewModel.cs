@@ -59,6 +59,7 @@ namespace Avalia.Urdal.DTO.UserAccess
         public string En_Name { get; set; }
         public string No_Name { get; set; }
         public string Po_Name { get; set; }
+        public string Sw_Name { get; set; }
         public List<UserMenus> ChildPages { get; set; }
     }
     public class UserMenusResponse

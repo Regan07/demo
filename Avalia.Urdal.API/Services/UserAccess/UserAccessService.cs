@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
             List<UserAccessList> mobileMenus = new List<UserAccessList>();
             try
             {
-                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId,wp.Icon,wp.Is_Mobile_Page,wp.Name_NO,wp.Name_EN,wp.Name_PO,wp.Name_SW,wp.Order_No,wp.Is_Setting_Page,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,
+                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId, wp.Icon,wp.Is_Mobile_Page, wp.Name_NO, wp.Name_EN, wp.Name_PO, wp.Name_SW,wp.Order_No,wp.Is_Setting_Page,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,
                                 Name = CASE @language
 		                            When 'en' then wp.Name_EN
 		                            When 'no' then wp.Name_NO
@@ -245,7 +245,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             TranslationKey = subPage.TranslationKey,
                             En_Name = subPage.En_Name,
                             No_Name = subPage.No_Name,
-                            Po_Name = subPage.Po_Name
+                            Po_Name = subPage.Po_Name,
+                            Sw_Name = subPage.Sw_Name
                         });
                         _hasChildPage = true;
                     }
@@ -263,7 +264,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         TranslationKey = item.TranslationKey,
                         En_Name = item.En_Name,
                         No_Name = item.No_Name,
-                        Po_Name = item.Po_Name
+                        Po_Name = item.Po_Name,
+                        Sw_Name = item.Sw_Name
                     });
 
                 }
@@ -288,6 +290,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             En_Name = item.En_Name,
                             No_Name = item.No_Name,
                             Po_Name = item.Po_Name,
+                            Sw_Name = item.Sw_Name,
                             WebPageId = subPage.WebPageId,
                         });
                         _hasChildPage = true;
@@ -306,7 +309,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         TranslationKey = item.TranslationKey,
                         En_Name = item.En_Name,
                         No_Name = item.No_Name,
-                        Po_Name = item.Po_Name
+                        Po_Name = item.Po_Name,
+                        Sw_Name = item.Sw_Name
                     });
 
                 }
@@ -348,7 +352,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
 		                        When 'po' then wp.Name_PO
 		                        When 'sw' then wp.Name_SW
 	                        End,
-                        wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey from WebPage as wp  
+                        wp.Name_EN as en_name, wp.Name_NO as no_name, wp.Name_PO as po_name, wp.Name_SW as sw_name, wp.TranslationKey as translationkey from WebPage as wp  
                         where  Is_Mobile_Page=0 and wp.IsEnabled=1";
 
                 webParameters.Add("@language", language);
@@ -372,7 +376,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             TranslationKey = subPage.TranslationKey,
                             En_Name = subPage.En_Name,
                             No_Name = subPage.No_Name,
-                            Po_Name = subPage.Po_Name
+                            Po_Name = subPage.Po_Name,
+                            Sw_Name = subPage.Sw_Name
                         });
                         _hasChildPage = true;
                     }
@@ -390,7 +395,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         TranslationKey = item.TranslationKey,
                         En_Name = item.En_Name,
                         No_Name = item.No_Name,
-                        Po_Name = item.Po_Name
+                        Po_Name = item.Po_Name,
+                        Sw_Name = item.Sw_Name
                     });
 
                 }
@@ -406,9 +412,9 @@ namespace Avalia.Urdal.API.Services.UserAccess
 		                        When 'po' then wp.Name_PO
 		                        When 'sw' then wp.Name_SW
 	                        End,
-                            1 as [type], wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
+                            1 as [type], wp.Name_EN as en_name, wp.Name_NO as no_name, wp.Name_PO as po_name, wp.Name_Sw as sw_name, wp.TranslationKey as translationkey  from WebPage as wp  where  Is_Mobile_Page=1 and wp.IsEnabled=1
                         union all
-                        select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type], '' as en_name, '' as no_name, '' as translationkey from Modules where [Type]=2 and IsEnabled=1  ";
+                        select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type], '' as en_name, '' as no_name, '' as po_name, '' as sw_name, '' as translationkey from Modules where [Type]=2 and IsEnabled=1  ";
                 parameters.Add("@language", language);
 
 
@@ -433,7 +439,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             TranslationKey = item.TranslationKey,
                             En_Name = item.En_Name,
                             No_Name = item.No_Name,
-                            Po_Name = item.Po_Name
+                            Po_Name = item.Po_Name,
+                            Sw_Name = item.Sw_Name
                         });
                         _hasChildPage = true;
                     }
@@ -453,7 +460,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         TranslationKey = item.TranslationKey,
                         En_Name = item.En_Name,
                         No_Name = item.No_Name,
-                        Po_Name = item.Po_Name
+                        Po_Name = item.Po_Name,
+                        Sw_Name = item.Sw_Name
                     });
 
                 }
