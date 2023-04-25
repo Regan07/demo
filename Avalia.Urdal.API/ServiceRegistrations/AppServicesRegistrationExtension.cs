@@ -11,6 +11,7 @@ using Avalia.Urdal.API.Services.Hours;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.NotificationServices;
+using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.API.Services.UserAccess;
 using Avalia.Urdal.DAL.AllChartsDAL;
 using Microsoft.Extensions.DependencyInjection;
@@ -121,6 +122,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDefaultMailContentServices, DefaultMailContentServices>();
 
             services.AddScoped<IChemicalListServices, ChemicalListServices>();
+            services.AddScoped<IProductionOrderServices, ProductionOrderServices>();
         }
     }
 }

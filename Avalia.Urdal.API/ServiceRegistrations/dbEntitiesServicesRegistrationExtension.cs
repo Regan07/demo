@@ -666,6 +666,45 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OrderRentalApproval>, DBRepository<OrderRentalApproval>>();
             services.AddScoped<IPDOData<OrderRentalApproval>, PDOData<OrderRentalApproval>>();
+
+            services.AddScoped<IDBRepository<WorkflowState>, DBRepository<WorkflowState>>();
+            services.AddScoped<IPDOData<WorkflowState>, PDOData<WorkflowState>>();
+
+            services.AddScoped<IDBRepository<ProductWorkFlow>, DBRepository<ProductWorkFlow>>();
+            services.AddScoped<IPDOData<ProductWorkFlow>, PDOData<ProductWorkFlow>>();
+
+            services.AddScoped<IDBRepository<CalendarMeetingState>, DBRepository<CalendarMeetingState>>();
+            services.AddScoped<IPDOData<CalendarMeetingState>, PDOData<CalendarMeetingState>>();
+
+            services.AddScoped<IDBRepository<CalendarMeetingType>, DBRepository<CalendarMeetingType>>();
+            services.AddScoped<IPDOData<CalendarMeetingType>, PDOData<CalendarMeetingType>>();
+
+            services.AddScoped<IDBRepository<ProductionOrder>, DBRepository<ProductionOrder>>();
+            services.AddScoped<IPDOData<ProductionOrder>, PDOData<ProductionOrder>>();
+
+            services.AddScoped<IDBRepository<ProductionOrderItem>, DBRepository<ProductionOrderItem>>();
+            services.AddScoped<IPDOData<ProductionOrderItem>, PDOData<ProductionOrderItem>>();
+
+            services.AddScoped<IDBRepository<ProductionOrderItemHistory>, DBRepository<ProductionOrderItemHistory>>();
+            services.AddScoped<IPDOData<ProductionOrderItemHistory>, PDOData<ProductionOrderItemHistory>>();
+
+            services.AddScoped<IDBRepository<ProductionProduct>, DBRepository<ProductionProduct>>();
+            services.AddScoped<IPDOData<ProductionProduct>, PDOData<ProductionProduct>>();
+
+            services.AddScoped<IDBRepository<ReturnForm>, DBRepository<ReturnForm>>();
+            services.AddScoped<IPDOData<ReturnForm>, PDOData<ReturnForm>>();
+
+            services.AddScoped<IDBRepository<ReturnProduction>, DBRepository<ReturnProduction>>();
+            services.AddScoped<IPDOData<ReturnProduction>, PDOData<ReturnProduction>>();
+
+            services.AddScoped<IDBRepository<ReturnProductionHistory>, DBRepository<ReturnProductionHistory>>();
+            services.AddScoped<IPDOData<ReturnProductionHistory>, PDOData<ReturnProductionHistory>>();
+
+            services.AddScoped<IDBRepository<ReturnProductionItem>, DBRepository<ReturnProductionItem>>();
+            services.AddScoped<IPDOData<ReturnProductionItem>, PDOData<ReturnProductionItem>>();
+
+            services.AddScoped<IDBRepository<WorkOrderColumn>, DBRepository<WorkOrderColumn>>();
+            services.AddScoped<IPDOData<WorkOrderColumn>, PDOData<WorkOrderColumn>>();
         }
     }
 }

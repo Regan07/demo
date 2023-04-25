@@ -2,6 +2,7 @@
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Offer;
+using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
@@ -101,5 +102,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<SupplierProductPackage>> GetSupplierProductpakage(DynamicParameters parameters);
 
         #endregion WarehouseProcedures
+        Task<IEnumerable<ProductStockModel>> GetProductStockModels();
     }
 }
