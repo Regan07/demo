@@ -48,6 +48,15 @@ namespace Avalia.Urdal.API.Services
         private async Task<CordelCustomer> mapCordelCustomer(Customer customer)
         {
             CordelCustomer cordelCustomer = new CordelCustomer();
+            if (customer.Cordel_Id != null && customer.Cordel_Id > 0)
+            {
+                var response = await MakeAPIRequest("GET", $"Customers/{customer.Cordel_Id}", cordelCustomer);
+                var cordelCustomers = JsonConvert.DeserializeObject<List<CordelCustomer>>(response);
+                if (cordelCustomers != null && cordelCustomers.Count > 0)
+                {
+                    cordelCustomer = cordelCustomers.FirstOrDefault();
+                }
+            }
             string firstName = string.Empty;
             string lastName = string.Empty;
             CommonHelper.GetFirstAndLastNameFromName(customer.Name, out firstName, out lastName);

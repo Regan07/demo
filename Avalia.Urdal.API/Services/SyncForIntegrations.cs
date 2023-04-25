@@ -311,6 +311,15 @@ namespace Avalia.Urdal.API.Services
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
                     updateNeeded = true;
                 }
+                if (_enabledIntegrations.Contains(Integrations.CORDEL))
+                {
+                    var cordelCustomer = await _cordelServices.SyncCustomer(customer);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customer.Cordel_Id = cordelCustomer.CustomerNumber;
+                        updateNeeded = true;
+                    }
+                }
             }
             if (updateNeeded)
             {
