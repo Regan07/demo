@@ -75,6 +75,7 @@ namespace Avalia.Urdal.API.Controllers
                     wheelModel.Circles = new List<HSECircleModel>();
                     List<HSECircleModel> hSECircles = new List<HSECircleModel>();
                     var circles = listOfCircles.Where(x => x.HSEWheelId == hSEWheel.Id);
+                    circles = circles.ToList().OrderBy(x => x.SortOrder_No);
                     var clonedCircles = JsonConvert.SerializeObject(circles);
                     List<HSECircleModel> allHSEWheelCircles = JsonConvert.DeserializeObject<List<HSECircleModel>>(clonedCircles);
 

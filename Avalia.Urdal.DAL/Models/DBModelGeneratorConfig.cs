@@ -3819,6 +3819,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DueDate { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual DateTime? NextDueDate { get; set; }
+        public virtual int? SortOrder_No { get; set; }
     }
 
     /// <summary>
