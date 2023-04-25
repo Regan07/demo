@@ -32,6 +32,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBRepository<WorkType> _workTypesRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly ILoggerManager _logger;
         private readonly string _uniMicroDateFormat = "yyyy-MM-dd";
@@ -51,6 +53,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectRepository,
             IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Product> productsRepository,
+            IDBRepository<WorkType> workTypesRepository,
+            IDBRepository<Hour> hoursRepository,
             ILoggerManager logger)
         {
             _configuration = configuration;
@@ -67,6 +71,8 @@ namespace Avalia.Urdal.API.Services
             _projectRepository = projectRepository;
             _invoiceItemsRepository = invoiceItemsRepository;
             _productsRepository = productsRepository;
+            _workTypesRepository = workTypesRepository;
+            _hoursRepository = hoursRepository;
             _logger = logger;
         }
 
@@ -496,6 +502,65 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task<UniMicroProduct> SyncWorkTypeAsProduct(WorkType product)
+        {
+            try
+            {
+                string url = "api/biz/products";
+                string response = string.Empty;
+                if (product.UniMicro_Id == 0)
+                {
+                    var uniMicroCustomer = mapWorkTypeToUniMicroProduct(new UniMicroProduct(), product);
+                    response = await MakeAPIRequest("POST", url, uniMicroCustomer);
+                }
+                else
+                {
+                    url = url + $"/{product.UniMicro_Id}";
+                    var existUniMicroProductStr = await MakeAPIRequest("GET", url, null);
+                    var existUniMicroProduct = JsonConvert.DeserializeObject<UniMicroProduct>(existUniMicroProductStr);
+                    var uniMicroProduct = mapWorkTypeToUniMicroProduct(existUniMicroProduct, product);
+                    response = await MakeAPIRequest("PUT", url, uniMicroProduct);
+                }
+
+
+                var productObj = JsonConvert.DeserializeObject<UniMicroProduct>(response);
+                if (productObj._validationResults != null && productObj._validationResults.Count > 0)
+                {
+                    var results = productObj._validationResults.Values.First();
+                    var validationResults = JsonConvert.DeserializeObject<List<UniValidationResults>>(JsonConvert.SerializeObject(results));
+                    if (validationResults != null)
+                    {
+                        string validationMessage = string.Empty;
+                        foreach (var validationResult in validationResults)
+                        {
+                            validationMessage += validationResult.Message;
+                        }
+                        throw new Exception(validationMessage);
+                    }
+                }
+                return productObj;
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Something went wrong during UniMicro syncing! {ex.Message.ToString()}");
+            }
+        }
+
+        private UniMicroProduct mapWorkTypeToUniMicroProduct(UniMicroProduct uniMicroProduct, WorkType workType)
+        {
+            uniMicroProduct.Name = workType.Name;
+            uniMicroProduct.CostPrice = (double)(workType.Price ?? 0);
+            uniMicroProduct.PriceExVat = (double)(workType.Sale_Price ?? 0);
+            uniMicroProduct.VatTypeID = 11;//set as default 25%
+            uniMicroProduct.PriceIncVat = uniMicroProduct.PriceExVat + (uniMicroProduct.PriceExVat * (25 / 100));
+            uniMicroProduct.Type = "1"; // Default ID for now (1 -> LargerProdukt) in softrig producttype
+            uniMicroProduct.PartName = workType.Number;
+            uniMicroProduct.ExternalProductNumber = workType.Number;
+            if (uniMicroProduct.ID == 0) uniMicroProduct.Dimensions = new UniMicroDimensions();
+
+            return uniMicroProduct;
+        }
+
         private async Task<UniMicroProduct> mapProductToUniMicroProduct(UniMicroProduct uniMicroProduct, Product product)
         {
             uniMicroProduct.Name = product.Name;
@@ -727,10 +792,24 @@ namespace Avalia.Urdal.API.Services
                 uniMicroInvoice.PaymentDueDate = invoice.Due_Date.Value.ToString("yyyy-MM-dd");
             }
             var customerObj = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
-            if (customerObj != null && customerObj.UniMicro_Id > 0)
+            if (customerObj != null)
             {
-                uniMicroInvoice.CustomerID = customerObj.UniMicro_Id;
-                uniMicroInvoice.CustomerName = customerObj.Name;
+                if (customerObj.UniMicro_Id > 0)
+                {
+                    uniMicroInvoice.CustomerID = customerObj.UniMicro_Id;
+                    uniMicroInvoice.CustomerName = customerObj.Name;
+                } else
+                {
+                    //sync the customer
+                    var uniCustomer = await SyncCustomer(customerObj);
+                    if (uniCustomer != null && uniCustomer.ID > 0)
+                    {
+                        customerObj.UniMicro_Id = uniCustomer.ID;
+                        customerObj = await _customerRepository.Update(customerObj);
+                        uniMicroInvoice.CustomerID = customerObj.UniMicro_Id;
+                        uniMicroInvoice.CustomerName = customerObj.Name;
+                    }
+                }
             }
             uniMicroInvoice.OurReference = invoice.OurReferenceName ?? String.Empty;
             uniMicroInvoice.YourReference = invoice.Your_Reference;
@@ -749,17 +828,64 @@ namespace Avalia.Urdal.API.Services
 
             var allProducts = await _productsRepository.GetAll();
             var allUnits = await _productUnitsRepository.GetAll();
+            var allWorkTypes = await _workTypesRepository.GetAll();
+            var allHours = await _hoursRepository.GetAll();
             int sortOrder = 1;
             foreach (var invoiceItem in invoiceItems)
             {
-                var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
                 var uniMicroOrderItem = new UniMicroInvoiceItem();
                 uniMicroOrderItem.ItemText = invoiceItem.Description;
                 uniMicroOrderItem.Unit = "EA"; // for test
-                if (productObj != null)
+                if (invoiceItem.Product_Id != null)
+                { 
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
+                    if (productObj != null)
+                    {
+                        if (productObj.UniMicro_Id > 0)
+                        {
+                            uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
+                            uniMicroOrderItem.ItemText = productObj.Name;
+                        } else
+                        {
+                            //sync the product
+                            var uniProduct = await SyncProduct(productObj);
+                            if (uniProduct != null && uniProduct.ID > 0)
+                            {
+                                productObj.UniMicro_Id = uniProduct.ID;
+                                productObj = await _productsRepository.Update(productObj);
+                                uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
+                                uniMicroOrderItem.ItemText = productObj.Name;
+                            }
+                        }
+                    }
+                }
+                else if (invoiceItem.Hour_Ref_Id != null)
                 {
-                    uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
-                    uniMicroOrderItem.ItemText = productObj.Name;
+                    var hourObj = allHours.FirstOrDefault(x => x.Id == invoiceItem.Hour_Ref_Id);
+                    if (hourObj != null && hourObj.Work_Id != null)
+                    {
+                        var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
+                        if (workTypeObj != null) 
+                        {
+                            if (workTypeObj.UniMicro_Id > 0)
+                            {
+                                uniMicroOrderItem.ProductID = workTypeObj.UniMicro_Id;
+                                uniMicroOrderItem.ItemText = workTypeObj.Name;
+                            }
+                            else
+                            {
+                                //sync the product
+                                var uniProduct = await SyncWorkTypeAsProduct(workTypeObj);
+                                if (uniProduct != null && uniProduct.ID > 0)
+                                {
+                                    workTypeObj.TwentyFour7Id = uniProduct.ID;
+                                    workTypeObj = await _workTypesRepository.Update(workTypeObj);
+                                    uniMicroOrderItem.ProductID = workTypeObj.UniMicro_Id;
+                                    uniMicroOrderItem.ItemText = workTypeObj.Name;
+                                }
+                            }
+                        }
+                    }
                 }
                 if (invoiceItem.Unit_Id != null)
                 {

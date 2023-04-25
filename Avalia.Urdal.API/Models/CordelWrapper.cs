@@ -35,9 +35,9 @@ namespace Avalia.Urdal.API.Models
         public CordelPostalAddress SiteAddress { get; set; }
         public string CustomerReference { get; set; }
         public string OurReference { get; set; }
-        public DateTime OrderDate { get; set; }
-        public DateTime StartDate { get; set; }
-        public DateTime EndDate { get; set; }
+        public string OrderDate { get; set; }
+        public string StartDate { get; set; }
+        public string EndDate { get; set; }
         public string Note { get; set; }
         public string InternalNote { get; set; }
         public List<CordelWorkingHour> WorkingHours { get; set; }
