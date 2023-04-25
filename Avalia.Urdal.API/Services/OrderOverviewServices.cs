@@ -1470,7 +1470,7 @@ namespace Avalia.Urdal.API.Services
 
                     foreach (var hour in hoursGrouped)
                     {
-                        OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                        OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Order_Id == hour.Order_Id && x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
                         //if (_breakTime != 0)
                         //{
                         //    _breakTime = (float)(hour.To_Invoice = hour.To_Invoice - _breakTime);
