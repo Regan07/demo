@@ -523,6 +523,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Setting_Page { get; set; }
         public virtual string TranslationKey { get; set; }
         public virtual string Name_PO { get; set; }
+        public virtual string Name_SW { get; set; }
     }
 
     /// <summary>
@@ -3636,6 +3637,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string En_Value { get; set; }
         public virtual string No_Value { get; set; }
         public virtual string Po_Value { get; set; }
+        public virtual string Sw_Value { get; set; }
     }
 
     /// <summary>
