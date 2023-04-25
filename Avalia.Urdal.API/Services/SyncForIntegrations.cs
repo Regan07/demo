@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IShopboxServices _shopboxServices;
         private readonly IOpencartServices _opencartServices;
         private readonly IVismaBusinessServices _vismaBusinessServices;
+        private readonly ICordelServices _cordelServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             IShopboxServices shopboxServices,
             IOpencartServices opencartServices,
             IVismaBusinessServices vismaBusinessServices,
+            ICordelServices cordelServices,
 
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
@@ -76,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             _shopboxServices = shopboxServices;
             _opencartServices = opencartServices;
             _vismaBusinessServices = vismaBusinessServices;
+            _cordelServices = cordelServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -202,6 +205,15 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
                 {
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.CORDEL))
+                {
+                    var cordelCustomer = await _cordelServices.SyncCustomer(customer);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customer.Cordel_Id = cordelCustomer.CustomerNumber;
+                    }
                 }
             }
 

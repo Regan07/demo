@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -18,20 +19,64 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CordelConfiguration> _cordelConfigRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly ILoggerManager _logger;
 
         public CordelServices(
             IDBRepository<CordelConfiguration> cordelConfigRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             ILoggerManager logger)
         {
             _cordelConfigRepository = cordelConfigRepository;
             _workTypesRepository = workTypesRepository;
             _customerRepository = customerRepository;
+            _customerAddressRepository = customerAddressRepository;
             _logger = logger;
         }
 
+        #region Customer
+        public async Task<CordelCustomer> SyncCustomer(Customer customer)
+        {
+            var cordelCustomer = await mapCordelCustomer(customer);
+            var response = await MakeAPIRequest("POST", "Customers", cordelCustomer);
+            cordelCustomer = JsonConvert.DeserializeObject<CordelCustomer>(response);
+            return cordelCustomer;
+        }
+
+        private async Task<CordelCustomer> mapCordelCustomer(Customer customer)
+        {
+            CordelCustomer cordelCustomer = new CordelCustomer();
+            string firstName = string.Empty;
+            string lastName = string.Empty;
+            CommonHelper.GetFirstAndLastNameFromName(customer.Name, out firstName, out lastName);
+            cordelCustomer.FirstName = firstName;
+            cordelCustomer.SurName = lastName;
+            cordelCustomer.Email = customer.Email;
+            cordelCustomer.Mobile = customer.Phone;
+            cordelCustomer.CustomerNumber = customer.Cordel_Id ?? 0;
+            cordelCustomer.OrganisationNumber = customer.OrganizationNumber;
+
+            var customerAddressList = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            if (customerAddressList != null && customerAddressList.Count() > 0)
+            {
+                var customerAddress = customerAddressList.FirstOrDefault(x => x.IsMain != null && (bool)x.IsMain);
+                if (customerAddress == null) customerAddress = customerAddressList.FirstOrDefault();
+
+                cordelCustomer.PostalAddress = new CordelPostalAddress();
+                cordelCustomer.PostalAddress.Street = customerAddress.Address1;
+                cordelCustomer.PostalAddress.Street2 = customerAddress.Address2;
+                cordelCustomer.PostalAddress.PostalPlace = customerAddress.City;
+                cordelCustomer.PostalAddress.PostalCode = customerAddress.PostCode;
+
+            }
+
+            return cordelCustomer;
+        }
+        #endregion Customer
+
+        #region WorkType
         public async Task<List<CordelWorkingHourCategory>> GetWorkingHourCategoriesList()
         {
             var result = new List<CordelWorkingHourCategory>();
@@ -85,6 +130,7 @@ namespace Avalia.Urdal.API.Services
 
             return workType;
         }
+        #endregion WorkType
 
 
 
