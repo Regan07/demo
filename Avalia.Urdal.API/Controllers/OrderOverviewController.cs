@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_overviews_to_another_order/{order_id}")]
-        public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int order_id, [FromBody] List<int> orderOverViewIds)
+        public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int order_id, [FromBody] List<int> orderOverViewIds, bool isMove)
         {
             if (orderOverViewIds != null && orderOverViewIds.Count > 0)
             {
@@ -215,30 +215,40 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var orderOverview in orderOverViews)
                     {
-                        var newOrderlineObj = CommonHelper.Clone(orderOverview);
-                        newOrderlineObj.Order_Id = targetOrderObj.Id;
-                        newOrderlineObj.Modified_By = userId;
-                        newOrderlineObj.Modified_On = DateTime.Now;
-                        newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
+                        if (isMove)
+                        {
+                            orderOverview.Order_Id = targetOrderObj.Id;
+                            orderOverview.Modified_By = userId;
+                            orderOverview.Modified_On = DateTime.Now;
+                            await _dBRepository.Update(orderOverview);
+                        }
+                        else
+                        {
+                            var newOrderlineObj = CommonHelper.Clone(orderOverview);
+                            newOrderlineObj.Order_Id = targetOrderObj.Id;
+                            newOrderlineObj.Modified_By = userId;
+                            newOrderlineObj.Modified_On = DateTime.Now;
+                            newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
 
-                        newOrderlineObj.Invoice_Id = null;
-                        newOrderlineObj.Invoice_Item_Id = null;
-                        newOrderlineObj.IsPacked = null;
-                        newOrderlineObj.SupplierOrderId = null;
-                        newOrderlineObj.SupplierOrderItemId = null;
-                        newOrderlineObj.Supplier_InvoiceId = null;
-                        newOrderlineObj.Supplier_InvoiceNumber = null;
-                        newOrderlineObj.Tripletex_Id = null;
-                        newOrderlineObj.Tripletex_Url = null;
-                        newOrderlineObj.Entry_Id = 0;
-                        newOrderlineObj.CopiedToOrderId = 0;
-                        newOrderlineObj.IsSentForPriceRequest = null;
+                            newOrderlineObj.Invoice_Id = null;
+                            newOrderlineObj.Invoice_Item_Id = null;
+                            newOrderlineObj.IsPacked = null;
+                            newOrderlineObj.SupplierOrderId = null;
+                            newOrderlineObj.SupplierOrderItemId = null;
+                            newOrderlineObj.Supplier_InvoiceId = null;
+                            newOrderlineObj.Supplier_InvoiceNumber = null;
+                            newOrderlineObj.Tripletex_Id = null;
+                            newOrderlineObj.Tripletex_Url = null;
+                            newOrderlineObj.Entry_Id = 0;
+                            newOrderlineObj.CopiedToOrderId = 0;
+                            newOrderlineObj.IsSentForPriceRequest = null;
 
-                        await _dBRepository.Add(newOrderlineObj);
+                            await _dBRepository.Add(newOrderlineObj);
 
-                        orderOverview.CopiedToOrderId = targetOrderObj.Id;
-                        orderOverview.Is_Excluded_From_Invoice = true;
-                        await _dBRepository.Update(orderOverview);
+                            orderOverview.CopiedToOrderId = targetOrderObj.Id;
+                            orderOverview.Is_Excluded_From_Invoice = true;
+                            await _dBRepository.Update(orderOverview);
+                        }
                     }
                 }
 
