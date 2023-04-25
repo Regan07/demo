@@ -90,6 +90,8 @@ namespace Avalia.Urdal.API.Services
         public async Task<CordelOrder> SyncOrder(Order order)
         {
             var cordelOrder = await mapCordelOrder(order);
+            var response = await MakeAPIRequest("POST", "Orders", cordelOrder);
+            cordelOrder = JsonConvert.DeserializeObject<CordelOrder>(response);
             return cordelOrder;
         }
         private async Task<CordelOrder> mapCordelOrder(Order order)
