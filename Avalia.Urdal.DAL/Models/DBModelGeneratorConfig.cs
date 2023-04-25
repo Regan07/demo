@@ -4094,6 +4094,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentRentalId { get; set; }
         public virtual int? EquipmentRentalProductId { get; set; }
         public virtual int? ExpenseItemId { get; set; }
+        public virtual int? SaleAccountId { get; set; }
     }
 
     /// <summary>
@@ -4578,6 +4579,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefaultForSupplierInvoice { get; set; }
         public virtual bool? IsDefaultForApprovedHours { get; set; }
         public virtual int? PcKasse_Id { get; set; }
+        public virtual int? SaleAccountId { get; set; }
     }
 
     /// <summary>

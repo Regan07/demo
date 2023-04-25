@@ -16,26 +16,23 @@ namespace Avalia.Urdal.API.Services
     public class VismaBusinessServices : IVismaBusinessServices
     {
         private readonly IDBRepository<VismaBusinessApiConfiguration> _vismaBusinessApiConfigRepository;
-        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
-        private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly ILoggerManager _logger;
 
         public VismaBusinessServices(
             IDBRepository<VismaBusinessApiConfiguration> vismaBusinessApiConfigRepository,
-            IDBRepository<CustomerAddress> customerAddressRepository,
-            IDBRepository<Customer> customerRepository,
             IDBRepository<Invoice> invoiceRepository,
+            IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
             ILoggerManager logger)
         {
             _vismaBusinessApiConfigRepository = vismaBusinessApiConfigRepository;
-            _customerAddressRepository = customerAddressRepository;
-            _customerRepository = customerRepository;
             _invoiceRepository = invoiceRepository;
+            _invoiceItemsRepository = invoiceItemsRepository;
             _orderRepository = orderRepository;
             _orderCategoryRepository = orderCategoryRepository;
             _logger = logger;
