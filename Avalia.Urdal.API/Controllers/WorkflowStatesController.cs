@@ -1,0 +1,100 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    public class WorkflowStatesController : Controller
+    {
+        private readonly IDBRepository<WorkflowState> _commonManipulations;
+        public WorkflowStatesController(IDBRepository<WorkflowState> commonManipulations)
+        {
+            _commonManipulations = commonManipulations;
+        }
+
+        [HttpGet]
+        public async Task<ActionResult<List<WorkflowState>>> Get()
+        {
+            var listOfWorkflowStates = await _commonManipulations.GetAll();
+            return listOfWorkflowStates.OrderBy(x => x.Name).ToList();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<WorkflowState>> Get(int id)
+        {
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<WorkflowState> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<WorkflowState>> Post(WorkflowState obj)
+        {
+            var newObj = await _commonManipulations.Add(obj);
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<WorkflowState>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                var newObj = await _commonManipulations.Update(obj, parameters);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                return await _commonManipulations.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+    }
+}
