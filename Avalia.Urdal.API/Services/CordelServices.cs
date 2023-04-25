@@ -155,7 +155,7 @@ namespace Avalia.Urdal.API.Services
             cordelOrder.EndDate = order.EndDate != null ? order.EndDate.Value.ToString(_cordelDateFormat) : string.Empty;
 
             cordelOrder.WorkingHours = new List<CordelWorkingHourWithoutId>();
-            var orderHours = await _hourRepository.GetMultiple(x => (x.Order_Id ?? 0) == order.Id && !string.IsNullOrEmpty(x.State) && x.State == Constants.HOUR_STATE_APPROVED);
+            var orderHours = await _hourRepository.GetMultiple(x => (x.Order_Id ?? 0) == order.Id && !string.IsNullOrEmpty(x.State) && x.State == Constants.HOUR_STATE_APPROVED && string.IsNullOrEmpty(x.Cordel_Id));
             if (orderHours != null && orderHours.Count() > 0)
             {
                 var allUsers = await _userRepository.GetAll();
@@ -163,11 +163,8 @@ namespace Avalia.Urdal.API.Services
                 foreach (var hour in orderHours)
                 {
                     // cordel will not allow update hours
-                    if (string.IsNullOrEmpty(hour.Cordel_Id))
-                    {
-                        var corderlWorkingHour = mapCordelWorkingHour(hour, allUsers, allWorktypes, uniqueId);
-                        cordelOrder.WorkingHours.Add(corderlWorkingHour);
-                    }
+                    var corderlWorkingHour = mapCordelWorkingHour(hour, allUsers, allWorktypes, uniqueId);
+                    cordelOrder.WorkingHours.Add(corderlWorkingHour);
                 }
             }
             
