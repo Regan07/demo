@@ -1461,9 +1461,9 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     Customer customerObj = null;
-                    if (invoice.OrderCustomerData != null)
+                    if (invoice.CustomerData != null)
                     {
-                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.OrderCustomerData);
+                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
                         if (orderCustomerObj != null && (orderCustomerObj.VismaBusiness_Id == null || orderCustomerObj.VismaBusiness_Id == 0))
                         {
                             // Sync the customer first! since we use customernumber as voucher Debit account number.
@@ -1663,40 +1663,6 @@ namespace Avalia.Urdal.API.Services
 
         #region Hour
 
-        public async Task<Hour> On_HourCreate(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.CORDEL))
-            {
-
-            }
-
-
-            return hour;
-        }
-
-        public async Task<Hour> On_HourUpdate(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.CORDEL))
-            {
-
-            }
-
-
-            return hour;
-        }
-
-        public async Task<Hour> On_HourDelete(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.CORDEL))
-            {
-
-            }
-
-            return hour;
-        }
 
         #endregion
 
