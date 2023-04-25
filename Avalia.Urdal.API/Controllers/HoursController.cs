@@ -681,9 +681,9 @@ namespace Avalia.Urdal.API.Controllers
                         newObj = await _dBRepository.Update(newObj);
                     }
 
-                    if (newObj.State == "approved")
+                    if (newObj.State == Constants.HOUR_STATE_APPROVED)
                     {
-                        newObj.Salary_Hours_State = "approved";
+                        newObj.Salary_Hours_State = Constants.HOUR_STATE_APPROVED;
                         newObj.Salary_Approved_At = DateTime.Now;
                         newObj.Salary_Approved_By = userId;
 

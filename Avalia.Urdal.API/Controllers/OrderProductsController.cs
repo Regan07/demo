@@ -222,21 +222,22 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
-
-                int expenseId = list[0].ExpenseId ?? 0;
-                if (expenseId > 0)
+                if (list.Count > 0)
                 {
-                    // set the expense status to COMPLETED
-                    var expense = await expenseRepo.GetById(expenseId);
-                    if (expense != null)
+                    int expenseId = list[0].ExpenseId ?? 0;
+                    if (expenseId > 0)
                     {
-                        expense.Status = Constants.INVOICE_STATUS_COMPLETED;
-                        await expenseRepo.Update(expense);
-                        // add expense history
-                        await expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = expenseId, Status = expense.Status, UserId = authServices.GetUserId() });
+                        // set the expense status to COMPLETED
+                        var expense = await expenseRepo.GetById(expenseId);
+                        if (expense != null)
+                        {
+                            expense.Status = Constants.INVOICE_STATUS_COMPLETED;
+                            await expenseRepo.Update(expense);
+                            // add expense history
+                            await expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = expenseId, Status = expense.Status, UserId = authServices.GetUserId() });
+                        }
                     }
                 }
-
                 //Sync Documents from Co Builder 
             }
             return true;

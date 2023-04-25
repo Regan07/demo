@@ -1222,6 +1222,15 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(order);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+                var cordelOrder = await _cordelServices.SyncOrder(order);
+                if (cordelOrder != null && cordelOrder.OrderNumber > 0)
+                {
+                    order.Cordel_Id = cordelOrder.OrderNumber;
+                    await _ordersRepository.Update(order);
+                }
+            }
 
             return order;
         }
@@ -1256,6 +1265,15 @@ namespace Avalia.Urdal.API.Services
                 if (newProjectObj != null && newProjectObj.ID > 0)
                 {
                     order.UniMicro_Id = newProjectObj.ID;
+                    await _ordersRepository.Update(order);
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+                var cordelOrder = await _cordelServices.SyncOrder(order);
+                if (cordelOrder != null && cordelOrder.OrderNumber > 0)
+                {
+                    order.Cordel_Id = cordelOrder.OrderNumber;
                     await _ordersRepository.Update(order);
                 }
             }
@@ -1443,9 +1461,9 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     Customer customerObj = null;
-                    if (invoice.OrderCustomerData != null)
+                    if (invoice.CustomerData != null)
                     {
-                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.OrderCustomerData);
+                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
                         if (orderCustomerObj != null && (orderCustomerObj.VismaBusiness_Id == null || orderCustomerObj.VismaBusiness_Id == 0))
                         {
                             // Sync the customer first! since we use customernumber as voucher Debit account number.
