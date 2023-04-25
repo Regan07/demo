@@ -49,6 +49,32 @@ namespace Avalia.Urdal.API.Models
 
     }
 
+    public class CordelOrderCreate
+    {
+        public int OrderNumber { get; set; }
+        public string OrderType { get; set; }
+        public bool Active { get; set; }
+        public bool InternalOrder { get; set; }
+        public CordelCustomer Customer { get; set; }
+        public CordelContact CustomerContact { get; set; }
+        public CordelCustomer InvoiceCustomer { get; set; }
+        public CordelPostalAddress SiteAddress { get; set; }
+        public string CustomerReference { get; set; }
+        public string OurReference { get; set; }
+        public string OrderDate { get; set; }
+        public string StartDate { get; set; }
+        public string EndDate { get; set; }
+        public string Note { get; set; }
+        public string InternalNote { get; set; }
+        public List<CordelWorkingHourWithoutId> WorkingHours { get; set; }
+        public List<CordelMaterial> Materials { get; set; }
+        // public List<Participant> Participants { get; set; }
+        public CordelLastUpdated LastUpdated { get; set; }
+        public bool IsInvoiced { get; set; }
+        public bool HasDocuments { get; set; }
+
+    }
+
     public class CordelCustomer
     {
         public int CustomerNumber { get; set; }
@@ -180,14 +206,33 @@ namespace Avalia.Urdal.API.Models
     public class CordelWorkingHour
     {
         public string Id { get; set; }
+        public string ExternalId { get; set; }
         public double Quantity { get; set; }
         public CordelWorkingHourCategory WorkingHourCategory { get; set; }
         public CordelEmployee Employee { get; set; }
         public string Task { get; set; }
-        public DateTime Date { get; set; }
+        public string Date { get; set; }
         public string Note { get; set; }
         public string InternalNote { get; set; }
         public bool Temporary { get; set; }
+    }
+
+    public class CordelWorkingHourWithoutId
+    {
+        public string ExternalId { get; set; }
+        public double Quantity { get; set; }
+        public CordelWorkingHourCategorySimplified WorkingHourCategory { get; set; }
+        public CordelEmployee Employee { get; set; }
+        public string Task { get; set; }
+        public string Date { get; set; }
+        public string Note { get; set; }
+        public string InternalNote { get; set; }
+        public bool Temporary { get; set; }
+    }
+
+    public class CordelWorkingHourCategorySimplified
+    {
+        public string Id { get; set; }
     }
 
     public class CordelWorkingHourCategory
