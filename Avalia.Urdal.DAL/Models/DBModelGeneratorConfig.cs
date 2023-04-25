@@ -1195,6 +1195,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductionType { get; set; }
         public virtual bool? HasAkontoCalculation { get; set; }
         public virtual bool? HasSimplifiedCustomerForm { get; set; }
+        public virtual int? Order_Confirmation_Pdf_Template_File_Id { get; set; }
     }
 
     /// <summary>
@@ -1633,6 +1634,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentRentalId { get; set; }
         public virtual int? EquipmentRentalProductId { get; set; }
         public virtual int? ExpenseItemId { get; set; }
+        public virtual int? SaleAccountId { get; set; }
     }
 
     /// <summary>
@@ -4388,6 +4390,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? DueDate { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual DateTime? NextDueDate { get; set; }
+        public virtual int? SortOrder_No { get; set; }
     }
 
     /// <summary>
@@ -4818,6 +4821,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefaultForSupplierInvoice { get; set; }
         public virtual bool? IsDefaultForApprovedHours { get; set; }
         public virtual int? PcKasse_Id { get; set; }
+        public virtual int? SaleAccountId { get; set; }
     }
 
     /// <summary>

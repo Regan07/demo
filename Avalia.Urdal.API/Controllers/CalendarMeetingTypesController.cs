@@ -1,6 +1,9 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -10,6 +13,10 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [Route("api/[controller]")]
+    [ApiController]
     public class CalendarMeetingTypesController : Controller
     {
         private readonly IDBRepository<CalendarMeetingType> _commonManipulations;

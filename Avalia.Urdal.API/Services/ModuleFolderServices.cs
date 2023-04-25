@@ -670,6 +670,14 @@ namespace Avalia.Urdal.API.Services
                     moduleFieldValues[item.Key] = item.Value;
                 }
             }
+
+            foreach (var item in moduleFieldValues)
+            {
+                if (item.Value != null && item.Value.GetType() == typeof(DateTime))
+                {
+                    moduleFieldValues[item.Key] = ((DateTime)item.Value).ToString("dd.MM.yyyy HH:mm");
+                }
+            }
             return moduleFieldValues;
         }
 
