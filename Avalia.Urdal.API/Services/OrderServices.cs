@@ -603,6 +603,9 @@ namespace Avalia.Urdal.API.Services
                             case "total_uninvoiced_cost":
                                 title = "Total ufakturert kostnad";
                                 break;
+                            case "uninvoiced_excl_vat":
+                                title = "Total ufakturert pris";
+                                break;
                             case "total_cost":
                                 title = "Total kostnad";
                                 break;
@@ -731,6 +734,17 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
+                                case "uninvoiced_excl_vat":
+                                    {
+                                        var totalUninvoicedPrice = Math.Round(item.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
+                                        if (totalUninvoicedPrice != 0)
+                                        {
+                                            value = totalUninvoicedPrice;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
                                 case "total_db":
                                     {
                                         var total_db = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
@@ -795,6 +809,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "uninvoiced_excl_vat":
+                                value = recordsList.Sum(x => Math.Round(x.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
@@ -881,6 +898,9 @@ namespace Avalia.Urdal.API.Services
                             case "totalcostonlysupplierinvoiceandhours":
                                 title = "Faktisk kost (bare lev. faktura og timer)";
                                 break;
+                            case "uninvoiced_excl_vat":
+                                title = "Total ufakturert pris";
+                                break;
                             case "total_db":
                                 title = "Total DB";
                                 break;
@@ -1005,6 +1025,17 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
+                                case "uninvoiced_excl_vat":
+                                    {
+                                        var totalUninvoicedPrice = Math.Round(item.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
+                                        if (totalUninvoicedPrice != 0)
+                                        {
+                                            value = totalUninvoicedPrice;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
                                 case "total_db":
                                     {
                                         var total_db = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
@@ -1069,6 +1100,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "uninvoiced_excl_vat":
+                                value = recordsList.Sum(x => Math.Round(x.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
