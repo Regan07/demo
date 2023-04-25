@@ -194,15 +194,14 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            string fileExtension = Path.GetExtension(fullPath);
 
-                            string finalFileName = $"{Path.GetFileNameWithoutExtension(fileName)}_{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{fileExtension}";
+                            string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
                             string chunkFilePath = ModuleImagesHelper.GetOrderPathAndFilenameForChunk(_env.WebRootPath, orderId.ToString(), finalFileName);
                             chunkFilePath = this._env.WebRootPath + chunkFilePath;
                             System.IO.File.Move(fullPath, chunkFilePath, true);
 
                             string filePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _env.WebRootPath, orderId.ToString(), finalFileName);
-                            
+                             string fileExtension = Path.GetExtension(filePath);
                             // Compress the image and save it!!!
                             using (var stream = new FileStream(chunkFilePath, FileMode.Open))
                             {
