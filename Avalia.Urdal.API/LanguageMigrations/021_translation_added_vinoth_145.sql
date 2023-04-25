@@ -1423,3 +1423,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'order', N'copyOrMove', N'Copy/Move', N'Copy/Move', N'Copy/Move')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'totalUninvoicedPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'order', N'totalUninvoicedPrice', N'Total uninvoiced price', N'Total uninvoiced price', N'Total uninvoiced price')
+END;

@@ -202,6 +202,7 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Total_Cost = reportItem.Total_Cost + orderCalculation.Total_Cost;
                         reportItem.TotalCostOnlySupplierInvoiceAndHours = reportItem.TotalCostOnlySupplierInvoiceAndHours + orderCalculation.TotalCostOnlySupplierInvoiceAndHours;
                         reportItem.Total_Db = reportItem.Total_Db + orderCalculation.Total_Db;
+                        reportItem.UnInvoiced_Excl_Vat = reportItem.UnInvoiced_Excl_Vat + orderCalculation.UnInvoiced_Excl_Vat;
                     }
 
                     var supplierInvoices = allSupplierInvoices.Where(x => x.ProjectId != null && x.ProjectId == project.Id);
@@ -348,7 +349,7 @@ namespace Avalia.Urdal.API.Services
                                                             IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
             decimal materialCost = 0;
-
+            decimal unInvoicedExcludingVat = 0;
             var getOrderOverviews = orderOverviewItems.Where(x => x.Order_Id == order.Id
                                                                     && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
                                                                     && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
@@ -379,6 +380,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
                     {
                         uninvoicedCost = orderProduct.Cost ?? 0;
+                        unInvoicedExcludingVat = unInvoicedExcludingVat + orderProduct.Sum_Ex_Vat ?? 0;
                     }
                     reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
@@ -402,6 +404,7 @@ namespace Avalia.Urdal.API.Services
                     if (hour.Invoice_Id == null && hour.Invoice_Item_Id == null)
                     {
                         uninvoicedCost = hour.Cost ?? 0;
+                        unInvoicedExcludingVat = unInvoicedExcludingVat + hour.Sum_Ex_Vat ?? 0;
                     }
                     reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
@@ -547,6 +550,7 @@ namespace Avalia.Urdal.API.Services
             reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + orderBalanceSale;
 
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
+            reportItem.UnInvoiced_Excl_Vat = unInvoicedExcludingVat;
 
             return reportItem;
         }
