@@ -194,7 +194,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (isLastChunk)
                         {
                             string domain = _authServices.GetDomain();
-                            string finalFileName = Path.GetFileNameWithoutExtension(fullPath);
+                            string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
                             string chunkFilePath = ModuleImagesHelper.GetEquipmentPathAndFilenameForChunk(domain, _env.WebRootPath, equipmentId.ToString(), finalFileName);
                             chunkFilePath = this._env.WebRootPath + chunkFilePath;
                             System.IO.File.Move(fullPath, chunkFilePath, true);
