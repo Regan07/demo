@@ -72,6 +72,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OpencartSaleOrderPaginationModel>> PaginateOpencartSalesOrder(DynamicParameters parameters);
         Task<IEnumerable<ShopboxBasketsPaginationModel>> PaginateShopboxBaskets(DynamicParameters parameters);
 
+        Task<IEnumerable<InvoiceItemsForERPSync>> GetInvoiceItemsForERPSync(DynamicParameters parameters);
+
         #region WarehouseProcedures
 
         Task<IEnumerable<WarehouseOrderPaginationModel>> PaginateWarehouseOrders(DynamicParameters parameters);

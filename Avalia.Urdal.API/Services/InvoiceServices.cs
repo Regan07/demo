@@ -899,6 +899,7 @@ namespace Avalia.Urdal.API.Services
             obj.Exported_For_Visma = null;
             obj.Duett_Voucher_Id = null;
             obj.TwentyFour7Id = null;
+            obj.VismaBusiness_Id = null;
 
             var newObj = await _invoiceRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED

@@ -1,7 +1,9 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Dapper;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -18,27 +20,30 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IDBRepository<VismaBusinessApiConfiguration> _vismaBusinessApiConfigRepository;
         private readonly IDBRepository<Invoice> _invoiceRepository;
-        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountsRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly ILoggerManager _logger;
 
         public VismaBusinessServices(
             IDBRepository<VismaBusinessApiConfiguration> vismaBusinessApiConfigRepository,
             IDBRepository<Invoice> invoiceRepository,
-            IDBRepository<InvoiceItem> invoiceItemsRepository,
+            IDBProcedureRepository dBProcedureRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
             IDBRepository<SalesAccount> saleAccountsRepository,
+            IDBRepository<SystemConfiguration> systemConfigRepository,
             ILoggerManager logger)
         {
             _vismaBusinessApiConfigRepository = vismaBusinessApiConfigRepository;
             _invoiceRepository = invoiceRepository;
-            _invoiceItemsRepository = invoiceItemsRepository;
+            _dBProcedureRepository = dBProcedureRepository;
             _orderRepository = orderRepository;
             _orderCategoryRepository = orderCategoryRepository;
             _saleAccountsRepository = saleAccountsRepository;
+            _systemConfigRepository = systemConfigRepository;
             _logger = logger;
         }
 
@@ -282,16 +287,40 @@ namespace Avalia.Urdal.API.Services
         private async Task<VismaBusinessBatch> mapInvoiceToVismaOrder(Invoice invoice, VismaBusinessApiConfiguration configModel,
             OrderCategory orderCategory, Customer newCustomerSyncedWithVisma = null)
         {
-            var invoiceItems = await _invoiceItemsRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
+
             var allSaleAccounts = await _saleAccountsRepository.GetAll();
+            var defaultSaleAccount = allSaleAccounts.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+            if (defaultSaleAccount == null)
+            {
+                defaultSaleAccount = allSaleAccounts.FirstOrDefault();
+            }
+
+            DynamicParameters dynamicParameters = new DynamicParameters();
+            dynamicParameters.Add("@invoice_id", invoice.Id);
+
+            var invoiceItems = await _dBProcedureRepository.GetInvoiceItemsForERPSync(dynamicParameters);
+            foreach (var item in invoiceItems)
+            {
+                if ((item.SaleAccountNumber == null || item.SaleAccountNumber == 0))
+                {
+                    if (defaultSaleAccount != null)
+                    {
+                        item.SaleAccountNumber = defaultSaleAccount.AccountNumber;
+                    }
+                    else
+                    {
+                        throw new Exception("Cannot proceed. No default Konto found to be set!");
+                    }
+                }
+            }
 
             var vismaBatch = new VismaBusinessBatch();
             vismaBatch.origin = 1; // Manual register
-            if (invoice.Type == 1)
+            if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 vismaBatch.voucherSeriesNo = configModel.InvoiceVoucherSeriesNo ?? 0;
             }
-            else if (invoice.Type == 2)
+            else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {
                 vismaBatch.voucherSeriesNo = configModel.CreditNoteVoucherSeriesNo ?? 0;
             }
@@ -300,7 +329,7 @@ namespace Avalia.Urdal.API.Services
             string description = string.Empty;
             if (string.IsNullOrEmpty(invoice.Comments))
             {
-                description = $"{(invoice.Type == 1 ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}";
+                description = $"{(invoice.Type == Constants.INVOICE_TYPE_INVOICE ? "Invoice" : "Creditnote")} from Digitool - {invoice.Number}";
             }
             else
             {
@@ -326,9 +355,9 @@ namespace Avalia.Urdal.API.Services
             {
                 orderCustomerNumber = newCustomerSyncedWithVisma.Custom_Number ?? 0;
             }
-            else if (invoice.OrderCustomerData != null)
+            else if (invoice.CustomerData != null)
             {
-                Customer orderCustomerData = JsonConvert.DeserializeObject<Customer>(invoice.OrderCustomerData);
+                Customer orderCustomerData = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
                 if (orderCustomerData != null)
                 {
                     orderCustomerNumber = orderCustomerData.Custom_Number ?? 0;
@@ -344,36 +373,72 @@ namespace Avalia.Urdal.API.Services
                     orderCategoryForCreditAccount = creditNumber;
                 }
             }
+            string invoiceNumber = invoice.Number != null ? invoice.Number.ToString() : string.Empty;
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
 
-            var totalInvoiceSum = invoiceItems.Sum(x => x.Price);
-
-            var invoiceVocher = new VismaBusinessVocher();
-            invoiceVocher.creditAccountNo = orderCategoryForCreditAccount;
-            invoiceVocher.creditTaxCode = 0;
-            invoiceVocher.debitAccountNo = orderCustomerNumber;
-            invoiceVocher.debitTaxCode = 0;
-            invoiceVocher.invoiceNo = invoice.Number.ToString();
-            invoiceVocher.voucherDate = (DateTime)invoice.Invoice_Date;
-            invoiceVocher.valueDate = (DateTime)invoice.Invoice_Date;
-            invoiceVocher.dueDate = (DateTime)invoice.Due_Date;
-
-            if (invoice.Type == 1)
+            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, orderCustomerNumber.ToString(), systemConfig);
             {
-                invoiceVocher.voucherType = configModel.InvoiceVoucherType ?? 0;
-                invoiceVocher.text = configModel.InvoiceVoucherName;
-            }
-            else if (invoice.Type == 2)
-            {
-                invoiceVocher.voucherType = configModel.CreditNoteVoucherType ?? 0;
-                invoiceVocher.text = configModel.CreditNoteVoucherName;
-            }
-            invoiceVocher.currencyNo = configModel.CurrencyNo ?? 0;
-            invoiceVocher.amountDomestic = totalInvoiceSum ?? 0;
-            invoiceVocher.amountInCurrency = totalInvoiceSum ?? 0;
-            vismaBatch.vouchers.Add(invoiceVocher);
+                var totalInvoiceSum = invoiceItems.Sum(x => x.Price);
 
-            //if(invoiceItems.Any(x =>x.sale))
-            //var groupedByAccountList = invoiceItems.GroupBy(x =>x.)
+                var invoiceVocher = new VismaBusinessVocher();
+                invoiceVocher.creditAccountNo = 0;// orderCategoryForCreditAccount;
+                invoiceVocher.creditTaxCode = 0;
+                invoiceVocher.debitAccountNo = orderCustomerNumber;
+                invoiceVocher.debitTaxCode = 0;
+                invoiceVocher.invoiceNo = invoice.Number.ToString();
+                invoiceVocher.voucherDate = (DateTime)invoice.Invoice_Date;
+                invoiceVocher.valueDate = (DateTime)invoice.Invoice_Date;
+                invoiceVocher.dueDate = (DateTime)invoice.Due_Date;
+                invoiceVocher.cid = kidNumber;
+
+                if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                {
+                    invoiceVocher.voucherType = configModel.InvoiceVoucherType ?? 0;
+                    invoiceVocher.text = configModel.InvoiceVoucherName;
+                }
+                else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                {
+                    invoiceVocher.voucherType = configModel.CreditNoteVoucherType ?? 0;
+                    invoiceVocher.text = configModel.CreditNoteVoucherName;
+                }
+                invoiceVocher.currencyNo = configModel.CurrencyNo ?? 0;
+                invoiceVocher.amountDomestic = totalInvoiceSum ?? 0;
+                // invoiceVocher.amountInCurrency = totalInvoiceSum ?? 0;
+                vismaBatch.vouchers.Add(invoiceVocher);
+            }
+
+            {
+                var groupedBySaleAccountList = invoiceItems.GroupBy(x => x.SaleAccountNumber);
+                foreach (var item in groupedBySaleAccountList)
+                {
+                    var saleAccountLine = new VismaBusinessVocher();
+                    saleAccountLine.creditAccountNo = item.Key ?? 3000;
+                    saleAccountLine.creditTaxCode = 0;
+                    saleAccountLine.debitAccountNo = 0;
+                    saleAccountLine.debitTaxCode = 0;
+                    saleAccountLine.invoiceNo = invoice.Number.ToString();
+                    saleAccountLine.voucherDate = (DateTime)invoice.Invoice_Date;
+                    saleAccountLine.valueDate = (DateTime)invoice.Invoice_Date;
+                    saleAccountLine.dueDate = (DateTime)invoice.Due_Date;
+                    saleAccountLine.cid = kidNumber;
+
+                    if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                    {
+                        saleAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
+                        saleAccountLine.text = configModel.InvoiceVoucherName;
+                    }
+                    else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                    {
+                        saleAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
+                        saleAccountLine.text = configModel.CreditNoteVoucherName;
+                    }
+                    saleAccountLine.currencyNo = configModel.CurrencyNo ?? 0;
+                    var totalPerSaleAccount = item.Sum(x => x.Price ?? 0);
+                    saleAccountLine.amountDomestic = totalPerSaleAccount;
+                    //invoiceVocher.amountInCurrency = totalPerSaleAccount;
+                    vismaBatch.vouchers.Add(saleAccountLine);
+                }
+            }
 
             return vismaBatch;
         }
