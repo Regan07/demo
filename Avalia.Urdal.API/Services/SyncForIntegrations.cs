@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IShopboxServices _shopboxServices;
         private readonly IOpencartServices _opencartServices;
         private readonly IVismaBusinessServices _vismaBusinessServices;
+        private readonly ICordelServices _cordelServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             IShopboxServices shopboxServices,
             IOpencartServices opencartServices,
             IVismaBusinessServices vismaBusinessServices,
+            ICordelServices cordelServices,
 
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
@@ -76,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             _shopboxServices = shopboxServices;
             _opencartServices = opencartServices;
             _vismaBusinessServices = vismaBusinessServices;
+            _cordelServices = cordelServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -203,6 +206,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.CORDEL))
+                {
+                    var cordelCustomer = await _cordelServices.SyncCustomer(customer);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customer.Cordel_Id = cordelCustomer.CustomerNumber;
+                    }
+                }
             }
 
             return customer;
@@ -298,6 +310,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
                     updateNeeded = true;
+                }
+                if (_enabledIntegrations.Contains(Integrations.CORDEL))
+                {
+                    var cordelCustomer = await _cordelServices.SyncCustomer(customer);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customer.Cordel_Id = cordelCustomer.CustomerNumber;
+                        updateNeeded = true;
+                    }
                 }
             }
             if (updateNeeded)
@@ -1201,6 +1222,15 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(order);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+                var cordelOrder = await _cordelServices.SyncOrder(order);
+                if (cordelOrder != null && cordelOrder.OrderNumber > 0)
+                {
+                    order.Cordel_Id = cordelOrder.OrderNumber;
+                    await _ordersRepository.Update(order);
+                }
+            }
 
             return order;
         }
@@ -1235,6 +1265,15 @@ namespace Avalia.Urdal.API.Services
                 if (newProjectObj != null && newProjectObj.ID > 0)
                 {
                     order.UniMicro_Id = newProjectObj.ID;
+                    await _ordersRepository.Update(order);
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+                var cordelOrder = await _cordelServices.SyncOrder(order);
+                if (cordelOrder != null && cordelOrder.OrderNumber > 0)
+                {
+                    order.Cordel_Id = cordelOrder.OrderNumber;
                     await _ordersRepository.Update(order);
                 }
             }

@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -18,20 +19,123 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CordelConfiguration> _cordelConfigRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly ILoggerManager _logger;
+        private readonly string _cordelDateFormat = "yyyy-MM-ddTHH:mm";
 
         public CordelServices(
             IDBRepository<CordelConfiguration> cordelConfigRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             ILoggerManager logger)
         {
             _cordelConfigRepository = cordelConfigRepository;
             _workTypesRepository = workTypesRepository;
             _customerRepository = customerRepository;
+            _customerAddressRepository = customerAddressRepository;
             _logger = logger;
         }
 
+        #region Customer
+        public async Task<CordelCustomer> SyncCustomer(Customer customer)
+        {
+            var cordelCustomer = await mapCordelCustomer(customer);
+            var response = await MakeAPIRequest("POST", "Customers", cordelCustomer);
+            cordelCustomer = JsonConvert.DeserializeObject<CordelCustomer>(response);
+            return cordelCustomer;
+        }
+
+        private async Task<CordelCustomer> mapCordelCustomer(Customer customer)
+        {
+            CordelCustomer cordelCustomer = new CordelCustomer();
+            if (customer.Cordel_Id != null && customer.Cordel_Id > 0)
+            {
+                var response = await MakeAPIRequest("GET", $"Customers/{customer.Cordel_Id}", cordelCustomer);
+                var cordelCustomers = JsonConvert.DeserializeObject<List<CordelCustomer>>(response);
+                if (cordelCustomers != null && cordelCustomers.Count > 0)
+                {
+                    cordelCustomer = cordelCustomers.FirstOrDefault();
+                }
+            }
+            string firstName = string.Empty;
+            string lastName = string.Empty;
+            CommonHelper.GetFirstAndLastNameFromName(customer.Name, out firstName, out lastName);
+            cordelCustomer.FirstName = firstName;
+            cordelCustomer.SurName = lastName;
+            cordelCustomer.Email = customer.Email;
+            cordelCustomer.Mobile = customer.Phone;
+            cordelCustomer.CustomerNumber = customer.Cordel_Id ?? 0;
+            cordelCustomer.OrganisationNumber = customer.OrganizationNumber;
+
+            var customerAddressList = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            if (customerAddressList != null && customerAddressList.Count() > 0)
+            {
+                var customerAddress = customerAddressList.FirstOrDefault(x => x.IsMain != null && (bool)x.IsMain);
+                if (customerAddress == null) customerAddress = customerAddressList.FirstOrDefault();
+
+                cordelCustomer.PostalAddress = new CordelPostalAddress();
+                cordelCustomer.PostalAddress.Street = customerAddress.Address1;
+                cordelCustomer.PostalAddress.Street2 = customerAddress.Address2;
+                cordelCustomer.PostalAddress.PostalPlace = customerAddress.City;
+                cordelCustomer.PostalAddress.PostalCode = customerAddress.PostCode;
+
+            }
+
+            return cordelCustomer;
+        }
+        #endregion Customer
+
+        #region Order
+        public async Task<CordelOrder> SyncOrder(Order order)
+        {
+            var cordelOrder = await mapCordelOrder(order);
+            var response = await MakeAPIRequest("POST", "Orders", cordelOrder);
+            cordelOrder = JsonConvert.DeserializeObject<CordelOrder>(response);
+            return cordelOrder;
+        }
+        private async Task<CordelOrder> mapCordelOrder(Order order)
+        {
+            CordelOrder cordelOrder = new CordelOrder();
+            if (order.Cordel_Id != null && order.Cordel_Id > 0)
+            {
+                var response = await MakeAPIRequest("GET", $"Orders/{order.Cordel_Id}", cordelOrder);
+                cordelOrder = JsonConvert.DeserializeObject<CordelOrder>(response);
+            }
+
+            var customerObj = await _customerRepository.GetSingle(x => x.Id == order.CustomerId);
+            if (customerObj != null)
+            {
+                if (customerObj.Cordel_Id == null || customerObj.Cordel_Id == 0)
+                {
+                    var cordelCustomer = await SyncCustomer(customerObj);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customerObj.Cordel_Id = cordelCustomer.CustomerNumber;
+                        customerObj = await _customerRepository.Update(customerObj);
+                    }
+                }
+
+                if (customerObj.Cordel_Id != null && customerObj.Cordel_Id > 0)
+                {
+                    cordelOrder.Customer = new CordelCustomer();
+                    cordelOrder.Customer.CustomerNumber = customerObj.Cordel_Id ?? 0;
+                }
+            }
+
+            cordelOrder.OrderNumber = order.Cordel_Id ?? 0;
+            cordelOrder.InternalNote = order.Name;
+            cordelOrder.OurReference = order.InvoiceReference;
+            cordelOrder.OrderDate = order.Created_On != null ? order.Created_On.Value.ToString(_cordelDateFormat) : string.Empty;
+            cordelOrder.StartDate = order.StartDate != null ? order.StartDate.Value.ToString(_cordelDateFormat) : string.Empty;
+            cordelOrder.EndDate = order.EndDate != null ? order.EndDate.Value.ToString(_cordelDateFormat) : string.Empty;
+
+            return cordelOrder;
+        }
+
+        #endregion Order
+
+        #region WorkType
         public async Task<List<CordelWorkingHourCategory>> GetWorkingHourCategoriesList()
         {
             var result = new List<CordelWorkingHourCategory>();
@@ -85,6 +189,7 @@ namespace Avalia.Urdal.API.Services
 
             return workType;
         }
+        #endregion WorkType
 
 
 
