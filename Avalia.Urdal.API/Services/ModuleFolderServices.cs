@@ -1088,66 +1088,55 @@ namespace Avalia.Urdal.API.Services
             var placeHoldersPath = Path.Combine(_hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
             List<SharePointField> moduleFields = new List<SharePointField>();
             string moduleName = string.Empty;
-            if (module == (int)ModuleIdConstants.ORDER)//Orders
+            switch (module)
             {
-                moduleName = nameof(Order);
-            }
-            else if (module == (int)ModuleIdConstants.CUSTOMER)//Customer
-            {
-                moduleName = nameof(Customer);
-            }
-            else if (module == (int)ModuleIdConstants.EQUIPMENT)//Equipment
-            {
-                moduleName = nameof(Equipment);
-            }
-            else if (module == (int)ModuleIdConstants.OFFER)//Offer
-            {
-                moduleName = nameof(Offer);
-            }
-            else if (module == (int)ModuleIdConstants.PROJECT)//Project
-            {
-                moduleName = nameof(Project);
-            }
-            else if (module == (int)ModuleIdConstants.EMPLOYEE)//Employee
-            {
-                moduleName = nameof(DAL.Models.User);
-            }
-            else if (module == (int)ModuleIdConstants.BUILDING)//Building
-            {
-                moduleName = nameof(Building);
-            }
-            else if (module == (int)ModuleIdConstants.EVENT)//Event
-            {
-                moduleName = nameof(Event);
-            }
-            else if (module == (int)ModuleIdConstants.CHEMICALLIST)//ChemicalList
-            {
-                moduleName = nameof(ChemicalList);
-            }
-            else if (module == (int)ModuleIdConstants.EXPERTISE)//Expertise
-            {
-                moduleName = nameof(Expertise);
-            }
-            else if (module == (int)ModuleIdConstants.TASK)//Todo
-            {
-                moduleName = nameof(ToDo);
-            }
-            else if (module == (int)ModuleIdConstants.INTERNAL_EQUIPMENT)//InternalEquipment
-            {
-                moduleName = nameof(InternalEquipment);
-            }
-            else if (module == (int)ModuleIdConstants.Invoice)//Invoice
-            {
-                moduleName = nameof(Invoice);
-            }
-            else if (module == (int)ModuleIdConstants.WAREHOUSE_ORDER)//Invoice
-            {
-                moduleName = nameof(WarehouseOrder);
+                case (int)ModuleIdConstants.ORDER:
+                    moduleName = nameof(Order);
+                    break;
+                case (int)ModuleIdConstants.CUSTOMER:
+                    moduleName = nameof(Customer);
+                    break;
+                case (int)ModuleIdConstants.EQUIPMENT:
+                    moduleName = nameof(Equipment);
+                    break;
+                case (int)ModuleIdConstants.OFFER:
+                    moduleName = nameof(Offer);
+                    break;
+                case (int)ModuleIdConstants.PROJECT:
+                    moduleName = nameof(Project);
+                    break;
+                case (int)ModuleIdConstants.EMPLOYEE:
+                    moduleName = nameof(DAL.Models.User);
+                    break;
+                case (int)ModuleIdConstants.BUILDING:
+                    moduleName = nameof(Building);
+                    break;
+                case (int)ModuleIdConstants.EVENT:
+                    moduleName = nameof(Event);
+                    break;
+                case (int)ModuleIdConstants.CHEMICALLIST:
+                    moduleName = nameof(ChemicalList);
+                    break;
+                case (int)ModuleIdConstants.EXPERTISE:
+                    moduleName = nameof(Expertise);
+                    break;
+                case (int)ModuleIdConstants.TASK:
+                    moduleName = nameof(ToDo);
+                    break;
+                case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
+                    moduleName = nameof(InternalEquipment);
+                    break;
+                case (int)ModuleIdConstants.Invoice:
+                    moduleName = nameof(Invoice);
+                    break;
+                case (int)ModuleIdConstants.WAREHOUSE_ORDER:
+                    moduleName = nameof(WarehouseOrder);
+                    break;
             }
             string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
-            if (System.IO.File.Exists(filePath))
+            if (File.Exists(filePath))
             {
-                var fileContent = System.IO.File.ReadAllText(filePath);
+                var fileContent = File.ReadAllText(filePath);
                 if (!string.IsNullOrEmpty(fileContent))
                 {
                     if (fileContent.Contains("\r"))
