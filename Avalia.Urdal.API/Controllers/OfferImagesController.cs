@@ -254,7 +254,7 @@ namespace Avalia.Urdal.API.Controllers
                                         {
                                             Offer_Id = offerId,
                                             ImageType = fileExtension,
-                                            File_Name = file.FileName,
+                                            File_Name = Path.GetFileNameWithoutExtension(fileName),
                                             File_Path = filePath,
                                             Created_By = userId,
                                             Created_On = DateTime.Now.Date,
