@@ -27,6 +27,8 @@ namespace Avalia.Urdal.API.Models
         public string Order_Name { get; set; }
         public string CreatedBy_Name { get; set; }
         public string ExpensePaymentType_Name { get; set; }
+        public string SaleAccount_Name { get; set; }
+        public int? SaleAccount_Id { get; set; }
         public string ReceiptLink { get; set; }
     }
 
