@@ -970,6 +970,46 @@ namespace Avalia.Urdal.API.Controllers
             return null;
         }
 
+        [HttpPost]
+        [Route("send_sms_to_customers")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var objs = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var allCustomers = await customerRepo.GetAll();
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        if (obj.Customer_Id != null)
+                        {
+                            var custoemrObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                            if (custoemrObj != null && !string.IsNullOrEmpty(custoemrObj.Phone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(custoemrObj.Phone_Dialcode) ? "+47" : custoemrObj.Phone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.To = $"{dialCode}{custoemrObj.Phone}";
+                                smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
+                                smsList.Add(smsModel);
+                            }
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
+        }
+
         private async Task addHistory(Equipment obj, string comments = null)
         {
             EquipmentHistory hisitoryObj = new EquipmentHistory();
