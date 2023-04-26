@@ -148,6 +148,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             cordelOrder.OrderNumber = order.Cordel_Id ?? 0;
+            cordelOrder.OrderType = "Prosjekt";
             cordelOrder.InternalNote = order.Name;
             cordelOrder.OurReference = order.InvoiceReference;
             cordelOrder.OrderDate = order.Created_On != null ? order.Created_On.Value.ToString(_cordelDateFormat) : string.Empty;
