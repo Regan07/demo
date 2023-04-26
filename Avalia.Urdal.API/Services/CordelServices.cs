@@ -200,7 +200,6 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-
             cordelWorkingHour.ExternalId = $"{uniqueId}_{hour.Id}";
             return cordelWorkingHour;
         }
