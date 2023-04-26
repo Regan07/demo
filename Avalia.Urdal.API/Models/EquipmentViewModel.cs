@@ -33,4 +33,9 @@ namespace Avalia.Urdal.API.Models
         public EquipmentPaginationModel Equipment { get; set; }
         public List<EquipmentChecklistViewModel> Checklists { get; set; }
     }
+
+    public class EquipmentCustomerSendSmsModel : MultipleIntIds
+    {
+        public string Body { get; set; }
+    }
 }
