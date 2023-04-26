@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                         word.En_Value = changedWord.En_Value;
                         word.No_Value = changedWord.No_Value;
                         word.Po_Value = changedWord.Po_Value;
+                        word.Sw_Value = changedWord.Sw_Value;
                         await translationsRepository.Update(word);
                     }
                 }
