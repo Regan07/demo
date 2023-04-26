@@ -315,4 +315,9 @@ namespace Avalia.Urdal.API.Models
         public int Count { get; set; }
     }
 
+    public class TripletexInvoiceSetting
+    {
+        public int? nextInvoiceNumber { get; set; }
+    }
+
 }

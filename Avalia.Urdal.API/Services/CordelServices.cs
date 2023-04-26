@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -18,20 +19,194 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CordelConfiguration> _cordelConfigRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Hour> _hourRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly ILoggerManager _logger;
+        private readonly string _cordelDateFormat = "yyyy-MM-ddTHH:mm";
 
         public CordelServices(
             IDBRepository<CordelConfiguration> cordelConfigRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Customer> customerRepository,
+            IDBRepository<Hour> hourRepository,
+            IDBRepository<User> userRepository,
+            IDBRepository<CustomerAddress> customerAddressRepository,
             ILoggerManager logger)
         {
             _cordelConfigRepository = cordelConfigRepository;
             _workTypesRepository = workTypesRepository;
             _customerRepository = customerRepository;
+            _hourRepository = hourRepository;
+            _userRepository = userRepository;
+            _customerAddressRepository = customerAddressRepository;
             _logger = logger;
         }
 
+        #region Customer
+        public async Task<CordelCustomer> SyncCustomer(Customer customer)
+        {
+            var cordelCustomer = await mapCordelCustomer(customer);
+            var response = await MakeAPIRequest("POST", "Customers", cordelCustomer);
+            cordelCustomer = JsonConvert.DeserializeObject<CordelCustomer>(response);
+            return cordelCustomer;
+        }
+
+        private async Task<CordelCustomer> mapCordelCustomer(Customer customer)
+        {
+            CordelCustomer cordelCustomer = new CordelCustomer();
+            if (customer.Cordel_Id != null && customer.Cordel_Id > 0)
+            {
+                var response = await MakeAPIRequest("GET", $"Customers/{customer.Cordel_Id}", cordelCustomer);
+                var cordelCustomers = JsonConvert.DeserializeObject<List<CordelCustomer>>(response);
+                if (cordelCustomers != null && cordelCustomers.Count > 0)
+                {
+                    cordelCustomer = cordelCustomers.FirstOrDefault();
+                }
+            }
+            string firstName = string.Empty;
+            string lastName = string.Empty;
+            CommonHelper.GetFirstAndLastNameFromName(customer.Name, out firstName, out lastName);
+            cordelCustomer.FirstName = firstName;
+            cordelCustomer.SurName = lastName;
+            cordelCustomer.Email = customer.Email;
+            cordelCustomer.Mobile = customer.Phone;
+            cordelCustomer.CustomerNumber = customer.Cordel_Id ?? 0;
+            cordelCustomer.OrganisationNumber = customer.OrganizationNumber;
+
+            var customerAddressList = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+            if (customerAddressList != null && customerAddressList.Count() > 0)
+            {
+                var customerAddress = customerAddressList.FirstOrDefault(x => x.IsMain != null && (bool)x.IsMain);
+                if (customerAddress == null) customerAddress = customerAddressList.FirstOrDefault();
+
+                cordelCustomer.PostalAddress = new CordelPostalAddress();
+                cordelCustomer.PostalAddress.Street = customerAddress.Address1;
+                cordelCustomer.PostalAddress.Street2 = customerAddress.Address2;
+                cordelCustomer.PostalAddress.PostalPlace = customerAddress.City;
+                cordelCustomer.PostalAddress.PostalCode = customerAddress.PostCode;
+
+            }
+
+            return cordelCustomer;
+        }
+        #endregion Customer
+
+        #region Order
+        public async Task<CordelOrder> SyncOrder(Order order)
+        {
+            var uniqueId = DateTime.Now.ToString("yyyyMMddHHmmssfff");
+            var payload = await mapCordelOrder(order, uniqueId);
+            var response = await MakeAPIRequest("POST", "Orders", payload);
+            var cordelOrder = JsonConvert.DeserializeObject<CordelOrder>(response);
+            if (cordelOrder != null && cordelOrder.WorkingHours.Count > 0)
+            {
+                foreach (var workingHour in cordelOrder.WorkingHours)
+                {
+                    var hourIdStr = workingHour.ExternalId.Replace($"{uniqueId}_", "");
+                    var hourId = CommonHelper.ParseStringToInt(hourIdStr);
+                    if (hourId > 0)
+                    {
+                        var hourObj = await _hourRepository.GetById(hourId);
+                        if (hourObj != null)
+                        {
+                            hourObj.Cordel_Id = workingHour.Id;
+                            await _hourRepository.Update(hourObj);
+                        }
+                    }
+                }
+            }
+            return cordelOrder;
+        }
+        private async Task<CordelOrderCreate> mapCordelOrder(Order order, string uniqueId)
+        {
+            CordelOrderCreate cordelOrder = new CordelOrderCreate();
+            if (order.Cordel_Id != null && order.Cordel_Id > 0)
+            {
+                var response = await MakeAPIRequest("GET", $"Orders/{order.Cordel_Id}", cordelOrder);
+                cordelOrder = JsonConvert.DeserializeObject<CordelOrderCreate>(response);
+            }
+
+            var customerObj = await _customerRepository.GetSingle(x => x.Id == order.CustomerId);
+            if (customerObj != null)
+            {
+                if (customerObj.Cordel_Id == null || customerObj.Cordel_Id == 0)
+                {
+                    var cordelCustomer = await SyncCustomer(customerObj);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customerObj.Cordel_Id = cordelCustomer.CustomerNumber;
+                        customerObj = await _customerRepository.Update(customerObj);
+                    }
+                }
+
+                if (customerObj.Cordel_Id != null && customerObj.Cordel_Id > 0)
+                {
+                    cordelOrder.Customer = new CordelCustomer();
+                    cordelOrder.Customer.CustomerNumber = customerObj.Cordel_Id ?? 0;
+                }
+            }
+
+            cordelOrder.OrderNumber = order.Cordel_Id ?? 0;
+            cordelOrder.InternalNote = order.Name;
+            cordelOrder.OurReference = order.InvoiceReference;
+            cordelOrder.OrderDate = order.Created_On != null ? order.Created_On.Value.ToString(_cordelDateFormat) : string.Empty;
+            cordelOrder.StartDate = order.StartDate != null ? order.StartDate.Value.ToString(_cordelDateFormat) : string.Empty;
+            cordelOrder.EndDate = order.EndDate != null ? order.EndDate.Value.ToString(_cordelDateFormat) : string.Empty;
+
+            cordelOrder.WorkingHours = new List<CordelWorkingHourWithoutId>();
+            var orderHours = await _hourRepository.GetMultiple(x => (x.Order_Id ?? 0) == order.Id && !string.IsNullOrEmpty(x.State) && x.State == Constants.HOUR_STATE_APPROVED && string.IsNullOrEmpty(x.Cordel_Id));
+            if (orderHours != null && orderHours.Count() > 0)
+            {
+                var allUsers = await _userRepository.GetAll();
+                var allWorktypes = await _workTypesRepository.GetAll();
+                foreach (var hour in orderHours)
+                {
+                    // cordel will not allow update hours
+                    var corderlWorkingHour = mapCordelWorkingHour(hour, allUsers, allWorktypes, uniqueId);
+                    cordelOrder.WorkingHours.Add(corderlWorkingHour);
+                }
+            }
+            
+
+            return cordelOrder;
+        }
+
+        private CordelWorkingHourWithoutId mapCordelWorkingHour(Hour hour, IEnumerable<User> allUsers, IEnumerable<WorkType> allWorktypes, string uniqueId)
+        {
+            var cordelWorkingHour = new CordelWorkingHourWithoutId();
+            cordelWorkingHour.Quantity = (double)(hour.Amount ?? 0);
+            cordelWorkingHour.Date = hour.Start_Date != null ? hour.Start_Date.Value.ToString(_cordelDateFormat) : string.Empty;
+            cordelWorkingHour.Note = hour.Comments;
+            cordelWorkingHour.InternalNote = hour.InternalComments;
+
+            // Employee is required field
+            var userObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
+            if (userObj != null && userObj.Cordel_Id != null && userObj.Cordel_Id > 0)
+            {
+                cordelWorkingHour.Employee = new CordelEmployee();
+                cordelWorkingHour.Employee.EmployeeNumber = userObj.Cordel_Id ?? 0;
+                cordelWorkingHour.Employee.Name = userObj.Name;
+            }
+
+            // worktype is required field
+            if (hour.Work_Id != null && hour.Work_Id > 0)
+            {
+                var worktypeObj = allWorktypes.FirstOrDefault(x => x.Id == hour.Work_Id);
+                if (worktypeObj != null)
+                {
+                    cordelWorkingHour.WorkingHourCategory = new CordelWorkingHourCategorySimplified();
+                    cordelWorkingHour.WorkingHourCategory.Id = worktypeObj.Cordel_Id.ToString();
+                }
+            }
+
+            cordelWorkingHour.ExternalId = $"{uniqueId}_{hour.Id}";
+            return cordelWorkingHour;
+        }
+
+        #endregion Order
+
+        #region WorkType
         public async Task<List<CordelWorkingHourCategory>> GetWorkingHourCategoriesList()
         {
             var result = new List<CordelWorkingHourCategory>();
@@ -85,6 +260,7 @@ namespace Avalia.Urdal.API.Services
 
             return workType;
         }
+        #endregion WorkType
 
 
 

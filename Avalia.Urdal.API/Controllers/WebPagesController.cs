@@ -252,6 +252,11 @@ namespace Avalia.Urdal.API.Controllers
                             columnIndex++;
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Name_PO;
                         }
+                        if (_defaultLanguages.Contains("sw"))
+                        {
+                            columnIndex++;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Name_SW;
+                        }
 
                     }
 
@@ -369,6 +374,11 @@ namespace Avalia.Urdal.API.Controllers
                             columnIndex++;
                             model.Name_PO = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         }
+                        if (_defaultLanguages.Contains("sw"))
+                        {
+                            columnIndex++;
+                            model.Name_SW = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        }
                         models.Add(model);
                     }
                     else
@@ -399,6 +409,7 @@ namespace Avalia.Urdal.API.Controllers
                         existingObj.Name_EN = item.Name_EN;
                         existingObj.Name_NO = item.Name_NO;
                         existingObj.Name_PO = item.Name_PO;
+                        existingObj.Name_SW = item.Name_SW;
                         existingObj.Order_No = item.Order_No;
                         existingObj.IsEnabled = item.IsEnabled;
 

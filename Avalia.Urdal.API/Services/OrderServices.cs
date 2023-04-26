@@ -202,6 +202,7 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Total_Cost = reportItem.Total_Cost + orderCalculation.Total_Cost;
                         reportItem.TotalCostOnlySupplierInvoiceAndHours = reportItem.TotalCostOnlySupplierInvoiceAndHours + orderCalculation.TotalCostOnlySupplierInvoiceAndHours;
                         reportItem.Total_Db = reportItem.Total_Db + orderCalculation.Total_Db;
+                        reportItem.UnInvoiced_Excl_Vat = reportItem.UnInvoiced_Excl_Vat + orderCalculation.UnInvoiced_Excl_Vat;
                     }
 
                     var supplierInvoices = allSupplierInvoices.Where(x => x.ProjectId != null && x.ProjectId == project.Id);
@@ -348,7 +349,7 @@ namespace Avalia.Urdal.API.Services
                                                             IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
             decimal materialCost = 0;
-
+            decimal unInvoicedExcludingVat = 0;
             var getOrderOverviews = orderOverviewItems.Where(x => x.Order_Id == order.Id
                                                                     && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR
                                                                     && x.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
@@ -379,6 +380,7 @@ namespace Avalia.Urdal.API.Services
                     if (orderProduct.Invoice_Id == null && orderProduct.Invoice_Item_Id == null)
                     {
                         uninvoicedCost = orderProduct.Cost ?? 0;
+                        unInvoicedExcludingVat = unInvoicedExcludingVat + orderProduct.Sum_Ex_Vat ?? 0;
                     }
                     reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
@@ -396,49 +398,47 @@ namespace Avalia.Urdal.API.Services
                 foreach (var hour in getOverviewOrderHours)
                 {
                     overviewHoursIds.Add(hour.Entry_Id);
-
-                    var getHours = (decimal)hour.Qty;
-                    reportItem.TotalHours += getHours;
-
+                    reportItem.TotalHours += hour.Qty ?? 0;
                     reportItem.HoursCost += hour.Cost ?? 0;
                     decimal uninvoicedCost = 0;
                     if (hour.Invoice_Id == null && hour.Invoice_Item_Id == null)
                     {
                         uninvoicedCost = hour.Cost ?? 0;
+                        unInvoicedExcludingVat = unInvoicedExcludingVat + hour.Sum_Ex_Vat ?? 0;
                     }
                     reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
             }
 
-            var getOrderHours = getAllHours.Where(x => x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id)).ToList();
+            var getOrderHours = getAllHours.Where(x => x.Order_Id != null && x.Order_Id == order.Id && !overviewHoursIds.Contains(x.Id)).ToList();
             if (getOrderHours != null)
             {
                 foreach (var hour in getOrderHours)
                 {
-                    var getHours = (decimal)hour.To_Invoice;
+                    var getHours = (decimal)(hour.To_Invoice ?? 0);
                     reportItem.TotalHours += getHours;
 
                     decimal workTypeCost = 0;
                     if (order.IsHourlyBased == true)
                     {
-                        workTypeCost = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
+                        workTypeCost = (decimal)(order.HourCostPrice ?? 0);
                     }
                     else
                     {
                         if (getHourCostFromEmployee)
                         {
-                            var hourUserObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
-                            workTypeCost = hourUserObj != null && hourUserObj.Cost_Per_Hour != null ? (decimal)hourUserObj.Cost_Per_Hour : 0;
+                            var hourUserObj = allUsers.FirstOrDefault(x => x.Id == (hour.User_Id ?? 0));
+                            if (hourUserObj != null && hourUserObj.Cost_Per_Hour != null)
+                            {
+                                workTypeCost = (decimal)(hourUserObj.Cost_Per_Hour ?? 0);
+                            }
                         }
                         else
                         {
-                            if (hour.Work_Id != null)
+                            var workTypeObj = workTypes.FirstOrDefault(x => x.Id == (hour.Work_Id ?? 0));
+                            if (workTypeObj != null && workTypeObj.Price != null)
                             {
-                                var workTypeObj = workTypes.FirstOrDefault(x => x.Id == hour.Work_Id);
-                                if (workTypeObj != null && workTypeObj.Price != null)
-                                {
-                                    workTypeCost = (decimal)workTypeObj.Price;
-                                }
+                                workTypeCost = (decimal)workTypeObj.Price;
                             }
                         }
                     }
@@ -458,7 +458,7 @@ namespace Avalia.Urdal.API.Services
             decimal sumOfSupplierInvoices = 0;
             if (!isFromProjectAndDontCalculateSupplierInvCost)
             {
-                var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId == order.Id);
+                var supplierInvoices = allSupplierInvoices.Where(x => x.OrderId != null && x.OrderId == order.Id);
                 if (supplierInvoices != null && supplierInvoices.Count() > 0)
                 {
 
@@ -550,6 +550,7 @@ namespace Avalia.Urdal.API.Services
             reportItem.Invoiced_Incl_Vat = reportItem.Invoiced_Incl_Vat + orderBalanceSale;
 
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
+            reportItem.UnInvoiced_Excl_Vat = unInvoicedExcludingVat;
 
             return reportItem;
         }
@@ -601,6 +602,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "total_uninvoiced_cost":
                                 title = "Total ufakturert kostnad";
+                                break;
+                            case "uninvoiced_excl_vat":
+                                title = "Total ufakturert pris";
                                 break;
                             case "total_cost":
                                 title = "Total kostnad";
@@ -730,6 +734,17 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
+                                case "uninvoiced_excl_vat":
+                                    {
+                                        var totalUninvoicedPrice = Math.Round(item.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
+                                        if (totalUninvoicedPrice != 0)
+                                        {
+                                            value = totalUninvoicedPrice;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
                                 case "total_db":
                                     {
                                         var total_db = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
@@ -794,6 +809,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "uninvoiced_excl_vat":
+                                value = recordsList.Sum(x => Math.Round(x.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
@@ -880,6 +898,9 @@ namespace Avalia.Urdal.API.Services
                             case "totalcostonlysupplierinvoiceandhours":
                                 title = "Faktisk kost (bare lev. faktura og timer)";
                                 break;
+                            case "uninvoiced_excl_vat":
+                                title = "Total ufakturert pris";
+                                break;
                             case "total_db":
                                 title = "Total DB";
                                 break;
@@ -1004,6 +1025,17 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
+                                case "uninvoiced_excl_vat":
+                                    {
+                                        var totalUninvoicedPrice = Math.Round(item.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero);
+                                        if (totalUninvoicedPrice != 0)
+                                        {
+                                            value = totalUninvoicedPrice;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
                                 case "total_db":
                                     {
                                         var total_db = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
@@ -1068,6 +1100,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 value = recordsList.Sum(x => Math.Round(x.TotalCostOnlySupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "uninvoiced_excl_vat":
+                                value = recordsList.Sum(x => Math.Round(x.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));

@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IShopboxServices _shopboxServices;
         private readonly IOpencartServices _opencartServices;
         private readonly IVismaBusinessServices _vismaBusinessServices;
+        private readonly ICordelServices _cordelServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             IShopboxServices shopboxServices,
             IOpencartServices opencartServices,
             IVismaBusinessServices vismaBusinessServices,
+            ICordelServices cordelServices,
 
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
@@ -76,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             _shopboxServices = shopboxServices;
             _opencartServices = opencartServices;
             _vismaBusinessServices = vismaBusinessServices;
+            _cordelServices = cordelServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -203,6 +206,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.CORDEL))
+                {
+                    var cordelCustomer = await _cordelServices.SyncCustomer(customer);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customer.Cordel_Id = cordelCustomer.CustomerNumber;
+                    }
+                }
             }
 
             return customer;
@@ -298,6 +310,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
                     updateNeeded = true;
+                }
+                if (_enabledIntegrations.Contains(Integrations.CORDEL))
+                {
+                    var cordelCustomer = await _cordelServices.SyncCustomer(customer);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customer.Cordel_Id = cordelCustomer.CustomerNumber;
+                        updateNeeded = true;
+                    }
                 }
             }
             if (updateNeeded)
@@ -539,12 +560,12 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var newProjectObj = await _uniMicroServices.SyncProject(project);
-                if (newProjectObj != null && newProjectObj.ID > 0)
-                {
-                    project.UniMicro_Id = newProjectObj.ID;
-                    await _projectsRepository.Update(project);
-                }
+                //var newProjectObj = await _uniMicroServices.SyncProject(project);
+                //if (newProjectObj != null && newProjectObj.ID > 0)
+                //{
+                //    project.UniMicro_Id = newProjectObj.ID;
+                //    await _projectsRepository.Update(project);
+                //}
             }
             return project;
         }
@@ -570,12 +591,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var newProjectObj = await _uniMicroServices.SyncProject(project);
-                if (newProjectObj != null && newProjectObj.ID > 0)
-                {
-                    project.UniMicro_Id = newProjectObj.ID;
-                    await _projectsRepository.Update(project);
-                }
+                //var newProjectObj = await _uniMicroServices.SyncProject(project);
+                //if (newProjectObj != null && newProjectObj.ID > 0)
+                //{
+                //    project.UniMicro_Id = newProjectObj.ID;
+                //    await _projectsRepository.Update(project);
+                //}
             }
             return project;
         }
@@ -595,7 +616,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                await _uniMicroServices.DeleteProject(project);
+                //await _uniMicroServices.DeleteProject(project);
             }
             return project;
         }
@@ -616,10 +637,10 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                foreach (var project in projects)
-                {
-                    await _uniMicroServices.DeleteProject(project);
-                }
+                //foreach (var project in projects)
+                //{
+                //    await _uniMicroServices.DeleteProject(project);
+                //}
             }
             return projects;
         }
@@ -1192,6 +1213,24 @@ namespace Avalia.Urdal.API.Services
                     order.PowerOfficeId = poId;
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var newProjectObj = await _uniMicroServices.SyncProjectFromOrder(order);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                    order.UniMicro_Id = newProjectObj.ID;
+                    await _ordersRepository.Update(order);
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+                var cordelOrder = await _cordelServices.SyncOrder(order);
+                if (cordelOrder != null && cordelOrder.OrderNumber > 0)
+                {
+                    order.Cordel_Id = cordelOrder.OrderNumber;
+                    await _ordersRepository.Update(order);
+                }
+            }
 
             return order;
         }
@@ -1220,6 +1259,24 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(order);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var newProjectObj = await _uniMicroServices.SyncProjectFromOrder(order);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                    order.UniMicro_Id = newProjectObj.ID;
+                    await _ordersRepository.Update(order);
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+                var cordelOrder = await _cordelServices.SyncOrder(order);
+                if (cordelOrder != null && cordelOrder.OrderNumber > 0)
+                {
+                    order.Cordel_Id = cordelOrder.OrderNumber;
+                    await _ordersRepository.Update(order);
+                }
+            }
 
             return order;
         }
@@ -1236,8 +1293,31 @@ namespace Avalia.Urdal.API.Services
             {
 
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+               await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+            }
 
             return order;
+        }
+
+        public async Task<List<Order>> On_OrderDelete(List<Order> orders)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+            }
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+            }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                foreach (var order in orders)
+                {
+                    await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+                }
+            }
+            return orders;
         }
         #endregion
 
@@ -1381,9 +1461,9 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     Customer customerObj = null;
-                    if (invoice.OrderCustomerData != null)
+                    if (invoice.CustomerData != null)
                     {
-                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.OrderCustomerData);
+                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
                         if (orderCustomerObj != null && (orderCustomerObj.VismaBusiness_Id == null || orderCustomerObj.VismaBusiness_Id == 0))
                         {
                             // Sync the customer first! since we use customernumber as voucher Debit account number.
@@ -1561,6 +1641,20 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var tsProduct = await _uniMicroServices.SyncWorkTypeAsProduct(obj);
+                if (tsProduct != null)
+                {
+                    obj.UniMicro_Id = tsProduct.ID;
+
+                    if (obj.Id != 0)
+                    {
+                        await _workTypesRepository.Update(obj);
+                    }
+                }
+            }
+
             return obj;
         }
 
@@ -1569,40 +1663,6 @@ namespace Avalia.Urdal.API.Services
 
         #region Hour
 
-        public async Task<Hour> On_HourCreate(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.CORDEL))
-            {
-
-            }
-
-
-            return hour;
-        }
-
-        public async Task<Hour> On_HourUpdate(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.CORDEL))
-            {
-
-            }
-
-
-            return hour;
-        }
-
-        public async Task<Hour> On_HourDelete(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.CORDEL))
-            {
-
-            }
-
-            return hour;
-        }
 
         #endregion
 

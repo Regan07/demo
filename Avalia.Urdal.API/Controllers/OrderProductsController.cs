@@ -173,7 +173,7 @@ namespace Avalia.Urdal.API.Controllers
             List<string> productIds = new List<string>();
             if (list != null)
             {
-
+                var allOrderProductWithExpenseItemIdSet = await _dBRepository.GetMultiple(x  => x.ExpenseItemId != null && x.ExpenseItemId != 0);
                 for (int i = 0; i < list.Count; i++)
                 {
                     list[i].OrderId = id;
@@ -207,6 +207,11 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
+                    if (list[i].ExpenseItemId != null && list[i].ExpenseItemId != 0)
+                    {
+                        var expenseItemOrderProduct = allOrderProductWithExpenseItemIdSet.FirstOrDefault(x => x.ExpenseItemId == list[i].ExpenseItemId);
+                        if (expenseItemOrderProduct != null) list[i].Id = expenseItemOrderProduct.Id;
+                    }
                     if (list[i].Id != 0)
                     {
                         list[i] = await _dBRepository.Update(list[i]);
@@ -217,21 +222,22 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
-
-                int expenseId = list[0].ExpenseId ?? 0;
-                if (expenseId > 0)
+                if (list.Count > 0)
                 {
-                    // set the expense status to COMPLETED
-                    var expense = await expenseRepo.GetById(expenseId);
-                    if (expense != null)
+                    int expenseId = list[0].ExpenseId ?? 0;
+                    if (expenseId > 0)
                     {
-                        expense.Status = Constants.INVOICE_STATUS_COMPLETED;
-                        await expenseRepo.Update(expense);
-                        // add expense history
-                        await expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = expenseId, Status = expense.Status, UserId = authServices.GetUserId() });
+                        // set the expense status to COMPLETED
+                        var expense = await expenseRepo.GetById(expenseId);
+                        if (expense != null)
+                        {
+                            expense.Status = Constants.INVOICE_STATUS_COMPLETED;
+                            await expenseRepo.Update(expense);
+                            // add expense history
+                            await expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = expenseId, Status = expense.Status, UserId = authServices.GetUserId() });
+                        }
                     }
                 }
-
                 //Sync Documents from Co Builder 
             }
             return true;

@@ -38,11 +38,18 @@ namespace Avalia.Urdal.API.Services.UserAccess
             List<UserAccessList> mobileMenus = new List<UserAccessList>();
             try
             {
-                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId,wp.Icon,wp.Is_Mobile_Page,wp.Name_NO,wp.Name_EN,wp.Name_PO,wp.Order_No,wp.Is_Setting_Page,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,IIF(@language='no',wp.Name_NO,(IIF(@language='po',wp.Name_PO,wp.Name_EN))) as Name,isnull(useraccess.[RoleId],@UserRoleId) as RoleId FROM WebPage as wp
-                         outer apply(select usr.Id, usr.[RoleId], usr.[CanAccessPage]
-                         FROM UserAccess as usr where
-                          usr.WebPageId = wp.id and usr.RoleId = @UserRoleId) as useraccess
-                         where wp.IsEnabled = 1 ORDER BY  wp.[Id] ";
+                var query = @"SELECT ISNULL(useraccess.ID, 0) as Id, wp.[Id] as WebPageId, wp.Icon,wp.Is_Mobile_Page, wp.Name_NO, wp.Name_EN, wp.Name_PO, wp.Name_SW,wp.Order_No,wp.Is_Setting_Page,wp.Parent_Id,isnull(useraccess.CanAccessPage,0) as CanAccessPage,
+                                Name = CASE @language
+		                            When 'en' then wp.Name_EN
+		                            When 'no' then wp.Name_NO
+		                            When 'po' then wp.Name_PO
+		                            When 'sw' then wp.Name_SW
+	                            End,
+                            isnull(useraccess.[RoleId],@UserRoleId) as RoleId FROM WebPage as wp
+                            outer apply(select usr.Id, usr.[RoleId], usr.[CanAccessPage]
+                            FROM UserAccess as usr where
+                            usr.WebPageId = wp.id and usr.RoleId = @UserRoleId) as useraccess
+                            where wp.IsEnabled = 1 ORDER BY  wp.[Id] ";
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@UserRoleId", UserRoleId);
                 parameters.Add("@language", language);
@@ -62,6 +69,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             Name_EN = subPage.Name_EN,
                             Name_NO = subPage.Name_NO,
                             Name_PO = subPage.Name_PO,
+                            Name_SW = subPage.Name_SW,
                             Order_No = subPage.Order_No,
                             icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
@@ -79,6 +87,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         Name_EN = item.Name_EN,
                         Name_NO = item.Name_NO,
                         Name_PO = item.Name_PO,
+                        Name_SW = item.Name_SW,
                         Order_No = item.Order_No,
                         icon = item.icon,
                         Parent_Id = item.Parent_Id,
@@ -107,6 +116,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             Name_EN = subPage.Name_EN,
                             Name_NO = subPage.Name_NO,
                             Name_PO = subPage.Name_PO,
+                            Name_SW = subPage.Name_SW,
                             Order_No = subPage.Order_No,
                             icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
@@ -124,6 +134,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         Name_EN = item.Name_EN,
                         Name_NO = item.Name_NO,
                         Name_PO = item.Name_PO,
+                        Name_SW = item.Name_SW,
                         Order_No = item.Order_No,
                         icon = item.icon,
                         Parent_Id = item.Parent_Id,
@@ -151,6 +162,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             Name_EN = subPage.Name_EN,
                             Name_NO = subPage.Name_NO,
                             Name_PO = subPage.Name_PO,
+                            Name_SW = subPage.Name_SW,
                             Order_No = subPage.Order_No,
                             icon = subPage.icon,
                             Parent_Id = subPage.Parent_Id,
@@ -168,6 +180,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         Name_EN = item.Name_EN,
                         Name_NO = item.Name_NO,
                         Name_PO = item.Name_PO,
+                        Name_SW = item.Name_SW,
                         Order_No = item.Order_No,
                         icon = item.icon,
                         Parent_Id = item.Parent_Id,
@@ -201,33 +214,17 @@ namespace Avalia.Urdal.API.Services.UserAccess
             {
                 string query = string.Empty;
                 DynamicParameters parameters = new DynamicParameters();
-                // if (_authServices.IsAdmin())
-                // {
-                query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,IIF(@language='po',wp.Name_PO,wp.Name_EN)) as title, wp.Name_EN as en_name, wp.Name_NO as no_name, wp.Name_PO as po_name, wp.TranslationKey as translationkey from WebPage as wp  
-                    where  Is_Mobile_Page=0 and wp.IsEnabled=1";
-
-                // }
-                // else
-                // {
-                //     query= @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,IIF(@language='po',wp.Name_PO,wp.Name_EN)) as title  from UserAccess as useraccess
-                //inner join
-                //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1
-                //inner join
-                //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId";
-                //     parameters.Add("@userId", _authServices.GetUserId());
-                // }
-
-                // query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,IIF(@language='po',wp.Name_PO,wp.Name_EN)) as title  from UserAccess as useraccess
-                //inner join
-                //WebPage as wp on wp.id=useraccess.WebPageId and Is_Mobile_Page=0 and wp.IsEnabled=1 and useraccess.CanAccessPage=1
-                //inner join
-                //[User] as usr on usr.Role_Id=useraccess.RoleId and usr.Id=@userId ";
-                // parameters.Add("@userId", _authServices.GetUserId());
-
+                query = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon,
+                            title = CASE @language
+		                        When 'en' then wp.Name_EN
+		                        When 'no' then wp.Name_NO
+		                        When 'po' then wp.Name_PO
+		                        When 'sw' then wp.Name_SW
+	                        End,
+                        wp.Name_EN as en_name, wp.Name_NO as no_name, wp.Name_PO as po_name, wp.Name_SW as sw_name, wp.TranslationKey as translationkey from WebPage as wp  
+                        where  Is_Mobile_Page=0 and wp.IsEnabled=1";
 
                 parameters.Add("@language", language);
-                // parameters.Add("@menuForMobileWebApp", menuForMobileWebApp);
-
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
                 foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == false).OrderBy(x => x.Order_No))
@@ -248,7 +245,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             TranslationKey = subPage.TranslationKey,
                             En_Name = subPage.En_Name,
                             No_Name = subPage.No_Name,
-                            Po_Name = subPage.Po_Name
+                            Po_Name = subPage.Po_Name,
+                            Sw_Name = subPage.Sw_Name
                         });
                         _hasChildPage = true;
                     }
@@ -266,7 +264,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         TranslationKey = item.TranslationKey,
                         En_Name = item.En_Name,
                         No_Name = item.No_Name,
-                        Po_Name = item.Po_Name
+                        Po_Name = item.Po_Name,
+                        Sw_Name = item.Sw_Name
                     });
 
                 }
@@ -291,6 +290,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             En_Name = item.En_Name,
                             No_Name = item.No_Name,
                             Po_Name = item.Po_Name,
+                            Sw_Name = item.Sw_Name,
                             WebPageId = subPage.WebPageId,
                         });
                         _hasChildPage = true;
@@ -309,7 +309,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         TranslationKey = item.TranslationKey,
                         En_Name = item.En_Name,
                         No_Name = item.No_Name,
-                        Po_Name = item.Po_Name
+                        Po_Name = item.Po_Name,
+                        Sw_Name = item.Sw_Name
                     });
 
                 }
@@ -344,8 +345,15 @@ namespace Avalia.Urdal.API.Services.UserAccess
 
                 string webQuery = string.Empty;
                 DynamicParameters webParameters = new DynamicParameters();
-                webQuery = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,IIF(@language='po',wp.Name_PO,wp.Name_EN)) as title, wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey from WebPage as wp  
-                    where  Is_Mobile_Page=0 and wp.IsEnabled=1";
+                webQuery = @"select wp.Path as [to],wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.[Id] as WebPageId,wp.Parent_Id,wp.ModuleId,wp.Icon,
+                                title = CASE @language
+		                        When 'en' then wp.Name_EN
+		                        When 'no' then wp.Name_NO
+		                        When 'po' then wp.Name_PO
+		                        When 'sw' then wp.Name_SW
+	                        End,
+                        wp.Name_EN as en_name, wp.Name_NO as no_name, wp.Name_PO as po_name, wp.Name_SW as sw_name, wp.TranslationKey as translationkey from WebPage as wp  
+                        where  Is_Mobile_Page=0 and wp.IsEnabled=1";
 
                 webParameters.Add("@language", language);
 
@@ -368,7 +376,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             TranslationKey = subPage.TranslationKey,
                             En_Name = subPage.En_Name,
                             No_Name = subPage.No_Name,
-                            Po_Name = subPage.Po_Name
+                            Po_Name = subPage.Po_Name,
+                            Sw_Name = subPage.Sw_Name
                         });
                         _hasChildPage = true;
                     }
@@ -386,7 +395,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         TranslationKey = item.TranslationKey,
                         En_Name = item.En_Name,
                         No_Name = item.No_Name,
-                        Po_Name = item.Po_Name
+                        Po_Name = item.Po_Name,
+                        Sw_Name = item.Sw_Name
                     });
 
                 }
@@ -395,9 +405,16 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 string query = string.Empty;
                 DynamicParameters parameters = new DynamicParameters();
 
-                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon, IIF(@language='no',wp.Name_NO,IIF(@language='po',wp.Name_PO,wp.Name_EN)) as title,1 as [type], wp.Name_EN as en_name, wp.Name_NO as no_name, wp.TranslationKey as translationkey  from WebPage as wp   where  Is_Mobile_Page=1 and wp.IsEnabled=1
-                         union all
-                        select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type], '' as en_name, '' as no_name, '' as translationkey from Modules where [Type]=2 and IsEnabled=1  ";
+                query = @"select wp.Path as [to],wp.[Id] as WebPageId,wp.Order_No,isnull(wp.Is_Setting_Page,0) as isSettings,wp.Parent_Id,wp.ModuleId,wp.Icon,
+                            title = CASE @language
+		                        When 'en' then wp.Name_EN
+		                        When 'no' then wp.Name_NO
+		                        When 'po' then wp.Name_PO
+		                        When 'sw' then wp.Name_SW
+	                        End,
+                            1 as [type], wp.Name_EN as en_name, wp.Name_NO as no_name, wp.Name_PO as po_name, wp.Name_Sw as sw_name, wp.TranslationKey as translationkey  from WebPage as wp  where  Is_Mobile_Page=1 and wp.IsEnabled=1
+                        union all
+                        select Url as [to],-1 as WebPageId,Order_No,0 as Is_Setting_Page,0 as Parent_Id,ModuleId,Icon,name as title,2 as [type], '' as en_name, '' as no_name, '' as po_name, '' as sw_name, '' as translationkey from Modules where [Type]=2 and IsEnabled=1  ";
                 parameters.Add("@language", language);
 
 
@@ -422,7 +439,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                             TranslationKey = item.TranslationKey,
                             En_Name = item.En_Name,
                             No_Name = item.No_Name,
-                            Po_Name = item.Po_Name
+                            Po_Name = item.Po_Name,
+                            Sw_Name = item.Sw_Name
                         });
                         _hasChildPage = true;
                     }
@@ -442,7 +460,8 @@ namespace Avalia.Urdal.API.Services.UserAccess
                         TranslationKey = item.TranslationKey,
                         En_Name = item.En_Name,
                         No_Name = item.No_Name,
-                        Po_Name = item.Po_Name
+                        Po_Name = item.Po_Name,
+                        Sw_Name = item.Sw_Name
                     });
 
                 }

@@ -495,8 +495,6 @@ namespace Avalia.Urdal.API.Controllers
                 obj.To_Invoice = 0;
             }
 
-            obj = await _syncForIntegrations.On_HourCreate(obj);
-
             var newObj = await _dBRepository.Add(obj);
 
             //notify hr responsible if is a leave
@@ -648,6 +646,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut]
         [Route("bulk_update")]
         public async Task<IEnumerable<Hour>> BulkUpdate(
+           [FromServices] IDBRepository<Order> orderRepo,
            [FromServices] IOrderOverviewServices orderOverviewServices,
            BulkUpdate bulkUpdate)
         {
@@ -681,9 +680,9 @@ namespace Avalia.Urdal.API.Controllers
                         newObj = await _dBRepository.Update(newObj);
                     }
 
-                    if (newObj.State == "approved")
+                    if (newObj.State == Constants.HOUR_STATE_APPROVED)
                     {
-                        newObj.Salary_Hours_State = "approved";
+                        newObj.Salary_Hours_State = Constants.HOUR_STATE_APPROVED;
                         newObj.Salary_Approved_At = DateTime.Now;
                         newObj.Salary_Approved_By = userId;
 
@@ -706,6 +705,25 @@ namespace Avalia.Urdal.API.Controllers
 
             //sync to order overview
             await orderOverviewServices.AdddOrUpdateFromHour(result);
+
+            // sync approved hours in cordel
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+            if (enabledIntegrations.Contains(Integrations.CORDEL))
+            { 
+                var groupedByOrderHours = result.Where(x => x.Order_Id != null && x.Order_Id > 0).GroupBy(x => x.Order_Id);
+                foreach (var orderHours in groupedByOrderHours)
+                {
+                    var approvedNotSyncedHoursExists = orderHours.ToList().Find(x => !string.IsNullOrEmpty(x.State) && x.State == Constants.HOUR_STATE_APPROVED && string.IsNullOrEmpty(x.Cordel_Id));
+                    if (approvedNotSyncedHoursExists != null)
+                    {
+                        var orderObj = await orderRepo.GetById(approvedNotSyncedHoursExists.Order_Id ?? 0);
+                        if (orderObj != null)
+                        {
+                            var cordelOrder = await _syncForIntegrations.On_OrderUpdate(orderObj);
+                        }
+                    }
+                }
+            }
 
             return result;
         }

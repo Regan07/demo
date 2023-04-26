@@ -126,6 +126,8 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Action not allowed! Invoices found that are not in sync with integrated ERP.");
             }
 
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+
             var canCreateInvoice = await CanCreateInvoice(order_id);
             if (!canCreateInvoice)
             {
@@ -252,7 +254,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var item in orderOverviews)
                     {
                         //NOTE: any business logic changes here must be implemented in 
-                        var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts);
+                        var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts, enabledIntegrations);
 
                         //update the respective hour or product entry
                         if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
@@ -471,7 +473,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        private InvoiceItem constructInvoiceItem(OrderOverview item, Invoice invoice, IEnumerable<ProductUnit> allUnits, IEnumerable<Product> allProducts)
+        private InvoiceItem constructInvoiceItem(OrderOverview item, Invoice invoice, IEnumerable<ProductUnit> allUnits, IEnumerable<Product> allProducts, List<string> enabledIntegrations)
         {
             var invoiceItem = _mapper.Map<InvoiceItem>(item);
             invoiceItem.Qty = item.To_Invoice ?? 0;
@@ -497,6 +499,15 @@ namespace Avalia.Urdal.API.Services
                 else
                 {
                     invoiceItem.Product_Id = null;//need to make this null for other type of entries than product since it is making conflicts with product id
+                }
+            }
+
+            //only for uni integration enabled tenants
+            if(enabledIntegrations !=  null && enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && (item.Product_Id == null || item.Product_Id == 0))
+                {
+                    throw new Exception($"UNI wont allow freetext invoice lines! Remore or fix line: {item.Description}");
                 }
             }
 
@@ -539,9 +550,12 @@ namespace Avalia.Urdal.API.Services
             var invoice = await constructNewInvoiceObj(orderObj);
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
             var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
+
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+
             foreach (var item in orderOverviews)
             {
-                var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts);
+                var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts, enabledIntegrations);
                 invoiceItems.Add(invoiceItem);
 
                 decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
@@ -885,6 +899,7 @@ namespace Avalia.Urdal.API.Services
             obj.Exported_For_Visma = null;
             obj.Duett_Voucher_Id = null;
             obj.TwentyFour7Id = null;
+            obj.VismaBusiness_Id = null;
 
             var newObj = await _invoiceRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED

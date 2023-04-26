@@ -197,6 +197,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
                     orderOverview.ProductGroupId = orderProduct.ProductGroupId;
                     orderOverview.ExpenseId = orderProduct.ExpenseId;
+                    orderOverview.ExpenseItemId = orderProduct.ExpenseItemId;
                     orderOverview.CheckListFormId = orderProduct.CheckListFormId;
                     orderOverview.CheckListRowId = orderProduct.CheckListRowId;
                     orderOverview.EquipmentRentalId = orderProduct.EquipmentRentalId;
@@ -207,6 +208,7 @@ namespace Avalia.Urdal.API.Services
                     if (productObj != null)
                     {
                         orderOverview.Product_Id = productObj.Id;
+                        orderOverview.SaleAccountId = productObj.SalesAccountId;
                         orderOverview.Is_Rate = productObj.Is_Rate;
                         if (string.IsNullOrEmpty(orderProduct.ProductNumber))
                         {
@@ -1469,7 +1471,7 @@ namespace Avalia.Urdal.API.Services
 
                     foreach (var hour in hoursGrouped)
                     {
-                        OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
+                        OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Order_Id == hour.Order_Id && x.Entry_Id == hour.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
                         //if (_breakTime != 0)
                         //{
                         //    _breakTime = (float)(hour.To_Invoice = hour.To_Invoice - _breakTime);
