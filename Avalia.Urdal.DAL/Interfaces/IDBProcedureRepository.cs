@@ -66,6 +66,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OrderEquipmentRental>> PaginateOrderEquipmentRental(DynamicParameters parameters);
 
         Task<int> UpsertCustomerForTripletex(string tripletexId);
+        Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId);
 
         Task<int> GetLastEquipmentNumber();
         Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters);
