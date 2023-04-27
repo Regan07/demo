@@ -134,7 +134,7 @@
                             <div class="col-3"><p class="mb-0 fw-bold">Kontonr</p></div>
                             <div class="col-9"><p class="mb-0 text-right">{{account_number}}</p></div>
                         </div>
-                        <div class="row">
+                        <div class="row{{show_kid}}">
                             <div class="col-3"><p class="mb-0 fw-bold">KID</p></div>
                             <div class="col-9"><p class="mb-0 text-right">{{kidNumber}}</p></div>
                         </div>

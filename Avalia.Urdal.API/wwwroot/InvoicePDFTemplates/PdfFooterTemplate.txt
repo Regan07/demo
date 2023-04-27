@@ -56,8 +56,8 @@
                   <tr width="100%">
                   <td width="20%"><b>Fakturabeløp:</b></td>
                   <td width="20%">{{invoiceTotal}} NOK</td>
-                  <td width="20%"><b>KID:</b></td>
-                  <td width="20%">{{kidNumber}}</td>
+                  <td width="20%" class="{{show_kid_title}}"><b>KID:</b></td>
+                  <td width="20%" class="{{show_kid}}">{{kidNumber}}</td>
                   </tr>
               </tbody>
             </table>
