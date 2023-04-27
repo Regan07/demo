@@ -1439,11 +1439,11 @@ namespace Avalia.Urdal.API.Services
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                supplier.SupplierPrice = parsedValue;
+                                supplier.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                             else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
-                                supplier.SupplierPrice = parsedValue;
+                                supplier.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                         }
                         {
@@ -1763,7 +1763,7 @@ namespace Avalia.Urdal.API.Services
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                model.SupplierPrice = parsedValue;
+                                model.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                         }
                         {
