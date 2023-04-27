@@ -627,6 +627,61 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("updatecurrecny_recalculateprices/{id}")]
+        public async Task<ActionResult<bool>> UpdateOrderCurrencyAndRecalculatePrices(
+            [FromServices] IDBRepository<Currency> _currencyRepository,
+            int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _ordersRepository.GetSingle(x => x.Id == id);
+            int currencyId = obj.InvoiceCurrencyId ?? 0;
+            if (obj != null)
+            {
+                var order = await _ordersRepository.Update(obj, parameters);
+                double previousRate = 0;
+                if (currencyId != 0)
+                {
+                    var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == currencyId);
+                    var previousCurrencyList = previousRates.OrderByDescending(x => x.ValidFrom).ToList();
+                    var prevExchangeRateObj = previousCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (prevExchangeRateObj != null)
+                    {
+                        previousRate = prevExchangeRateObj.ExchangeRate;
+                    }
+                }
+
+                // Get currency exchange rate & do the calculation!
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
+                {
+                    await RecalculateProductPrices(id, previousRate, currencyExchangeRate.ExchangeRate);
+                }
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        private async Task RecalculateProductPrices(int orderId, double previousRate, double activeExchangeRate)
+        {
+            var allOverview = await _dBRepository.GetMultiple(x => x.Order_Id == orderId);
+            if (allOverview != null)
+            {
+                foreach (var overview in allOverview)
+                {
+                    var orderOverview = CommonHelper.Clone(overview);
+                    orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
+                    orderOverview.Modified_By = _authServices.GetUserId();
+                    orderOverview.Modified_On = DateTime.Now;
+                    await _dBRepository.Update(orderOverview);
+                }
+            }
+        }
+
         private async Task deleteRelatedTaxRow(OrderOverview obj)
         {
             var taxObj = await _dBRepository.GetSingle(x => x.RelatedTaxProductRowId == obj.Id);

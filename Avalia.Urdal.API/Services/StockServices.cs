@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductStockTracking> _productStocksTrackingRepository;
         private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
 
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IMapper _mapper;
@@ -70,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> unitManipulations,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<Currency> currencyRepository,
             ISmtpConfiguration smtpConfiguration,
             IMapper mapper,
             ILoggerManager logger,
@@ -99,6 +101,7 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _unitManipulations = unitManipulations;
             _smtpConfiguration = smtpConfiguration;
+            _currencyRepository = currencyRepository;
             _mapper = mapper;
             _logger = logger;
             _authServices = authServices;
@@ -1183,11 +1186,24 @@ namespace Avalia.Urdal.API.Services
                                                 }
                                                 else
                                                 {
+                                                    var orderObj = await _customerOrderManipulations.GetById(orderOverviewObj.Order_Id);
+                                                    double exchangeRate = 0;
+                                                    if (orderObj != null)
+                                                    {
+                                                        var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                                                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                                                        var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                                                        if (currencyExchangeRateObj != null)
+                                                        {
+                                                            exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                                                        }
+                                                    }
+
                                                     var originalQty = orderOverviewObj.Qty;
                                                     orderOverviewObj.Qty = (decimal)receivedOrder.ReceivedQty;
                                                     orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
-                                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
+                                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj, 0, (decimal)exchangeRate);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
 
                                                     var remainingQty = (decimal)originalQty - (decimal)receivedOrder.ReceivedQty;
@@ -1199,7 +1215,7 @@ namespace Avalia.Urdal.API.Services
                                                         newOrderlineObj.To_Invoice = newOrderlineObj.Qty;
                                                         newOrderlineObj.LocationId = null;
                                                         newOrderlineObj.SupplierOrderItemIdRef = item.Id;
-                                                        newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj);
+                                                        newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj, 0, (decimal)exchangeRate);
                                                         newOrderlineObj = await _orderMaterialManipulations.Add(newOrderlineObj);
                                                         await _orderOverviewServices.SetOrderIndexForNewRows(newOrderlineObj);
                                                     }

@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalsRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -89,6 +90,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
+            IDBRepository<Currency> currencyRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -126,6 +128,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentRepository = equipmentRepository;
             _rentalTypeRepository = rentalTypeRepository;
             _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
+            _currencyRepository = currencyRepository;
             _logger = logger;
             _authServices = authServices;
         }
@@ -180,6 +183,16 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = orderOverviewsAsync.ToList();
 
                 var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+
+                // Get currency exchange rate & apply the calculation!
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                double exchangeRate = 0; 
+                if (currencyExchangeRateObj != null)
+                {
+                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                }
 
                 foreach (var orderProduct in orderProducts)
                 {
@@ -294,7 +307,7 @@ namespace Avalia.Urdal.API.Services
                     //{
                     //    orderOverview.Discount = 0;
                     //}
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
                     orderOverview.Created_On = orderProduct.DateUsed == null ? DateTime.Now.Date : orderProduct.DateUsed;
                     orderOverview.Created_By = orderProduct.UserId;
                     orderOverview.Modified_On = DateTime.Now;
@@ -684,6 +697,18 @@ namespace Avalia.Urdal.API.Services
             {
                 int orderId = (int)deviationObj.ProjectId;
 
+
+                var orderObj = await _ordersRepository.GetById(orderId);
+
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                double exchangeRate = 0;
+                if (currencyExchangeRateObj != null)
+                {
+                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                }
+
                 OrderOverview orderOverview = await _orderOverviewRepository.GetSingle(x => x.Entry_Id == deviationObj.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON);
 
                 if (isDelete && orderOverview != null)
@@ -730,7 +755,7 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Discount = 0;
                 orderOverview.Earning_Percentage = 0;
 
-                orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
 
                 orderOverview.Modified_On = DateTime.Now;
                 orderOverview.Modified_By = _authServices.GetUserId();
@@ -753,11 +778,33 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview)
+        public OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
         {
-            orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
-
+            decimal costPrice = orderOverview.Net_Price ?? 0;
             decimal salePrice = orderOverview.Base_Price ?? 0;
+
+            // Currency logic should work only when we add Product
+            if (orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0)
+            {
+                if (orderOverview.Id == 0 || previousCurrencyExchangeRate > 0)
+                {
+                    if (activeCurrencyExchangeRate != 0)
+                    {
+                        if (previousCurrencyExchangeRate != 0)
+                        {
+                            costPrice *= previousCurrencyExchangeRate;
+                            salePrice *= previousCurrencyExchangeRate;
+                        }
+                        costPrice /= activeCurrencyExchangeRate;
+                        salePrice /= activeCurrencyExchangeRate;
+                    }
+                }
+            }
+
+            orderOverview.Base_Price = salePrice;
+            orderOverview.Net_Price = costPrice;
+
+            orderOverview.Cost = orderOverview.Qty * costPrice;
             decimal qty = orderOverview.Qty ?? 0;
             decimal vat = orderOverview.Vat ?? 0;
             if (vat != 0)
@@ -2201,6 +2248,16 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models)
         {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+            var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+            var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+            double exchangeRate = 0;
+            if (currencyExchangeRateObj != null)
+            {
+                exchangeRate = currencyExchangeRateObj.ExchangeRate;
+            }
+
             PackingList packingList = new PackingList();
             packingList.OrderId = orderId;
             packingList.DateOn = DateTime.Now;
@@ -2226,7 +2283,7 @@ namespace Avalia.Urdal.API.Services
 
                         }
                         orderLine.To_Invoice = orderLine.Qty;
-                        orderLine = DoAllSummingForOrderOverview(orderLine);
+                        orderLine = DoAllSummingForOrderOverview(orderLine, 0, (decimal)exchangeRate);
                         orderLine.IsPacked = true;
                         orderLine = await _orderOverviewRepository.Update(orderLine);
 
@@ -2251,7 +2308,7 @@ namespace Avalia.Urdal.API.Services
                             newOrderOverview.Created_On = DateTime.Now.Date;
                             newOrderOverview.Modified_By = _authServices.GetUserId();
                             newOrderOverview.Modified_On = DateTime.Now;
-                            newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview);
+                            newOrderOverview = DoAllSummingForOrderOverview(newOrderOverview, 0, (decimal)exchangeRate);
                             newOrderOverview.Invoice_Id = null;
                             newOrderOverview.Invoice_Item_Id = null;
                             newOrderOverview.IsPacked = null;
