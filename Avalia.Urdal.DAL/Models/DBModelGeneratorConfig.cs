@@ -3319,6 +3319,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? Duett_Voucher_Id { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
+        public virtual int? InvoiceCurrencyId { get; set; }
     }
 
     /// <summary>

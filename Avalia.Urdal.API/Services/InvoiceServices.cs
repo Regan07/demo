@@ -354,6 +354,8 @@ namespace Avalia.Urdal.API.Services
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
             invoice.ReferenceComment = order.InvoiceReference;
+            invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
+
             var orderPaymentTerm = order.Payment_Term ?? 0;
 
             bool isInvoiceToCustomerIsDifferent = false;

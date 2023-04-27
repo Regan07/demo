@@ -794,10 +794,12 @@ namespace Avalia.Urdal.API.Services
                 }
                 costPrice /= activeCurrencyExchangeRate;
                 salePrice /= activeCurrencyExchangeRate;
-            }
 
-            orderOverview.Base_Price = salePrice;
-            orderOverview.Net_Price = costPrice;
+                costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
+                salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
+                orderOverview.Net_Price = costPrice;
+                orderOverview.Base_Price = salePrice;
+            }
 
             orderOverview.Cost = orderOverview.Qty * costPrice;
             decimal qty = orderOverview.Qty ?? 0;
