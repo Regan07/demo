@@ -1005,7 +1005,18 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{due_date}}", dueDate);
             footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value) : "");
-            footerText = footerText.Replace("{{kidNumber}}", kidNumber);
+            if (systemConfig.DontGenerateKidInInvoice == true)
+            {
+                footerText = footerText.Replace("{{kidNumber}}", "");
+                footerText = footerText.Replace("{{show_kid}}", " hide-element");
+                footerText = footerText.Replace("{{show_kid_title}}", " hide-element");
+            } else
+            {
+                footerText = footerText.Replace("{{show_kid}}", "");
+                footerText = footerText.Replace("{{show_kid_title}}", "");
+                footerText = footerText.Replace("{{kidNumber}}", kidNumber);
+            }
+
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
             if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix);
             footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
