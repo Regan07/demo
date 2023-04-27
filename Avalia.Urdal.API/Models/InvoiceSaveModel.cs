@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? ReminderDate { get; set; }
         public string ProjectNameNumber { get; set; }
         public int TT_MvaSats { get; set; }
+        public string CurrencyName { get; set; }
     }
 
     public class InvoiceTotalValues
