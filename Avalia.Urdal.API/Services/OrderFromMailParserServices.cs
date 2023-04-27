@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
 
         private readonly IOrderOverviewServices _orderOverViewService;
         private readonly IProductPriceHistoryServices _productPriceHistoryServices;
@@ -62,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             _salesAccountRepository = new DBRepository<SalesAccount>(configuration, dbName);
             _userRepository = new DBRepository<User>(configuration, dbName);
             _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(configuration, dbName);
+            _currencyListRepository = new DBRepository<CurrencyList>(configuration, dbName);
 
             _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, dbName);
             _orderOverViewService = orderOverViewService;
@@ -455,6 +457,18 @@ namespace Avalia.Urdal.API.Services
                         newOrder.Created_By = employeeId;
                         newOrder.Updated_By = employeeId;
 
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == newOrder.CustomerId);
+                        if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                        {
+                            newOrder.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                        }
+                        else
+                        {
+                            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                            if (nokCurrency == null) nokCurrency = new CurrencyList();
+                            newOrder.InvoiceCurrencyId = nokCurrency.Id;
+                        }
+
                         var orderAdded = await _orderRepository.Add(newOrder);
                         addedOrUpdatedOrderId = orderAdded.Id;
 
@@ -562,7 +576,20 @@ namespace Avalia.Urdal.API.Services
             obj.Created_On = DateTime.Now;
 
             IEnumerable<Order> orders = await _orderRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAll();
             obj.Number = OrderHelper.GetNextOrderNumber(orders);
+
+            var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
+            if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+            {
+                obj.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+            }
+            else
+            {
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                if (nokCurrency == null) nokCurrency = new CurrencyList();
+                obj.InvoiceCurrencyId = nokCurrency.Id;
+            }
             var newObj = await _orderRepository.Add(obj);
 
             //add history

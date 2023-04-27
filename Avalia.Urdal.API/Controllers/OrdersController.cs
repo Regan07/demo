@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
 
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
@@ -92,6 +93,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
@@ -129,6 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             _documentManagementServices = documentManagementServices;
             _invoicesRepository = invoicesRepository;
             _orderOverviewRepository = orderOverviewRepository;
+            _currencyListRepository = currencyListRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
             _mapper = mapper;
@@ -547,6 +550,9 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental)
         {
+            var allCustomers = await _customerRepository.GetAll();
+            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+            if (nokCurrency == null) nokCurrency = new CurrencyList();
             // remove tripletex reference from new orders
             obj.Tripletex_Id = null;
             obj.Tripletex_Url = null;
@@ -586,6 +592,24 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
             obj.Number = await getNumber();
+
+            if (obj.CustomerId > 0)
+            {
+                var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
+                if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                {
+                    obj.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                }
+                else
+                {
+                    obj.InvoiceCurrencyId = nokCurrency.Id;
+                }
+            }
+            else
+            {
+                obj.InvoiceCurrencyId = nokCurrency.Id;
+            }
+
             //sync to sharepoint
             obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
@@ -839,6 +863,10 @@ namespace Avalia.Urdal.API.Controllers
             var createdOrders = new List<Order>();
             if (equipment_ids != null && equipment_ids.Count > 0)
             {
+
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                if (nokCurrency == null) nokCurrency = new CurrencyList();
+
                 var allEquipments = await equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
                 var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -898,7 +926,18 @@ namespace Avalia.Urdal.API.Controllers
 
                                 obj.CustomerPhone = customerObj.Phone;
                                 obj.CustomerEmail = customerObj.Email;
+                                if (customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                                {
+                                    obj.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                                } else
+                                {
+                                    obj.InvoiceCurrencyId = nokCurrency.Id;
+                                }
                             }
+                        }
+                        else
+                        {
+                            obj.InvoiceCurrencyId = nokCurrency.Id;
                         }
                     }
 
@@ -1121,10 +1160,15 @@ namespace Avalia.Urdal.API.Controllers
             var createdOrders = new List<Order>();
             if (building_ids != null && building_ids.Count > 0)
             {
+
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                if (nokCurrency == null) nokCurrency = new CurrencyList();
+
                 var allBuildings = await buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
                 var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var allProducts = await _productRepo.GetAll();
+                var allCustomers = await _customerRepository.GetAll();
                 foreach (var item in allBuildings)
                 {
                     Order obj = new Order();
@@ -1224,6 +1268,22 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         obj.CompletedBy = userId;
                         obj.CompletedOn = DateTime.Now;
+                    }
+
+                    if (obj.CustomerId > 0)
+                    {
+                        var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
+                        if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                        {
+                            obj.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                        }
+                        else
+                        {
+                            obj.InvoiceCurrencyId = nokCurrency.Id;
+                        }
+                    } else
+                    {
+                        obj.InvoiceCurrencyId = nokCurrency.Id;
                     }
 
                     obj = await _syncForIntegrations.On_OrderCreate(obj);

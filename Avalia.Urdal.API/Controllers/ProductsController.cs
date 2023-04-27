@@ -432,7 +432,7 @@ namespace Avalia.Urdal.API.Controllers
                         productPriceHistory.SupplierId = supplier.SupplierId;
 
                         var currency = allCurrencies.Where(x => x.CurrencyId == supplier.CurrencyId).OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= model.Date.Date);
-                        float exchangeRate = 0;
+                        float exchangeRate = 1;
                         if (currency != null)
                         {
                             exchangeRate = currency.ExchangeRate;
