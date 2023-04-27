@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<OrderHistory> orderHistoryRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -113,6 +115,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _equipmentRepository = equipmentRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
+            _currencyListRepository = currencyListRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
@@ -1976,6 +1979,23 @@ namespace Avalia.Urdal.API.Services
                     creationModel.ProjectNameNumber = creationModel.Order_Number;
                     if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
                     else creationModel.ProjectNameNumber += creationModel.Order_Name;
+
+                    if (orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId > 0)
+                    {
+                        var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == orderObj.InvoiceCurrencyId);
+                        if (currencyObj != null)
+                        {
+                            creationModel.CurrencyName = currencyObj.Name;
+                        }
+                        else
+                        {
+                            creationModel.CurrencyName = "NOK";
+                        }
+                    }
+                    else
+                    {
+                        creationModel.CurrencyName = "NOK";
+                    }
                 }
                 if (invoiceFileType == 3)
                 {
@@ -2734,7 +2754,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.amount + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + @" NOK</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.dueDate + @"</td>
@@ -2791,19 +2811,19 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='text-right'>" + translation.sumExclMva + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + @" NOK</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'>" + translation.sumMva + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + @" NOK</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue) + @" NOK</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'><strong>" + translation.totalPay + @"</strong></td>
-                                    <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + @" NOK</strong></td>
+                                    <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + " " + payload.CurrencyName + @"</strong></td>
                                   </tr>
                                 </tbody>
                               </table>
