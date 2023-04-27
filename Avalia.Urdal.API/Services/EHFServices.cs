@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IHostingEnvironment _hostingEnvironment;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         public EHFServices(
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
@@ -40,7 +41,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EhfConfiguration> ehfConfigurationRepository,
             IAuthServices authServices,
             IHostingEnvironment hostingEnvironment,
-            IDBRepository<SystemConfiguration> systemConfigurationRepository)
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<CurrencyList> currencyListRepository)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -50,6 +52,7 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _hostingEnvironment = hostingEnvironment;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _currencyListRepository = currencyListRepository;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -61,12 +64,22 @@ namespace Avalia.Urdal.API.Services
                 string typeCode = string.Empty;
                 string typeCodeValue = string.Empty;
                 string paymentCode = string.Empty;
+                string currency = "NOK";
 
 
                 if (getInvoice.InvoiceEHF == null)
                 {
                     throw new Exception("No EHF content found!");
                 }
+
+                //if (getInvoice.InvoiceEHF.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId != null)
+                //{
+                //    if (currencyObj != null)
+                //    {
+                //        currency = currencyObj.Name;
+                //    }
+                //}
+
                 CommonSetting commonSetting = JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData);
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
