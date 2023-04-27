@@ -1858,7 +1858,7 @@ namespace Avalia.Urdal.API.Services
                         var rawOrderEquipmentData = JsonConvert.SerializeObject(orderEquipment);
                         var orderEquipmentModel = JsonConvert.DeserializeObject<EquipmentData>(rawOrderEquipmentData);
 
-                        var equipmentObj = allEquipments.Single(x => x.Id == orderEquipment.Equipment_Id);
+                        var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == orderEquipment.Equipment_Id);
                         if (equipmentObj != null)
                         {
                             orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
@@ -1923,7 +1923,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var number = !string.IsNullOrEmpty(element.Number) ? element.Number : element.ProductNumber;
                     element.Number = number;
-                    var unitObj = allUnits.Single(x => x.Id == element.Unit_Id);
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == element.Unit_Id);
                     if (!string.IsNullOrEmpty(element.ProductUnitName)) element.ProductUnitName = unitObj != null ? unitObj.Name : string.Empty;
                     if (!string.IsNullOrEmpty(element.Comments))
                     {
@@ -2116,6 +2116,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "payment_Term", SectionKey = "invoice", Key = "paymentTerm" });
             translations.Add(new InvoiceReportTranslatons() { Property = "invoice", SectionKey = "reports", Key = "invoice" });
             translations.Add(new InvoiceReportTranslatons() { Property = "our_ref", SectionKey = "invoice", Key = "ourReference" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "yourContact", SectionKey = "invoice", Key = "yourContact" });
             translations.Add(new InvoiceReportTranslatons() { Property = "customer", SectionKey = "customer", Key = "customer" });
             translations.Add(new InvoiceReportTranslatons() { Property = "your_ref", SectionKey = "invoice", Key = "yourReference" });
             translations.Add(new InvoiceReportTranslatons() { Property = "invoiced_date", SectionKey = "invoice", Key = "invoicedDate" });
@@ -2708,6 +2709,10 @@ namespace Avalia.Urdal.API.Services
                                   <tr>
                                     <td class='fw-bold'>" + translation.our_ref + @"</td>
                                     <td class='text-right'>" + payload.OurReferenceName + @"<br></td>
+                                  </tr>
+                                  <tr>
+                                    <td class='fw-bold'>" + translation.yourContact + @"</td>
+                                    <td class='text-right'>" + payload.Your_Contact + @"<br></td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.your_ref + @"</td>

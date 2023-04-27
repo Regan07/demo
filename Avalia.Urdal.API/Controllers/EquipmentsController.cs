@@ -732,6 +732,7 @@ namespace Avalia.Urdal.API.Controllers
             EquipmentResourceViewFilter filter)
         {
             var allOrders = await orderRepository.GetAll();
+            var allEquipments = await _dBRepository.GetAll();
             var orderStatusList = await orderStatusListRepository.GetAll();
             var rentalOrderType = await orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
@@ -741,6 +742,26 @@ namespace Avalia.Urdal.API.Controllers
                                                                     (filter.Start >= x.RentStart && filter.Start <= x.RentEnd) ||
                                                                     (filter.End >= x.RentStart && filter.End <= x.RentEnd))
                                                                 );
+
+            // apply main filter here
+            //int equipmentCategoryId = 0;
+            //if (filter.EquipmentCategoryId > 0)
+            //{
+            //    equipmentCategoryId = filter.EquipmentCategoryId;
+            //    orderRentalEquipment = orderRentalEquipment.Where(x => equipmentCategories(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
+            //}
+
+            //int equipmentTypeId = 0;
+            //if (filter.EquipmentTypeId > 0)
+            //{
+            //    equipmentTypeId = filter.EquipmentTypeId;
+            //    orderRentalEquipment = orderRentalEquipment.Where(x => equipmentTypes(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
+            //}
+
+            //if (filter.AvailableOnly)
+            //{
+            //    orderRentalEquipment = orderRentalEquipment;
+            //}
 
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
             if (orderRentalEquipment.Count() > 0)
@@ -779,6 +800,18 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return rentalEquipmentsOnOrder;
+        }
+
+        private List<int> equipmentCategories(IEnumerable<Equipment> equipments, int equipmentCategoryId)
+        {
+            var equipmentObj = equipments.Where(x => x.CategoryId == equipmentCategoryId).Select(x => x.Id);
+            return equipmentObj.ToList();
+        }
+
+        private List<int> equipmentTypes(IEnumerable<Equipment> equipments, int equipmentTypeId)
+        {
+            var equipmentObj = equipments.Where(x => x.Type_Id == equipmentTypeId).Select(x => x.Id);
+            return equipmentObj.ToList();
         }
 
         private bool checkUserIncludedInOrder(Order order, int userId)
@@ -968,6 +1001,46 @@ namespace Avalia.Urdal.API.Controllers
                 return model;
             }
             return null;
+        }
+
+        [HttpPost]
+        [Route("send_sms_to_customers")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var objs = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var allCustomers = await customerRepo.GetAll();
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        if (obj.Customer_Id != null)
+                        {
+                            var custoemrObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                            if (custoemrObj != null && !string.IsNullOrEmpty(custoemrObj.Phone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(custoemrObj.Phone_Dialcode) ? "+47" : custoemrObj.Phone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.To = $"{dialCode}{custoemrObj.Phone}";
+                                smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
+                                smsList.Add(smsModel);
+                            }
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
         }
 
         private async Task addHistory(Equipment obj, string comments = null)

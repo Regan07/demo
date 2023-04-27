@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
         private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
 
@@ -63,7 +64,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepository,
             IDBRepository<OrderStatusList> orderStatusRepo,
             IDBRepository<Translation> translationRepo,
-        IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository)
+            IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
+            IDBRepository<CurrencyList> currencyListRepository)
         {
             _usersRepository = usersRepository;
             _orderCategoriesRepository = orderCategoriesRepository;
@@ -86,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             _projectsRepository = projectsRepository;
             _translationRepo = translationRepo;
             _tripletexSupplierInvoicesRepository = tripletexSupplierInvoicesRepository;
+            _currencyListRepository = currencyListRepository;
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -1330,11 +1333,14 @@ namespace Avalia.Urdal.API.Services
         {
             var orderList = await _ordersRepository.GetAll();
             var allOrders = orderList.ToList();
+            var allCustomers = await _customersRepository.GetAll();
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
             foreach (var order in orders)
             {
+                var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
+
                 //TODO: This logic has been fixed on quick request, so we need to update this logic soon
                 if (order.Number > 0)
                 {
@@ -1412,6 +1418,15 @@ namespace Avalia.Urdal.API.Services
 
                 if (order.Id == 0)
                 {
+                    if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                    {
+                        order.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                    } else
+                    {
+                        var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                        if (nokCurrency == null) nokCurrency = new CurrencyList();
+                        order.InvoiceCurrencyId = nokCurrency.Id;
+                    }
                     order.Created_By = userId;
                     order.Created_On = DateTime.Now;
                     order.Updated_By = userId;

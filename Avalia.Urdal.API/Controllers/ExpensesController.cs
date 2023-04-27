@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ExpenseItem> _expenseItemRepo;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
+        private readonly IDBRepository<SalesAccount> _saleAccountRepo;
         private readonly IDBRepository<ExpensePaymentType> _expensePaymentTypeManipulations;
         private readonly IConfiguration _configuration;
         private readonly ISharePointGraphServices _sharePointGraphServices;
@@ -55,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Project> projectRepository,
             IDBRepository<Order> orderRepository,
             IDBRepository<User> usersRepository,
+            IDBRepository<SalesAccount> saleAccountRepo,
             ISharePointGraphServices sharePointGraphServices,
             IConfiguration configuration)
         {
@@ -66,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
             _projectRepository = projectRepository;
             _orderRepository = orderRepository;
             _usersRepository = usersRepository;
+            _saleAccountRepo = saleAccountRepo;
             _expensePaymentTypeManipulations = expensePaymentTypeManipulations;
             _sharePointGraphServices = sharePointGraphServices;
         }
@@ -433,6 +436,7 @@ namespace Avalia.Urdal.API.Controllers
             var allProjects = await _projectRepository.GetAll();
             var allUsers = await _usersRepository.GetAll();
             var allOrders = await _orderRepository.GetAll();
+            var allSaleAccounts = await _saleAccountRepo.GetAll();
 
             if (request != null)
             {
@@ -524,10 +528,27 @@ namespace Avalia.Urdal.API.Controllers
                     reportItem.TotalPrice = 0;
 
                     var expenseItems = allExpenseItems.Where(x => x.Expense_Id == expense.Id);
+
+                    if (request != null && request.SaleAccountId != null && request.SaleAccountId > 0) 
+                    {
+                        expenseItems = expenseItems.Where(x => x.SalesAccountId == request.SaleAccountId);
+                    }
+
                     // atleast one expense must be there
                     if (expenseItems != null && expenseItems.Count() > 0)
                     {
                         reportItem.TotalPrice = expenseItems.Sum(x => x.Price ?? 0);
+                        var expenseItemWithSaleAccount = expenseItems.FirstOrDefault(x => x.SalesAccountId != null && x.SalesAccountId > 0);
+                        if (expenseItemWithSaleAccount != null)
+                        {
+                            var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == expenseItemWithSaleAccount.SalesAccountId);
+                            if (saleAccountObj != null)
+                            {
+                                reportItem.SaleAccount_Id = saleAccountObj.Id;
+                                reportItem.SaleAccount_Name = saleAccountObj.Name;
+                            }
+                        }
+
                         results.Add(reportItem);
                     }
 
@@ -598,6 +619,9 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Ansatt";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Salgskonto";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Totalt";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -629,6 +653,9 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CreatedBy_Name;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccount_Name;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
 
                     columnIndex = columnIndex + 1;
@@ -664,7 +691,7 @@ namespace Avalia.Urdal.API.Controllers
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
 
-                var sumRowColumn = havingProjectModule ? "F" : "E";
+                var sumRowColumn = havingProjectModule ? "G" : "F";
 
                 worksheet.Cells[$"{sumRowColumn}{row}"].Value = records.Sum(x => x.TotalPrice);
                 worksheet.Cells[$"{sumRowColumn}{row}"].Style.Numberformat.Format = "# ###.00";

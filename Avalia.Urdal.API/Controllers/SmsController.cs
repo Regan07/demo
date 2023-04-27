@@ -49,18 +49,14 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return result;
-
-            // return await _smsServices.GetMessages(phonenumber);
         }
 
         [HttpPost]
         [Route("send_sms")]
         public async Task<ActionResult> SendSms(SmsSendModel model)
         {
-            var result = await _smsServices.SendMessage(model);
-            if (string.IsNullOrEmpty(result.Status)) return StatusCode(500, "Failed");
+            var result = await _smsServices.SendMessage(new List<SmsSendModel>() { model });
             return Ok(result);
-
         }
     }
 }

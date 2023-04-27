@@ -71,11 +71,29 @@ namespace Avalia.Urdal.API.Controllers
             return await _currencyListManipulations.GetAll();
         }
 
+        [HttpGet("currencies_with_exchange_rate")]
+        public async Task<IEnumerable<CurrencyList>> GetCurrenciesWithExchangeRate()
+        {
+            var currencies = await _commonManipulations.GetAll();
+            var currencyIds = currencies.ToList().Select(x => x.CurrencyId);
+            return await _currencyListManipulations.GetMultiple(x => currencyIds.Contains(x.Id));
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Currency> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        [Route("query_currency_list")]
+        public async Task<ActionResult<dynamic>> QueryCurrencyList(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<CurrencyList> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;

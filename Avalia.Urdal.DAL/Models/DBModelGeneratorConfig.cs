@@ -1102,6 +1102,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductionType { get; set; }
         public virtual bool? HasAkontoCalculation { get; set; }
         public virtual bool? HasSimplifiedCustomerForm { get; set; }
+        public virtual bool? DontGenerateKidInInvoice { get; set; }
     }
 
     /// <summary>
@@ -3425,6 +3426,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Post_Number { get; set; }
         public virtual string Name { get; set; }
         public virtual string Municipality { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the DefaultSmsContent table.
+    /// </summary>
+    [Table("DefaultSmsContent", Schema = "dbo")]
+    public partial class DefaultSmsContent
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Action { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? ModifiedOn { get; set; }
     }
 
     /// <summary>
