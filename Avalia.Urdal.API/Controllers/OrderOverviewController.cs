@@ -628,7 +628,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("updatecurrecny_recalculateprices/{id}")]
+        [Route("updatecurrency_recalculateprices/{id}")]
         public async Task<ActionResult<bool>> UpdateOrderCurrencyAndRecalculatePrices(
             [FromServices] IDBRepository<Currency> _currencyRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
@@ -656,7 +656,7 @@ namespace Avalia.Urdal.API.Controllers
                 var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
                 if (currencyExchangeRate != null)
                 {
-                    await RecalculateProductPrices(id, previousRate, currencyExchangeRate.ExchangeRate);
+                    await recalculateProductPrices(id, previousRate, currencyExchangeRate.ExchangeRate);
                 }
                 return true;
             }
@@ -666,7 +666,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task RecalculateProductPrices(int orderId, double previousRate, double activeExchangeRate)
+        private async Task recalculateProductPrices(int orderId, double previousRate, double activeExchangeRate)
         {
             var allOverview = await _dBRepository.GetMultiple(x => x.Order_Id == orderId);
             if (allOverview != null)

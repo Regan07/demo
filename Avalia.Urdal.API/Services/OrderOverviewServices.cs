@@ -188,7 +188,7 @@ namespace Avalia.Urdal.API.Services
                 var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
                 var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                double exchangeRate = 0; 
+                double exchangeRate = 1; 
                 if (currencyExchangeRateObj != null)
                 {
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
@@ -703,7 +703,7 @@ namespace Avalia.Urdal.API.Services
                 var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
                 var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                double exchangeRate = 0;
+                double exchangeRate = 1;
                 if (currencyExchangeRateObj != null)
                 {
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
@@ -784,21 +784,16 @@ namespace Avalia.Urdal.API.Services
             decimal salePrice = orderOverview.Base_Price ?? 0;
 
             // Currency logic should work only when we add Product
-            if (orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0)
+            if ((orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0) && (orderOverview.Id == 0 || previousCurrencyExchangeRate > 0) && activeCurrencyExchangeRate != 0)
             {
-                if (orderOverview.Id == 0 || previousCurrencyExchangeRate > 0)
+                // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
+                if (previousCurrencyExchangeRate != 0)
                 {
-                    if (activeCurrencyExchangeRate != 0)
-                    {
-                        if (previousCurrencyExchangeRate != 0)
-                        {
-                            costPrice *= previousCurrencyExchangeRate;
-                            salePrice *= previousCurrencyExchangeRate;
-                        }
-                        costPrice /= activeCurrencyExchangeRate;
-                        salePrice /= activeCurrencyExchangeRate;
-                    }
+                    costPrice *= previousCurrencyExchangeRate;
+                    salePrice *= previousCurrencyExchangeRate;
                 }
+                costPrice /= activeCurrencyExchangeRate;
+                salePrice /= activeCurrencyExchangeRate;
             }
 
             orderOverview.Base_Price = salePrice;
@@ -2252,7 +2247,7 @@ namespace Avalia.Urdal.API.Services
             var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
             var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
             var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-            double exchangeRate = 0;
+            double exchangeRate = 1;
             if (currencyExchangeRateObj != null)
             {
                 exchangeRate = currencyExchangeRateObj.ExchangeRate;

@@ -1187,7 +1187,7 @@ namespace Avalia.Urdal.API.Services
                                                 else
                                                 {
                                                     var orderObj = await _customerOrderManipulations.GetById(orderOverviewObj.Order_Id);
-                                                    double exchangeRate = 0;
+                                                    double exchangeRate = 1;
                                                     if (orderObj != null)
                                                     {
                                                         var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
