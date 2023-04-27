@@ -2745,7 +2745,7 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold'>" + translation.bankAccount + @"</td>
                                     <td class='text-right'>" + payload.CommonSettingObjData.Financial_Payment_Identifier + @"</td>
                                   </tr>
-                                  <tr>
+                                  <tr class='"+ systemInfo.DontGenerateKidInInvoice ? "hide-element" : "" + @"'>
                                     <td class='fw-bold'>" + translation.kid + @"</td>
                                     <td class='text-right'>" + payload.KidNumber + @"</td>
                                   </tr>
@@ -3167,7 +3167,7 @@ namespace Avalia.Urdal.API.Services
                                         <th>Forfallsdato:</th>
                                         <td class='text-right'>" + dueDate + @"</td>
                                         </tr>
-                                        <tr class='mt-1'>
+                                        <tr class='" + systemInfo.DontGenerateKidInInvoice ? "hide-element" : "mt-1" + @"'>
                                         <th>KID:</th>
                                         <td class='text-right'>" + payload.KidNumber + @"</td>
                                         </tr>
