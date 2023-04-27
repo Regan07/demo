@@ -59,8 +59,6 @@ namespace Avalia.Urdal.API.Models
         public List<int> Equipments { get; set; }
         public int EquipmentCategoryId { get; set; }
         public int EquipmentTypeId { get; set; }
-        public DateTime MainStartDate { get; set; }
-        public DateTime MainEndDate { get; set; }
         public bool AvailableOnly { get; set; }
     }
 
