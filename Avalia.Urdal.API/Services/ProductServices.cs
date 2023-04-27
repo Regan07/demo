@@ -2119,7 +2119,7 @@ namespace Avalia.Urdal.API.Services
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                model.SupplierPrice = parsedValue;
+                                model.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                         }
                         {
