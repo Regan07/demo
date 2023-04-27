@@ -6,6 +6,7 @@ namespace Avalia.Urdal.DTO
     public class InvoiceEHF
     {
         public int Id { get; set; }
+        public int Order_Id { get; set; }
         public int? Customer_Id { get; set; }
         public string Number { get; set; }
         public DateTime? Invoice_Date { get; set; }
@@ -23,6 +24,7 @@ namespace Avalia.Urdal.DTO
         public string CommonSettingData { get; set; }
 
         public string Order_Number { get; set; }
+        public int? InvoiceCurrencyId { get; set; }
         public string Ref_Invoice_Number { get; set; }
         public string ProjectData { get; set; }
 

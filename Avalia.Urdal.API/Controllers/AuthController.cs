@@ -348,7 +348,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (user == null)
+                if (user == null || (user.Is_Active == null || user.Is_Active == false))
                 {
                     return Unauthorized();
                 }
@@ -543,7 +543,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                 user = await _commonManipulations.GetSingle(x => x.UserName == currentUser.UserName);
-                if (user == null)
+                if (user == null || (user.Is_Active == null || user.Is_Active == false))
                 {
                     return Unauthorized();
                 }

@@ -1,0 +1,3 @@
+﻿alter table SystemConfiguration
+Add
+	DontGenerateKidInInvoice bit

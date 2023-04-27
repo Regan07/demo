@@ -662,7 +662,6 @@ namespace Avalia.Urdal.API.Services
             customerObj.PaymentTerm = tripletexObj.invoicesDueIn;
             customerObj.PaymentMethod = getPaymentType(tripletexObj.invoiceSendMethod);
 
-
             TripletexCustomerAddress postalAddress = null;
             if (tripletexObj.postalAddress != null)
             {
@@ -679,21 +678,25 @@ namespace Avalia.Urdal.API.Services
             if (isNew)
             {
                 customerObj = await _customerRepository.Update(customerObj);
-                await CreateMainAddressAndFacilityAddress(customerObj);
+                await CreateMainAddressAndFacilityAddress(customerObj, postalAddress);
 
                 //sync the addresses
                 if (tripletexObj.physicalAddress != null)
                 {
                     var address = await getEntity<TripletexCustomerAddress>(tripletexObj.physicalAddress.url);
-                    if (address != null && address.value != null)
+                    if (address != null && address.value != null && !string.IsNullOrEmpty(address.value.addressLine2))
                     {
-                        CustomerAddress customerAddress = new CustomerAddress();
+                        var customerAddressId = await _dBProcedureRepository.UpsertCustomerAddressForTripletex(customerObj.Id, address.value.id.ToString());
+                        CustomerAddress customerAddress = await _customerAddressRepository.GetById(customerAddressId);
                         customerAddress.Customer_Id = customerObj.Id;
                         customerAddress.Address1 = address.value.addressLine1;
                         customerAddress.City = address.value.city;
                         customerAddress.PostCode = address.value.postalCode;
                         customerAddress.Type = Constants.CUSTOMER_VISITING_ADDRESS;
-                        await _customerAddressRepository.Add(customerAddress);
+                        customerAddress.Address2 = address.value.addressLine2;
+                        customerAddress.Tripletex_Id = address.value.id.ToString();
+                        customerAddress.Tripletex_Url = address.value.url;
+                        await _customerAddressRepository.Update(customerAddress);
                     }
                 }
             }
@@ -706,19 +709,23 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        public async Task CreateMainAddressAndFacilityAddress(Customer customer)
+        public async Task CreateMainAddressAndFacilityAddress(Customer customer, TripletexCustomerAddress postalAddress)
         {
-            if (!string.IsNullOrEmpty(customer.Address))
+            if (postalAddress != null && !string.IsNullOrEmpty(postalAddress.addressLine1))
             {
                 //need to add main address
-                CustomerAddress customerAddress = new CustomerAddress();
-                customerAddress.Address1 = customer.Address;
-                customerAddress.PostCode = customer.PostCode;
-                customerAddress.City = customer.City;
+                var customerAddressId = await _dBProcedureRepository.UpsertCustomerAddressForTripletex(customer.Id, postalAddress.id.ToString());
+                CustomerAddress customerAddress = await _customerAddressRepository.GetById(customerAddressId);
+                customerAddress.Address1 = postalAddress.addressLine1;
+                customerAddress.Address2 = postalAddress.addressLine2;
+                customerAddress.PostCode = postalAddress.postalCode;
+                customerAddress.City = postalAddress.city;
                 customerAddress.IsMain = true;
                 customerAddress.Customer_Id = customer.Id;
                 customerAddress.Type = Constants.CUSTOMER_POSTAL_ADDRESS;
-                customerAddress = await _customerAddressRepository.Add(customerAddress);
+                customerAddress.Tripletex_Id = postalAddress.id.ToString();
+                customerAddress.Tripletex_Url = postalAddress.url;
+                customerAddress = await _customerAddressRepository.Update(customerAddress);
 
             }
         }
