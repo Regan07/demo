@@ -732,6 +732,7 @@ namespace Avalia.Urdal.API.Controllers
             EquipmentResourceViewFilter filter)
         {
             var allOrders = await orderRepository.GetAll();
+            var allEquipments = await _dBRepository.GetAll();
             var orderStatusList = await orderStatusListRepository.GetAll();
             var rentalOrderType = await orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
@@ -741,6 +742,27 @@ namespace Avalia.Urdal.API.Controllers
                                                                     (filter.Start >= x.RentStart && filter.Start <= x.RentEnd) ||
                                                                     (filter.End >= x.RentStart && filter.End <= x.RentEnd))
                                                                 );
+
+
+            // apply main filter here
+            int equipmentCategoryId = 0;
+            if (filter.EquipmentCategoryId > 0)
+            {
+                equipmentCategoryId = filter.EquipmentCategoryId;
+                orderRentalEquipment = orderRentalEquipment.Where(x => equipmentCategories(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
+            }
+
+            int equipmentTypeId = 0;
+            if (filter.EquipmentTypeId > 0)
+            {
+                equipmentTypeId = filter.EquipmentTypeId;
+                orderRentalEquipment = orderRentalEquipment.Where(x => equipmentTypes(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
+            }
+
+            if (filter.AvailableOnly)
+            {
+                orderRentalEquipment = orderRentalEquipment;
+            }
 
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
             if (orderRentalEquipment.Count() > 0)
@@ -779,6 +801,18 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return rentalEquipmentsOnOrder;
+        }
+
+        private List<int> equipmentCategories(IEnumerable<Equipment> equipments, int equipmentCategoryId)
+        {
+            var equipmentObj = equipments.Where(x => x.CategoryId == equipmentCategoryId).Select(x => x.Id);
+            return equipmentObj.ToList();
+        }
+
+        private List<int> equipmentTypes(IEnumerable<Equipment> equipments, int equipmentTypeId)
+        {
+            var equipmentObj = equipments.Where(x => x.Type_Id == equipmentTypeId).Select(x => x.Id);
+            return equipmentObj.ToList();
         }
 
         private bool checkUserIncludedInOrder(Order order, int userId)
