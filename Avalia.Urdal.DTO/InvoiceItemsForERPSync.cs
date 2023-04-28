@@ -10,8 +10,12 @@ namespace Avalia.Urdal.DTO
     {
         public int Id { get; set; }
         public decimal? Qty { get; set; }
+        public decimal? Base_Price { get; set; }
         public decimal? Price { get; set; }
         public int? SaleAccountId { get; set; }
+        public string Description { get; set; }
+        public decimal? Discount { get; set; }
+        public int? Product_Id { get; set; }
         public int? SaleAccountNumber { get; set; }
     }
 }
