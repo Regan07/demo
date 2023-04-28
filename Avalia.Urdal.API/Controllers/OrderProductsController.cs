@@ -42,6 +42,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
+        private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -57,6 +59,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<SystemConfiguration> systemConfigRepo,
+            IDBRepository<Currency> currencyRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices)
@@ -75,6 +79,8 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _systemConfigRepo = systemConfigRepo;
             _documentManagementServices = documentManagementServices;
+            _currencyRepository = currencyRepository;
+            _currencyListRepository = currencyListRepository;
         }
 
         [HttpGet]
@@ -128,7 +134,18 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderOverviewServices orderOverviewServices,
             OrderProduct obj)
         {
+            var orderObj = await _orderRepository.GetById(obj.OrderId);
+
             obj.UserId = _authServices.GetUserId();
+
+            if (orderObj != null)
+            {
+                var allCurrencies = await _currencyRepository.GetAll();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+
+                obj = currencyCalculationBeforeAdd(orderObj, obj, allCurrencies, nokCurrency);
+            }
+
             var newObj = await _dBRepository.Add(obj);
 
             await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { newObj });
@@ -173,17 +190,24 @@ namespace Avalia.Urdal.API.Controllers
             List<string> productIds = new List<string>();
             if (list != null)
             {
+
+                var allCurrencies = await _currencyRepository.GetAll();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+
                 var allOrderProductWithExpenseItemIdSet = await _dBRepository.GetMultiple(x  => x.ExpenseItemId != null && x.ExpenseItemId != 0);
                 for (int i = 0; i < list.Count; i++)
                 {
+                    var orderObj = await _orderRepository.GetById(list[i].OrderId);
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
+
+                    list[i] = currencyCalculationBeforeAdd(orderObj, list[i], allCurrencies, nokCurrency);
+
                     var productObj = await _productRepository.GetById(list[i].ProductId ?? 0);
                     if (productObj != null)
                     {
                         productIds.Add(productObj.Number);
                     }
-                    var orderObj = await _orderRepository.GetById(list[i].OrderId);
                     string sharePointId = orderObj?.SharePoint_Id ?? "";
                     if (string.IsNullOrEmpty(sharePointId))
                     {
@@ -1278,6 +1302,42 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return isUploaded;
+        }
+
+        private OrderProduct currencyCalculationBeforeAdd(Order orderObj, OrderProduct item, IEnumerable<Currency> listOfCurrencies, CurrencyList nokCurrency)
+        {
+            if (item.Id == 0)
+            {
+                // Convert the prices into currency exchange rate!!!
+                float activeExchangeRate = 1;
+                var currencies = listOfCurrencies.Where(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
+                {
+                    activeExchangeRate = currencyExchangeRate.ExchangeRate;
+                }
+                if (nokCurrency != null)
+                {
+                    float nokExchangeRate = 1;
+                    var nokCurrencies = listOfCurrencies.Where(x => x.CurrencyId == nokCurrency.Id);
+                    var nokCurrencyList = nokCurrencies.OrderByDescending(x => x.ValidFrom).ToList();
+                    var nokExchangeRateObj = nokCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
+
+                    if (nokExchangeRateObj != null)
+                    {
+                        nokExchangeRate = nokExchangeRateObj.ExchangeRate;
+                    }
+                    // Multiply with active exchange rate!
+                    var salePriceExchanged = item.Price * activeExchangeRate;
+                    var costPriceExchanged = item.Cost * activeExchangeRate;
+
+                    // Now convert that to NOK
+                    item.Price = salePriceExchanged / nokExchangeRate;
+                    item.Cost = costPriceExchanged / nokExchangeRate;
+                }
+            }
+            return item;
         }
     }
 }

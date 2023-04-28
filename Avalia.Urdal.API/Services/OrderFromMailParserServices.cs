@@ -458,9 +458,9 @@ namespace Avalia.Urdal.API.Services
                         newOrder.Updated_By = employeeId;
 
                         var customerObj = allCustomers.FirstOrDefault(x => x.Id == newOrder.CustomerId);
-                        if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                        if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                         {
-                            newOrder.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                            newOrder.InvoiceCurrencyId = customerObj.CurrencyId;
                         }
                         else
                         {
@@ -580,9 +580,9 @@ namespace Avalia.Urdal.API.Services
             obj.Number = OrderHelper.GetNextOrderNumber(orders);
 
             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
-            if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+            if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
             {
-                obj.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                obj.InvoiceCurrencyId = customerObj.CurrencyId;
             }
             else
             {

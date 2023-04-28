@@ -2313,7 +2313,7 @@ namespace Avalia.Urdal.API.Services
                 var supplierObj = allCustomers.FirstOrDefault(x => x.Id == order.SupplierId);
                 if (supplierObj != null)
                 {
-                    stock.CurrencyId = supplierObj.InvoiceCurrencyId;
+                    stock.CurrencyId = supplierObj.CurrencyId;
                 }
 
                 stock.ProductId = productId;
