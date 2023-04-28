@@ -743,25 +743,25 @@ namespace Avalia.Urdal.API.Controllers
                                                                     (filter.End >= x.RentStart && filter.End <= x.RentEnd))
                                                                 );
 
-            // apply main filter here
-            //int equipmentCategoryId = 0;
-            //if (filter.EquipmentCategoryId > 0)
-            //{
-            //    equipmentCategoryId = filter.EquipmentCategoryId;
-            //    orderRentalEquipment = orderRentalEquipment.Where(x => equipmentCategories(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
-            //}
+            //apply main filter here
+            int equipmentCategoryId = 0;
+            if (filter.EquipmentCategoryId > 0)
+            {
+                equipmentCategoryId = filter.EquipmentCategoryId;
+                orderRentalEquipment = orderRentalEquipment.Where(x => equipmentCategories(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
+            }
 
-            //int equipmentTypeId = 0;
-            //if (filter.EquipmentTypeId > 0)
-            //{
-            //    equipmentTypeId = filter.EquipmentTypeId;
-            //    orderRentalEquipment = orderRentalEquipment.Where(x => equipmentTypes(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
-            //}
+            int equipmentTypeId = 0;
+            if (filter.EquipmentTypeId > 0)
+            {
+                equipmentTypeId = filter.EquipmentTypeId;
+                orderRentalEquipment = orderRentalEquipment.Where(x => equipmentTypes(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
+            }
 
-            //if (filter.AvailableOnly)
-            //{
-            //    orderRentalEquipment = orderRentalEquipment;
-            //}
+            if (filter.AvailableOnly)
+            {
+                orderRentalEquipment = orderRentalEquipment.Where(x => !(x.RentEnd == null || x.RentEnd.Value.Date >= DateTime.Now.Date));
+            }
 
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
             if (orderRentalEquipment.Count() > 0)
