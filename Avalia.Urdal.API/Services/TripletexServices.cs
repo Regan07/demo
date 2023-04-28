@@ -1876,7 +1876,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private TripletexOrderLine mapOrderProductToOrderLine(Invoice invoice, InvoiceItem orderProduct, Product product, List<TripletexVatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
+        private TripletexOrderLine mapOrderProductToOrderLine(Invoice invoice, InvoiceItem orderProduct, Product product, List<VatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
         {
             TripletexOrderLine line = new TripletexOrderLine();
             //if (!string.IsNullOrEmpty(orderProduct.Tripletex_Id))
@@ -2183,7 +2183,7 @@ namespace Avalia.Urdal.API.Services
             //{
             // 8.02.23 - commenting this logic to create as invoice on tripletex for creditenote as well
             var section = _configuration.GetSection("TripletexVatIdAndPercentageMapping");
-            var vatIdAndPercentageMappings = section.Get<List<TripletexVatIdAndPercentageMapping>>();
+            var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
 
             var orderObj = await _orderRepository.GetById(invoice.Order_Id);
 

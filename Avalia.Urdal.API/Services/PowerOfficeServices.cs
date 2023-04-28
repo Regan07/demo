@@ -35,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
+        private readonly IConfiguration _configuration;
 
         public PowerOfficeServices(
             //IPowerOfficeConfiguration powerOfficeConfiguration,
@@ -51,9 +52,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBProcedureRepository dBProcedureRepository,
-            IConfiguration configuration,
               IErrorTrackerService errorTrackerService,
-              ILoggerManager logger
+              ILoggerManager logger,
+              IConfiguration configuration
             )
         {
             _customerManipulations = customerManipulations;
@@ -68,7 +69,7 @@ namespace Avalia.Urdal.API.Services
             _salesAccountRepository = salesAccountRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
-
+            _configuration = configuration;
 
 
             //TestPO();
@@ -935,6 +936,8 @@ namespace Avalia.Urdal.API.Services
             {
                 defaultSaleAccount = allSaleAccounts.FirstOrDefault();
             }
+            var section = _configuration.GetSection("PowerOfficeVatIdAndPercentageMapping");
+            var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
 
             DynamicParameters dynamicParameters = new DynamicParameters();
             dynamicParameters.Add("@invoice_id", invoiceObj.Id);
@@ -1124,16 +1127,21 @@ namespace Avalia.Urdal.API.Services
                     invoiceItem.Quantity = item.Qty != null ? (decimal)item.Qty : 0;
                     invoiceItem.DiscountPercent = item.Discount != null ? (decimal)item.Discount / 100 : 0;
                     long accountCode = item.SaleAccountNumber ?? 0;
-                    string vatCode = _powerOfficeConfiguration.VatCode;
+                    //string vatCode = _powerOfficeConfiguration.VatCode;
 
-                    if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-                    {
-                        //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
-                        vatCode = _powerOfficeConfiguration.CreditVatCode;
-                    }
+                    //if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                    //{
+                    //    //accountCode = _powerOfficeConfiguration.CreditAccountCode ?? 0;
+                    //    vatCode = _powerOfficeConfiguration.CreditVatCode;
+                    //}
 
                     invoiceItem.AccountCode = accountCode;//
-                    invoiceItem.VatCode = vatCode;
+                    var vatType = vatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)item.Vat);
+                    if (vatType != null)
+                    {
+                        invoiceItem.VatCode = vatType.Id.ToString();
+                    }
+                   
 
                     lines.Add(invoiceItem);
                 }
