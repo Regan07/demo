@@ -2004,24 +2004,18 @@ namespace Avalia.Urdal.API.Services
                     creationModel.ProjectNameNumber = creationModel.Order_Number;
                     if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
                     else creationModel.ProjectNameNumber += creationModel.Order_Name;
+                }
 
-                    if (orderObj.InvoiceCurrencyId != null && orderObj.InvoiceCurrencyId > 0)
+                creationModel.CurrencyName= "NOK";
+                if (invoiceObj.InvoiceCurrencyId != null && invoiceObj.InvoiceCurrencyId > 0)
+                {
+                    var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == invoiceObj.InvoiceCurrencyId);
+                    if (currencyObj != null)
                     {
-                        var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == orderObj.InvoiceCurrencyId);
-                        if (currencyObj != null)
-                        {
-                            creationModel.CurrencyName = currencyObj.Name;
-                        }
-                        else
-                        {
-                            creationModel.CurrencyName = "NOK";
-                        }
-                    }
-                    else
-                    {
-                        creationModel.CurrencyName = "NOK";
+                        creationModel.CurrencyName = currencyObj.Name;
                     }
                 }
+
                 if (invoiceFileType == 3)
                 {
                     headers = headers.Where(x => !priceAndUnitList.Contains(x.Value)).ToList();
@@ -2789,7 +2783,7 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold'>" + translation.bankAccount + @"</td>
                                     <td class='text-right'>" + payload.CommonSettingObjData.Financial_Payment_Identifier + @"</td>
                                   </tr>
-                                  <tr class='"+ systemInfo.DontGenerateKidInInvoice ? "hide-element" : "" + @"'>
+                                  <tr class='"+ (systemInfo.DontGenerateKidInInvoice != null && (bool)systemInfo.DontGenerateKidInInvoice ? "hide-element" : "") + @"'>
                                     <td class='fw-bold'>" + translation.kid + @"</td>
                                     <td class='text-right'>" + payload.KidNumber + @"</td>
                                   </tr>
@@ -3211,7 +3205,7 @@ namespace Avalia.Urdal.API.Services
                                         <th>Forfallsdato:</th>
                                         <td class='text-right'>" + dueDate + @"</td>
                                         </tr>
-                                        <tr class='" + systemInfo.DontGenerateKidInInvoice ? "hide-element" : "mt-1" + @"'>
+                                        <tr class='" + (systemInfo.DontGenerateKidInInvoice != null && (bool)systemInfo.DontGenerateKidInInvoice ? "hide-element" : "mt-1") + @"'>
                                         <th>KID:</th>
                                         <td class='text-right'>" + payload.KidNumber + @"</td>
                                         </tr>
