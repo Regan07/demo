@@ -431,6 +431,7 @@ namespace Avalia.Urdal.API.Services
             _customer.InvoiceEmailAddress = customerFromDb.Email;
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
+            _customer.VatNumber = customerFromDb.OrganizationNumber;
             if (customerFromDb.IsPrivateCustomer != null && (bool)customerFromDb.IsPrivateCustomer)
             {
                 _customer.IsPerson = true;
@@ -488,6 +489,7 @@ namespace Avalia.Urdal.API.Services
             _supplier.WebsiteUrl = supplierFromDb.Website;
             _supplier.EmailAddress = supplierFromDb.Email;
             _supplier.PhoneNumber = supplierFromDb.Phone;
+            _supplier.VatNumber = supplierFromDb.OrganizationNumber;
             if (supplierFromDb.Customer_Type != null && supplierFromDb.Customer_Type == Constants.CUSTOMER_TYPE_PRIVATE.ToString())
             {
                 _supplier.IsPerson = true;
