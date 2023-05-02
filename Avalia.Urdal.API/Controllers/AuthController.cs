@@ -12,6 +12,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
@@ -19,6 +20,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.IO;
 using System.Linq;
 using System.Security.Claims;
 using System.Text;
@@ -47,8 +49,19 @@ namespace Avalia.Urdal.API.Controllers
         // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test()//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
+        public async Task<ActionResult<bool>> Test(
+            [FromServices] IHostingEnvironment _hostingEnvironment
+            )//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
         {
+            List<VoucherType> voucherTypes = new();
+            var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
+
+            if (System.IO.File.Exists(voucherTypeJsonFiles))
+            {
+                var voucherTypesStr = System.IO.File.ReadAllText(voucherTypeJsonFiles);
+                var testObj = JsonConvert.DeserializeObject<List<VoucherType>>(voucherTypesStr);
+            }
+
             var test = string.IsNullOrWhiteSpace("      ");
             throw new Exception("Test sentry");
             // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
