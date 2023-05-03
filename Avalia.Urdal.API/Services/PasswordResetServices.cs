@@ -17,7 +17,8 @@ namespace Avalia.Urdal.API.Services
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration)
         {
-             _smtpConfiguration = smtpConfiguration;
+            _smtpConfiguration = smtpConfiguration;
+            _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
         }
 

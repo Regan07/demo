@@ -1,5 +1,4 @@
-﻿using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -25,7 +24,7 @@ namespace Avalia.Urdal.API.Services
             var serialized = JsonConvert.SerializeObject(_smtpConfiguration);
             SmtpConfiguration smtpConfiguration = JsonConvert.DeserializeObject<SmtpConfiguration>(serialized);
             var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if(systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
+            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
             {
                 smtpConfiguration.From = systemConfig.FromEmailAddress;
             }

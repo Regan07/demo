@@ -17,7 +17,6 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -48,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderEquipment> _orderEquipmentRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -78,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<OrderHistory> orderHistoryRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -114,9 +115,10 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _equipmentRepository = equipmentRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
+            _currencyListRepository = currencyListRepository;
         }
 
-        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, string description)
+        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
 
@@ -126,6 +128,8 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("Action not allowed! Invoices found that are not in sync with integrated ERP.");
             }
+
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
 
             var canCreateInvoice = await CanCreateInvoice(order_id);
             if (!canCreateInvoice)
@@ -141,133 +145,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     return invoice;
                 }
-                invoice.Order_Id = order_id;
-                invoice.OrderCustomer_Id = order.CustomerId;
-                invoice.Your_Reference = order.Your_Reference;
-                invoice.Type = Constants.INVOICE_TYPE_INVOICE;
-                invoice.Invoice_Date = DateTime.Now;
-                invoice.Status = Constants.INVOICE_STATUS_DRAFT;
-                invoice.Comments = $"{order.Description} {(!string.IsNullOrEmpty(order.Description) ? "\n" : "")} {(!string.IsNullOrEmpty(description) ? description : "")}";
-                invoice.Tasks_Performed = order.Tasks_Performed;
-                invoice.ReferenceComment = order.InvoiceReference;
-                var orderPaymentTerm = order.Payment_Term ?? 0;
 
-                bool isInvoiceToCustomerIsDifferent = false;
-                var customerObj = await _companyRepository.GetById(order.CustomerId);
-                if (customerObj != null)
-                {
-                    invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
-                    invoice.OrderCustomerName = customerObj.Name;
-                    /*if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
-                    {
-                        customerObj = _companyRepository.GetById(customerId);
-                    }
-                    else if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
-                    {
-                        customerObj = _companyRepository.GetById(customerObj.Company_Id ?? 0);
-                    }*/
-                    if (order.InvoiceTo > 0)
-                    {
-                        customerObj = await _companyRepository.GetById(order.InvoiceTo);
-                        if (customerObj != null)
-                        {
-                            isInvoiceToCustomerIsDifferent = true;
-                        }
-                    }
-                    if (customerObj == null)
-                    {
-                        customerObj = new Customer();
-                    }
-                    invoice.Customer_Id = customerObj.Id;
-                    invoice.CustomerData = JsonConvert.SerializeObject(customerObj);
-                    invoice.CustomerName = customerObj.Name;
-                    invoice.CustomerSupplyDiscountRate = customerObj.Supply_Discount_Rate;
-                }
-                else
-                {
-                    invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
-                    invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
-                }
-
-                if (order.Project_Id != null)
-                {
-                    var projectObj = await _projectsRepository.GetById(order.Project_Id ?? 0);
-                    if (projectObj != null)
-                    {
-                        var projectSimplifiedObj = _mapper.Map<ProjectSimplifiedModel>(projectObj);
-                        invoice.ProjectData = JsonConvert.SerializeObject(projectSimplifiedObj);
-                    }
-                }
-
-                var customerAddress = await _customerAddressRepository.GetById(order.DeliveryAddress);
-
-                if (isInvoiceToCustomerIsDifferent)//if the invoice to customer is different take the address from him
-                {
-                    customerAddress = null;
-                }
-
-                if (customerAddress == null)
-                {
-                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id && x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
-                }
-
-                if (customerAddress == null)
-                {
-                    //take and set the address
-                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
-                                                x.IsDefault != null && (bool)x.IsDefault);
-                }
-
-                if (customerAddress == null)
-                {
-                    customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
-                }
-                if (customerAddress == null)
-                {
-                    customerAddress = new CustomerAddress();
-                }
-                invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
-
-                if (customerObj == null)
-                {
-                    customerObj = new Customer();
-                }
-
-                int? defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
-                invoice.Payment_Term = defaultPaymentTerms;
-                invoice.Due_Date = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
-
-                if (order.Contact_Id != null)
-                {
-                    var contactObj = await _contactsRepository.GetById(order.Contact_Id ?? 0);
-                    if (contactObj != null)
-                    {
-                        invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
-                    }
-                }
-                var userId = _authServices.GetUserId();
-                var userObj = await _usersRepository.GetById(userId);
-                if (userObj != null)
-                {
-                    invoice.CreatedBy = userId;
-                    invoice.Modified_By = userId;
-                    invoice.CreatedByName = userObj.Name;
-                    invoice.CreatedByInitial = userObj.Initial;
-                    invoice.ModifiedByName = userObj.Name;
-                    invoice.ModifiedByInitial = userObj.Initial;
-                }
-                invoice.Modified_On = DateTime.Now;
-                invoice.CreatedOn = DateTime.Now;
-
-                //set commonsetting data
-                var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
-                if (commonSetting == null)
-                {
-                    commonSetting = new CommonSetting();
-                }
-                invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
-
+                invoice = await constructNewInvoiceObj(order);
                 invoice = await _invoiceRepository.Add(invoice);
+
                 decimal totalSum = 0;
                 decimal mva = 0;
 
@@ -369,49 +250,14 @@ namespace Avalia.Urdal.API.Services
                     var orderHours = await _hoursRepository.GetMultiple(x => x.Order_Id == order_id);
                     var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == order_id);
 
-                    var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
-                                                    && (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                    // && (x.Is_Excluded == null || (x.Is_Excluded != null && !(bool)x.Is_Excluded))
-                                                    && (x.Is_Excluded != true)
-                                                    && (x.Is_Excluded_From_Invoice != true)
-                                                    );
-                    var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
-
-                    if (specificOrderLines != null && specificOrderLines.Count > 0)
-                    {
-                        orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
-                    }
+                    var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLines);
 
                     Dictionary<int, int> parentRows = new Dictionary<int, int>();
 
                     foreach (var item in orderOverviews)
                     {
-                        var invoiceItem = _mapper.Map<InvoiceItem>(item);
-                        invoiceItem.Qty = item.To_Invoice ?? 0;
-                        invoiceItem.Is_Hour_Or_UsedProduct = true;
-                        invoiceItem.Invoice_Id = invoice.Id;
-
-                        var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
-                        if (unitObj != null)
-                        {
-                            invoiceItem.ProductUnitName = unitObj.Name;
-                        }
-
-                        if (item.Product_Id != null && item.Product_Id != 0)
-                        {
-                            if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
-                            {
-                                var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
-                                if (productObj != null)
-                                {
-                                    invoiceItem.ProductNumber = productObj.Number;
-                                }
-                            }
-                            else
-                            {
-                                invoiceItem.Product_Id = null;//need to make this null for other type of entries than product since it is making conflicts with product id
-                            }
-                        }
+                        //NOTE: any business logic changes here must be implemented in 
+                        var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts, enabledIntegrations);
 
                         //update the respective hour or product entry
                         if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
@@ -434,19 +280,8 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        //calculate the sale price if the earning was set
-                        if (item.Earning_Percentage != null && item.Earning_Percentage != 0)
-                        {
-
-                            var salePrice = item.Base_Price ?? 0;
-                            var salePriceInvEarning = salePrice + (Math.Round(salePrice * (decimal)item.Earning_Percentage / 100, 2, MidpointRounding.AwayFromZero));
-                            invoiceItem.Base_Price = salePriceInvEarning;
-                        }
-
-                        //check the calculation once
-                        makeSureInvoicelineCalculationIsCorrect(invoiceItem);
-
                         invoiceItem = await _invoiceItemRepository.Add(invoiceItem);
+
                         if (item.Is_Parent_Row != null && (bool)item.Is_Parent_Row)
                         {
                             parentRows.Add(item.Id, invoiceItem.Id);
@@ -494,6 +329,254 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
+        private List<OrderOverview> getOrderLinesToInvoice(int order_id, IEnumerable<OrderOverview> allOrderOverviews, List<int> specificOrderLines)
+        {
+            var orderOverviewsResult = allOrderOverviews.Where(x => x.Order_Id == order_id
+                                                    && (x.Invoice_Id == null || x.Invoice_Id == 0)
+                                                    && (x.Is_Excluded != true)
+                                                    && (x.Is_Excluded_From_Invoice != true)
+                                                    );
+            var orderOverviews = orderOverviewsResult.ToList().OrderBy(x => x.Order_Index).ToList();
+
+            if (specificOrderLines != null && specificOrderLines.Count > 0)
+            {
+                orderOverviews = orderOverviews.Where(x => specificOrderLines.Contains(x.Id)).ToList();
+            }
+            return orderOverviews;
+        }
+
+        private async Task<Invoice> constructNewInvoiceObj(Order order)
+        {
+            Invoice invoice = new Invoice();
+            invoice.Order_Id = order.Id;
+            invoice.OrderCustomer_Id = order.CustomerId;
+            invoice.Your_Reference = order.Your_Reference;
+            invoice.Type = Constants.INVOICE_TYPE_INVOICE;
+            invoice.Invoice_Date = DateTime.Now;
+            invoice.Status = Constants.INVOICE_STATUS_DRAFT;
+            invoice.Comments = order.Description;
+            invoice.Tasks_Performed = order.Tasks_Performed;
+            invoice.ReferenceComment = order.InvoiceReference;
+            invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
+
+            var orderPaymentTerm = order.Payment_Term ?? 0;
+
+            bool isInvoiceToCustomerIsDifferent = false;
+            var customerObj = await _companyRepository.GetById(order.CustomerId);
+            if (customerObj != null)
+            {
+                invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
+                invoice.OrderCustomerName = customerObj.Name;
+                /*if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
+                {
+                    customerObj = _companyRepository.GetById(customerId);
+                }
+                else if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
+                {
+                    customerObj = _companyRepository.GetById(customerObj.Company_Id ?? 0);
+                }*/
+                if (order.InvoiceTo > 0)
+                {
+                    customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                    if (customerObj != null)
+                    {
+                        isInvoiceToCustomerIsDifferent = true;
+                    }
+                }
+                if (customerObj == null)
+                {
+                    customerObj = new Customer();
+                }
+                invoice.Customer_Id = customerObj.Id;
+                invoice.CustomerData = JsonConvert.SerializeObject(customerObj);
+                invoice.CustomerName = customerObj.Name;
+                invoice.CustomerSupplyDiscountRate = customerObj.Supply_Discount_Rate;
+            }
+            else
+            {
+                invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
+                invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
+            }
+
+            if (order.Project_Id != null)
+            {
+                var projectObj = await _projectsRepository.GetById(order.Project_Id ?? 0);
+                if (projectObj != null)
+                {
+                    var projectSimplifiedObj = _mapper.Map<ProjectSimplifiedModel>(projectObj);
+                    invoice.ProjectData = JsonConvert.SerializeObject(projectSimplifiedObj);
+                }
+            }
+
+            var customerAddress = await _customerAddressRepository.GetById(order.DeliveryAddress);
+
+            if (isInvoiceToCustomerIsDifferent)//if the invoice to customer is different take the address from him
+            {
+                customerAddress = null;
+            }
+
+            if (customerAddress == null)
+            {
+                customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id && x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
+            }
+
+            if (customerAddress == null)
+            {
+                //take and set the address
+                customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
+                                            x.IsDefault != null && (bool)x.IsDefault);
+            }
+
+            if (customerAddress == null)
+            {
+                customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
+            }
+            if (customerAddress == null)
+            {
+                customerAddress = new CustomerAddress();
+            }
+            invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
+
+            if (customerObj == null)
+            {
+                customerObj = new Customer();
+            }
+
+            int? defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
+            invoice.Payment_Term = defaultPaymentTerms;
+            invoice.Due_Date = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
+
+            if (order.Contact_Id != null)
+            {
+                var contactObj = await _contactsRepository.GetById(order.Contact_Id ?? 0);
+                if (contactObj != null)
+                {
+                    invoice.Your_Contact = $"{contactObj.FirstName} {contactObj.LastName}";
+                }
+            }
+            var userId = _authServices.GetUserId();
+            var userObj = await _usersRepository.GetById(userId);
+            if (userObj != null)
+            {
+                invoice.CreatedBy = userId;
+                invoice.Modified_By = userId;
+                invoice.CreatedByName = userObj.Name;
+                invoice.CreatedByInitial = userObj.Initial;
+                invoice.ModifiedByName = userObj.Name;
+                invoice.ModifiedByInitial = userObj.Initial;
+            }
+            invoice.Modified_On = DateTime.Now;
+            invoice.CreatedOn = DateTime.Now;
+
+            //set commonsetting data
+            var commonSetting = await _commonSettingsRepository.GetSingle(x => x.Id != 0);
+            if (commonSetting == null)
+            {
+                commonSetting = new CommonSetting();
+            }
+            invoice.CommonSettingData = JsonConvert.SerializeObject(commonSetting);
+            return invoice;
+        }
+
+        private InvoiceItem constructInvoiceItem(OrderOverview item, Invoice invoice, IEnumerable<ProductUnit> allUnits, IEnumerable<Product> allProducts, List<string> enabledIntegrations)
+        {
+            var invoiceItem = _mapper.Map<InvoiceItem>(item);
+            invoiceItem.Qty = item.To_Invoice ?? 0;
+            invoiceItem.Is_Hour_Or_UsedProduct = true;
+            invoiceItem.Invoice_Id = invoice.Id;
+            invoiceItem.SaleAccountId = item.SaleAccountId;
+
+            var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+            if (unitObj != null)
+            {
+                invoiceItem.ProductUnitName = unitObj.Name;
+            }
+
+            if (item.Product_Id != null && item.Product_Id != 0)
+            {
+                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                    if (productObj != null)
+                    {
+                        invoiceItem.ProductNumber = productObj.Number;
+                    }
+                }
+                else
+                {
+                    invoiceItem.Product_Id = null;//need to make this null for other type of entries than product since it is making conflicts with product id
+                }
+            }
+
+            //only for uni integration enabled tenants
+            if(enabledIntegrations !=  null && enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && (item.Product_Id == null || item.Product_Id == 0))
+                {
+                    throw new Exception($"UNI wont allow freetext invoice lines! Remore or fix line: {item.Description}");
+                }
+            }
+
+            //calculate the sale price if the earning was set
+            if (item.Earning_Percentage != null && item.Earning_Percentage != 0)
+            {
+                var salePrice = item.Base_Price ?? 0;
+                var salePriceInvEarning = salePrice + (Math.Round(salePrice * (decimal)item.Earning_Percentage / 100, 2, MidpointRounding.AwayFromZero));
+                invoiceItem.Base_Price = salePriceInvEarning;
+            }
+
+            //check the calculation once
+            makeSureInvoicelineCalculationIsCorrect(invoiceItem);
+            return invoiceItem;
+        }
+
+        public async Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds)
+        {
+            InvoiceAndInvoiceItems result = new InvoiceAndInvoiceItems();
+
+            var orderObj = await _orderRepository.GetById(order_id);
+            if(orderObj == null)
+            {
+                throw new Exception("Order is not found!");
+            }
+
+            var canCreateInvoice = await CanCreateInvoice(order_id);
+            if (!canCreateInvoice)
+            {
+                throw new Exception("No items found to create invoice.");
+            }
+
+            decimal totalSum = 0;
+            decimal mva = 0;
+
+            List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
+            var allUnits = await _unitsRepository.GetAll();
+            var allProducts = await _productRepository.GetAll();
+
+            var invoice = await constructNewInvoiceObj(orderObj);
+            var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
+            var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
+
+            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+
+            foreach (var item in orderOverviews)
+            {
+                var invoiceItem = constructInvoiceItem(item, invoice, allUnits, allProducts, enabledIntegrations);
+                invoiceItems.Add(invoiceItem);
+
+                decimal sumExtVatValue = invoiceItem.Sum_Ex_Vat ?? 0;
+                decimal vatVal = invoiceItem.Vat ?? 0;
+                totalSum = totalSum + sumExtVatValue;
+                mva = mva + (sumExtVatValue * vatVal / 100);
+            }
+
+            decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+            invoice.Grand_Total = grandTotal;
+
+            result.Invoice = invoice;
+            result.InvoiceItems = invoiceItems;
+            return result;
+        }
 
         //public List<InvoiceCompleteActionResult> SaveBulkInvoices()
         //{
@@ -822,6 +905,7 @@ namespace Avalia.Urdal.API.Services
             obj.Exported_For_Visma = null;
             obj.Duett_Voucher_Id = null;
             obj.TwentyFour7Id = null;
+            obj.VismaBusiness_Id = null;
 
             var newObj = await _invoiceRepository.Add(obj);
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
@@ -1737,36 +1821,59 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region INVOICE_HTML_GENERATION_LOGIC
-        public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId)
+        public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems)
         {
-            var allInvoices = await _invoiceRepository.GetMultiple(x => x.Id == invoiceId);
-            var involvedOrderIds = allInvoices.Select(x => x.Order_Id).ToList();
-            var allOrders = await _orderRepository.GetMultiple(x => involvedOrderIds.Contains(x.Id));
+            Invoice invoiceObj = null;
+            IEnumerable<InvoiceItem> listOfInvoiceItems = null;
+
+            if(invoiceId != 0)
+            {
+                invoiceObj = await _invoiceRepository.GetSingle(x => x.Id == invoiceId);
+                listOfInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
+            }
+            else if(invoiceAndInvoiceItems != null)
+            {
+                invoiceObj = invoiceAndInvoiceItems.Invoice;
+                listOfInvoiceItems = invoiceAndInvoiceItems.InvoiceItems;
+            }
+
+            if(invoiceObj == null)
+            {
+                throw new Exception("No Invoice is found!");
+            }
+            
+            var orderObj = await _orderRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
-            var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderId);
-            var allEquipments = await _equipmentRepository.GetAll();
+            if (systemInfomation == null) systemInfomation = new SystemConfiguration();
+            
             var allTranslations = await _translationRepository.GetAll();
 
             var orderEquipments = new List<EquipmentData>();
             var invoiceEquipmentsList = new InvoiceEquipmentModel();
-            foreach (var orderEquipment in allOrderEquipments)
+            if(systemInfomation.HideEquipmentDetailsOnInvoice == null || systemInfomation.HideEquipmentDetailsOnInvoice == false)
             {
-                var isExistingAlready = orderEquipments.Find(x => x.Equipment_Id == orderEquipment.Equipment_Id);
-                if (isExistingAlready == null)
-                {
-                    var rawOrderEquipmentData = JsonConvert.SerializeObject(orderEquipment);
-                    var orderEquipmentModel = JsonConvert.DeserializeObject<EquipmentData>(rawOrderEquipmentData);
+                var allOrderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderId);
+                var allEquipments = await _equipmentRepository.GetAll();
 
-                    var equipmentObj = allEquipments.Single(x => x.Id == orderEquipment.Equipment_Id);
-                    if (equipmentObj != null)
+                foreach (var orderEquipment in allOrderEquipments)
+                {
+                    var isExistingAlready = orderEquipments.Find(x => x.Equipment_Id == orderEquipment.Equipment_Id);
+                    if (isExistingAlready == null)
                     {
-                        orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
-                        orderEquipmentModel.Equipment_Number = equipmentObj.Number;
+                        var rawOrderEquipmentData = JsonConvert.SerializeObject(orderEquipment);
+                        var orderEquipmentModel = JsonConvert.DeserializeObject<EquipmentData>(rawOrderEquipmentData);
+
+                        var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == orderEquipment.Equipment_Id);
+                        if (equipmentObj != null)
+                        {
+                            orderEquipmentModel.Equipment_Machine = equipmentObj.Machine;
+                            orderEquipmentModel.Equipment_Number = equipmentObj.Number;
+                        }
+                        orderEquipments.Add(orderEquipmentModel);
                     }
-                    orderEquipments.Add(orderEquipmentModel);
                 }
             }
+            
             if (orderEquipments != null && orderEquipments.Count() > 0)
             {
                 var listOfMachineNames = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Machine)).Select(x => x.Equipment_Machine).ToList();
@@ -1783,7 +1890,7 @@ namespace Avalia.Urdal.API.Services
             string[] vatList = { "Vat" };
             string[] priceAndUnitList = { "Price", "ProductUnitName" };
 
-            var invoiceObj = allInvoices.ToList().Find(x => x.Id == invoiceId);
+            //var invoiceObj = allInvoices.ToList().Find(x => x.Id == invoiceId);
             if (invoiceObj != null)
             {
                 InvoicePayloadForHtmlCreationModel creationModel = new InvoicePayloadForHtmlCreationModel();
@@ -1802,7 +1909,8 @@ namespace Avalia.Urdal.API.Services
                         creationModel.CustomerObjData = JsonConvert.DeserializeObject<Customer>(creationModel.CustomerData);
                         if (!string.IsNullOrEmpty(creationModel.CustomerObjData.Language))
                         {
-                            customerLocale = creationModel.CustomerObjData.Language;
+                            string captilizeTheFirstWordInLang = firstCharToUpper(creationModel.CustomerObjData.Language);
+                            customerLocale = captilizeTheFirstWordInLang;
                         }
                     }
                 }
@@ -1815,12 +1923,12 @@ namespace Avalia.Urdal.API.Services
                 if (systemInfomation.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfomation.DontShowProductNumberInInvoicePDFAndEHF) headers = headers.Where(x => x.Value != "Number").ToList();
                 headers = headers.Where(x => !pricesList.Contains(x.Value)).ToList();
 
-                var listOfInvoiceItems = allInvoiceItems.Where(x => x.Invoice_Id == invoiceId);
+                //var listOfInvoiceItems = allInvoiceItems.Where(x => x.Invoice_Id == invoiceId);
                 foreach (var element in listOfInvoiceItems)
                 {
                     var number = !string.IsNullOrEmpty(element.Number) ? element.Number : element.ProductNumber;
                     element.Number = number;
-                    var unitObj = allUnits.Single(x => x.Id == element.Unit_Id);
+                    var unitObj = allUnits.FirstOrDefault(x => x.Id == element.Unit_Id);
                     if (!string.IsNullOrEmpty(element.ProductUnitName)) element.ProductUnitName = unitObj != null ? unitObj.Name : string.Empty;
                     if (!string.IsNullOrEmpty(element.Comments))
                     {
@@ -1866,7 +1974,7 @@ namespace Avalia.Urdal.API.Services
                     creationModel.CommonSettingObjData = JsonConvert.DeserializeObject<CommonSetting>(creationModel.CommonSettingData);
                 }
                 // have to add thousand separetor!
-                var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
+                //var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
                 if (orderObj != null)
                 {
                     creationModel.Order_Number = orderObj.Number.ToString();
@@ -1875,6 +1983,17 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(creationModel.ProjectNameNumber)) creationModel.ProjectNameNumber += creationModel.Order_Name;
                     else creationModel.ProjectNameNumber += creationModel.Order_Name;
                 }
+
+                creationModel.CurrencyName= "NOK";
+                if (invoiceObj.InvoiceCurrencyId != null && invoiceObj.InvoiceCurrencyId > 0)
+                {
+                    var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == invoiceObj.InvoiceCurrencyId);
+                    if (currencyObj != null)
+                    {
+                        creationModel.CurrencyName = currencyObj.Name;
+                    }
+                }
+
                 if (invoiceFileType == 3)
                 {
                     headers = headers.Where(x => !priceAndUnitList.Contains(x.Value)).ToList();
@@ -2013,6 +2132,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "payment_Term", SectionKey = "invoice", Key = "paymentTerm" });
             translations.Add(new InvoiceReportTranslatons() { Property = "invoice", SectionKey = "reports", Key = "invoice" });
             translations.Add(new InvoiceReportTranslatons() { Property = "our_ref", SectionKey = "invoice", Key = "ourReference" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "yourContact", SectionKey = "invoice", Key = "yourContact" });
             translations.Add(new InvoiceReportTranslatons() { Property = "customer", SectionKey = "customer", Key = "customer" });
             translations.Add(new InvoiceReportTranslatons() { Property = "your_ref", SectionKey = "invoice", Key = "yourReference" });
             translations.Add(new InvoiceReportTranslatons() { Property = "invoiced_date", SectionKey = "invoice", Key = "invoicedDate" });
@@ -2064,6 +2184,13 @@ namespace Avalia.Urdal.API.Services
             }
 
             return expando;
+        }
+
+        public static string firstCharToUpper(string input)
+        {
+            var arr = input.ToCharArray();
+            arr[0] = Char.ToUpperInvariant(arr[0]);
+            return new String(arr);
         }
 
         private bool IsAdminRole()
@@ -2129,10 +2256,30 @@ namespace Avalia.Urdal.API.Services
                 if (payload.ProjectObjData == null) payload.ProjectObjData = new Project();
                 if (payload.OrderCustomerObjData == null) payload.OrderCustomerObjData = new Customer();
 
-                double totalSum = decimal.ToDouble(payload.TotalValues.Sum);
-                double totalMva = decimal.ToDouble(payload.TotalValues.Mva);
-                double totalInvoiceTotal = decimal.ToDouble(payload.TotalValues.InvoiceTotal);
-                double totalRoundingValue = decimal.ToDouble(payload.TotalValues.Rounding_Value);
+                decimal sumExVat = payload.TotalValues.Sum;
+                sumExVat = CommonHelper.Truncate(sumExVat, 2);
+                decimal sumMva = payload.TotalValues.Mva;
+                sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+                var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+
+                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+
+                string dueDate = string.Empty;
+                if (payload.Due_Date != null)
+                {
+                    dueDate = payload.Due_Date.Value.ToString("dd.MM.yyyy");
+                }
+                string invoiceDate = string.Empty;
+                if (payload.Invoice_Date != null)
+                {
+                    invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
+                }
+                string reminderDate = string.Empty;
+                if (payload.ReminderDate != null)
+                {
+                    reminderDate = payload.ReminderDate.Value.ToString("dd.MM.yyyy");
+                }
 
                 string content = @"<html><head>
                     <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
@@ -2222,7 +2369,7 @@ namespace Avalia.Urdal.API.Services
                             " + translation.due_date + @":
                         </div>
                         <div class='col-xs-7'>
-                            " + payload.Due_Date + @"
+                            " + dueDate + @"
                         </div>
                         <div class='clearfix'></div>
                         <div class='col-xs-5'>
@@ -2236,14 +2383,14 @@ namespace Avalia.Urdal.API.Services
                             " + translation.invoiced_date + @":
                         </div>
                         <div class='col-xs-7'>
-                            " + payload.Invoice_Date + @"
+                            " + invoiceDate + @"
                         </div>
                         <div class='clearfix'></div>
                         <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
                             " + translation.reminder_date + @":
                         </div>
                         <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
-                            " + payload.ReminderDate + @"
+                            " + reminderDate + @"
                         </div>
                         <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
                         <div class='col-xs-5'>
@@ -2332,20 +2479,20 @@ namespace Avalia.Urdal.API.Services
                         </tr>
                         <tr>
                           <th width='65%'>Sum:</th>
-                          <td width='35%' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSum) + @"</td>
+                          <td width='35%' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + @"</td>
                         </tr>
                         <tr>
                           <th>MVA:</th>
-                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMva) + @"</td>
+                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + @"</td>
                         </tr>
                         <tr style='margin-top: 5%;'>
                         <th>" + translation.round + @":</th>
-                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalRoundingValue) + @"
+                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue) + @"
                         </td>
                       </tr>
                         <tr>
                           <th>" + translation.totalInclVat + @":</th>
-                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalInvoiceTotal) + @"</td>
+                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + @"</td>
                         </tr>
                       </tbody>
                       </table>
@@ -2425,10 +2572,30 @@ namespace Avalia.Urdal.API.Services
                 if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSetting();
                 if (payload.InvoiceEquipmentModel == null) payload.InvoiceEquipmentModel = new InvoiceEquipmentModel();
 
-                double totalSum = decimal.ToDouble(payload.TotalValues.Sum);
-                double totalMva = decimal.ToDouble(payload.TotalValues.Mva);
-                double totalInvoiceTotal = decimal.ToDouble(payload.TotalValues.InvoiceTotal);
-                double totalRoundingValue = decimal.ToDouble(payload.TotalValues.Rounding_Value);
+                decimal sumExVat = payload.TotalValues.Sum;
+                sumExVat = CommonHelper.Truncate(sumExVat, 2);
+                decimal sumMva = payload.TotalValues.Mva;
+                sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+                var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+
+                decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+                decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+
+                string dueDate = string.Empty;
+                if (payload.Due_Date != null)
+                {
+                    dueDate = payload.Due_Date.Value.ToString("dd.MM.yyyy");
+                }
+                string invoiceDate = string.Empty;
+                if (payload.Invoice_Date != null)
+                {
+                    invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
+                }
+                string reminderDate = string.Empty;
+                if (payload.ReminderDate != null)
+                {
+                    reminderDate = payload.ReminderDate.Value.ToString("dd.MM.yyyy");
+                }
 
                 string content = @"<html>
                       <head>
@@ -2537,11 +2704,11 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoiced_date + @"</td>
-                                    <td class='text-right'>" + payload.Invoice_Date + @"</td>
+                                    <td class='text-right'>" + invoiceDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.due_date + @"</td>
-                                    <td class='text-right'>" + payload.Due_Date + @"</td>
+                                    <td class='text-right'>" + dueDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.custom_number + @"</td>
@@ -2553,11 +2720,15 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr class='" + (payload.IsReminderInvoice ? "" : "hide-element") + @"'>
                                     <td class='fw-bold'>" + translation.reminder_date + @"</td>
-                                    <td class='text-right'>" + payload.ReminderDate + @"</td>
+                                    <td class='text-right'>" + reminderDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.our_ref + @"</td>
                                     <td class='text-right'>" + payload.OurReferenceName + @"<br></td>
+                                  </tr>
+                                  <tr>
+                                    <td class='fw-bold'>" + translation.yourContact + @"</td>
+                                    <td class='text-right'>" + payload.Your_Contact + @"<br></td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.your_ref + @"</td>
@@ -2580,7 +2751,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.amount + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalInvoiceTotal) + @" NOK</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.dueDate + @"</td>
@@ -2590,26 +2761,13 @@ namespace Avalia.Urdal.API.Services
                                     <td class='fw-bold'>" + translation.bankAccount + @"</td>
                                     <td class='text-right'>" + payload.CommonSettingObjData.Financial_Payment_Identifier + @"</td>
                                   </tr>
-                                  <tr>
+                                  <tr class='"+ (systemInfo.DontGenerateKidInInvoice != null && (bool)systemInfo.DontGenerateKidInInvoice ? "hide-element" : "") + @"'>
                                     <td class='fw-bold'>" + translation.kid + @"</td>
                                     <td class='text-right'>" + payload.KidNumber + @"</td>
                                   </tr>
                                 </tbody>
                               </table>
-                              <div class='row'>
-                                <div class='col-xs-12 padding-top'>
-                                  <strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"
-                                </div>
-                                <div class='col-xs-12 padding-top'>
-                                  <strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"
-                                </div>
-                                <div class='col-xs-12 padding-top'>
-                                  <strong>" + translation.description + @": </strong>" + payload.Comments + @"
-                                </div>
-                                <div class='col-xs-12 padding-top'>
-                                  <strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"
-                                </div>
-                              </div>
+                              '" + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"'
                             </div>
                           </div>
                           <div class='row'>
@@ -2639,8 +2797,8 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td>" + payload.TT_MvaSats + @"%</td>
-                                    <td>" + CommonHelper.FormatNumberToNorwegianFormat(totalSum) + @"</td>
-                                    <td>" + CommonHelper.FormatNumberToNorwegianFormat(totalMva) + @"</td>
+                                    <td>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + @"</td>
+                                    <td>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + @"</td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -2650,19 +2808,19 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='text-right'>" + translation.sumExclMva + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSum) + @" NOK</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'>" + translation.sumMva + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMva) + @" NOK</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalRoundingValue) + @" NOK</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'><strong>" + translation.totalPay + @"</strong></td>
-                                    <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalInvoiceTotal) + @" NOK</strong></td>
+                                    <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + " " + payload.CurrencyName + @"</strong></td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -2736,11 +2894,30 @@ namespace Avalia.Urdal.API.Services
             if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSetting();
             if (payload.ProjectObjData == null) payload.ProjectObjData = new Project();
 
+            decimal sumExVat = payload.TotalValues.Sum;
+            sumExVat = CommonHelper.Truncate(sumExVat, 2);
+            decimal sumMva = payload.TotalValues.Mva;
+            sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+            var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
-            double totalSum = decimal.ToDouble(payload.TotalValues.Sum);
-            double totalMva = decimal.ToDouble(payload.TotalValues.Mva);
-            double totalInvoiceTotal = decimal.ToDouble(payload.TotalValues.InvoiceTotal);
-            double totalRoundingValue = decimal.ToDouble(payload.TotalValues.Rounding_Value);
+            decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+
+            string dueDate = string.Empty;
+            if(payload.Due_Date != null)
+            {
+                dueDate = payload.Due_Date.Value.ToString("dd.MM.yyyy");
+            }
+            string invoiceDate = string.Empty;
+            if(payload.Invoice_Date != null)
+            {
+                invoiceDate = payload.Invoice_Date.Value.ToString("dd.MM.yyyy");
+            }
+            string reminderDate = string.Empty;
+            if(payload.ReminderDate != null)
+            {
+                reminderDate = payload.ReminderDate.Value.ToString("dd.MM.yyyy");
+            }
 
             string content = @"<html>
                         <head>
@@ -2868,7 +3045,7 @@ namespace Avalia.Urdal.API.Services
                                 " + translation.due_date + @":
                             </div>
                             <div class='col-xs-7'>
-                                " + payload.Due_Date + @"
+                                " + dueDate + @"
                             </div>
                             <div class='clearfix'></div>
                             <div class='col-xs-5'>
@@ -2882,14 +3059,14 @@ namespace Avalia.Urdal.API.Services
                                 " + translation.invoiced_date + @":
                             </div>
                             <div class='col-xs-7'>
-                                " + payload.Invoice_Date + @"
+                                " +  invoiceDate + @"
                             </div>
                             <div class='clearfix'></div>
                             <div class='" + (payload.IsReminderInvoice ? "col-xs-5" : "hide-element") + @"'>
                                 " + translation.reminder_date + @":
                             </div>
                             <div class='" + (payload.IsReminderInvoice ? "col-xs-7" : "hide-element") + @"'>
-                                " + payload.ReminderDate + @"
+                                " + reminderDate + @"
                             </div>
                             <div class='" + (payload.IsReminderInvoice ? "clearfix" : "hide-element") + @"'></div>
                             <div class='col-xs-5'>
@@ -2984,15 +3161,15 @@ namespace Avalia.Urdal.API.Services
                                     </tr>
                                     <tr>
                                         <th width='65%'>Sum:</th>
-                                        <td width='35%' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSum) + @"</td>
+                                        <td width='35%' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + @"</td>
                                     </tr>
                                     <tr>
                                         <th>MVA:</th>
-                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalMva) + @"</td>
+                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + @"</td>
                                     </tr>
                                     <tr style='margin-top: 5%;'>
                                         <th>" + translation.round + @":</th>
-                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalRoundingValue) + @"
+                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue) + @"
                                         </td>
                                     </tr>
                                     </tbody>
@@ -3004,9 +3181,9 @@ namespace Avalia.Urdal.API.Services
                                     <tbody>
                                         <tr class='mt-1'>
                                         <th>Forfallsdato:</th>
-                                        <td class='text-right'>" + payload.Due_Date + @"</td>
+                                        <td class='text-right'>" + dueDate + @"</td>
                                         </tr>
-                                        <tr class='mt-1'>
+                                        <tr class='" + (systemInfo.DontGenerateKidInInvoice != null && (bool)systemInfo.DontGenerateKidInInvoice ? "hide-element" : "mt-1") + @"'>
                                         <th>KID:</th>
                                         <td class='text-right'>" + payload.KidNumber + @"</td>
                                         </tr>
@@ -3025,7 +3202,7 @@ namespace Avalia.Urdal.API.Services
                                     <tbody>
                                     <tr>
                                         <th>" + translation.totalInclVat + @"</th>
-                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalInvoiceTotal) + @"</td>
+                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + @"</td>
                                     </tr>
                                     </tbody>
                                 </table>

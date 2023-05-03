@@ -1,12 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.HoursReport;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -15,12 +8,17 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Shark.PdfConvert;
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -318,13 +316,14 @@ namespace Avalia.Urdal.API.Controllers
                 projects = projects.Where(x => filter.Projects.Contains(x.Id)).ToList();
                 orders = orders.Where(x => filter.Projects.Contains(x.Project_Id ?? 0)).ToList();
             }
-            
+
             var projectOrderIds = orders.Select(x => x.Id).ToList();
 
             if (filter.Orders != null && filter.Orders.Count > 0)
             {
                 filter.Orders = filter.Orders.Intersect(projectOrderIds).ToList();
-            } else
+            }
+            else
             {
                 filter.Orders = projectOrderIds;
             }
@@ -503,7 +502,7 @@ namespace Avalia.Urdal.API.Controllers
                     reportFile = await generator.GenerateWithOnlySum(records, fileName, reportLogoUrl);
                 }
             }
-            else if(filter.ShowOnlySumWithoutOrders)
+            else if (filter.ShowOnlySumWithoutOrders)
             {
                 reportFile = await generator.GenerateWithOnlySumWithoutOrders(records, fileName, reportLogoUrl);
             }

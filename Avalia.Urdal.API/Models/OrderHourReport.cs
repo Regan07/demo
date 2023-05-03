@@ -1,9 +1,6 @@
-﻿using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
+﻿using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -102,6 +99,7 @@ namespace Avalia.Urdal.API.Models
         public int? CreatedBy { get; set; }
         public string CreatedByName { get; set; }
         public string CreatedByInitial { get; set; }
+        public decimal UnInvoiced_Excl_Vat { get; set; }
     }
 
     public class OrderProductRequest

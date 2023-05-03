@@ -1,29 +1,26 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
-using System.Drawing.Drawing2D;
-using System.Drawing.Imaging;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
+using Avalia.Urdal.DAL.ViewModels;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL.ViewModels;
-using Microsoft.AspNetCore.Http;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Net.Http.Headers;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -41,8 +38,8 @@ namespace Avalia.Urdal.API.Controllers
         private int userId = 0;
         public OrdersImageController(
                 IDBProcedureRepository dBProcedureRepository,
-                IErrorTrackerService errorTrackerService, 
-                IDBRepository<OrderImage> orderImage, 
+                IErrorTrackerService errorTrackerService,
+                IDBRepository<OrderImage> orderImage,
                 IAuthServices authServices,
                 IConfiguration configuration)
         {
@@ -200,7 +197,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            string finalFileName = Path.GetFileNameWithoutExtension(fullPath);
+                            string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
                             string chunkFilePath = ModuleImagesHelper.GetOrderPathAndFilenameForChunk(rootDirectory, orderId.ToString(), finalFileName);
                             chunkFilePath = Path.Join(rootDirectory, chunkFilePath);
                             System.IO.File.Move(fullPath, chunkFilePath, true);
@@ -260,7 +257,7 @@ namespace Avalia.Urdal.API.Controllers
                                         {
                                             Order_Id = orderId,
                                             ImageType = fileExtension,
-                                            File_Name = file.FileName,
+                                            File_Name = Path.GetFileNameWithoutExtension(fileName),
                                             File_Path = filePath,
                                             Created_By = userId,
                                             Created_On = DateTime.Now.Date,

@@ -1,15 +1,14 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 
@@ -68,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
                 string tempPath = CommonHelper.GetTempFolderPath();
                 string tempFilePath = Path.Combine(tempPath, System.IO.Path.GetFileName(filePath));
 
-                if(System.IO.File.Exists(tempFilePath))
+                if (System.IO.File.Exists(tempFilePath))
                 {
                     System.IO.File.Delete(tempFilePath);
                 }

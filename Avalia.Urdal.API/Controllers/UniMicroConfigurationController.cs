@@ -1,21 +1,12 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Threading.Tasks;
-using System.Net.Http;
-using System.Collections.Generic;
-using System;
-using Newtonsoft.Json;
-using Avalia.Urdal.API.Models;
-using System.Net.Http.Headers;
-using System.IdentityModel.Tokens.Jwt;
-using System.Net;
-using System.IO;
-using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -88,9 +79,8 @@ namespace Avalia.Urdal.API.Controllers
                 existingObj = await _uniMicroServices.GetAccessTokenFromCode(existingObj, code);
             }
 
-            existingObj = await _uniMicroServices.GetAccessTokenFromRefreshToken(existingObj);
             return existingObj;
         }
-        
+
     }
 }

@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductStockTracking> _productStocksTrackingRepository;
         private readonly IDBRepository<Currency> _currenciesRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
 
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IMapper _mapper;
@@ -70,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> unitManipulations,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<Invoice> invoicesRepository,
+            IDBRepository<Currency> currencyRepository,
             ISmtpConfiguration smtpConfiguration,
             IMapper mapper,
             ILoggerManager logger,
@@ -99,6 +101,7 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _unitManipulations = unitManipulations;
             _smtpConfiguration = smtpConfiguration;
+            _currencyRepository = currencyRepository;
             _mapper = mapper;
             _logger = logger;
             _authServices = authServices;
@@ -123,11 +126,11 @@ namespace Avalia.Urdal.API.Services
 
             var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
             List<int> draftInvoices = new List<int>();
-            if(invoicesInDraft != null && invoicesInDraft.Count() > 0)
+            if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
             {
-                draftInvoices = invoicesInDraft.Select(x =>x.Id).ToList();
+                draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
             }
-            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultiple(x => (x.Invoice_Id == null || x.Invoice_Id == 0) 
+            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultiple(x => (x.Invoice_Id == null || x.Invoice_Id == 0)
                                                                         || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id)));
 
             var allWareHouseLocations = await _warehouseLocationsManipulations.GetAll();
@@ -977,14 +980,14 @@ namespace Avalia.Urdal.API.Services
                                     await _orderMaterialManipulations.Delete(orderOverviewObj);
                                     addNew = true;
                                 }
-                                
+
                             }
                         }
                         else
                         {
                             addNew = true;
                         }
-                        if(addNew)
+                        if (addNew)
                         {
                             OrderProduct orderProduct = new OrderProduct();
                             orderProduct.ProductId = item.ProductId;
@@ -1139,7 +1142,7 @@ namespace Avalia.Urdal.API.Services
                                     if (item.SaleOrderId != null)
                                     {
                                         var orderOverViewWithLocation = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && x.LocationId != null && x.LocationId == receivedOrder.LocationId);
-                                        if(orderOverViewWithLocation != null)
+                                        if (orderOverViewWithLocation != null)
                                         {
                                             orderOverViewWithLocation.Qty = orderOverViewWithLocation.Qty + (decimal)receivedOrder.ReceivedQty;
                                             orderOverViewWithLocation.To_Invoice = orderOverViewWithLocation.Qty;
@@ -1147,7 +1150,7 @@ namespace Avalia.Urdal.API.Services
                                             await _orderMaterialManipulations.Update(orderOverViewWithLocation);
 
                                             //check for any extra row if all qties are received
-                                            var totalQties = (decimal) (item.Qty * (item.UnitQty ?? 0));
+                                            var totalQties = (decimal)(item.Qty * (item.UnitQty ?? 0));
                                             var allOrderLinesWithLocation = allOrderOverviews.Where(x => x.SupplierOrderItemIdRef == item.Id && x.LocationId != null && x.LocationId != 0);
                                             var sumOfQtiesFromAllOrderLinesWithLocation = allOrderLinesWithLocation.Where(x => x.Qty != null).Sum(x => x.Qty);
                                             if (totalQties == sumOfQtiesFromAllOrderLinesWithLocation)
@@ -1162,7 +1165,7 @@ namespace Avalia.Urdal.API.Services
                                             {
                                                 //reduce the qty from line without location
                                                 var orderOverviewObj = allOrderOverviews.FirstOrDefault(x => x.SupplierOrderItemIdRef == item.Id && (x.LocationId == null || x.LocationId == 0));
-                                                if(orderOverviewObj != null)
+                                                if (orderOverviewObj != null)
                                                 {
                                                     orderOverviewObj.Qty = orderOverviewObj.Qty - (decimal)receivedOrder.ReceivedQty;
                                                     orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
@@ -1183,11 +1186,24 @@ namespace Avalia.Urdal.API.Services
                                                 }
                                                 else
                                                 {
+                                                    var orderObj = await _customerOrderManipulations.GetById(orderOverviewObj.Order_Id);
+                                                    double exchangeRate = 1;
+                                                    if (orderObj != null)
+                                                    {
+                                                        var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
+                                                        var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                                                        var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                                                        if (currencyExchangeRateObj != null)
+                                                        {
+                                                            exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                                                        }
+                                                    }
+
                                                     var originalQty = orderOverviewObj.Qty;
                                                     orderOverviewObj.Qty = (decimal)receivedOrder.ReceivedQty;
                                                     orderOverviewObj.To_Invoice = orderOverviewObj.Qty;
                                                     orderOverviewObj.LocationId = receivedOrder.LocationId;
-                                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj);
+                                                    orderOverviewObj = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverviewObj, 0, (decimal)exchangeRate);
                                                     await _orderMaterialManipulations.Update(orderOverviewObj);
 
                                                     var remainingQty = (decimal)originalQty - (decimal)receivedOrder.ReceivedQty;
@@ -1199,7 +1215,7 @@ namespace Avalia.Urdal.API.Services
                                                         newOrderlineObj.To_Invoice = newOrderlineObj.Qty;
                                                         newOrderlineObj.LocationId = null;
                                                         newOrderlineObj.SupplierOrderItemIdRef = item.Id;
-                                                        newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj);
+                                                        newOrderlineObj = _orderOverviewServices.DoAllSummingForOrderOverview(newOrderlineObj, 0, (decimal)exchangeRate);
                                                         newOrderlineObj = await _orderMaterialManipulations.Add(newOrderlineObj);
                                                         await _orderOverviewServices.SetOrderIndexForNewRows(newOrderlineObj);
                                                     }
@@ -2095,7 +2111,7 @@ namespace Avalia.Urdal.API.Services
                 await _stockManipulations.Update(stockObj, new Dictionary<string, object>());
             }
 
-            if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb)) 
+            if (whsIdToSyncWithSb != 0 && stockObj != null && stockObj.WarehouseId.Equals(whsIdToSyncWithSb))
             {
                 await _syncForIntegrations.OnStock_Update(productObj.Id, whsIdToSyncWithSb, 0);
             }
@@ -2297,7 +2313,7 @@ namespace Avalia.Urdal.API.Services
                 var supplierObj = allCustomers.FirstOrDefault(x => x.Id == order.SupplierId);
                 if (supplierObj != null)
                 {
-                    stock.CurrencyId = supplierObj.InvoiceCurrencyId;
+                    stock.CurrencyId = supplierObj.CurrencyId;
                 }
 
                 stock.ProductId = productId;

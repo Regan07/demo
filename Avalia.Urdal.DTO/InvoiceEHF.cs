@@ -1,17 +1,18 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace Avalia.Urdal.DTO
 {
     public class InvoiceEHF
     {
         public int Id { get; set; }
+        public int Order_Id { get; set; }
         public int? Customer_Id { get; set; }
         public string Number { get; set; }
         public DateTime? Invoice_Date { get; set; }
         public string Your_Reference { get; set; }
         public string Your_Contact { get; set; }
+        public string ReferenceComment { get; set; }
         public DateTime? Due_Date { get; set; }
         public DateTime? Completed_Date { get; set; }
         public int? Payment_Term { get; set; }
@@ -23,6 +24,7 @@ namespace Avalia.Urdal.DTO
         public string CommonSettingData { get; set; }
 
         public string Order_Number { get; set; }
+        public int? InvoiceCurrencyId { get; set; }
         public string Ref_Invoice_Number { get; set; }
         public string ProjectData { get; set; }
 

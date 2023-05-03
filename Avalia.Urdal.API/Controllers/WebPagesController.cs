@@ -1,25 +1,24 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using System.IO;
-using Avalia.Urdal.API.Helpers;
-using OfficeOpenXml;
-using Newtonsoft.Json;
-using System.Net.Http.Headers;
 using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -58,7 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenantObj = await getTenant(tenant_id);
             IDBRepository<WebPage> dBRepository = new DBRepository<WebPage>(_configuration, tenantObj.DBName);
             var allRecords = await dBRepository.GetAll();
-            return allRecords.OrderBy(x =>x.Is_Setting_Page ?? false).OrderBy(x =>x.Order_No ?? 0).ToList();
+            return allRecords.OrderBy(x => x.Is_Setting_Page ?? false).OrderBy(x => x.Order_No ?? 0).ToList();
         }
 
         [HttpPost("{tenant_id}")]
@@ -73,7 +72,7 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var item in models)
             {
-                if(item.Id != 0)
+                if (item.Id != 0)
                 {
                     await dBRepository.Update(item);
                 }
@@ -133,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<Tenant> getTenant(int tenantId)
         {
             var tenantObj = await _tenantsRepository.GetById(tenantId);
-            if(tenantObj == null)
+            if (tenantObj == null)
             {
                 throw new Exception("No tenant is found");
             }
@@ -148,7 +147,7 @@ namespace Avalia.Urdal.API.Controllers
             var menusList = allRecords.OrderBy(x => x.Is_Setting_Page ?? false).OrderBy(x => x.Order_No ?? 0).ToList();
 
             var menuListGroupedByPWA = menusList.GroupBy(x => x.Is_Mobile_Page == true);
-            
+
             //var records = await _translationRepository.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -156,7 +155,7 @@ namespace Avalia.Urdal.API.Controllers
             FileInfo file = new FileInfo(filePath);
 
             List<string> _defaultLanguages = Constants.DEFAULT_LANGUAGES;
-            
+
             IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, tenantObj.DBName);
             var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.LanguageOptions))
@@ -169,7 +168,7 @@ namespace Avalia.Urdal.API.Controllers
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
                 int row = 0;
                 var columnIndex = 0;
-                
+
                 row++;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Id";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
@@ -216,14 +215,14 @@ namespace Avalia.Urdal.API.Controllers
                     bool isMobilePage = false;
                     var records = menus.ToList();
                     if (records.FirstOrDefault().Is_Mobile_Page == true) isMobilePage = true;
-                    
+
 
                     foreach (var record in records)
                     {
                         row++;
                         columnIndex = 0;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Id;
-                        
+
                         columnIndex++;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Path;
 
@@ -253,11 +252,16 @@ namespace Avalia.Urdal.API.Controllers
                             columnIndex++;
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Name_PO;
                         }
+                        if (_defaultLanguages.Contains("sw"))
+                        {
+                            columnIndex++;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record.Name_SW;
+                        }
 
                     }
 
                 }
-                
+
                 for (int i = 2; i <= _defaultLanguages.Count + 5; i++)
                 {
                     worksheet.Column(i).Width = 30;
@@ -279,7 +283,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<WebPage> models = new List<WebPage>();
             FileInfo file = new FileInfo(filePath);
-            
+
             List<string> _defaultLanguages = Constants.DEFAULT_LANGUAGES;
 
             var tenantObj = await getTenant(tenant_id);
@@ -297,7 +301,7 @@ namespace Avalia.Urdal.API.Controllers
                 bool read = true;
                 int row = 1;//start from the 2nd row
 
-                
+
 
                 while (read)
                 {
@@ -370,6 +374,11 @@ namespace Avalia.Urdal.API.Controllers
                             columnIndex++;
                             model.Name_PO = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         }
+                        if (_defaultLanguages.Contains("sw"))
+                        {
+                            columnIndex++;
+                            model.Name_SW = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        }
                         models.Add(model);
                     }
                     else
@@ -400,6 +409,7 @@ namespace Avalia.Urdal.API.Controllers
                         existingObj.Name_EN = item.Name_EN;
                         existingObj.Name_NO = item.Name_NO;
                         existingObj.Name_PO = item.Name_PO;
+                        existingObj.Name_SW = item.Name_SW;
                         existingObj.Order_No = item.Order_No;
                         existingObj.IsEnabled = item.IsEnabled;
 

@@ -8,11 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Filters
 {
@@ -84,7 +80,7 @@ namespace Avalia.Urdal.API.Filters
 
             //migrate for all tenants
             {
-                IAdminDBRepository<Tenant> tenantsRepository = new AdminDBRepository<Tenant>(_configuration); 
+                IAdminDBRepository<Tenant> tenantsRepository = new AdminDBRepository<Tenant>(_configuration);
 
                 var tenants = tenantsRepository.GetAll().Result;
 
@@ -144,7 +140,7 @@ namespace Avalia.Urdal.API.Filters
                     }
                 }
             }
-            
+
             return next;
         }
     }

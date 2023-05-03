@@ -7,9 +7,9 @@
 {"title":"Slutt kl","name":"EndAt"},
 {"title":"Status","name":"Status"},
 {"title":"Beskrivelse","name":"Description"},
-{"title":"Heading","name":"Heading"},
+{"title":"Heading","name":"Heading", "isHide": true},
 {"title":"Utført","name":"Tasks_Performed"},
-{"title":"Adresse","name":"address"},
+{"title":"Adresse","name":"address", "isHide": true},
 {"title":"Ansvarlig","name":"responsible"},
 {"title":"Deltakere","name":"participants"},
 {"title":"Kontakt","name":"contact"},
@@ -28,4 +28,5 @@
 {"title":"Anlegg Modell","name":"equipmentmodel"},
 {"title":"Anlegg Serienummer","name":"equipmentserialnumber"},
 {"title":"Anlegg År","name":"equipmentyear"},
+{"title":"Kontakt navn","name":"contactname"}
 ]

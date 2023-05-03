@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -7,8 +6,8 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -55,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             makeSureSuperAdmin();
             var result = await _dBRepository.GetAll();
-            return result.OrderBy(x => x.Name); 
+            return result.OrderBy(x => x.Name);
         }
 
         [HttpGet("{id}")]
@@ -77,7 +76,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 IDBRepository<SystemConfiguration> systemConfigRepo = new DBRepository<SystemConfiguration>(_configuration, obj.DBName);
                 var systemConfig = await systemConfigRepo.GetSingle(x => x.Id != 0);
-                if(systemConfig == null)
+                if (systemConfig == null)
                 {
                     systemConfig = new SystemConfiguration();
                 }
@@ -94,7 +93,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<Tenant> Post(
-            [FromServices]ITenantServices tenantServices,
+            [FromServices] ITenantServices tenantServices,
             TenantViewModel obj)
         {
             makeSureSuperAdmin();
@@ -163,10 +162,20 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("copy_all_checklists_to_another_tenant")]
         public async Task<ActionResult<bool>> CopyAllChecklistsToAnotherTenant(
-            [FromServices]IChecklistApiServices checklistApiServices,
-            ChecklistCopyToTenantRequest model)
+            [FromServices] IChecklistApiServices checklistApiServices,
+            CopyModelFromTenantToTenant model)
         {
-           Task.Run(() => checklistApiServices.CopyChecklistsToAnotherTenant(model));
+            Task.Run(() => checklistApiServices.CopyChecklistsToAnotherTenant(model));
+            return true;
+        }
+
+        [HttpPost]
+        [Route("copy_all_chemicallist_to_another_tenant")]
+        public async Task<ActionResult<bool>> CopyAllChemicalListToAnotherTenant(
+            [FromServices] IChemicalListServices chemicalListServices,
+            CopyModelFromTenantToTenant model)
+        {
+            await chemicalListServices.CopyChecklistsToAnotherTenant(model);
             return true;
         }
 

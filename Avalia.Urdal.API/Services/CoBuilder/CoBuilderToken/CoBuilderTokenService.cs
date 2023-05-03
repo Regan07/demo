@@ -1,11 +1,7 @@
 ﻿using Avalia.Urdal.API.Models.CoBuilder;
-using Avalia.Urdal.API.Models.CoBuilder.Configurations;
-using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Caching.Memory;
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Net.Http;
 using System.Threading.Tasks;
 using System.Web;
@@ -30,7 +26,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken
             // error handling mechanism is mandatory
             if (!cache.TryGetValue("CoBuilder_TOKEN", out token))
             {
-                var tokenmodel =await this.GetTokenFromApi(coBuilderConfiguration);
+                var tokenmodel = await this.GetTokenFromApi(coBuilderConfiguration);
 
                 // keep the value within cache for 
                 // given amount of time
@@ -64,7 +60,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken
                     loginResponse = await response.Content.ReadAsAsync<CoBuilderLoginResponse>();
                     tokenData.ExpiresIn = loginResponse.ExpiresIn;
                     tokenData.Value = loginResponse.TokenData;
-               
+
                 }
                 return tokenData;
             }
@@ -73,7 +69,7 @@ namespace Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken
                 Console.WriteLine("Error Occured GetToken : " + Convert.ToString(ex));
                 return tokenData;
             }
-            
+
         }
     }
     class TokenData

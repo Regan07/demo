@@ -3,7 +3,6 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -26,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IShopboxServices _shopboxServices;
         private readonly IOpencartServices _opencartServices;
         private readonly IVismaBusinessServices _vismaBusinessServices;
+        private readonly ICordelServices _cordelServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             IShopboxServices shopboxServices,
             IOpencartServices opencartServices,
             IVismaBusinessServices vismaBusinessServices,
+            ICordelServices cordelServices,
 
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.Services
             _shopboxServices = shopboxServices;
             _opencartServices = opencartServices;
             _vismaBusinessServices = vismaBusinessServices;
+            _cordelServices = cordelServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -204,6 +206,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.CORDEL))
+                {
+                    var cordelCustomer = await _cordelServices.SyncCustomer(customer);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customer.Cordel_Id = cordelCustomer.CustomerNumber;
+                    }
+                }
             }
 
             return customer;
@@ -299,6 +310,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
                     updateNeeded = true;
+                }
+                if (_enabledIntegrations.Contains(Integrations.CORDEL))
+                {
+                    var cordelCustomer = await _cordelServices.SyncCustomer(customer);
+                    if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
+                    {
+                        customer.Cordel_Id = cordelCustomer.CustomerNumber;
+                        updateNeeded = true;
+                    }
                 }
             }
             if (updateNeeded)
@@ -540,12 +560,12 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var newProjectObj = await _uniMicroServices.SyncProject(project);
-                if (newProjectObj != null && newProjectObj.ID > 0)
-                {
-                    project.UniMicro_Id = newProjectObj.ID;
-                    await _projectsRepository.Update(project);
-                }
+                //var newProjectObj = await _uniMicroServices.SyncProject(project);
+                //if (newProjectObj != null && newProjectObj.ID > 0)
+                //{
+                //    project.UniMicro_Id = newProjectObj.ID;
+                //    await _projectsRepository.Update(project);
+                //}
             }
             return project;
         }
@@ -571,12 +591,12 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var newProjectObj = await _uniMicroServices.SyncProject(project);
-                if (newProjectObj != null && newProjectObj.ID > 0)
-                {
-                    project.UniMicro_Id = newProjectObj.ID;
-                    await _projectsRepository.Update(project);
-                }
+                //var newProjectObj = await _uniMicroServices.SyncProject(project);
+                //if (newProjectObj != null && newProjectObj.ID > 0)
+                //{
+                //    project.UniMicro_Id = newProjectObj.ID;
+                //    await _projectsRepository.Update(project);
+                //}
             }
             return project;
         }
@@ -596,7 +616,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                await _uniMicroServices.DeleteProject(project);
+                //await _uniMicroServices.DeleteProject(project);
             }
             return project;
         }
@@ -617,10 +637,10 @@ namespace Avalia.Urdal.API.Services
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                foreach (var project in projects)
-                {
-                    await _uniMicroServices.DeleteProject(project);
-                }
+                //foreach (var project in projects)
+                //{
+                //    await _uniMicroServices.DeleteProject(project);
+                //}
             }
             return projects;
         }
@@ -1047,12 +1067,12 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
             {
-               await _shopboxServices.OnProduct_ImportShopBox(product);
+                await _shopboxServices.OnProduct_ImportShopBox(product);
             }
 
             if (_enabledIntegrations.Contains(Integrations.OPENCART))
             {
-               await _opencartServices.OnProduct_ImportOpencart(product);
+                await _opencartServices.OnProduct_ImportOpencart(product);
             }
 
             return true;
@@ -1139,12 +1159,12 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.SHOPBOX))
             {
-                   await _shopboxServices.DeleteCategory((int)productCategory.Shopbox_Id);
+                await _shopboxServices.DeleteCategory((int)productCategory.Shopbox_Id);
             }
 
             if (_enabledIntegrations.Contains(Integrations.OPENCART))
             {
-               await _opencartServices.DeleteCategory((int)productCategory.Opencart_Id);
+                await _opencartServices.DeleteCategory((int)productCategory.Opencart_Id);
             }
 
             return productCategory;
@@ -1193,6 +1213,24 @@ namespace Avalia.Urdal.API.Services
                     order.PowerOfficeId = poId;
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var newProjectObj = await _uniMicroServices.SyncProjectFromOrder(order);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                    order.UniMicro_Id = newProjectObj.ID;
+                    await _ordersRepository.Update(order);
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+                var cordelOrder = await _cordelServices.SyncOrder(order);
+                if (cordelOrder != null && cordelOrder.OrderNumber > 0)
+                {
+                    order.Cordel_Id = cordelOrder.OrderNumber;
+                    await _ordersRepository.Update(order);
+                }
+            }
 
             return order;
         }
@@ -1221,6 +1259,24 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(order);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var newProjectObj = await _uniMicroServices.SyncProjectFromOrder(order);
+                if (newProjectObj != null && newProjectObj.ID > 0)
+                {
+                    order.UniMicro_Id = newProjectObj.ID;
+                    await _ordersRepository.Update(order);
+                }
+            }
+            if (_enabledIntegrations.Contains(Integrations.CORDEL))
+            {
+                var cordelOrder = await _cordelServices.SyncOrder(order);
+                if (cordelOrder != null && cordelOrder.OrderNumber > 0)
+                {
+                    order.Cordel_Id = cordelOrder.OrderNumber;
+                    await _ordersRepository.Update(order);
+                }
+            }
 
             return order;
         }
@@ -1237,8 +1293,31 @@ namespace Avalia.Urdal.API.Services
             {
 
             }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+               await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+            }
 
             return order;
+        }
+
+        public async Task<List<Order>> On_OrderDelete(List<Order> orders)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+            }
+            if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
+            {
+            }
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                foreach (var order in orders)
+                {
+                    await _uniMicroServices.DeleteProject(new Project() { UniMicro_Id = order.UniMicro_Id });
+                }
+            }
+            return orders;
         }
         #endregion
 
@@ -1371,7 +1450,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
                 {
-                    if (invoice.VismaBusiness_Id != 0)
+                    if (invoice.VismaBusiness_Id != null && invoice.VismaBusiness_Id != 0)
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
@@ -1380,7 +1459,19 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
                     }
-                    var invoiceObj = await _vismaBusinessServices.SyncInvoice(invoice, invoiceItems);
+
+                    Customer customerObj = null;
+                    if (invoice.CustomerData != null)
+                    {
+                        var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
+                        if (orderCustomerObj != null && (orderCustomerObj.VismaBusiness_Id == null || orderCustomerObj.VismaBusiness_Id == 0))
+                        {
+                            // Sync the customer first! since we use customernumber as voucher Debit account number.
+                            orderCustomerObj = await _vismaBusinessServices.SyncCustomer(orderCustomerObj);
+                            customerObj = await _customersRepository.Update(orderCustomerObj);
+                        }
+                    }
+                    await _vismaBusinessServices.SyncInvoiceBatch(invoice, customerObj);
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA))
@@ -1543,7 +1634,21 @@ namespace Avalia.Urdal.API.Services
                 {
                     obj.TwentyFour7Id = tsProduct.Id;
 
-                    if(obj.Id != 0)
+                    if (obj.Id != 0)
+                    {
+                        await _workTypesRepository.Update(obj);
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
+            {
+                var tsProduct = await _uniMicroServices.SyncWorkTypeAsProduct(obj);
+                if (tsProduct != null)
+                {
+                    obj.UniMicro_Id = tsProduct.ID;
+
+                    if (obj.Id != 0)
                     {
                         await _workTypesRepository.Update(obj);
                     }
@@ -1558,40 +1663,6 @@ namespace Avalia.Urdal.API.Services
 
         #region Hour
 
-        public async Task<Hour> On_HourCreate(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.CORDEL))
-            {
-                
-            }
-
-            
-            return hour;
-        }
-
-        public async Task<Hour> On_HourUpdate(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.CORDEL))
-            {
-
-            }
-
-
-            return hour;
-        }
-
-        public async Task<Hour> On_HourDelete(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.CORDEL))
-            {
-
-            }
-            
-            return hour;
-        }
 
         #endregion
 

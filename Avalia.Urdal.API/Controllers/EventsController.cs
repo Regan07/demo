@@ -1,30 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using System.Net.Http.Headers;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Newtonsoft.Json;
-using Avalia.Urdal.API.Services.Interface;
-using AutoMapper;
 using Shark.PdfConvert;
-using System.Reflection;
+using System;
+using System.Collections.Generic;
 using System.Drawing;
-using Microsoft.AspNetCore.Hosting;
+using System.IO;
+using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Authorization;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -94,12 +92,12 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var result = mapper.Map<EventViewModel>(obj);   
+                var result = mapper.Map<EventViewModel>(obj);
 
-                if(result.OfferId != null && result.OfferId != 0)
+                if (result.OfferId != null && result.OfferId != 0)
                 {
                     var offerObj = await offersRepository.GetById((int)result.OfferId);
-                    if(offerObj != null)
+                    if (offerObj != null)
                     {
                         result.OfferNumber = offerObj.Number;
                         result.OfferName = offerObj.Name;
@@ -184,7 +182,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             catch (Exception ex)
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " " + MethodBase.GetCurrentMethod().DeclaringType.Name +"|" + requestModel.FileType, ErrorPriority.Severe);
+                _errorTrackerService.LogError(ex, this.GetType().Name + " " + MethodBase.GetCurrentMethod().DeclaringType.Name + "|" + requestModel.FileType, ErrorPriority.Severe);
                 throw;
             }
         }
@@ -258,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public async Task<IEnumerable<EventViewModel>> Filter([FromServices] IMapper mapper, 
+        public async Task<IEnumerable<EventViewModel>> Filter([FromServices] IMapper mapper,
                                         EventFilterWrapper filter)
         {
             var result = new List<EventViewModel>();
@@ -271,7 +269,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (filter.Type != 0)
                 {
-                    allEvents = allEvents.Where(x => x.Type==filter.Type).ToList();
+                    allEvents = allEvents.Where(x => x.Type == filter.Type).ToList();
                 }
                 if (filter.Projectid != 0)
                 {
@@ -293,7 +291,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible ?? 0))).ToList();
                 }
-                if(filter.BuildingId != 0)
+                if (filter.BuildingId != 0)
                 {
                     allEvents = allEvents.Where(x => x.BuildingId != null && x.BuildingId == filter.BuildingId).ToList();
                 }
@@ -342,7 +340,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (obj.ProjectId != null && obj.ProjectId != 0)
                 {
                     var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == obj.ProjectId);
-                    if(orderBuildingObj != null)
+                    if (orderBuildingObj != null)
                     {
                         obj.BuildingId = orderBuildingObj.Building_Id;
                     }
@@ -394,7 +392,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             catch (Exception ex)
             {
-                _errorTrackerService.LogError("Request Body "+ Newtonsoft.Json.JsonConvert.SerializeObject(obj), this.GetType().Name + " at POST ", ErrorPriority.Severe);
+                _errorTrackerService.LogError("Request Body " + Newtonsoft.Json.JsonConvert.SerializeObject(obj), this.GetType().Name + " at POST ", ErrorPriority.Severe);
                 _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
                 throw;
             }
@@ -402,7 +400,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Event>> Put(int id,
-            
+
             [FromBody] Dictionary<string, object> parameters)
         {
             try
@@ -418,7 +416,7 @@ namespace Avalia.Urdal.API.Controllers
                         newObj.ModifiedAt = DateTime.Now;
                         newObj = await _dBRepository.Update(newObj);
                     }
-                    
+
                     newObj = await _sharePointFolderServices.SyncEventsFolder(newObj);
                     if (oldTitle != newObj.Title)
                     {
@@ -460,10 +458,10 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
+        
         [HttpPost]
         [Route("bulk_save")]
-        public async Task<ActionResult<bool>> BulkUpdate([FromBody]List<Event> list)
+        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<Event> list)
         {
             if (list != null)
             {

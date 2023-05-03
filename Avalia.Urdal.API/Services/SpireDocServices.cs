@@ -347,7 +347,7 @@ namespace Avalia.Urdal.API.Services
                 stream.Position = 0;
                 return stream;
             }
-            catch 
+            catch
             {
                 throw new Exception($"Something went wrong during image conversion to pdf!");
             }
@@ -390,23 +390,23 @@ namespace Avalia.Urdal.API.Services
             foreach (var item in properties)
             {
                 bool variableExists = false;
-                if(variables != null && variables.Count > 0)
+                if (variables != null && variables.Count > 0)
                 {
                     foreach (KeyValuePair<string, string> variable in variables)
                     {
-                        if(variable.Key == item.Key)
+                        if (variable.Key == item.Key)
                         {
                             variableExists = true;
                         }
                     }
                 }
 
-                if(!variableExists)
+                if (!variableExists)
                 {
                     //then need to look for the placeholder and replace it with variable
-                    string placeHolder = "{"+ item.Key+ "}";
+                    string placeHolder = "{" + item.Key + "}";
                     var textSections = document.FindAllString(placeHolder, true, true);
-                    if(textSections != null)
+                    if (textSections != null)
                     {
                         foreach (var textSec in textSections)
                         {
@@ -429,13 +429,13 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if(variableExists)
+                if (variableExists)
                 {
                     availableVariables.Add(item.Key, item.Value);
                 }
             }
 
-            if(needToSaveDocBeforeUpdatingVariable)
+            if (needToSaveDocBeforeUpdatingVariable)
             {
                 document.SaveToFile(filePath, Spire.Doc.FileFormat.Docx2013);
 
@@ -467,13 +467,13 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in availableVariables)
                 {
-                    if(item.Value != null)
+                    if (item.Value != null)
                     {
                         var prop = sharePointFields.FirstOrDefault(x => x.Name == item.Key);
                         if (prop != null && prop.Users != null && prop.Users.Count > 0)
                         {
                             var userObj = prop.Users.FirstOrDefault(x => x.Id == item.Value.ToString());
-                            if(userObj != null)
+                            if (userObj != null)
                             {
                                 document.Variables[item.Key] = userObj.Name;
                             }
@@ -484,7 +484,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-                
+
                 //Update fields in the document
                 document.IsUpdateFields = true;
                 // //Save the result document

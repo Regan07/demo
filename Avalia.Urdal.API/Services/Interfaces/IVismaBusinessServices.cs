@@ -9,6 +9,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<VismaBusinessApiConfiguration> GetAccessToken(VismaBusinessApiConfiguration model);
         Task<Customer> SyncCustomer(Customer customer);
-        Task<VismaBusinessOrderModel> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
+
+        //Task<VismaBusinessOrderModel> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
+        Task<VismaBusinessBatch> SyncInvoiceBatch(Invoice invoice, Customer newCustomerSyncedToVisma = null);
+        Task<List<VismaBusinessVoucherTypes>> GetVoucherTypes();
+        Task<List<VismaBusinessCurrency>> GetCurrencies();
     }
 }

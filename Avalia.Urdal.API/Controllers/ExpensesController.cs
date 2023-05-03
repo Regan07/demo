@@ -13,11 +13,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
 using OfficeOpenXml.Style;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -35,17 +37,27 @@ namespace Avalia.Urdal.API.Controllers
     public class ExpensesController : Controller
     {
         private readonly IDBRepository<Expense> _commonManipulations;
+        private readonly IDBRepository<Project> _projectRepository;
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<ExpenseItem> _expenseItemRepo;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IDBRepository<CommonSetting> _commonSettingRepo;
+        private readonly IDBRepository<SalesAccount> _saleAccountRepo;
         private readonly IDBRepository<ExpensePaymentType> _expensePaymentTypeManipulations;
         private readonly IConfiguration _configuration;
+        private readonly ISharePointGraphServices _sharePointGraphServices;
 
         public ExpensesController(IDBRepository<Expense> commonManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
             IDBRepository<CommonSetting> commonSettingRepo,
             IDBRepository<ExpenseItem> expenseItemRepo,
             IDBRepository<ExpensePaymentType> expensePaymentTypeManipulations,
+            IDBRepository<Project> projectRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<User> usersRepository,
+            IDBRepository<SalesAccount> saleAccountRepo,
+            ISharePointGraphServices sharePointGraphServices,
             IConfiguration configuration)
         {
             _configuration = configuration;
@@ -53,7 +65,13 @@ namespace Avalia.Urdal.API.Controllers
             _systemConfigRepo = systemConfigRepo;
             _commonSettingRepo = commonSettingRepo;
             _expenseItemRepo = expenseItemRepo;
+            _configuration = configuration;
+            _projectRepository = projectRepository;
+            _orderRepository = orderRepository;
+            _usersRepository = usersRepository;
+            _saleAccountRepo = saleAccountRepo;
             _expensePaymentTypeManipulations = expensePaymentTypeManipulations;
+            _sharePointGraphServices = sharePointGraphServices;
         }
 
         [HttpGet]
@@ -103,7 +121,7 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _commonManipulations.Add(obj);
 
             await expenseHistoryRepo.Add(new ExpenseHistory() { Date = DateTime.Now, ExpenseId = obj.Id, Status = obj.Status, UserId = authServices.GetUserId() });
-            
+
             return newObj;
         }
 
@@ -375,43 +393,53 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_report")]
-        public async Task<List<ExpensesReportResult>> GetReports(ExpensesReportRequest request,
-            [FromServices] IDBRepository<Project> projectRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
-            [FromServices] IDBRepository<User> usersRepository)
+        public async Task<List<ExpensesReportResult>> GetReports(ExpensesReportFilter request)
         {
-            var allProjects = await projectRepository.GetAll();
-            var allOrders = await orderRepository.GetAll();
-            var allUsers = await usersRepository.GetAll();
-            return await GetReportResult(request, allProjects.ToList(), allOrders.ToList(), allUsers.ToList());
+            return await getExpensesForReport(request);
+        }
+
+        [HttpPost]
+        [Route("generate_report_pdf")]
+        public async Task<ActionResult<string>> GeneratePdf(
+            [FromServices] IDBRepository<BackgroundJob> backgroundJobRepo,
+            [FromServices] IAuthServices authServices,
+            ExpensesReportShareModel model)
+        {
+            var backgroundJob = new BackgroundJob();
+            backgroundJob.CreatedAt = DateTime.Now;
+            backgroundJob.CreatedBy = authServices.GetUserId();
+            backgroundJob.Status = Constants.BG_JOB_STATUS_NEW;
+            backgroundJob.Action = Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE;
+            backgroundJob.Model = JsonConvert.SerializeObject(model);
+            backgroundJob = await backgroundJobRepo.Add(backgroundJob);
+
+            return Ok("We are preparing your report and it will be sent to your email when ready");
+
         }
 
         [HttpPost]
         [Route("generate_xlsx")]
-        public async Task<ActionResult<string>> GenerateXlsxReport(ExpensesReportRequest request,
-            [FromServices] IDBRepository<Project> projectRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
-            [FromServices] IDBRepository<User> usersRepository)
+        public async Task<ActionResult<string>> GenerateXlsxReport(ExpensesReportFilter request)
         {
-            var allProjects = await projectRepository.GetAll();
-            var allOrders = await orderRepository.GetAll();
-            var allUsers = await usersRepository.GetAll();
-            var results = await GetReportResult(request, allProjects.ToList(), allOrders.ToList(), allUsers.ToList());
+            var results = await getExpensesForReport(request);
             return Path.GetFileName(await GenerateReportExcel("Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results));
         }
 
-        private async Task<List<ExpensesReportResult>> GetReportResult(ExpensesReportRequest request,
-            List<Project> allProjects, List<Order> allOrders, List<User> allUsers)
+        private async Task<List<ExpensesReportResult>> getExpensesForReport(ExpensesReportFilter request)
         {
             List<ExpensesReportResult> results = new List<ExpensesReportResult>();
-            
+
             var getAllExpenses = await _commonManipulations.GetAll();
             var allExpenseItems = await _expenseItemRepo.GetAll();
             var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();
+            var allProjects = await _projectRepository.GetAll();
+            var allUsers = await _usersRepository.GetAll();
+            var allOrders = await _orderRepository.GetAll();
+            var allSaleAccounts = await _saleAccountRepo.GetAll();
 
             if (request != null)
             {
-                   
+
                 if (request.SaleAccountId != null && request.SaleAccountId > 0)
                 {
                     allExpenseItems = allExpenseItems.Where(x => x.SalesAccountId == request.SaleAccountId);
@@ -454,14 +482,15 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     ExpensesReportResult reportItem = new ExpensesReportResult();
                     reportItem.Id = expense.Id;
+                    reportItem.Sharepoint_Id = expense.Sharepoint_Id;
                     reportItem.Title = expense.Title;
                     reportItem.Project_Id = expense.Project_Id ?? 0;
                     if (expense.Project_Id != null)
                     {
-                        var projectObj = allProjects.Find(x => x.Id == expense.Project_Id);
+                        var projectObj = allProjects.FirstOrDefault(x => x.Id == expense.Project_Id);
                         if (projectObj != null)
                         {
-                            string projectName = !string.IsNullOrEmpty(projectObj.Name) ? " - " + projectObj.Name: string.Empty;
+                            string projectName = !string.IsNullOrEmpty(projectObj.Name) ? " - " + projectObj.Name : string.Empty;
                             reportItem.Project_Name = $"{projectObj.Number} {projectName}";
                         }
 
@@ -477,7 +506,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                     reportItem.CreatedBy = expense.CreatedBy ?? 0;
-                    var userObj = allUsers.Find(x => x.Id == expense.CreatedBy);
+                    var userObj = allUsers.FirstOrDefault(x => x.Id == expense.CreatedBy);
                     if (userObj != null)
                     {
                         reportItem.CreatedBy_Name = userObj.Name;
@@ -498,10 +527,27 @@ namespace Avalia.Urdal.API.Controllers
                     reportItem.TotalPrice = 0;
 
                     var expenseItems = allExpenseItems.Where(x => x.Expense_Id == expense.Id);
+
+                    if (request != null && request.SaleAccountId != null && request.SaleAccountId > 0) 
+                    {
+                        expenseItems = expenseItems.Where(x => x.SalesAccountId == request.SaleAccountId);
+                    }
+
                     // atleast one expense must be there
                     if (expenseItems != null && expenseItems.Count() > 0)
                     {
-                        reportItem.TotalPrice = expenseItems.Sum(x  => x.Price ?? 0);
+                        reportItem.TotalPrice = expenseItems.Sum(x => x.Price ?? 0);
+                        var expenseItemWithSaleAccount = expenseItems.FirstOrDefault(x => x.SalesAccountId != null && x.SalesAccountId > 0);
+                        if (expenseItemWithSaleAccount != null)
+                        {
+                            var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == expenseItemWithSaleAccount.SalesAccountId);
+                            if (saleAccountObj != null)
+                            {
+                                reportItem.SaleAccount_Id = saleAccountObj.Id;
+                                reportItem.SaleAccount_Name = saleAccountObj.Name;
+                            }
+                        }
+
                         results.Add(reportItem);
                     }
 
@@ -525,7 +571,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 reportLogoUrl = commonSetting.Report_Logo;
             }
-            
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
@@ -572,6 +618,9 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Ansatt";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Salgskonto";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Totalt";
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
                 columnIndex = columnIndex + 1;
@@ -594,7 +643,7 @@ namespace Avalia.Urdal.API.Controllers
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Project_Name;
                         worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
                     }
-                    
+
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Order_Name;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
@@ -604,10 +653,13 @@ namespace Avalia.Urdal.API.Controllers
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CreatedBy_Name;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
-                    
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccount_Name;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
+
                     columnIndex = columnIndex + 1;
                     {
-                        var value = Math.Round(item.TotalPrice, 2, MidpointRounding.AwayFromZero);
+                        var value = Math.Round(item.TotalPrice ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
@@ -615,11 +667,11 @@ namespace Avalia.Urdal.API.Controllers
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
                     }
-                    
+
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.ExpensePaymentType_Name;// GetPaidWithValue(item.PaidWith);
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].AutoFitColumns();
-                    
+
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Sharepoint_ReceiptName;
                     if (!string.IsNullOrEmpty(item.ReceiptLink))
@@ -632,13 +684,13 @@ namespace Avalia.Urdal.API.Controllers
                 // sum row 
                 row++;
                 row++;
-                
+
                 var sumCell = worksheet.Cells[$"A{row}:H{row}"];
                 Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
 
-                var sumRowColumn = havingProjectModule ? "F" : "E";
+                var sumRowColumn = havingProjectModule ? "G" : "F";
 
                 worksheet.Cells[$"{sumRowColumn}{row}"].Value = records.Sum(x => x.TotalPrice);
                 worksheet.Cells[$"{sumRowColumn}{row}"].Style.Numberformat.Format = "# ###.00";

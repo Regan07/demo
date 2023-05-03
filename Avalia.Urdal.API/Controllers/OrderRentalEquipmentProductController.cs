@@ -9,8 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
-using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -83,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var item in orderProducts)
                     {
+                        item.Qty = newObj.Qty ?? 0;
                         item.Cost = (float?)newObj.PriceExVat;
                         item.Price = (float?)newObj.PriceExVat;
                         item.Comments = newObj.Comments;
@@ -92,10 +91,11 @@ namespace Avalia.Urdal.API.Controllers
 
                 var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null
                                                     && x.EquipmentRentalProductId == newObj.Id && x.EquipmentRentalId == newObj.RentalId && (x.Invoice_Id == null || x.Invoice_Id == 0));
-                if(orderOverviews != null)
+                if (orderOverviews != null)
                 {
                     foreach (var item in orderOverviews)
                     {
+                        item.Qty = newObj.Qty != null ? (decimal)newObj.Qty : 0;
                         item.Base_Price = newObj.PriceExVat ?? 0;
                         item.Net_Price = newObj.PriceExVat ?? 0;
                         item.Comments = newObj.Comments;

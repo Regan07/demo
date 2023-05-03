@@ -1,37 +1,33 @@
-﻿using System;
-using System.IO;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Razor;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using NLog;
-using ProcessDrive.Libs.PDOData.Models;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Configurations;
 using Avalia.Urdal.API.Extensions;
-using Avalia.Urdal.API.Services;
-using Avalia.Urdal.API.Services.Interfaces;
-using Swashbuckle.AspNetCore.Filters;
-using Swashbuckle.AspNetCore.Swagger;
-using Avalia.Urdal.API.Models;
-using System.Text;
-using AutoMapper;
 using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Services.CronJobs;
-using Avalia.Urdal.API.Models.CoBuilder.Configurations;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.ServiceRegistrations;
-using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Http.Features;
-using Microsoft.OpenApi.Models;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Newtonsoft.Json;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.CronJobs;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.SignalR;
-using System.Threading.Tasks;
+using Avalia.Urdal.DAL.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc.Razor;
 using Microsoft.AspNetCore.ResponseCompression;
-using System.IO.Compression;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi.Models;
+using Newtonsoft.Json;
+using NLog;
+using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Threading.Tasks;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -119,7 +115,7 @@ namespace Avalia.Urdal.API
                     };
 
                 });
-            
+
 
             //Swagger API DOC
             services.AddSwaggerGen(option =>
@@ -208,7 +204,8 @@ namespace Avalia.Urdal.API
             app.UseMiddleware(typeof(ExceptionMiddlewareExtensions));
             app.UseStaticFiles(new StaticFileOptions()
             {
-                OnPrepareResponse = ctx => {
+                OnPrepareResponse = ctx =>
+                {
                     ctx.Context.Response.Headers.Add("Access-Control-Allow-Origin", "*");
                     ctx.Context.Response.Headers.Add("Access-Control-Allow-Headers",
                       "Origin, X-Requested-With, Content-Type, Accept");

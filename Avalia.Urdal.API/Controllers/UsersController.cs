@@ -1,25 +1,24 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Avalia.Urdal.DAL.AdminModels;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -81,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
             int order_id)
         {
             var orderObj = await ordersRepository.GetById(order_id);
-            
+
             List<int> orderUsers = new List<int>();
             /* Check if user not having permission for other users */
             /*-Check for the timer module permission for others-*/
@@ -140,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_employees")]
         public async Task<ActionResult<List<EmployeeViewModel>>> GetEmployees(
-            [FromServices]IDBRepository<Order> ordersRepository,
+            [FromServices] IDBRepository<Order> ordersRepository,
             EmployeeViewFilter filter)
         {
             List<EmployeeViewModel> viewModels = new List<EmployeeViewModel>();
@@ -157,7 +156,7 @@ namespace Avalia.Urdal.API.Controllers
                                                     || x.UserName.ToLower().Contains(search)
                                                 ).ToList();
                 }
-                if(filter.status == 1)//active
+                if (filter.status == 1)//active
                 {
                     employees = employees.Where(x => x.Is_Active != null && (bool)x.Is_Active).ToList();
                 }
@@ -166,7 +165,7 @@ namespace Avalia.Urdal.API.Controllers
                     employees = employees.Where(x => x.Is_Active == null || !(bool)x.Is_Active).ToList();
                 }
 
-                if(filter.Period == 1)//Current
+                if (filter.Period == 1)//Current
                 {
                     allOrders = allOrders.Where(x => x.StartDate <= DateTime.Now.Date && x.EndDate >= DateTime.Now.Date).ToList();
                 }
@@ -176,10 +175,10 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 else if (filter.Period == 4)//Last year
                 {
-                    allOrders = allOrders.Where(x => x.StartDate >= new DateTime(DateTime.Now.Year-1, 1, 1) && x.EndDate <= new DateTime(DateTime.Now.Year-1, 12, 31)).ToList();
+                    allOrders = allOrders.Where(x => x.StartDate >= new DateTime(DateTime.Now.Year - 1, 1, 1) && x.EndDate <= new DateTime(DateTime.Now.Year - 1, 12, 31)).ToList();
                 }
 
-                if(filter.Start != null)
+                if (filter.Start != null)
                 {
                     allOrders = allOrders.Where(x => x.StartDate >= filter.Start.Value.Date).ToList();
                 }
@@ -193,9 +192,9 @@ namespace Avalia.Urdal.API.Controllers
             {
                 EmployeeViewModel employeeView = _mapper.Map<EmployeeViewModel>(employee);
 
-                var employeeOrders = allOrders.Where(x => x.ProjectLead_Id == employee.Id || x.Responsible_Id == employee.Id || 
-                    (!string.IsNullOrEmpty(x.Participant) && (JsonConvert.DeserializeObject<List<int>>(x.Participant) != null && JsonConvert.DeserializeObject<List<int>>(x.Participant).Contains(employee.Id)) ) );
-                
+                var employeeOrders = allOrders.Where(x => x.ProjectLead_Id == employee.Id || x.Responsible_Id == employee.Id ||
+                    (!string.IsNullOrEmpty(x.Participant) && (JsonConvert.DeserializeObject<List<int>>(x.Participant) != null && JsonConvert.DeserializeObject<List<int>>(x.Participant).Contains(employee.Id))));
+
                 employeeView.Ongoing_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING).Count();
                 employeeView.Completed_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED).Count();
                 employeeView.Invoiced_Orders = employeeOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_INVOICED).Count();
@@ -231,7 +230,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<User>> GetCurrentUser()
         {
             var id = _authServices.GetUserId();
-            var obj =  await _commonManipulations.GetById(id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -246,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_user_by_email")]
         public async Task<ActionResult<User>> GetUserByEmail(string authCode, string email)
         {
-            if(authCode == "avalia-secret-key-**&&##%%")
+            if (authCode == "avalia-secret-key-**&&##%%")
             {
                 var obj = await _commonManipulations.GetSingle(x => x.Email == email);
                 if (obj != null)
@@ -302,14 +301,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> SendResetPasswordLink(int id)//user id
         {
             var userObj = await _commonManipulations.GetById(id);
-            if(userObj != null)
+            if (userObj != null)
             {
                 var otp = CommonHelper.GenerateCode();
                 userObj.Password = otp;
 
                 await _commonManipulations.Update(userObj, new Dictionary<string, object>());
 
-                SendPasswordSetLink(userObj,  _configuration["PasswordSetLink"]);
+                SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
                 return true;
             }
             else
@@ -317,7 +316,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-        
+
         [HttpPost]
         [Route("forgot_password")]
         public async Task<ActionResult<bool>> ForgotPassword(string email, bool fromPwa)//user id
@@ -362,17 +361,17 @@ namespace Avalia.Urdal.API.Controllers
             User obj)
         {
             var tenantObj = await tenantsRepository.GetSingle(x => x.Domain == authServices.GetDomain());
-            if(tenantObj == null)
+            if (tenantObj == null)
             {
                 throw new Exception("No tenant found!");
             }
             var systemUser = await systemUserRepository.GetSingle(x => x.UserName == obj.UserName);
-            if(systemUser == null)
+            if (systemUser == null)
             {
                 throw new Exception($"No system user is found for '{obj.UserName}'");
             }
             var anyExistingUser = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(obj.UserName));
-            if(anyExistingUser != null)
+            if (anyExistingUser != null)
             {
                 obj.Id = anyExistingUser.Id;
 
@@ -388,15 +387,15 @@ namespace Avalia.Urdal.API.Controllers
 
                 userObj = await SyncEmployeeFolder(userObj);
 
-                
+
                 List<string> availableTenants = new List<string>();
-                if(!string.IsNullOrEmpty(systemUser.Tenants))
+                if (!string.IsNullOrEmpty(systemUser.Tenants))
                 {
                     availableTenants = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                 }
 
                 string currentTenantCustomerDomain = tenantObj.CustomerDomain;
-                if(!availableTenants.Contains(currentTenantCustomerDomain))
+                if (!availableTenants.Contains(currentTenantCustomerDomain))
                 {
                     availableTenants.Add(currentTenantCustomerDomain);
                 }
@@ -427,7 +426,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                 await _commonManipulations.Update(obj, parameters);
+                await _commonManipulations.Update(obj, parameters);
 
                 //Create folder if not created 
                 obj = await SyncEmployeeFolder(obj);

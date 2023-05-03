@@ -4,8 +4,8 @@ using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -22,8 +22,8 @@ namespace Avalia.Urdal.API.Controllers
     public class NotificationTemplateController : ControllerBase
     {
         private readonly INotificationTemplateService _notificationTemplateService;
-        private readonly IDBRepository<NotificationTemplate> _notificationTemplate; 
-        public NotificationTemplateController(IDBRepository<NotificationTemplate> notificationTemplate,INotificationTemplateService notificationTemplateService)
+        private readonly IDBRepository<NotificationTemplate> _notificationTemplate;
+        public NotificationTemplateController(IDBRepository<NotificationTemplate> notificationTemplate, INotificationTemplateService notificationTemplateService)
         {
             _notificationTemplateService = notificationTemplateService;
             _notificationTemplate = notificationTemplate;
@@ -54,14 +54,14 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<ResultBase>> Put(int id, NotificationTemplate request)
         {
             string _erroMessage = string.Empty;
-                foreach (var item in _notificationTemplateService.GetNotificationTypes(request.TypeCode).notificationTypeKeyWords.Where(c=>c.IsMandatory))
+            foreach (var item in _notificationTemplateService.GetNotificationTypes(request.TypeCode).notificationTypeKeyWords.Where(c => c.IsMandatory))
+            {
+                if (!request.EmailTemplate.Contains(item.Keyword))
                 {
-                    if (!request.EmailTemplate.Contains(item.Keyword))
-                    {
-                        _erroMessage = _erroMessage+ item.Keyword+ " keyword is missing!" + System.Environment.NewLine;
-                    }
+                    _erroMessage = _erroMessage + item.Keyword + " keyword is missing!" + System.Environment.NewLine;
                 }
-            
+            }
+
             if (!string.IsNullOrEmpty(_erroMessage))
             {
                 return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = _erroMessage };
@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Title = request.Title;
                 obj.IsActive = true;
                 var newObj = await _notificationTemplate.Update(obj);
-                 return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK, errorMessage = _erroMessage }; ;
+                return new ResultBase { status = true, errorCode = (int)HttpStatusCode.OK, errorMessage = _erroMessage }; ;
             }
             else
             {

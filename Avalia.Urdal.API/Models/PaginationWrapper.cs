@@ -1,15 +1,12 @@
 ﻿using Avalia.Urdal.DAL.ViewModels;
-using Avalia.Urdal.DTO;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
     public class PaginationWrapper
     {
-        
+
     }
 
     public class PaginationResponse<T>
@@ -41,7 +38,7 @@ namespace Avalia.Urdal.API.Models
         public int? EquipmentId { get; set; }
         public List<int> ResponsibleId { get; set; }
         public int ProjectLeadId { get; set; }
-        public int TypeId { get; set; }
+        public List<int> TypeId { get; set; }
         public List<int> Status { get; set; }
         public int? ZipFrom { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }

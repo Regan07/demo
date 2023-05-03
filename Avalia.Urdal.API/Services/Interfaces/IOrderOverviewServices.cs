@@ -1,8 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces
@@ -30,7 +28,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder);
         Task<bool> AutoAddProductsToOrderOnCreation(Order order, Building building);
         Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false);
-        OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview);
+        OrderOverview DoAllSummingForOrderOverview(OrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0);
 
         Task MakeSureTheProductExistsInStock(List<OrderOverview> orderOverviews);
 

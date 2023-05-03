@@ -1,19 +1,14 @@
-﻿using AutoMapper;
-using Avalia.Urdal.API.Helpers;
+﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL;
-using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using DbUp;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading.Tasks;
@@ -62,9 +57,9 @@ namespace Avalia.Urdal.API.Services
 
                 //update count in config
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                if(systemConfig != null)
+                if (systemConfig != null)
                 {
-                    if(systemConfig.TotalRequestMadeFor1881 == null)
+                    if (systemConfig.TotalRequestMadeFor1881 == null)
                     {
                         systemConfig.TotalRequestMadeFor1881 = 0;
                     }

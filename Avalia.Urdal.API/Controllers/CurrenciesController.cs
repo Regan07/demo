@@ -1,17 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services.Interfaces;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -71,11 +71,29 @@ namespace Avalia.Urdal.API.Controllers
             return await _currencyListManipulations.GetAll();
         }
 
+        [HttpGet("currencies_with_exchange_rate")]
+        public async Task<IEnumerable<CurrencyList>> GetCurrenciesWithExchangeRate()
+        {
+            var currencies = await _commonManipulations.GetAll();
+            var currencyIds = currencies.ToList().Select(x => x.CurrencyId);
+            return await _currencyListManipulations.GetMultiple(x => currencyIds.Contains(x.Id));
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Currency> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        [Route("query_currency_list")]
+        public async Task<ActionResult<dynamic>> QueryCurrencyList(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<CurrencyList> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
@@ -103,7 +121,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
-                if(update_all_prices)
+                if (update_all_prices)
                 {
                     await _productServices.UpdateAllProductsOnCurrencyUpdate(newObj);
                 }
@@ -139,7 +157,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var currencyId in ids.ids)
                 {
-                   await checkIfCurrencyHaveBeenUsed(currencyId);
+                    await checkIfCurrencyHaveBeenUsed(currencyId);
                 }
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }

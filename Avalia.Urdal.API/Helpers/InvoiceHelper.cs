@@ -7,7 +7,7 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class InvoiceHelper
     {
-        public static string CreateDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
+        private static string createDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
         {
             if (string.IsNullOrEmpty(invoiceNumber))
             {
@@ -26,21 +26,21 @@ namespace Avalia.Urdal.API.Helpers
                 invoiceNumber = "00000";
             }
 
-            if (systemConfiguration != null && systemConfiguration.KidNumberTemplate != null)            
+            if (systemConfiguration != null && systemConfiguration.KidNumberTemplate != null)
             {
                 if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_TRUCKTECH && systemConfiguration.CustomerNumberForKidNumberGeneration != null)
                 {
-                    return CreateInvoiceKIDNumberForTruckTech(invoiceNumber, systemConfiguration.CustomerNumberForKidNumberGeneration.ToString());
+                    return createInvoiceKIDNumberForTruckTech(invoiceNumber, systemConfiguration.CustomerNumberForKidNumberGeneration.ToString());
                 }
-                else if(systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_DBLIKK)
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_DBLIKK)
                 {
-                    return CreateInvoiceKIDNumberForDBlikk(invoiceNumber, customerAccNo);
+                    return createInvoiceKIDNumberForDBlikk(invoiceNumber, customerAccNo);
                 }
             }
-            return CreateDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
+            return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
 
-        public static string CreateInvoiceKIDNumberForTruckTech(string invoiceNumber, string customerAccNo)//ex: invoice=112600 , kid=9097200112600003, customeracc = 0972
+        private static string createInvoiceKIDNumberForTruckTech(string invoiceNumber, string customerAccNo)//ex: invoice=112600 , kid=9097200112600003, customeracc = 0972
         {
             if (string.IsNullOrEmpty(invoiceNumber))
             {
@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Helpers
             return invoiceNumber;
         }
 
-        public static string CreateInvoiceKIDNumberForDBlikk(string invoiceNumber, string customerAccNo)//sample : 003504400102107
+        private static string createInvoiceKIDNumberForDBlikk(string invoiceNumber, string customerAccNo)//sample : 003504400102107
         {
             if (string.IsNullOrEmpty(invoiceNumber))
             {

@@ -1,16 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using AutoMapper;
+﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -68,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 InvoiceHistoryViewWrapper view = new InvoiceHistoryViewWrapper();
                 view.Invoice = _mapper.Map<InvoiceHistoryView>(invoice);
-                if(invoice.Customer_Id != null)
+                if (invoice.Customer_Id != null)
                 {
                     var customerObj = await _companyRepository.GetById(invoice.Customer_Id ?? 0);
                     if (customerObj != null)

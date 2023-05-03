@@ -5,7 +5,6 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
-using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -57,7 +56,7 @@ namespace Avalia.Urdal.API.Services
 
         public WarehouseServices(
              IDBRepository<Warehouse> warehouseManipulations,
-             IDBRepository<WarehouseLocation> locationManipulations, 
+             IDBRepository<WarehouseLocation> locationManipulations,
              IDBRepository<WarehouseOrderItem> warehouseOrderItemManipulations,
              IDBRepository<WarehouseOrder> warehouseOrderManipulations,
              IDBRepository<CommonSetting> commonSettingManipulations,
@@ -142,7 +141,8 @@ namespace Avalia.Urdal.API.Services
             if (order.DeliveryAddress != null && order.DeliveryAddress > 0)
             {
                 deliveryAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == order.DeliveryAddress);
-            } else
+            }
+            else
             {
                 if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Post_Address))
                 {
@@ -150,8 +150,8 @@ namespace Avalia.Urdal.API.Services
                     deliveryAddressObj.Address1 = commonSetting.Post_Address;
                 }
             }
-            
-            
+
+
             User ourContactObj = order.Responsible != null && order.Responsible > 0 ? await _userRepository.GetSingle(x => x.Id == order.Responsible) : null;
             Customer supplierObj = order.SupplierId > 0 ? await _customerManipulations.GetSingle(x => x.Id == order.SupplierId) : null;
             Contact contactObj = order.SupplierContactId != null && order.SupplierContactId > 0 ? await _contactRepository.GetSingle(x => x.Id == order.SupplierContactId) : null;
@@ -196,7 +196,7 @@ namespace Avalia.Urdal.API.Services
 
                 row++;
                 worksheet.Cells[$"B{row}"].Value = deliveryAddressObj != null ? deliveryAddressObj.Address2 : string.Empty;
-                
+
                 worksheet.Cells[$"E{row}"].Value = "Your Contact";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 if (contactObj != null)
@@ -293,7 +293,7 @@ namespace Avalia.Urdal.API.Services
                                 if (orderItems[i].ReceivedLocations.Count > 0)
                                 {
                                     var receivedLocations = new List<string>();
-                                    foreach(var receivedOrder in orderItems[i].ReceivedLocations)
+                                    foreach (var receivedOrder in orderItems[i].ReceivedLocations)
                                     {
                                         receivedLocations.Add($"{receivedOrder.LocationName} ({receivedOrder.ReceivedQty})");
                                     }
@@ -301,7 +301,8 @@ namespace Avalia.Urdal.API.Services
                                     {
                                         receivedLocation = String.Join(", ", receivedLocations.ToArray());
                                     }
-                                } else if (orderItems[i].LocationsView.Count > 0)
+                                }
+                                else if (orderItems[i].LocationsView.Count > 0)
                                 {
                                     var locations = new List<string>();
                                     foreach (var location in orderItems[i].LocationsView)
@@ -342,7 +343,7 @@ namespace Avalia.Urdal.API.Services
                         commentRow.Merge = true;
                         commentRow.Value = orderItems[i].Comments;
                     }
-                    
+
                 }
 
                 if (requestModel.IncludePrices)
@@ -395,7 +396,8 @@ namespace Avalia.Urdal.API.Services
                     if (item.Id != 0)
                     {
                         await _warehouseLocationRepository.Update(item);
-                    } else
+                    }
+                    else
                     {
                         await _warehouseLocationRepository.Add(item);
                     }
@@ -440,7 +442,8 @@ namespace Avalia.Urdal.API.Services
                             if (getWarehouseId != null)
                             {
                                 model.WarehouseId = getWarehouseId.Id;
-                            } else
+                            }
+                            else
                             {
                                 throw new Exception("Wrong warehouse value found!, Please check the values!");
                             }
@@ -600,9 +603,9 @@ namespace Avalia.Urdal.API.Services
                             placeholdersTobeReplaced.Add("{payload_number}", order.Number ?? String.Empty);
                             placeholdersTobeReplaced.Add("{payload_orderdate}", order.OrderDate.ToString("dd.MM.yyyy"));
                             var currencyName = string.Empty;
-                            if (customerObj.InvoiceCurrencyId != null)
+                            if (customerObj.CurrencyId != null)
                             {
-                                var currencyObj = allCurrencies.FirstOrDefault(x => x.Id == customerObj.InvoiceCurrencyId);
+                                var currencyObj = allCurrencies.FirstOrDefault(x => x.Id == customerObj.CurrencyId);
                                 if (currencyObj != null)
                                 {
                                     currencyName = currencyObj.Name;
@@ -959,7 +962,7 @@ namespace Avalia.Urdal.API.Services
                         var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.SupplierId);
                         if (customerObj != null)
                         {
-                            productSupplier = new ProductSupplier() { ArticleName = string.Empty, CurrencyId = customerObj.InvoiceCurrencyId }; // allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id);
+                            productSupplier = new ProductSupplier() { ArticleName = string.Empty, CurrencyId = customerObj.CurrencyId }; // allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id);
                         }
                     }
                     if (productSupplier != null)
@@ -1102,16 +1105,16 @@ namespace Avalia.Urdal.API.Services
 
                 orderItemsModel.SaleOrderId = item.SaleOrderId;
                 orderItemsModel.SaleOrderlineId = item.SaleOrderlineId;
-                if(orderItemsModel.SaleOrderId != null)
+                if (orderItemsModel.SaleOrderId != null)
                 {
                     var saleOrderObj = allSaleOrders.FirstOrDefault(x => x.Id == orderItemsModel.SaleOrderId);
-                    if(saleOrderObj != null)
+                    if (saleOrderObj != null)
                     {
                         orderItemsModel.SaleOrderNumber = saleOrderObj.Number;
                         orderItemsModel.SaleOrderName = saleOrderObj.Name;
                     }
                 }
-                
+
 
                 var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == item.ProductId && x.SupplierId == orderObj.SupplierId);
                 var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.SupplierId);
@@ -1151,9 +1154,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (customerObj != null)
                     {
-                        var getCurrencyName = allCurrencies.FirstOrDefault(x => x.Id == customerObj.InvoiceCurrencyId);
+                        var getCurrencyName = allCurrencies.FirstOrDefault(x => x.Id == customerObj.CurrencyId);
                         orderItemsModel.SupplierCurrency = getCurrencyName != null ? getCurrencyName.Name : string.Empty;
-                        orderItemsModel.SupplierCurrencyId = customerObj.InvoiceCurrencyId ?? 0;
+                        orderItemsModel.SupplierCurrencyId = customerObj.CurrencyId ?? 0;
                     }
                 }
                 //var getMaterialIds = new List<int>();
@@ -1316,15 +1319,15 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId)
         {
             var saleOrderObj = await _saleOrdersRepository.GetById(saleOrderId);
-            if(saleOrderObj != null)
+            if (saleOrderObj != null)
             {
 
-                var orderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id && x.Product_Id != null && x.SupplierId != null 
+                var orderLines = await _orderOverviewManipulations.GetMultiple(x => x.Order_Id == saleOrderObj.Id && x.Product_Id != null && x.SupplierId != null
                                         && x.SupplierId != 0 && (x.SupplierOrderItemIdRef == null || x.SupplierOrderItemIdRef == 0));
 
                 int defaultWarehouseId = 0;
                 var defaultWarehouseObj = await _warehouseManipulations.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                if(defaultWarehouseObj != null)
+                if (defaultWarehouseObj != null)
                 {
                     defaultWarehouseId = defaultWarehouseObj.Id;
                 }
@@ -1338,7 +1341,7 @@ namespace Avalia.Urdal.API.Services
                 //    defaultLocationId = defaultLocationObj.Id;
                 //}
 
-                if(orderLines != null && orderLines.Count() > 0)
+                if (orderLines != null && orderLines.Count() > 0)
                 {
                     var groupedBySupplierList = orderLines.GroupBy(x => new { x.SupplierId, x.WarehouseId });
                     foreach (var groupedBySupplier in groupedBySupplierList)
@@ -1350,7 +1353,7 @@ namespace Avalia.Urdal.API.Services
                         warehouseOrder.OrderDate = DateTime.Now.Date;
                         warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
 
-                        if(groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
+                        if (groupedBySupplier.Key.WarehouseId != null && groupedBySupplier.Key.WarehouseId != 0)
                         {
                             warehouseOrder.WarehouseId = (int)groupedBySupplier.Key.WarehouseId;
                         }
@@ -1360,7 +1363,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         warehouseOrder.Status = Constants.ORDER_STATE_ORDERED;
-                        if(saleOrderObj.Number != null)
+                        if (saleOrderObj.Number != null)
                         {
                             warehouseOrder.Internal_Comments = saleOrderObj.Number.Value.ToString();
                         }
@@ -1375,10 +1378,10 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrderItem.ProductId = (int)item.Product_Id;
                             decimal qty = item.Qty ?? 0;
                             warehouseOrderItem.Qty = (float)qty;
-                            if(item.Unit_Id != null)
+                            if (item.Unit_Id != null)
                             {
                                 var unitMatrixObj = unitMatrixes.FirstOrDefault(x => x.UnitId != null && x.UnitId == item.Unit_Id && x.ProductId != null && x.ProductId == item.Product_Id);
-                                if(unitMatrixObj != null)
+                                if (unitMatrixObj != null)
                                 {
                                     warehouseOrderItem.UnitId = unitMatrixObj.Id;
                                 }
@@ -1396,9 +1399,9 @@ namespace Avalia.Urdal.API.Services
                             item.SupplierOrderItemIdRef = warehouseOrderItem.Id;
                             await _orderOverviewManipulations.Update(item);
                         }
-                        
+
                     }
-                    
+
                 }
             }
 
@@ -1424,7 +1427,7 @@ namespace Avalia.Urdal.API.Services
         private string generatePdfReport(string htmlContent, string fileName)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = Path.Combine(tempDir , fileName + ".pdf");
+            string filePath = Path.Combine(tempDir, fileName + ".pdf");
 
             PdfConvert.Convert(new PdfConversionSettings
             {

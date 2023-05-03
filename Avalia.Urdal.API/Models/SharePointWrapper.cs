@@ -1,10 +1,7 @@
-﻿using Avalia.Urdal.DAL.Models;
-using Microsoft.Graph;
+﻿using Microsoft.Graph;
 using Microsoft.SharePoint.Client;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -158,6 +155,8 @@ namespace Avalia.Urdal.API.Models
         public List<SharePointUserLookup> Users { get; set; }
         public bool Required { get; set; }
         public bool ReadOnly { get; set; }
+        public string Group { get; set; } // for Warehouse Order
+        public bool? isHide { get; set; }
     }
 
     public class SharePointFoldersAndFields
@@ -292,6 +291,12 @@ namespace Avalia.Urdal.API.Models
     {
         public string TemplateId { get; set; }
         public string FolderId { get; set; }
+    }
+
+    public class ModuleWithFieldsList
+    {
+        public int Module { get; set; }
+        public List<SharePointField> Fields { get; set; }
     }
 
     public enum SharePointFieldType

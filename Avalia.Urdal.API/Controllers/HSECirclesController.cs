@@ -1,17 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -30,7 +28,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<HSECircle>> Get()
         {
-            return await _commonManipulations.GetAll();
+            var circles = await _commonManipulations.GetAll();
+            return circles.ToList().OrderBy(x => x.SortOrder_No);
         }
 
         [HttpGet("{id}")]
@@ -105,6 +104,28 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("set_order")]
+        public async Task<ActionResult<bool>> SetOrder(List<int> ids)
+        {
+            bool isSorted = false;
+            var circles = await _commonManipulations.GetAll();
+            if (ids != null && ids.Count > 0)
+            {
+                for(int i = 0; i < ids.Count; i++)
+                {
+                    var hseCircleObj = circles.FirstOrDefault(c => c.Id == ids[i]);
+                    if (hseCircleObj != null)
+                    {
+                        hseCircleObj.SortOrder_No = i + 1;
+                        await _commonManipulations.Update(hseCircleObj);
+                    }
+                }
+                isSorted = true;
+            }
+            return isSorted;
         }
 
     }

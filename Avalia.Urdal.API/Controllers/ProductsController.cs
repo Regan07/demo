@@ -1,31 +1,28 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Helpers;
+using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Net.Http.Headers;
-using Dapper;
-using static Avalia.Urdal.API.Models.PaginationWrapper;
-using Avalia.Urdal.DTO;
-using System.Diagnostics;
-using Avalia.Urdal.API.Filters;
-using Microsoft.Extensions.Configuration;
-using Microsoft.AspNetCore.Authorization;
+using System.Linq;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
-using Microsoft.AspNetCore.Hosting;
-using Newtonsoft.Json;
-using AutoMapper;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -230,7 +227,7 @@ namespace Avalia.Urdal.API.Controllers
             while (canLoop)
             {
                 number = $"{prefix}{nextNumber}";
-                if(allProducts.Any(x => x.Number != null && x.Number == number))
+                if (allProducts.Any(x => x.Number != null && x.Number == number))
                 {
                     nextNumber++;
                 }
@@ -435,7 +432,7 @@ namespace Avalia.Urdal.API.Controllers
                         productPriceHistory.SupplierId = supplier.SupplierId;
 
                         var currency = allCurrencies.Where(x => x.CurrencyId == supplier.CurrencyId).OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= model.Date.Date);
-                        float exchangeRate = 0;
+                        float exchangeRate = 1;
                         if (currency != null)
                         {
                             exchangeRate = currency.ExchangeRate;
@@ -730,7 +727,7 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     //
                                 }
-                                
+
                                 if (!isOrderEarningSet && earningWithoutGroupSelected != null)
                                 {
                                     product.EarningPercentageValue = earningWithoutGroupSelected.PercentageValue;
@@ -1082,7 +1079,7 @@ namespace Avalia.Urdal.API.Controllers
         /// <param name="supplier_id">supplier id</param>
         [HttpPost]
         [Route("get_products_supplier_info")]
-        public async Task<List<ProductWithSupplierModel>> GetProductsSupplierInfo (
+        public async Task<List<ProductWithSupplierModel>> GetProductsSupplierInfo(
             List<int> product_ids, int supplier_id) // , params 
         {
             List<ProductWithSupplierModel> productWithSuppliers = new List<ProductWithSupplierModel>();
@@ -1091,7 +1088,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var productId in product_ids)
                 {
                     var productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId != null && x.ProductId == productId && x.SupplierId == supplier_id);
-                    if(productSupplier != null)
+                    if (productSupplier != null)
                     {
                         ProductWithSupplierModel productWithSupplier = new ProductWithSupplierModel();
                         productWithSupplier.Id = productId;

@@ -1,9 +1,9 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Offer;
+using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
@@ -13,7 +13,6 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL
@@ -125,7 +124,7 @@ namespace Avalia.Urdal.DAL
         public async Task<IEnumerable<ProjectPaginationModel>> PaginateProjects(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
-            { 
+            {
                 _con.Open();
                 return await _con.QueryAsync<ProjectPaginationModel>("P_PaginateProjects", parameters, commandType: CommandType.StoredProcedure);
             }
@@ -235,15 +234,6 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateEquipments", parameters, commandType: CommandType.StoredProcedure);
             }
         }
-
-        /*public async Task<IEnumerable<EquipmentPaginationModel>> PaginateCustomerEquipments(DynamicParameters parameters)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateCustomerEquipments", parameters, commandType: CommandType.StoredProcedure);
-            }
-        }*/
 
         public async Task<IEnumerable<InternalEquipmentPaginationModel>> PaginateInternalEquipments(DynamicParameters parameters)
         {
@@ -390,7 +380,7 @@ namespace Avalia.Urdal.DAL
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return _con.Query<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<OfferOrderOverviewViewModel>("P_GetOfferOfferOrderOverview", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -417,8 +407,22 @@ namespace Avalia.Urdal.DAL
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
-                return result.FirstOrDefault();
+                try
+                {
+                    var result = await _con.QueryAsync<int>("P_GetLastEquipmentNumber", null, commandType: CommandType.StoredProcedure);
+                    if (result != null && result.Count() > 0)
+                    {
+                        return result.FirstOrDefault();
+                    }
+                    else
+                    {
+                        return 0;
+                    }
+                }
+                catch (Exception)
+                {
+                    return 0;
+                }
             }
         }
 
@@ -436,6 +440,15 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<ShopboxBasketsPaginationModel>("P_PaginateShopboxBaskets", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<InvoiceItemsForERPSync>> GetInvoiceItemsForERPSync(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<InvoiceItemsForERPSync>("P_GetInvoiceItemsForERPSync", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -558,6 +571,24 @@ namespace Avalia.Urdal.DAL
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@tripletexid", tripletexId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM CustomerAddress WHERE Tripletex_Id = @tripletexid) 
+                                    BEGIN INSERT INTO CustomerAddress (Tripletex_Id, Customer_Id) OUTPUT Inserted.Id VALUES (@tripletexid, @customerId) END ELSE SELECT CustomerAddress.Id FROM CustomerAddress WHERE Tripletex_Id = @tripletexid END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@tripletexid", tripletexId);
+                parameters.Add("@customerId", customerId);
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }
@@ -901,5 +932,16 @@ namespace Avalia.Urdal.DAL
         }
 
         #endregion WarehouseProcedures
+
+        #region Production
+        public async Task<IEnumerable<ProductStockModel>> GetProductStockModels()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<ProductStockModel>("P_GetRawMaterialStocksWithWarehouseAndLocation", null, commandType: CommandType.StoredProcedure);
+            }
+        }
+        #endregion
     }
 }

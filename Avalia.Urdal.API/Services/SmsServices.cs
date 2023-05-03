@@ -6,7 +6,6 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -56,7 +55,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var records = messageResult.data.data;
                 messages.AddRange(records);
-                if(!string.IsNullOrEmpty(messageResult.data.next_page_url))
+                if (!string.IsNullOrEmpty(messageResult.data.next_page_url))
                 {
                     pageNumber++;
                     url = $"https://rest.clicksend.com/v3/sms/history?page={pageNumber}&date_from=&date_to=&limit=100";
@@ -88,49 +87,51 @@ namespace Avalia.Urdal.API.Services
             return smsView;
         }
 
-        public async Task<SmsViewModel> SendMessage(SmsSendModel model)
+        public async Task<bool> SendMessage(List<SmsSendModel> smsList)
         {
-            SmsViewModel smsView = new SmsViewModel();
-            var authTokenAndSender = await getAuthToken();
-            string url = $"https://rest.clicksend.com/v3/sms/send?from={authTokenAndSender.sender}";
-            ClickSendComposeSms composeSms = new ClickSendComposeSms();
-            composeSms.body = model.SmsContent;
-            composeSms.source = "Digitool";
-            composeSms.to = model.To;
-            composeSms.from = authTokenAndSender.sender;
-            var messages = new ClickSendComposeSmsArray();
-            messages.messages = new List<ClickSendComposeSms> { composeSms };
-            var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);
-            var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
-            if (result != null)
+            if (smsList.Count > 0)
             {
+                var messages = new ClickSendComposeSmsArray();
+                messages.messages = new List<ClickSendComposeSms>();
+                var authTokenAndSender = await getAuthToken();
+                string url = $"https://rest.clicksend.com/v3/sms/send?from={authTokenAndSender.sender}";
 
-                if (result.data != null)
+                foreach (var sms in smsList)
                 {
-                    if (result.data.messages != null && result.data.messages.Count > 0)
-                    {
-                        var message = result.data.messages[0];
-                        smsView = mapSmsToView(message);
+                    ClickSendComposeSms composeSms = new ClickSendComposeSms();
+                    composeSms.body = sms.SmsContent;
+                    composeSms.source = "Digitool";
+                    composeSms.to = sms.To;
+                    composeSms.from = authTokenAndSender.sender;
+                    messages.messages.Add(composeSms);
+                }
 
+                var response = await MakeAPIRequest("POST", url, authTokenAndSender.authToken, messages);
+                var result = JsonConvert.DeserializeObject<ClickSendMessageSentResponse>(response);
+                if (result != null && result.data != null && result.data.messages != null && result.data.messages.Count > 0)
+                {
+                    foreach (var message in result.data.messages)
+                    {
+                        var smsView = mapSmsToView(message);
                         //add sent track
                         SmsSentTrack smsSentTrack = new SmsSentTrack();
                         smsSentTrack.SentBy = _authServices.GetUserId();
                         smsSentTrack.DateOn = DateTime.Now;
-                        smsSentTrack.To = composeSms.to;
+                        smsSentTrack.To = smsView.To;
                         smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);
                         await _smsSentTrackRepository.Add(smsSentTrack);
                     }
-                } else if (!string.IsNullOrEmpty(result.response_msg))
+                } else
                 {
-                    throw new Exception(result.response_msg);
+                    return false;
                 }
             }
-            return smsView;
+            return true;
         }
 
         private async Task<ClickSendTokenAndSender> getAuthToken()
         {
-            
+
             var _clickSendConfiguration = await _clickSendConfigurationRepository.GetSingle(x => x.Id != 0);
             if (_clickSendConfiguration == null || string.IsNullOrEmpty(_clickSendConfiguration.UserName) || string.IsNullOrEmpty(_clickSendConfiguration.Password))
             {

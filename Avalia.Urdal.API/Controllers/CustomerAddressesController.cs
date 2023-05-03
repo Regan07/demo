@@ -1,16 +1,16 @@
-﻿using System.Collections.Generic;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
-using System.Threading.Tasks;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -46,11 +46,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             //read the postal address
             var address = await _dBRepository.GetSingle(x => x.Customer_Id == customer_id && x.IsDefault != null && (bool)x.IsDefault);
-            if(address == null)
+            if (address == null)
             {
                 address = await _dBRepository.GetSingle(x => x.Type == 1 && x.Customer_Id == customer_id);
             }
-            if(address == null)
+            if (address == null)
             {
                 address = await _dBRepository.GetSingle(x => x.Customer_Id == customer_id);
             }
@@ -165,7 +165,7 @@ namespace Avalia.Urdal.API.Controllers
                 var addresses = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (addresses != null && addresses.Count() > 0)
                 {
-                    foreach(var address in addresses)
+                    foreach (var address in addresses)
                     {
                         await _dBRepository.Delete(address);
                         await _syncForIntegrations.On_CustomerAddressDelete(address);

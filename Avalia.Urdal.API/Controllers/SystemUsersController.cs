@@ -2,20 +2,19 @@
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authorization;
+using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.Threading.Tasks;
-using Avalia.Urdal.DAL;
-using Avalia.Urdal.DAL.Models;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -60,8 +59,8 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("No such domain found!");
             }
 
-            var existingObj = await _dBRepository.GetSingle(x =>x.UserName == obj.UserName);
-            if(existingObj != null)
+            var existingObj = await _dBRepository.GetSingle(x => x.UserName == obj.UserName);
+            if (existingObj != null)
             {
                 throw new Exception("User already exists with same username!");
             }
@@ -81,7 +80,7 @@ namespace Avalia.Urdal.API.Controllers
 
             obj = await _dBRepository.Add(obj);
 
-            if(obj.AuthenticationMethod != Constants.AUTH_METHOD_SHAREPOINT_LOGIN)
+            if (obj.AuthenticationMethod != Constants.AUTH_METHOD_SHAREPOINT_LOGIN)
             {
                 //send link to reset the password
                 _passwordResetServices.SendPasswordSetLink(obj, willUseMob);
@@ -92,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
 
             DBRepository<User> usersRepository = new DBRepository<User>(configuration, tenant.DBName);
             var allUsers = await usersRepository.GetAll();
-            if(allUsers == null || allUsers.Count() == 0)
+            if (allUsers == null || allUsers.Count() == 0)
             {
                 //then add this user as first employee, so he can login
                 User user = new User();
@@ -128,7 +127,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 DBRepository<User> usersRepository = new DBRepository<User>(configuration, tenant.DBName);
                 var allUsers = await usersRepository.GetAll();
-                if (!allUsers.Any(x =>x.UserName == obj.UserName))
+                if (!allUsers.Any(x => x.UserName == obj.UserName))
                 {
                     //then add this user as first employee, so he can login
                     User user = new User();
@@ -149,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
                     availableTenants = JsonConvert.DeserializeObject<List<string>>(existingObj.Tenants);
                 }
 
-                if(!availableTenants.Contains(tenant.CustomerDomain))
+                if (!availableTenants.Contains(tenant.CustomerDomain))
                 {
                     availableTenants.Add(tenant.CustomerDomain);
                 }
@@ -162,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("No such user found!");
             }
-            
+
 
             return true;
         }

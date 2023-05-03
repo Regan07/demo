@@ -1,11 +1,9 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -31,7 +29,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<string> integrations = new List<string>();
             var record = await _dbRepository.GetSingle(x => x.Id != 0);
-            if(record != null && !string.IsNullOrEmpty(record.Integrations))
+            if (record != null && !string.IsNullOrEmpty(record.Integrations))
             {
                 integrations = JsonConvert.DeserializeObject<List<string>>(record.Integrations);
             }

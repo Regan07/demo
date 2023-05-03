@@ -1,5 +1,4 @@
 ﻿using Avalia.Urdal.DAL.Models;
-using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -21,7 +20,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public float? Total_Incl_Vat { get; set; }
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
-        
+
         public int? Total { get; set; }
     }
 
@@ -36,7 +35,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CustomerName { get; set; }
         public decimal Total_Cost { get; set; }
         public decimal Total_Db { get; set; }
-       
+
     }
 
 }

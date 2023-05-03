@@ -3,9 +3,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -38,7 +36,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<VismaConfiguration>> Post(VismaConfiguration obj)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
-            if(existingObj == null)
+            if (existingObj == null)
             {
                 return await _commonManipulations.Add(obj);
             }

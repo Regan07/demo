@@ -1,24 +1,23 @@
-﻿using System;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
-using Dapper;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
-using Avalia.Urdal.DAL.ViewModels;
+using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -34,6 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Event> _deviationsRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
@@ -42,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Hour> hoursRepository,
             IDBRepository<Event> deviationsRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
+            IDBRepository<Currency> currencyRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices)
         {
@@ -53,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderProductsRepository = orderProductsRepository;
             _deviationsRepository = deviationsRepository;
             _syncForIntegrations = syncForIntegrations;
+            _currencyRepository = currencyRepository;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -66,6 +68,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@order_id", order_id);
+            if (filter.EnabledColumns == null || filter.EnabledColumns.Count() == 0) filter.EnabledColumns = new List<string>();
+            parameters.Add("@enabledColumns", JsonConvert.SerializeObject(filter.EnabledColumns));
             var _list = await dBProcedureRepository.GetOrderOverviewView(parameters);
             if (_list != null)
             {
@@ -109,12 +113,14 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<OrderOverview>> Post(OrderOverview obj)
         {
+            var orderObj = await _ordersRepository.GetById(obj.Order_Id);
             int userId = _authServices.GetUserId();
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
             obj.Modified_By = userId;
             obj.Modified_On = DateTime.Now;
             obj.Order_Index = Int32.MaxValue;
+
             var newObj = await _dBRepository.Add(obj);
 
             await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
@@ -198,7 +204,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_overviews_to_another_order/{order_id}")]
-        public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int order_id, [FromBody] List<int> orderOverViewIds)
+        public async Task<ActionResult<bool>> CopyOverViewsToAnotherOrder(int order_id, [FromBody] List<int> orderOverViewIds, bool isMove)
         {
             if (orderOverViewIds != null && orderOverViewIds.Count > 0)
             {
@@ -214,30 +220,40 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     foreach (var orderOverview in orderOverViews)
                     {
-                        var newOrderlineObj = CommonHelper.Clone(orderOverview);
-                        newOrderlineObj.Order_Id = targetOrderObj.Id;
-                        newOrderlineObj.Modified_By = userId;
-                        newOrderlineObj.Modified_On = DateTime.Now;
-                        newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
+                        if (isMove)
+                        {
+                            orderOverview.Order_Id = targetOrderObj.Id;
+                            orderOverview.Modified_By = userId;
+                            orderOverview.Modified_On = DateTime.Now;
+                            await _dBRepository.Update(orderOverview);
+                        }
+                        else
+                        {
+                            var newOrderlineObj = CommonHelper.Clone(orderOverview);
+                            newOrderlineObj.Order_Id = targetOrderObj.Id;
+                            newOrderlineObj.Modified_By = userId;
+                            newOrderlineObj.Modified_On = DateTime.Now;
+                            newOrderlineObj.CopiedFromOrderOverviewId = orderOverview.Id;
 
-                        newOrderlineObj.Invoice_Id = null;
-                        newOrderlineObj.Invoice_Item_Id = null;
-                        newOrderlineObj.IsPacked = null;
-                        newOrderlineObj.SupplierOrderId = null;
-                        newOrderlineObj.SupplierOrderItemId = null;
-                        newOrderlineObj.Supplier_InvoiceId = null;
-                        newOrderlineObj.Supplier_InvoiceNumber = null;
-                        newOrderlineObj.Tripletex_Id = null;
-                        newOrderlineObj.Tripletex_Url = null;
-                        newOrderlineObj.Entry_Id = 0;
-                        newOrderlineObj.CopiedToOrderId = 0;
-                        newOrderlineObj.IsSentForPriceRequest = null;
+                            newOrderlineObj.Invoice_Id = null;
+                            newOrderlineObj.Invoice_Item_Id = null;
+                            newOrderlineObj.IsPacked = null;
+                            newOrderlineObj.SupplierOrderId = null;
+                            newOrderlineObj.SupplierOrderItemId = null;
+                            newOrderlineObj.Supplier_InvoiceId = null;
+                            newOrderlineObj.Supplier_InvoiceNumber = null;
+                            newOrderlineObj.Tripletex_Id = null;
+                            newOrderlineObj.Tripletex_Url = null;
+                            newOrderlineObj.Entry_Id = 0;
+                            newOrderlineObj.CopiedToOrderId = 0;
+                            newOrderlineObj.IsSentForPriceRequest = null;
 
-                        await _dBRepository.Add(newOrderlineObj);
+                            await _dBRepository.Add(newOrderlineObj);
 
-                        orderOverview.CopiedToOrderId = targetOrderObj.Id;
-                        orderOverview.Is_Excluded_From_Invoice = true;
-                        await _dBRepository.Update(orderOverview);
+                            orderOverview.CopiedToOrderId = targetOrderObj.Id;
+                            orderOverview.Is_Excluded_From_Invoice = true;
+                            await _dBRepository.Update(orderOverview);
+                        }
                     }
                 }
 
@@ -254,11 +270,13 @@ namespace Avalia.Urdal.API.Controllers
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
             var existingItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+            var orderObj = await _ordersRepository.GetById(order_id);
             if (items != null && items.Count > 0)
             {
                 int orderIndex = 0;
-                foreach (var item in items)
+                foreach (var orderviewItem in items)
                 {
+                    var item = CommonHelper.Clone(orderviewItem);
                     orderIndex++;
                     item.Order_Index = orderIndex;
 
@@ -296,7 +314,6 @@ namespace Avalia.Urdal.API.Controllers
             await _orderOverviewServices.MakeSureTheProductExistsInStock(result);
             return result;
         }
-
 
         [HttpPost]
         [Route("create_orderoverview_from_rental")]
@@ -624,6 +641,60 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("No order id specified!");
             }
             return true;
+        }
+
+        [HttpPost]
+        [Route("updatecurrency_recalculateprices/{id}")]
+        public async Task<ActionResult<bool>> UpdateOrderCurrencyAndRecalculatePrices(
+            int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _ordersRepository.GetSingle(x => x.Id == id);
+            int currencyId = obj.InvoiceCurrencyId ?? 0;
+            if (obj != null)
+            {
+                var order = await _ordersRepository.Update(obj, parameters);
+                double previousRate = 0;
+                if (currencyId != 0)
+                {
+                    var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == currencyId);
+                    var previousCurrencyList = previousRates.OrderByDescending(x => x.ValidFrom).ToList();
+                    var prevExchangeRateObj = previousCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (prevExchangeRateObj != null)
+                    {
+                        previousRate = prevExchangeRateObj.ExchangeRate;
+                    }
+                }
+
+                // Get currency exchange rate & do the calculation!
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
+                {
+                    await recalculateProductPrices(id, previousRate, currencyExchangeRate.ExchangeRate);
+                }
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        private async Task recalculateProductPrices(int orderId, double previousRate, double activeExchangeRate)
+        {
+            var allOverview = await _dBRepository.GetMultiple(x => x.Order_Id == orderId);
+            if (allOverview != null)
+            {
+                foreach (var overview in allOverview)
+                {
+                    var orderOverview = CommonHelper.Clone(overview);
+                    orderOverview = _orderOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
+                    orderOverview.Modified_By = _authServices.GetUserId();
+                    orderOverview.Modified_On = DateTime.Now;
+                    await _dBRepository.Update(orderOverview);
+                }
+            }
         }
 
         private async Task deleteRelatedTaxRow(OrderOverview obj)

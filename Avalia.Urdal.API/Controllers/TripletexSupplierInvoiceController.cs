@@ -7,7 +7,6 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -57,7 +56,7 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var invoice in invoices)
             {
-                if(allOrderLines.Any(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId == invoice.SupplierInvoiceId && x.Invoice_Id != null && x.Invoice_Id != 0))
+                if (allOrderLines.Any(x => x.Supplier_InvoiceId != null && x.Supplier_InvoiceId == invoice.SupplierInvoiceId && x.Invoice_Id != null && x.Invoice_Id != 0))
                 {
                     //dont consider this invoice
                 }
@@ -72,16 +71,16 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("move_to_another_order/{new_order_id}")]
         public async Task<bool> MoveToAnotherOrder(
-            [FromServices]IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<Order> orderRepository,
             int new_order_id, [FromBody] List<int> invoice_ids)
         {
-            
-            if(invoice_ids != null && invoice_ids.Count > 0)
+
+            if (invoice_ids != null && invoice_ids.Count > 0)
             {
                 var allOrderLines = await _orderOverviewRepository.GetAll();
                 var invoices = await _commonManipulations.GetMultiple(x => invoice_ids.Contains(x.SupplierInvoiceId));
                 var orderObj = await orderRepository.GetById(new_order_id);
-                if(orderObj == null)
+                if (orderObj == null)
                 {
                     throw new Exception("No such order found!");
                 }
@@ -152,7 +151,8 @@ namespace Avalia.Urdal.API.Controllers
             if (status == Constants.SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION)
             {
                 supplierInvoiceObj.ClarificationStatus = Constants.SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION;
-            } else if (status == Constants.SUPPLIER_INVOICE_STATUS_CLARIFIED)
+            }
+            else if (status == Constants.SUPPLIER_INVOICE_STATUS_CLARIFIED)
             {
                 supplierInvoiceObj.ClarificationStatus = Constants.SUPPLIER_INVOICE_STATUS_CLARIFIED;
             }
@@ -195,10 +195,10 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         invoice.SupplierName = allCustomers.FirstOrDefault(x => x.Id == invoice.SupplierId)?.Name;
 
-                        if(invoice.OrderId != null && invoice.OrderId != 0)
+                        if (invoice.OrderId != null && invoice.OrderId != 0)
                         {
                             var orderObj = allOrders.FirstOrDefault(x => x.Id == invoice.OrderId);
-                            if(orderObj != null)
+                            if (orderObj != null)
                             {
                                 invoice.OrderNumber = orderObj.Number ?? 0;
                                 invoice.OrderName = orderObj.Name;

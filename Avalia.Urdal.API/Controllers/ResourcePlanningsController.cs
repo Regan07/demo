@@ -4,8 +4,8 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
@@ -60,15 +60,15 @@ namespace Avalia.Urdal.API.Controllers
             var allOrderStatus = await _orderStatusRepository.GetAll();
             var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
             var validOrderStatusIdsForRC = allOrderStatus.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null) 
-                                                                            && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))  
+            var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null)
+                                                                            && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
                                                                                 && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
             var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
             if (!string.IsNullOrEmpty(filter.DistrictSearch))
             {
-                var districtAddressList = allCustomerAddresses.Where(x => x.Type == Constants.CUSTOMER_DISTRICT_ADDRESS 
-                                                                                    && !string.IsNullOrEmpty(x.Address1) 
+                var districtAddressList = allCustomerAddresses.Where(x => x.Type == Constants.CUSTOMER_DISTRICT_ADDRESS
+                                                                                    && !string.IsNullOrEmpty(x.Address1)
                                                                                         && x.Address1.ToLower().Contains(filter.DistrictSearch.ToLower()));
 
                 var customerIdsFromDistrrictSearch = districtAddressList.Select(x => x.Customer_Id).ToList();
@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
             if (result.Count > 0)
             {
                 var allCustomers = await _customersRepository.GetAll();
-                foreach(var order in result)
+                foreach (var order in result)
                 {
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
                     if (customerObj != null)
@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            
+
             return result;
         }
 
@@ -339,8 +339,8 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.Responsible_id = order.Responsible_Id ?? default(int);
                         viewModel.Participant = order.Participant;
 
-                        var orderType = allOrderTyes.FirstOrDefault(x =>x.Id == order.Type_Id);
-                        if(orderType != null)
+                        var orderType = allOrderTyes.FirstOrDefault(x => x.Id == order.Type_Id);
+                        if (orderType != null)
                         {
                             viewModel.OrderType = orderType.Name ?? string.Empty;
                         }
@@ -395,7 +395,7 @@ namespace Avalia.Urdal.API.Controllers
 
                             viewModel.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
                             viewModel.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
-                            
+
                             viewModel.OrderId = order.Id;
                             viewModel.EmployeeId = user.Id;
 
@@ -440,9 +440,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     //if any event exists on this date remove it
                     var needlessResourcePlanObjs = allResourcePlannings.Where(x => x.OrderId == order.Id && x.DateOn.Date == item.Date);
-                    if(needlessResourcePlanObjs != null && needlessResourcePlanObjs.Count() > 0)
+                    if (needlessResourcePlanObjs != null && needlessResourcePlanObjs.Count() > 0)
                     {
-                        foreach(var obj in needlessResourcePlanObjs)
+                        foreach (var obj in needlessResourcePlanObjs)
                         {
                             await _dBRepository.Delete(obj);
                         }

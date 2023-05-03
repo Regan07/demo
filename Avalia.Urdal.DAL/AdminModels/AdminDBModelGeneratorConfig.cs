@@ -14,7 +14,6 @@ namespace Avalia.Urdal.DAL.AdminModels
     using System;
     using System.ComponentModel.DataAnnotations;
     using System.ComponentModel.DataAnnotations.Schema;
-    using System.Collections.Generic;
 
     /// <summary>
     /// A class which represents the SchemaVersions table.
@@ -84,6 +83,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string En_Value { get; set; }
         public virtual string No_Value { get; set; }
         public virtual string Po_Value { get; set; }
+        public virtual string Sw_Value { get; set; }
     }
 
 }

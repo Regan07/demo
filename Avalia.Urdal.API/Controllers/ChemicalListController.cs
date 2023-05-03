@@ -1,26 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using System.Net.Http.Headers;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -311,27 +308,33 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@revision_from", paginationRequest.Revision_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Revision_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@revision_to", paginationRequest.Revision_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Revision_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
 
-            // parameters.Add("@contacttype", paginationRequest.ContactType);
-            // parameters.Add("@status", paginationRequest.Status);
-            var allResults = await _dBProcedureRepository.PaginateChemicalList(parameters);
-
-            if (paginationRequest.Danger_Ids != null && paginationRequest.Danger_Ids.Count > 0)
-            {
-                allResults = allResults.Where(x => !string.IsNullOrEmpty(x.Danger_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Danger_Ids).Any(x => paginationRequest.Danger_Ids.Contains(x)));
-            }
-
-            if (paginationRequest.Category_Ids != null && paginationRequest.Category_Ids.Count > 0)
-            {
-                allResults = allResults.Where(x => !string.IsNullOrEmpty(x.Category_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Category_Ids).Any(x => paginationRequest.Category_Ids.Contains(x)));
-            }
-
+            var riskIds = string.Empty;
             if (paginationRequest.Risk_Ids != null && paginationRequest.Risk_Ids.Count > 0)
             {
-                allResults = allResults.Where(x => !string.IsNullOrEmpty(x.Risk_Ids) && JsonConvert.DeserializeObject<List<int>>(x.Risk_Ids).Any(x => paginationRequest.Risk_Ids.Contains(x)));
+                riskIds = JsonConvert.SerializeObject(paginationRequest.Risk_Ids);
             }
+            parameters.Add("@riskIds", riskIds);
 
-            expertisePaginationResult.items = allResults.Skip(offset).Take(length);
-            expertisePaginationResult.total = allResults.Count();
+            var dangerIds = string.Empty;
+            if (paginationRequest.Danger_Ids != null && paginationRequest.Danger_Ids.Count > 0)
+            {
+                dangerIds = JsonConvert.SerializeObject(paginationRequest.Danger_Ids);
+            }
+            parameters.Add("@dangerIds", dangerIds);
+
+            var categoryIds = string.Empty;
+            if (paginationRequest.Category_Ids != null && paginationRequest.Category_Ids.Count > 0)
+            {
+                categoryIds = JsonConvert.SerializeObject(paginationRequest.Category_Ids);
+            }
+            parameters.Add("@categoryIds", categoryIds);
+
+            var allResults = await _dBProcedureRepository.PaginateChemicalList(parameters);
+
+
+            expertisePaginationResult.items = allResults;
+            expertisePaginationResult.total = allResults != null && allResults.Count() > 0 ? allResults.FirstOrDefault().Total : 0;
+
             return expertisePaginationResult;
         }
     }

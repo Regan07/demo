@@ -1,14 +1,12 @@
-﻿using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DAL.ViewModels;
+﻿using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Offer;
+using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
-using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL.Interfaces
@@ -63,16 +61,19 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters);
         Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters);
         Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEvents(string startDate, string endDate);
-        Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEventsByUser(string startDate, string endDate,int userId);
+        Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEventsByUser(string startDate, string endDate, int userId);
         Task<IEnumerable<LeaveList>> GetLeaveList();
         Task<IEnumerable<OrderEquipmentRental>> PaginateOrderEquipmentRental(DynamicParameters parameters);
 
         Task<int> UpsertCustomerForTripletex(string tripletexId);
+        Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId);
 
         Task<int> GetLastEquipmentNumber();
         Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters);
         Task<IEnumerable<OpencartSaleOrderPaginationModel>> PaginateOpencartSalesOrder(DynamicParameters parameters);
         Task<IEnumerable<ShopboxBasketsPaginationModel>> PaginateShopboxBaskets(DynamicParameters parameters);
+
+        Task<IEnumerable<InvoiceItemsForERPSync>> GetInvoiceItemsForERPSync(DynamicParameters parameters);
 
         #region WarehouseProcedures
 
@@ -102,5 +103,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<SupplierProductPackage>> GetSupplierProductpakage(DynamicParameters parameters);
 
         #endregion WarehouseProcedures
+        Task<IEnumerable<ProductStockModel>> GetProductStockModels();
     }
 }

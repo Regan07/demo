@@ -4,9 +4,12 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -40,6 +43,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Expense> _expensesRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
+        private readonly IDBRepository<Invoice> _invoiceRepository;
+        private readonly IDBRepository<Warehouse> _warehouseRepository;
+        private readonly IConfiguration _configuration;
 
         private int userId = 0;
 
@@ -68,7 +74,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Expense> expenseRepository,
             IDBRepository<DAL.Models.Translation> translationRepo,
-            IAdminDBRepository<Tenant> tenantsRepository
+            IDBRepository<Invoice> invoiceRepository,
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IDBRepository<Warehouse> warehouseRepository,
+             IConfiguration configuration
             )
         {
             _sharePointFolderServices = sharePointFolderServices;
@@ -98,7 +107,10 @@ namespace Avalia.Urdal.API.Services
             _tenantsRepository = tenantsRepository;
             _translationRepo = translationRepo;
             _expensesRepository = expenseRepository;
+            _invoiceRepository = invoiceRepository;
             userId = _authServices.GetUserId();
+            _configuration = configuration;
+            _warehouseRepository = warehouseRepository;
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
@@ -284,6 +296,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
         {
             var moduleFieldValues = new Dictionary<string, object>();
+            var allUsers = await _usersRepo.GetAll();
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER: //Order
@@ -297,7 +310,6 @@ namespace Avalia.Urdal.API.Services
 
                             // status
                             moduleFieldValues["status"] = await getOrderStatusTextById(obj.Status ?? 0);
-                            var allUsers = await _usersRepo.GetAll();
 
                             // cusotmer
                             string customerName = string.Empty;
@@ -331,9 +343,12 @@ namespace Avalia.Urdal.API.Services
                                         moduleFieldValues["customerpostalplace"] = customerObj.City;
                                         moduleFieldValues["customerzipandpostal"] = $"{customerObj.PostCode}, {customerObj.City}";
                                     }
+                                    moduleFieldValues["customerphone"] = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
+                                    moduleFieldValues["customeremail"] = customerObj.Email;
                                 }
                             }
                             moduleFieldValues["customer"] = customerName;
+                            moduleFieldValues["CustomerName"] = customerName;
 
                             // contact
                             string contactName = string.Empty;
@@ -346,6 +361,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                             moduleFieldValues["contact"] = contactName;
+                            moduleFieldValues["contactname"] = contactName;
 
                             // responsible
                             string responsibleName = string.Empty;
@@ -421,7 +437,7 @@ namespace Avalia.Urdal.API.Services
                                     moduleFieldValues["projectleader"] = projectLeaderName;
                                 }
                             }
-
+                            // equipment
                             var orderEquipmentObj = await _orderEquipmentRepository.GetSingle(x => x.Order_Id == obj.Id);
                             if (orderEquipmentObj != null)
                             {
@@ -465,6 +481,17 @@ namespace Avalia.Urdal.API.Services
                                     moduleFieldValues["equipmentyear"] = equipmentObj.Year;
                                 }
                             }
+                            // status
+                            if (obj.Status > 0)
+                            {
+                                var statusText = "";
+                                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == obj.Status);
+                                if (statusObj != null)
+                                {
+                                    statusText = statusObj.Name;
+                                }
+                                moduleFieldValues["Status"] = statusText;
+                            }
                         }
                     }
                     break;
@@ -483,7 +510,23 @@ namespace Avalia.Urdal.API.Services
                 case (int)ModuleIdConstants.OFFER://Offer
                     {
                         var obj = await _offersRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+
+                            // customer
+                            string customerName = string.Empty;
+                            if (obj.Customer_Id > 0)
+                            {
+                                var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
+                                if (customerObj != null)
+                                {
+                                    customerName = customerObj.Name;
+                                }
+                            }
+                            moduleFieldValues["customer"] = customerName;
+                            moduleFieldValues["CustomerName"] = customerName;
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.PROJECT://Project
@@ -541,12 +584,80 @@ namespace Avalia.Urdal.API.Services
                 case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //SupplierOrder
                     {
                         var obj = await _warehouseOrderRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+
+                            // Warehouse
+                            if (obj.WarehouseId != 0)
+                            {
+                                var warehouseobj = await _warehouseRepository.GetById(obj.WarehouseId);
+                                if (warehouseobj != null) moduleFieldValues["WarehouseName"] = warehouseobj.Name;
+                            }
+
+                            // Destination Warehouse
+                            if (obj.DestinationWarehouseId != null && obj.DestinationWarehouseId > 0)
+                            {
+                                var destinationWarehouseobj = await _warehouseRepository.GetById(obj.DestinationWarehouseId ?? 0);
+                                if (destinationWarehouseobj != null) moduleFieldValues["DestinationWarehouseName"] = destinationWarehouseobj.Name;
+                            }
+
+                            // responsible
+                            if (obj.Responsible != null && obj.Responsible > 0)
+                            {
+                                var responsibleObj = allUsers.FirstOrDefault(x => x.Id == obj.Responsible);
+                                moduleFieldValues["ResponsibleName"] = responsibleObj != null ? responsibleObj.Name : string.Empty;
+                            }
+
+                            // deliverto
+                            if (obj.DeliverTo != null && obj.DeliverTo> 0)
+                            {
+                                var deliverToObj = await _customerRepository.GetById(obj.DeliverTo ?? 0);
+                                moduleFieldValues["DeliverTo"] = deliverToObj != null ? deliverToObj.Name : string.Empty;
+                            }
+
+                            // deliverto address
+                            if (obj.DeliveryAddress != null && obj.DeliveryAddress > 0)
+                            {
+                                var deliveryAddressObj = await _customerAddressRepository.GetById(obj.DeliveryAddress ?? 0);
+                                if (deliveryAddressObj != null)
+                                {
+                                    List<string> deliveryAddressProperties = new List<string>() { 
+                                        deliveryAddressObj.Address1,
+                                        deliveryAddressObj.Address2,
+                                        deliveryAddressObj.PostCode,
+                                        deliveryAddressObj.City,
+                                    };
+                                    var deliveryAddressCombined = string.Join(", ", deliveryAddressProperties.Where(x => !string.IsNullOrEmpty(x)));
+                                    moduleFieldValues["DeliveryAddress"] = deliveryAddressCombined;
+                                }
+                            }
+
+                            // supplier
+                            if (obj.SupplierId > 0)
+                            {
+                                var supplierObj = await _customerRepository.GetById(obj.SupplierId);
+                                moduleFieldValues["SupplierName"] = supplierObj != null ? supplierObj.Name : string.Empty;
+                            }
+
+                            // supplier contact
+                            if (obj.SupplierContactId != null && obj.SupplierContactId > 0)
+                            {
+                                var supplierContactObj = await _contactRepository.GetById(obj.SupplierContactId ?? 0);
+                                moduleFieldValues["SupplierContactName"] = supplierContactObj != null ? $"{supplierContactObj.FirstName} {supplierContactObj.LastName}" : string.Empty;
+                            }
+                        }
                     }
                     break;
                 case 15: //Internal Equipment
                     {
                         var obj = await _internalEquipmentRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.Invoice: //Internal Equipment
+                    {
+                        var obj = await _invoiceRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
@@ -558,6 +669,14 @@ namespace Avalia.Urdal.API.Services
                 if (!moduleFieldValues.ContainsKey(item.Key))
                 {
                     moduleFieldValues[item.Key] = item.Value;
+                }
+            }
+
+            foreach (var item in moduleFieldValues)
+            {
+                if (item.Value != null && item.Value.GetType() == typeof(DateTime))
+                {
+                    moduleFieldValues[item.Key] = ((DateTime)item.Value).ToString("dd.MM.yyyy HH:mm");
                 }
             }
             return moduleFieldValues;
@@ -963,6 +1082,81 @@ namespace Avalia.Urdal.API.Services
             }
 
             return obj;
+        }
+
+        public List<SharePointField> GetModuleFieldsByModule(int module)
+        {
+            var placeHoldersPath = Path.Combine(_configuration["FilesStorageLocation"], "DocumentTemplatePlaceholders");
+            List<SharePointField> moduleFields = new List<SharePointField>();
+            string moduleName = string.Empty;
+            switch (module)
+            {
+                case (int)ModuleIdConstants.ORDER:
+                    moduleName = nameof(Order);
+                    break;
+                case (int)ModuleIdConstants.CUSTOMER:
+                    moduleName = nameof(Customer);
+                    break;
+                case (int)ModuleIdConstants.EQUIPMENT:
+                    moduleName = nameof(Equipment);
+                    break;
+                case (int)ModuleIdConstants.OFFER:
+                    moduleName = nameof(Offer);
+                    break;
+                case (int)ModuleIdConstants.PROJECT:
+                    moduleName = nameof(Project);
+                    break;
+                case (int)ModuleIdConstants.EMPLOYEE:
+                    moduleName = nameof(DAL.Models.User);
+                    break;
+                case (int)ModuleIdConstants.BUILDING:
+                    moduleName = nameof(Building);
+                    break;
+                case (int)ModuleIdConstants.EVENT:
+                    moduleName = nameof(Event);
+                    break;
+                case (int)ModuleIdConstants.CHEMICALLIST:
+                    moduleName = nameof(ChemicalList);
+                    break;
+                case (int)ModuleIdConstants.EXPERTISE:
+                    moduleName = nameof(Expertise);
+                    break;
+                case (int)ModuleIdConstants.TASK:
+                    moduleName = nameof(ToDo);
+                    break;
+                case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
+                    moduleName = nameof(InternalEquipment);
+                    break;
+                case (int)ModuleIdConstants.Invoice:
+                    moduleName = nameof(Invoice);
+                    break;
+                case (int)ModuleIdConstants.WAREHOUSE_ORDER:
+                    moduleName = nameof(WarehouseOrder);
+                    break;
+            }
+            string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
+            if (File.Exists(filePath))
+            {
+                var fileContent = File.ReadAllText(filePath);
+                if (!string.IsNullOrEmpty(fileContent))
+                {
+                    if (fileContent.Contains("\r"))
+                    {
+                        fileContent = fileContent.Replace("\r", string.Empty);
+                    }
+                    if (fileContent.Contains("\n"))
+                    {
+                        fileContent = fileContent.Replace("\n", string.Empty);
+                    }
+                    var variables = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
+                    moduleFields = variables.Where(x => x.isHide != true).ToList();
+                }
+            }
+            else
+            {
+                throw new Exception("No such file found: " + filePath);
+            }
+            return moduleFields;
         }
     }
 }

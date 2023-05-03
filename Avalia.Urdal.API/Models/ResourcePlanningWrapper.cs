@@ -57,6 +57,9 @@ namespace Avalia.Urdal.API.Models
         public DateTime Start { get; set; }
         public DateTime End { get; set; }
         public List<int> Equipments { get; set; }
+        public int EquipmentCategoryId { get; set; }
+        public int EquipmentTypeId { get; set; }
+        public bool AvailableOnly { get; set; }
     }
 
 
@@ -77,6 +80,7 @@ namespace Avalia.Urdal.API.Models
         public List<int> EquipmentIds { get; set; }
         public string OrderStatusColor { get; set; }
         public string OrderCustomerName { get; set; }
+        public string OrderNumber { get; set; }
         public int OrderCustomerId { get; set; }
         public string OrderSharepointId { get; set; }
         public string OrderTypeName { get; set; }

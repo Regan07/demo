@@ -5,7 +5,6 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using Spire.Pdf;
 using Spire.Pdf.Fields;
@@ -25,7 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ILoggerManager _logger;
         private readonly IMapper _mapper;
-        string[]  SurveyComponentValueKeys = new string[]{ "question", "answer", "date", "signature", "comments" };
+        string[] SurveyComponentValueKeys = new string[] { "question", "answer", "date", "signature", "comments" };
 
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
@@ -66,7 +65,8 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task<bool> CopyChecklists(List<int> checklistIds, int module)
         {
-            return await Task.Run(async () => {
+            return await Task.Run(async () =>
+            {
                 bool copied = false;
                 var UserId = _authServices.GetUserId();
                 switch (module)
@@ -137,7 +137,8 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task<bool> CopyChecklistsForms(List<int> checklistFormIds)
         {
-            return await Task.Run(async () => {
+            return await Task.Run(async () =>
+            {
                 var allChecklistForms = await _checklistFormsRepository.GetAll();
                 var checklistFormsForCopy = allChecklistForms.Where(x => checklistFormIds.Contains(x.Id)).ToList();
                 foreach (var checklistForm in checklistFormsForCopy)
@@ -190,7 +191,7 @@ namespace Avalia.Urdal.API.Services
                         listOfPdfFields.Add(field);
                     }
                 }
-                foreach(PdfField field in listOfPdfFields)
+                foreach (PdfField field in listOfPdfFields)
                 {
                     try
                     {
@@ -202,6 +203,7 @@ namespace Avalia.Urdal.API.Services
                                 // || (checklistField.Type == FieldTypes.SELECT && checklistField.ismultiselect == false)
                                 || checklistField.Type == FieldTypes.TIME
                                 || checklistField.Type == FieldTypes.DATETIME
+                                || checklistField.Type == FieldTypes.ATTACHMENT_WITH_COMMENT
                                 )
                             {
                                 if (field is PdfTextBoxFieldWidget)
@@ -231,7 +233,8 @@ namespace Avalia.Urdal.API.Services
                                         {
                                             var selectedOptions = JsonConvert.DeserializeObject<List<string>>(JsonConvert.SerializeObject(checklistField.Value));
                                             var index = 0;
-                                            checklistField.options.ForEach(item => {
+                                            checklistField.options.ForEach(item =>
+                                            {
                                                 if (selectedOptions.Contains(item.value))
                                                 {
                                                     PdfCheckBoxWidgetWidgetItem option = checkBoxField.WidgetItems.List[index] as PdfCheckBoxWidgetWidgetItem;
@@ -394,11 +397,12 @@ namespace Avalia.Urdal.API.Services
                                             textBoxField.Text = surveyComponent.Value.ToString();
                                         }
                                     }
-                                } else if (surveyComponent.selecttype == 1) // checkbox select
+                                }
+                                else if (surveyComponent.selecttype == 1) // checkbox select
                                 {
                                     List<string> selectedOptions = null;
                                     if (property == "answer" && surveyComponent.selecttype == 1) selectedOptions = JsonConvert.DeserializeObject<List<string>>(surveyComponentValues.answer);
-                                    foreach(var option in surveyComponent.options)
+                                    foreach (var option in surveyComponent.options)
                                     {
                                         var checkboxFieldProperty = $"{surveyProperty}_{option.value}";
                                         var surveyAnswerCheckboxField = listOfPdfFields.FirstOrDefault(x => x.Name == checkboxFieldProperty);
@@ -450,7 +454,7 @@ namespace Avalia.Urdal.API.Services
         }
 
     }
-    
+
 
     /*public static class FieldTypes
     {
@@ -482,6 +486,7 @@ namespace Avalia.Urdal.API.Services
         public const int HTML = 16; // need to implement
         public const int LABEL = 17; // need to implement
         public const int SURVEY_COMPONENT = 19; //Advanced survey component
+        public const int ATTACHMENT_WITH_COMMENT = 25; // Attachment with Comment
     }
     class SelectBoxFieldValue
     {
@@ -491,10 +496,10 @@ namespace Avalia.Urdal.API.Services
 
     class SurveyComponentValues
     {
-        public string date { get;set;}
-        public string signature { get;set;}
-        public string comments { get;set; }
-        public string answer { get;set; }
+        public string date { get; set; }
+        public string signature { get; set; }
+        public string comments { get; set; }
+        public string answer { get; set; }
         public string question { get; set; }
     }
 

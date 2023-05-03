@@ -84,9 +84,9 @@ namespace Avalia.Urdal.API.Models
 
     }
 
-    public class DuettVoucher 
+    public class DuettVoucher
     {
-       // public int id { get; set; }
+        // public int id { get; set; }
         public List<DuettAttachemnts> attachments { get; set; }
         public bool lockVoucher { get; set; }
         public string voucherDate { get; set; }
@@ -109,7 +109,7 @@ namespace Avalia.Urdal.API.Models
         public int? accountingPeriod { get; set; }
         public string accountNumber { get; set; }
         public string SupplierNumber { get; set; }
-        public double amount { get; set; }
+        public decimal amount { get; set; }
         public string customerNumber { get; set; }
         public string description { get; set; }
         public string dueDate { get; set; }

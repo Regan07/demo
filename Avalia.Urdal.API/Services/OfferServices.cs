@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
 
         private readonly IDBRepository<Project> _projectRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
@@ -36,6 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Warehouse> _warehousesRepository;
         private readonly IDBRepository<OrderImage> _orderImagesRepository;
         private readonly IDBRepository<OfferImage> _offerImagesRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
 
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.API.Services
         public OfferServices(IDBRepository<Offer> offersRepository,
             IDBRepository<OfferOrderOverview> offerOverviewRepository,
             IDBRepository<OfferProduct> offerProductsRepository,
+            IDBRepository<Customer> customersRepository,
             IDBRepository<Project> projectRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
@@ -62,7 +65,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderImage> orderImagesRepository,
             IDBRepository<OfferImage> offerImagesRepository,
             IDBRepository<Contact> customerContactsRepository,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IDBRepository<CurrencyList> currencyListRepository,
+            IWebHostEnvironment hostingEnvironment)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -84,6 +89,8 @@ namespace Avalia.Urdal.API.Services
 
             _orderImagesRepository = orderImagesRepository;
             _offerImagesRepository = offerImagesRepository;
+            _currencyListRepository = currencyListRepository;
+            _customersRepository = customersRepository;
 
             _authServices = authServices;
             _configuration = configuration;
@@ -102,6 +109,9 @@ namespace Avalia.Urdal.API.Services
             order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
             if (offerObj.Customer_Id != null)
             {
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                if (nokCurrency == null) nokCurrency = new CurrencyList();
+
                 order.CustomerId = offerObj.Customer_Id ?? 0;
                 if (order.CustomerId > 0)
                 {
@@ -117,6 +127,20 @@ namespace Avalia.Urdal.API.Services
                         }
 
                     }
+
+                    var customerObj = await _customersRepository.GetSingle(x => x.Id == order.CustomerId);
+                    if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                    {
+                        order.InvoiceCurrencyId = customerObj.CurrencyId;
+                    }
+                    else
+                    {
+                        order.InvoiceCurrencyId = nokCurrency.Id;
+                    }
+                }
+                else
+                {
+                    order.InvoiceCurrencyId = nokCurrency.Id;
                 }
             }
             if (offerObj.Contact_Id != null)
@@ -183,7 +207,6 @@ namespace Avalia.Urdal.API.Services
                 // copy offer documents to order
                 await _documentManagementServices.CopyFolder(offerObj.SharePoint_Id, order.SharePoint_Id, offerObj.AzureSharePath, order.AzureSharePath);
             }
-
 
             order = await _ordersRepository.Add(order);
 
@@ -355,7 +378,7 @@ namespace Avalia.Urdal.API.Services
                     offerImage.Offer_Id = offer.Id;
                     string webRootPath = _configuration["FilesStorageLocation"];
                     string filePath = webRootPath + offerImage.File_Path;
-                    if(File.Exists(filePath))
+                    if (File.Exists(filePath))
                     {
                         string fileName = Path.GetFileName(image.File_Path);
                         string newFilePath = ModuleImagesHelper.GetOfferPathAndFilename(_authServices.GetDomain(), webRootPath, offer.Id.ToString(), fileName);
@@ -494,7 +517,7 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-       
+
         public string GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();

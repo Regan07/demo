@@ -3,8 +3,6 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
-using Dapper;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
@@ -1441,11 +1439,11 @@ namespace Avalia.Urdal.API.Services
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                supplier.SupplierPrice = parsedValue;
+                                supplier.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                             else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
-                                supplier.SupplierPrice = parsedValue;
+                                supplier.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                         }
                         {
@@ -1653,7 +1651,8 @@ namespace Avalia.Urdal.API.Services
                             if (bool.TryParse(value, out parsedValue))
                             {
                                 model.IsActive = parsedValue;
-                            } else if (int.TryParse(value, out parsedIntValue))
+                            }
+                            else if (int.TryParse(value, out parsedIntValue))
                             {
                                 model.IsActive = parsedIntValue == 1;
                             }
@@ -1764,7 +1763,7 @@ namespace Avalia.Urdal.API.Services
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                model.SupplierPrice = parsedValue;
+                                model.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                         }
                         {
@@ -2019,7 +2018,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task UpdateAllProductsOnCurrencyUpdate(Currency currency)
         {
-            if(currency.ExchangeRate != 0)
+            if (currency.ExchangeRate != 0)
             {
                 var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.CurrencyId != null && x.CurrencyId == currency.CurrencyId);
                 var allProducts = await _productRepository.GetAll();
@@ -2031,10 +2030,10 @@ namespace Avalia.Urdal.API.Services
                         item.RealCostNOK = (float)item.RealCost * currency.ExchangeRate;
                         await _productSupplierRepository.Update(item);
 
-                        if(item.IsMain)
+                        if (item.IsMain)
                         {
                             var product = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                            if(product != null)
+                            if (product != null)
                             {
                                 product.CostPrice = item.RealCostNOK;
                                 float salesPrice;
@@ -2080,7 +2079,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            
+
         }
 
         private List<ProductSupplierImport> ExtractDataFromXlsxForProductSupplier(string filePath)
@@ -2120,7 +2119,7 @@ namespace Avalia.Urdal.API.Services
                             float parsedValue = 0;
                             if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                model.SupplierPrice = parsedValue;
+                                model.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                         }
                         {

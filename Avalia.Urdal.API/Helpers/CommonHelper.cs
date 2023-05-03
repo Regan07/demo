@@ -4,15 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Security.Cryptography;
-using System.Net;
-using System.Drawing;
-using System.Drawing.Imaging;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -266,7 +262,7 @@ namespace Avalia.Urdal.API.Helpers
         public static string GetResposeContentTypeForEHF(string fileName)
         {
             string fileType = fileName.Substring(fileName.LastIndexOf(".") + 1);
-           
+
             if (fileType == "pdf")
             {
                 return "application/" + fileType;
@@ -275,15 +271,15 @@ namespace Avalia.Urdal.API.Helpers
             {
                 return "text/" + fileType;
             }
-            if(fileType == "csv")
+            if (fileType == "csv")
             {
                 return "text/csv";
             }
-            if(fileType == "xlsx")
+            if (fileType == "xlsx")
             {
                 return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             }
-            if(fileType == "ods")
+            if (fileType == "ods")
             {
                 return "application/vnd.oasis.opendocument.spreadsheet";
             }
@@ -293,7 +289,7 @@ namespace Avalia.Urdal.API.Helpers
                 return "image/" + _type;
             }
             return null;
-                
+
         }
         public static string SetContentTypeForImage(string fileExtension)
         {
@@ -310,7 +306,7 @@ namespace Avalia.Urdal.API.Helpers
                 case "tif":
                     return "tif";
                 default:
-                   return "";
+                    return "";
                     //break;
             }
         }
@@ -376,7 +372,25 @@ namespace Avalia.Urdal.API.Helpers
                 nfi.NumberGroupSeparator = " ";
                 formatted = value.ToString("#,0.00", nfi);
                 formatted = formatted.Replace('.', ',');
-            } else if (considerZero)
+            }
+            else if (considerZero)
+            {
+                formatted = "0,00";
+            }
+            return formatted;
+        }
+
+        public static string FormatNumberToNorwegianFormat(decimal value, bool considerZero = false)
+        {
+            string formatted = string.Empty;
+            if (value != 0)
+            {
+                var nfi = (NumberFormatInfo)CultureInfo.InvariantCulture.NumberFormat.Clone();
+                nfi.NumberGroupSeparator = " ";
+                formatted = value.ToString("#,0.00", nfi);
+                formatted = formatted.Replace('.', ',');
+            }
+            else if (considerZero)
             {
                 formatted = "0,00";
             }

@@ -1,13 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using System.Threading.Tasks;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
@@ -16,6 +6,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -24,7 +15,13 @@ using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
-using System.Reflection;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -51,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
             IDBRepository<InvoiceItem> invoiceItemRepository,
+            IDBRepository<Order> orderRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
@@ -73,6 +71,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewServices = orderOverviewServices;
+            _orderRepository = orderRepository;
         }
 
         [HttpGet]
@@ -118,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_invoice_html_contents/{orderId}/{invoiceId}")]
         public async Task<ActionResult<string>> GenerateInvoiceHtmlContents(int orderId, int invoiceId)
         {
-            var result = await _invoiceServices.GenerateInvoiceHtmlContent(orderId, invoiceId);
+            var result = await _invoiceServices.GenerateInvoiceHtmlContent(orderId, invoiceId, null);
             return result;
         }
 
@@ -208,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Invoice>> ManuallySyncInvoiceToTripletex(int id)
         {
             var invoiceObj = await _dBRepository.GetById(id);
-            if(invoiceObj != null)
+            if (invoiceObj != null)
             {
                 invoiceObj = await _syncForIntegrations.SyncInvoice(invoiceObj);
                 return invoiceObj;
@@ -224,7 +223,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> UpdateReminder(int id, Invoice invoice)
         {
             var obj = await _dBRepository.GetById(id);
-            if(obj != null)
+            if (obj != null)
             {
                 obj.Invoice_Date = invoice.Invoice_Date;
                 obj.Due_Date = invoice.Due_Date;
@@ -244,7 +243,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null, string.Empty);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
             return invoice;
         }
 
@@ -252,7 +251,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order_for_rental/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids, ids.Description);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids);
             if (invoice != null)
             {
                 var orderObj = await _orderRepository.GetById(invoice.Order_Id);
@@ -316,10 +315,10 @@ namespace Avalia.Urdal.API.Controllers
                 var orderOverviews = await _orderOverviewServices.AddOrUpdateFromProduct(list);
 
                 //Create invoice
-                if(orderOverviews != null && orderOverviews.Count > 0)
+                if (orderOverviews != null && orderOverviews.Count > 0)
                 {
-                    var orderOverviewIds = orderOverviews.Select(x =>x.Id).ToList();
-                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds, string.Empty);
+                    var orderOverviewIds = orderOverviews.Select(x => x.Id).ToList();
+                    return await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, orderOverviewIds);
                 }
 
             }
@@ -441,7 +440,7 @@ namespace Avalia.Urdal.API.Controllers
                     string subject = $"FakturaNr.:{recordsCount.InvoiceEHF.Number}";
                     await addInvoiceSendActivity(invoiceObj, Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF, subject, null, Path.GetFileName(pdfPath));
                 }
-                
+
                 if (invoiceObj != null)
                 {
                     if (invoiceObj.EHFSentCount == null)
@@ -679,7 +678,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             //Get AttachmentFiles
             var _attachmentFiles = await GetInvoiceAttachmentFile(id);
-            if (_attachmentFiles != null &&  _attachmentFiles.Count() != 0)
+            if (_attachmentFiles != null && _attachmentFiles.Count() != 0)
             {
                 foreach (var item in _attachmentFiles)
                 {
@@ -719,7 +718,63 @@ namespace Avalia.Urdal.API.Controllers
             }
             invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + htmlContent.FileName;
 
-            if(System.IO.File.Exists(invoidePdfpreviewFilePath))
+            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
+            {
+                System.IO.File.Delete(invoidePdfpreviewFilePath);
+            }
+            System.IO.File.Copy(pdfPath, invoidePdfpreviewFilePath, true);
+            InvoicePreviewModal invoicePreviewModal = new InvoicePreviewModal();
+            invoicePreviewModal.Domain = domain;
+            invoicePreviewModal.FileName = Path.GetFileName(invoidePdfpreviewFilePath);
+            return invoicePreviewModal;
+        }
+
+        [HttpPost]
+        [Route("get_invoice_preview_for_rental/{order_id}/{rental_approval_id}")]
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreviewForRental(int order_id, int rental_approval_id,
+            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
+            [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
+            [FromServices] IAuthServices authServices)
+        {
+            var rentalApprovalObj = await orderRentalApprovalRepository.GetById(rental_approval_id);
+            if (rentalApprovalObj == null)
+            {
+                return NotFound();
+            }
+            var orderOverviews = await orderOverviewRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalApprovalObj.OrderRentalEquipmentId);
+            List<int> specificOrderLineIds = new List<int>();
+            if(orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                specificOrderLineIds = orderOverviews.Select(x => x.Id).ToList();
+            }
+            else
+            {
+                throw new Exception("No orderline is found!");
+            }
+            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds);
+            var invoiceObj = invoiceAndInvoiceItems.Invoice;
+
+            var htmlContent = await _invoiceServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems);
+            string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
+
+            var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
+            if (!invoiceObj.CommonSettingData.Contains("OrganizationNumberPostFix")) getSettingsData.OrganizationNumberPostFix = "MVA";
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent, fileName, getSettingsData, systemConfig);
+
+            var domain = authServices.GetDomain();
+            var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
+
+            // Delete 2 days before created files
+            CommonHelper.DeleteTempFiles(invoidePdfpreviewFilePath, DateTime.Now.AddDays(-2), null);
+
+            if (!Directory.Exists(invoidePdfpreviewFilePath))
+            {
+                Directory.CreateDirectory(invoidePdfpreviewFilePath);
+            }
+            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + fileName;
+
+            if (System.IO.File.Exists(invoidePdfpreviewFilePath))
             {
                 System.IO.File.Delete(invoidePdfpreviewFilePath);
             }
@@ -944,7 +999,18 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{due_date}}", dueDate);
             footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value) : "");
-            footerText = footerText.Replace("{{kidNumber}}", kidNumber);
+            if (systemConfig.DontGenerateKidInInvoice == true)
+            {
+                footerText = footerText.Replace("{{kidNumber}}", "");
+                footerText = footerText.Replace("{{show_kid}}", " hide-element");
+                footerText = footerText.Replace("{{show_kid_title}}", " hide-element");
+            } else
+            {
+                footerText = footerText.Replace("{{show_kid}}", "");
+                footerText = footerText.Replace("{{show_kid_title}}", "");
+                footerText = footerText.Replace("{{kidNumber}}", kidNumber);
+            }
+
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
             if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix);
             footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
@@ -962,12 +1028,12 @@ namespace Avalia.Urdal.API.Controllers
             if (Invoice_Pdf_Template_File_Id == 2)//2-urdal template
             {
                 footerText = footerText.Replace("{{hide-element}}", "hide-element");
-            } 
+            }
             else
             {
                 footerText = footerText.Replace("{{hide-element}}", string.Empty);
             }
-                
+
             PdfConvert.Convert(new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",

@@ -50,6 +50,8 @@ namespace Avalia.Urdal.API.Models
         public string invoiceSendMethod { get; set; }
         public int invoicesDueIn { get; set; }
 
+        public bool isPrivateIndividual { get; set; }
+
         public TripletexCustomerAddress postalAddress { get; set; }
         public TripletexCustomerAddress physicalAddress { get; set; }
         public TripletexCustomerAddress deliveryAddress { get; set; }
@@ -110,6 +112,7 @@ namespace Avalia.Urdal.API.Models
 
     public class TripletexValidationMessage
     {
+        public string field { get; set; }
         public string message { get; set; }
     }
 
@@ -142,10 +145,11 @@ namespace Avalia.Urdal.API.Models
         public float costExcludingVatCurrency { get; set; }
         public float priceExcludingVatCurrency { get; set; }
         public bool isStockItem { get; set; }
-        
+
         public TripletexEntity productUnit { get; set; }
         public TripletexEntity supplier { get; set; }
         public TripletexEntity resaleProduct { get; set; }
+        public TripletexVatType vatType { get; set; }
         public bool isInactive { get; set; }
     }
 
@@ -274,12 +278,12 @@ namespace Avalia.Urdal.API.Models
         public string invoiceDate { get; set; }
         public TripletexEntity customer { get; set; }
         public string invoiceDueDate { get; set; }
-        public string kid { get; set; } 
+        public string kid { get; set; }
         public string invoiceComment { get; set; }
-        public string comment { get; set; } 
+        public string comment { get; set; }
         public List<TripletexOrderWithOrderLines> orders { get; set; }
 
-        public string deliveryDate { get; set; }    
+        public string deliveryDate { get; set; }
 
         public string ehfSendStatus { get; set; }//DO_NOT_SEND, SEND, SENT, SEND_FAILURE_RECIPIENT_NOT_FOUND
     }
@@ -309,6 +313,11 @@ namespace Avalia.Urdal.API.Models
     {
         public int Id { get; set; } // OrderId
         public int Count { get; set; }
+    }
+
+    public class TripletexInvoiceSetting
+    {
+        public int? nextInvoiceNumber { get; set; }
     }
 
 }

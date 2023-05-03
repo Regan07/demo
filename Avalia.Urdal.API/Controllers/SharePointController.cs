@@ -1,22 +1,23 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Net.Http.Headers;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net.Http.Headers;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -515,6 +516,28 @@ namespace Avalia.Urdal.API.Controllers
             return Path.Combine("preview", sharepoint_id, fileName);
         }
 
+        [HttpGet]
+        [Route("download_document_as_pdf/{sharepoint_id}")]
+        public async Task<ActionResult<string>> DownloadDocumentAsPdf(string sharepoint_id,
+            [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IWebHostEnvironment _env,
+            [FromServices] IPdfMergerServices pdfMergerServices)
+        {
+            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id);
+
+            string fileName = Path.GetFileName(spFilePath);
+            string mainPath = Path.Combine(_env.WebRootPath, "_pdfconvert//");
+            if (Directory.Exists(mainPath))
+            {
+                Directory.Delete(mainPath, true);
+            }
+            Directory.CreateDirectory(mainPath);
+            string path = Path.Combine(mainPath, fileName);
+            System.IO.File.Move(spFilePath, path, true);
+            var pdfPath = pdfMergerServices.MergeDocuments(mainPath, fileName, true);
+            return Path.GetFileName(pdfPath);
+        }
+
         [HttpDelete]
         [Route("delete_preview_file/{sharepoint_id}")]
         public bool DeleteExpenseImage(string sharepoint_id)
@@ -602,7 +625,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
-                } 
+                }
                 else if (model.Action == Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE)
                 {
                     backgroundJob.Action = Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE;
@@ -709,6 +732,37 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("create_digital_sign")]
+        public async Task<ActionResult<VismaSignDocumentViewModel>> CreateDigitalSignature(
+            [FromServices] IVismaSignServices vismaSignServices,
+            VismaSignPostModel model)//file id
+        {
+            var filePath = await _sharePointGraphServices.DownloadFile(model.SharepointId);
+            if (System.IO.File.Exists(filePath))
+            {
+                var documentUri = await vismaSignServices.DocumentCreate(model.Document);
+
+                if (!string.IsNullOrEmpty(documentUri))
+                {
+                    if (model.Invites != null && model.Invites.Count > 0)
+                    {
+                        var invitees = await vismaSignServices.DocumentAddInvitations(documentUri, model.Invites);
+                    }
+
+                    // upload documnet 
+                    await vismaSignServices.DocumentAddFile(documentUri, filePath);
+
+                    var documentObj = await vismaSignServices.DocumentGet(documentUri);
+
+                    return documentObj;
+                }
+
+            }
+
+            return null;
+        }
+
+        [HttpGet]
         [Route("download/{id}")]
         public async Task<ActionResult<string>> Download(string id)//file id
         {
@@ -743,6 +797,42 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<SharePointFolder>> GetFolder(string id)
         {
             return await _sharePointGraphServices.GetFolder(id);
+        }
+
+        [HttpPost]
+        [Route("convert_to_pdf")]
+        public async Task<ActionResult<SharePointDocument>> ConvertToPdf(
+            [FromServices] ISpireDocServices spireDocServices,
+            DocumentPdfConversionModel model)
+        {
+            if (model != null)
+            {
+                var spFilePath = await _sharePointGraphServices.DownloadFile(model.DocumentId);
+                if (!string.IsNullOrEmpty(spFilePath))
+                {
+                    string newFileName = Guid.NewGuid().ToString() + ".pdf";
+                    var newPdfPath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), newFileName);
+                    var pdfPath = spireDocServices.ConvertFileToPdf(spFilePath, newPdfPath);
+                    if (System.IO.File.Exists(pdfPath))
+                    {
+
+                        var docs = await _sharePointGraphServices.UploadFile(model.ParentSharePointId, new List<string> { pdfPath }, model.Properties);
+                        if (docs != null && docs.Count > 0)
+                        {
+                            return docs[0];
+                        }
+                        else
+                        {
+                            throw new Exception("Something went wrong!");
+                        }
+                    }
+                    else
+                    {
+                        throw new Exception("No converted file found!");
+                    }
+                } return NotFound();
+            } return NotFound();
+
         }
 
 

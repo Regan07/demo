@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.API.Services;
 using System;
-using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {

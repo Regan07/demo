@@ -3,14 +3,16 @@
 
 namespace Avalia.Urdal.DTO.UserAccess
 {
-    public class UserAccessList     {
+    public class UserAccessList
+    {
         public int ID { get; set; }
         public int WebPageId { get; set; }
         public int RoleId { get; set; }
-        public string Name{ get; set; }
+        public string Name { get; set; }
         public string Name_EN { get; set; }
         public string Name_NO { get; set; }
         public string Name_PO { get; set; }
+        public string Name_SW { get; set; }
         public int? Order_No { get; set; }
         public bool CanAccessPage { get; set; }
         public int Parent_Id { get; set; }
@@ -21,7 +23,7 @@ namespace Avalia.Urdal.DTO.UserAccess
         public string icon { get; set; }
         public List<UserAccessList> ChildPages { get; set; }
     }
-              public class UserAccessResponse
+    public class UserAccessResponse
     {
         public List<UserAccessList> main_menus { get; set; }
         public List<UserAccessList> settings_menus { get; set; }
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.DTO.UserAccess
         public string En_Name { get; set; }
         public string No_Name { get; set; }
         public string Po_Name { get; set; }
+        public string Sw_Name { get; set; }
         public List<UserMenus> ChildPages { get; set; }
     }
     public class UserMenusResponse

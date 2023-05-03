@@ -15,12 +15,14 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task DeleteCustomer(Customer customer);
         // Product Services
         Task<UniMicroProduct> SyncProduct(Product product);
+        Task<UniMicroProduct> SyncWorkTypeAsProduct(WorkType product);
         Task DeleteProduct(Product product);
         // Invoice Service
         Task<int> GetLastInvoiceNumber();
         Task<UniMicroInvoiceResponse> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
         // Project Services
         Task<UniMicroProject> SyncProject(Project project);
+        Task<UniMicroProject> SyncProjectFromOrder(Order order);
         Task DeleteProject(Project project);
 
     }

@@ -1,25 +1,24 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Customers;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Dapper;
+using GenFu;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.API.Services.Interfaces;
-using Microsoft.AspNetCore.Authorization;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Services.Customers;
-using Avalia.Urdal.API.Helpers;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Http.Headers;
-using Avalia.Urdal.DTO;
-using Dapper;
-using Avalia.Urdal.DAL.ViewModels;
-using GenFu;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -36,13 +35,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CustomerBuilding> _buildingsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly ICustomerService _customerServiceRepository;
+
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<CustomerBuilding> buildingsRepository,
             IDBRepository<Equipment> equipmentsRepository,
             ISyncForIntegrations syncForIntegrations,
-            ILoggerManager loggerManager)
+            ILoggerManager loggerManager,
+            ICustomerService customerServiceRepository)
         {
             _customerAddressRepository = customerAddressRepository;
             _loggerManager = loggerManager;
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             _buildingsRepository = buildingsRepository;
             _equipmentsRepository = equipmentsRepository;
             _syncForIntegrations = syncForIntegrations;
+            _customerServiceRepository = customerServiceRepository;
         }
 
         [HttpGet]
@@ -94,7 +97,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("bulk_insert_dummy_data/{count}")]
-        public async Task<ActionResult<bool>> BulkInsertDummyData(int count=50)
+        public async Task<ActionResult<bool>> BulkInsertDummyData(int count = 50)
         {
             var dummyCustomers = A.ListOf<Customer>(count);
             var allCustomers = await _dBRepository.GetMultiple(x => x.Custom_Number != null && x.Custom_Number > 0);
@@ -122,7 +125,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_next_customer_number")]
         public async Task<ActionResult<int>> GetNextNumber()
         {
-            return await getNumber();
+            return await _customerServiceRepository.GetNextCustomerNumber();
         }
 
         [HttpPost]
@@ -150,7 +153,7 @@ namespace Avalia.Urdal.API.Controllers
                     //sync to sharepoint
                     if (item.Customer.Custom_Number == null || item.Customer.Custom_Number == 0)
                     {
-                        item.Customer.Custom_Number = await getNumber();
+                        item.Customer.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
                     }
 
                     item.Customer = await sharePointFolderServices.SyncCustomerFolder(item.Customer);
@@ -192,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (newObj.Custom_Number == null || newObj.Custom_Number == 0)
                 {
-                    newObj.Custom_Number = await getNumber();
+                    newObj.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
                 }
 
                 // sync customer address to customer's default address
@@ -408,45 +411,6 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return true;
-        }
-
-        private async Task<int> getNumber()
-        {
-            int numStarts = 200000;
-
-            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-            if (enabledIntegrations.Contains(Integrations.SHOPBOX) || enabledIntegrations.Contains(Integrations.OPENCART))
-            {
-                numStarts = 12000;
-            }
-
-            if (enabledIntegrations.Contains(Integrations.UNIMICRO) 
-                || enabledIntegrations.Contains(Integrations.POWEROFFICE) 
-                || enabledIntegrations.Contains(Integrations.DUETT)
-                )
-            {//if the uni or PO integration is enabled the number will be updated after the uni integration done
-                return 0;
-            }
-            else
-            {
-                int maxNumber = 0;
-                var allRecords = await _dBRepository.GetAll();
-                if (allRecords != null && allRecords.Count() > 0)
-                {
-                    var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
-                    maxNumber = lastRecord.Custom_Number ?? 0;
-                }
-                if (maxNumber < numStarts)
-                {
-                    maxNumber = numStarts;
-                }
-                if (maxNumber >= numStarts)
-                {
-                    maxNumber = maxNumber + 1;
-                }
-
-                return maxNumber;
-            }
         }
 
     }

@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
@@ -9,15 +5,18 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Avalia.Urdal.DAL.ViewModels;
 using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
-using Avalia.Urdal.DAL.ViewModels;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -179,7 +178,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (Next_Visit == null)
                 {
                     model.Next_Visit = Last_Visit == null ? Next_Visit : Last_Visit.Value.AddMonths(model.ServiceInterval ?? 0);
-                } else
+                }
+                else
                 {
                     model.Next_Visit = Next_Visit;
                 }
@@ -261,7 +261,7 @@ namespace Avalia.Urdal.API.Controllers
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
                 IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
-                
+
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == offerObj.Customer_Id);
@@ -492,7 +492,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
             [FromServices] IPDOData<Equipment> pDOData, PDOQuery query)//, Query query
-            {
+        {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
@@ -671,15 +671,19 @@ namespace Avalia.Urdal.API.Controllers
 
                         //copy the equipment products 
                         var equipmentProducts = allEquipmentProducts.Where(x => x.Equipment_Id == equipment.Id);
+                        List<EquipmentProduct> products = new List<EquipmentProduct>();
                         if (equipmentProducts.Count() > 0)
                         {
                             foreach (var item in equipmentProducts)
                             {
                                 item.Id = 0;
                                 item.Equipment_Id = newObj.Id;
+                                products.Add(item);
                             }
-                            await equipmentProductRepository.AddMultiple(equipmentProducts.ToList());
+                            await equipmentProductRepository.AddMultiple(products);
                         }
+
+                        //Copy 
                     }
                 }
             }
@@ -728,23 +732,44 @@ namespace Avalia.Urdal.API.Controllers
             EquipmentResourceViewFilter filter)
         {
             var allOrders = await orderRepository.GetAll();
+            var allEquipments = await _dBRepository.GetAll();
             var orderStatusList = await orderStatusListRepository.GetAll();
             var rentalOrderType = await orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
-            var orders = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null && x.RentEnd != null &&
+            var orderRentalEquipment = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null && x.RentEnd != null &&
                                                                 ((x.RentStart >= filter.Start && x.RentStart <= filter.End) ||
                                                                     (x.RentEnd >= filter.Start && x.RentEnd <= filter.End) ||
                                                                     (filter.Start >= x.RentStart && filter.Start <= x.RentEnd) ||
                                                                     (filter.End >= x.RentStart && filter.End <= x.RentEnd))
                                                                 );
 
+            //apply main filter here
+            int equipmentCategoryId = 0;
+            if (filter.EquipmentCategoryId > 0)
+            {
+                equipmentCategoryId = filter.EquipmentCategoryId;
+                orderRentalEquipment = orderRentalEquipment.Where(x => equipmentCategories(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
+            }
+
+            int equipmentTypeId = 0;
+            if (filter.EquipmentTypeId > 0)
+            {
+                equipmentTypeId = filter.EquipmentTypeId;
+                orderRentalEquipment = orderRentalEquipment.Where(x => equipmentTypes(allEquipments, x.EquipmentId).Contains(x.EquipmentId));
+            }
+
+            if (filter.AvailableOnly)
+            {
+                orderRentalEquipment = orderRentalEquipment.Where(x => !(x.RentEnd == null || x.RentEnd.Value.Date >= DateTime.Now.Date));
+            }
+
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
-            if (orders.Count() > 0)
+            if (orderRentalEquipment.Count() > 0)
             {
                 var userId = authServices.GetUserId();
                 var allOrderEquipmetns = await orderEquipmentsRepository.GetAll();
                 var allCustomers = await customersRepository.GetAll();
-                result = JsonConvert.DeserializeObject<List<OrderWithRentalEquipments>>(JsonConvert.SerializeObject(orders));
+                result = JsonConvert.DeserializeObject<List<OrderWithRentalEquipments>>(JsonConvert.SerializeObject(orderRentalEquipment));
 
 
                 foreach (var orderRental in result)
@@ -761,6 +786,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             orderRental.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
                         }
+                        orderRental.OrderNumber = orderObj.Number != null ? orderObj.Number.ToString() : string.Empty;
                         orderRental.OrderCustomerName = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId)?.Name;
                         orderRental.OrderCustomerId = orderObj.CustomerId;
                         orderRental.OrderSharepointId = orderObj.SharePoint_Id;
@@ -774,6 +800,18 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return rentalEquipmentsOnOrder;
+        }
+
+        private List<int> equipmentCategories(IEnumerable<Equipment> equipments, int equipmentCategoryId)
+        {
+            var equipmentObj = equipments.Where(x => x.CategoryId == equipmentCategoryId).Select(x => x.Id);
+            return equipmentObj.ToList();
+        }
+
+        private List<int> equipmentTypes(IEnumerable<Equipment> equipments, int equipmentTypeId)
+        {
+            var equipmentObj = equipments.Where(x => x.Type_Id == equipmentTypeId).Select(x => x.Id);
+            return equipmentObj.ToList();
         }
 
         private bool checkUserIncludedInOrder(Order order, int userId)
@@ -965,6 +1003,46 @@ namespace Avalia.Urdal.API.Controllers
             return null;
         }
 
+        [HttpPost]
+        [Route("send_sms_to_customers")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] IDBRepository<Customer> customerRepo,
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var objs = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var allCustomers = await customerRepo.GetAll();
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        if (obj.Customer_Id != null)
+                        {
+                            var custoemrObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                            if (custoemrObj != null && !string.IsNullOrEmpty(custoemrObj.Phone))
+                            {
+                                var dialCode = string.IsNullOrEmpty(custoemrObj.Phone_Dialcode) ? "+47" : custoemrObj.Phone_Dialcode;
+                                var smsModel = new SmsSendModel();
+                                smsModel.To = $"{dialCode}{custoemrObj.Phone}";
+                                smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
+                                smsList.Add(smsModel);
+                            }
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
+        }
+
         private async Task addHistory(Equipment obj, string comments = null)
         {
             EquipmentHistory hisitoryObj = new EquipmentHistory();
@@ -999,7 +1077,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return 0;
         }
-        private DynamicParameters GetpaginateParameters (EquipmentPaginationRequest paginationRequest)
+        private DynamicParameters GetpaginateParameters(EquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
 

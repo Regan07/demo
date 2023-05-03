@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.Services
     public class OrderRentalEquipmentServices : IOrderRentalEquipmentServices
     {
         private readonly IDBRepository<OrderRentalEquipment> _rentalEquipmentsRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderRentalEquipmentProduct> _rentalProductsRepository;
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
@@ -21,8 +22,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalEquipmentProduct> rentalProductsRepository,
             IDBRepository<Equipment> equipmentsRepository,
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<Product> productsRepository)
         {
+            _orderEquipmentsRepository = orderEquipmentsRepository;
             _rentalEquipmentsRepository = rentalEquipmentsRepository;
             _rentalProductsRepository = rentalProductsRepository;
             _equipmentsRepository = equipmentsRepository;
@@ -32,6 +35,16 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
         {
+            // Add OrderEquipment Relation
+            var orderEquipment = await _orderEquipmentsRepository.GetSingle(x => x.Equipment_Id == obj.EquipmentId && x.Order_Id == obj.OrderId);
+            if (orderEquipment == null)
+            {
+                orderEquipment = new OrderEquipment();
+                orderEquipment.Order_Id = obj.OrderId;
+                orderEquipment.Equipment_Id = obj.EquipmentId;
+                await _orderEquipmentsRepository.Add(orderEquipment);
+            }
+
             var equipmentObj = await _equipmentsRepository.GetSingle(x => x.Id == obj.EquipmentId);
             if (equipmentObj != null)
             {
@@ -79,7 +92,8 @@ namespace Avalia.Urdal.API.Services
                     await _rentalEquipmentsRepository.Update(newObj);
                 }
                 return newObj;
-            } else
+            }
+            else
             {
                 return null;
             }

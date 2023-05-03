@@ -1,7 +1,7 @@
-﻿using Dapper.FastCrud;
-using Microsoft.Extensions.Configuration;
-using Avalia.Urdal.DAL.Interfaces;
+﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
+using Dapper.FastCrud;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -9,7 +9,6 @@ using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL
@@ -37,6 +36,12 @@ namespace Avalia.Urdal.DAL
             _configuration = configuration;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             _connString = string.Format(connString, dbName);
+        }
+
+        public DBRepository()
+        {
+            string connString = "Server=DESKTOP-B9TCMDF\\SQLEXPRESS;initial catalog=Urdal;integrated security=true;MultipleActiveResultSets=True;";
+            _connString = string.Format(connString);
         }
 
         public async Task<T> Add(T obj)

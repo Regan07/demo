@@ -11,7 +11,6 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -873,15 +872,15 @@ namespace Avalia.Urdal.API.Services
             };
             foreach (var item in models)
             {
-               // if (item.IsDocument)
-               // {
-                    await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
-              //  }
-              //  else
-             //   {
-                    //copy folder
-              //      await CopyFolder(item.Id, destFolderId);
-              //  }
+                // if (item.IsDocument)
+                // {
+                await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
+                //  }
+                //  else
+                //   {
+                //copy folder
+                //      await CopyFolder(item.Id, destFolderId);
+                //  }
             }
         }
 
@@ -1082,8 +1081,8 @@ namespace Avalia.Urdal.API.Services
                 System.IO.Directory.CreateDirectory(downloadPath);
             }
             var fileName = string.IsNullOrEmpty(fileNamePrefix) ? item.Name : $"{fileNamePrefix}{item.Name}";
-            string dskFilePath = System.IO.Path.Combine(downloadPath, fileName);
-            using (System.IO.FileStream Local_stream = System.IO.File.Open(dskFilePath, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite))
+            string dskFilePath = Path.Combine(downloadPath, fileName);
+            using (FileStream Local_stream = System.IO.File.Open(dskFilePath, FileMode.Create, FileAccess.ReadWrite))
             {
                 var Sp_Stream = itemContent;
                 //open the file stream and write the file 

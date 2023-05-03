@@ -1,20 +1,18 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using ProcessDrive.Libs.PDOData.Models;
-using Dapper;
-using Avalia.Urdal.DAL.ViewModels;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -37,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<Contact>> Get()
         {
             var result = await _dBRepository.GetAll();
-            return result.OrderBy(x =>x.FirstName).ToList();
+            return result.OrderBy(x => x.FirstName).ToList();
         }
 
         [HttpGet("{id}")]
@@ -122,7 +120,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 //sync to tripletex
                 newObj = await _syncForIntegrations.On_ContactUpdate(newObj);
-                
+
                 return newObj;
             }
             else
@@ -131,7 +129,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        
+
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
@@ -165,9 +163,9 @@ namespace Avalia.Urdal.API.Controllers
                         await _dBRepository.Delete(contact);
                         await _syncForIntegrations.On_ContactDelete(contact);
                     }
-                   
+
                     return true;
-                }   
+                }
                 else
                 {
                     return NotFound();

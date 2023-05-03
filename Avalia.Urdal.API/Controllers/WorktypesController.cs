@@ -1,18 +1,17 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -127,7 +126,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var hourUsingWorktype = await hourRepository.GetSingle(x => x.Work_Id != null && x.Work_Id == id);
-                if (hourUsingWorktype != null) throw new Exception("This Worktype used in hours, so can't delete it ..."); 
+                if (hourUsingWorktype != null) throw new Exception("This Worktype used in hours, so can't delete it ...");
                 return await _commonManipulations.Delete(obj);
             }
             else

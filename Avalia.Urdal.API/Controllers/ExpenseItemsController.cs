@@ -9,8 +9,6 @@ using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
-using System.Linq;
-using System.Net;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -81,23 +79,26 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save")]
-        public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<ExpenseItem> list)
+        public async Task<ActionResult<List<ExpenseItem>>> BulkUpdate([FromBody] List<ExpenseItem> list)
         {
+            List<ExpenseItem> expenseItems = new List<ExpenseItem>();
             if (list != null)
             {
                 for (int i = 0; i < list.Count; i++)
                 {
+                    ExpenseItem expenseItem = new ExpenseItem();
                     if (list[i].Id != 0)
                     {
-                        await _commonManipulations.Update(list[i]);
+                        expenseItem  = await _commonManipulations.Update(list[i]);
                     }
                     else
                     {
-                        await _commonManipulations.Add(list[i]);
+                        expenseItem  = await _commonManipulations.Add(list[i]);
                     }
+                    expenseItems.Add(expenseItem);
                 }
             }
-            return true;
+            return expenseItems;
         }
 
         [HttpDelete("{id}")]

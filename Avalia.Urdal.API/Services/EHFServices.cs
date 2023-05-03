@@ -32,13 +32,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
         public EHFServices(
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration, IDocumentManagementServices documentManagementServices,
             IDBRepository<EhfConfiguration> ehfConfigurationRepository,
             IAuthServices authServices,
-            IDBRepository<SystemConfiguration> systemConfigurationRepository)
+            IHostingEnvironment hostingEnvironment,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<CurrencyList> currencyListRepository)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -47,6 +50,7 @@ namespace Avalia.Urdal.API.Services
             _ehfConfigurationRepository = ehfConfigurationRepository;
             _authServices = authServices;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _currencyListRepository = currencyListRepository;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string webRootPath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -58,12 +62,22 @@ namespace Avalia.Urdal.API.Services
                 string typeCode = string.Empty;
                 string typeCodeValue = string.Empty;
                 string paymentCode = string.Empty;
-
+                string currency = "NOK";
 
                 if (getInvoice.InvoiceEHF == null)
                 {
                     throw new Exception("No EHF content found!");
                 }
+
+                if (getInvoice.InvoiceEHF.InvoiceCurrencyId != null && getInvoice.InvoiceEHF.InvoiceCurrencyId != 0)
+                {
+                    var currencyObj = await _currencyListRepository.GetById((int)getInvoice.InvoiceEHF.InvoiceCurrencyId);
+                    if (currencyObj != null)
+                    {
+                        currency = currencyObj.Name;
+                    }
+                }
+
                 CommonSetting commonSetting = JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData);
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
@@ -73,7 +87,7 @@ namespace Avalia.Urdal.API.Services
                 {
 
                     var getGroupedProducts = getInvoice.ListOfInvoiceItemEHF.GroupBy(x => x.Vat);
-                    taxElements.Add(new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", "NOK"), getInvoice.GetInvoiceMVA.Value.ToString("0.00", CultureInfo.InvariantCulture)));
+                    taxElements.Add(new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", currency), getInvoice.GetInvoiceMVA.Value.ToString("0.00", CultureInfo.InvariantCulture)));
                     foreach (var taxTag in getGroupedProducts)
                     {
                         var getPrice = taxTag.Sum(x => x.Sum_Ex_Vat ?? 0);
@@ -84,8 +98,8 @@ namespace Avalia.Urdal.API.Services
                             taxCode = "E";
                         }
                         taxElements.Add(new XElement(cacXmlns + "TaxSubtotal",
-                            getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "TaxableAmount", new XAttribute("currencyID", "NOK"), getPrice.ToString("0.00", CultureInfo.InvariantCulture)) : null,
-                            getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", "NOK"), getMVAAmount.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                            getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "TaxableAmount", new XAttribute("currencyID", currency), getPrice.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                            getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "TaxAmount", new XAttribute("currencyID", currency), getMVAAmount.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
                             new XElement(cacXmlns + "TaxCategory",
                                 new XElement(cbcXmlns + "ID", taxCode),
                                 new XElement(cbcXmlns + "Percent", taxTag.Key),
@@ -126,6 +140,13 @@ namespace Avalia.Urdal.API.Services
 
                 var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
                 string paymentAutoCode = InvoiceHelper.CreateInvoiceKIDNumber(getInvoice.InvoiceEHF.Number, customer.Custom_Number != null ? customer.Custom_Number.ToString() : string.Empty, systemConfig);
+                
+                if(systemConfig != null && systemConfig.DontGenerateKidInInvoice != null && (bool)systemConfig.DontGenerateKidInInvoice)
+                {
+                    //27.4.23 //if this flag is true, then make Kid (paymentAutoCode) value empty, so that it wont get set in EHF
+                    paymentAutoCode = null;
+                }
+                
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;
@@ -160,8 +181,8 @@ namespace Avalia.Urdal.API.Services
                     (invoiceParams.Type == 1 && getInvoice.InvoiceEHF.Due_Date != null) ? new XElement(cbcXmlns + "DueDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null,
                     (invoiceParams.Type == 2 && getInvoice.InvoiceEHF.Invoice_Date != null) ? new XElement(cbcXmlns + "TaxPointDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
                     new XElement(cbcXmlns + typeCode, typeCodeValue),
-                    !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) ? new XElement(cbcXmlns + "Note", getInvoice.InvoiceEHF.Comments) : null,
-                    new XElement(cbcXmlns + "DocumentCurrencyCode", "NOK"),
+                    (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Comments) && !string.IsNullOrWhiteSpace(getInvoice.InvoiceEHF.Comments)) ? new XElement(cbcXmlns + "Note", getInvoice.InvoiceEHF.Comments) : null,
+                    new XElement(cbcXmlns + "DocumentCurrencyCode", currency),
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cbcXmlns + "AccountingCost", getInvoice.InvoiceEHF.Your_Contact) : null,
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? new XElement(cbcXmlns + "BuyerReference", getInvoice.InvoiceEHF.Your_Reference) : null,
                     new XElement(cacXmlns + "InvoicePeriod",
@@ -176,6 +197,10 @@ namespace Avalia.Urdal.API.Services
                             new XElement(cacXmlns + "InvoiceDocumentReference",
                                 new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Ref_Invoice_Number)
                             )
+                        ) : null,
+                    //OriginatorDocumentReference
+                    invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
                         ) : null,
                     //ContractDocumentReference
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cacXmlns + "ContractDocumentReference",
@@ -294,16 +319,16 @@ namespace Avalia.Urdal.API.Services
                     ) : null,
                     new XElement(cacXmlns + "TaxTotal", getTaxTags),
                     new XElement(cacXmlns + "LegalMonetaryTotal",
-                        getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "LineExtensionAmount", new XAttribute("currencyID", "NOK"), sumExVat.ToString("0.00", CultureInfo.InvariantCulture)) : null,
-                        getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "TaxExclusiveAmount", new XAttribute("currencyID", "NOK"), sumExVat.ToString("0.00", CultureInfo.InvariantCulture)) : null,
-                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "TaxInclusiveAmount", new XAttribute("currencyID", "NOK"), getTotalAmount.ToString("0.00", CultureInfo.InvariantCulture)) : null,
-                        new XElement(cbcXmlns + "AllowanceTotalAmount", new XAttribute("currencyID", "NOK"), "0"),
-                        new XElement(cbcXmlns + "ChargeTotalAmount", new XAttribute("currencyID", "NOK"), "0.00"),
-                        new XElement(cbcXmlns + "PrepaidAmount", new XAttribute("currencyID", "NOK"), "0"),
-                        getInvoice.InvoiceEHF.Rounding_Value != null ? new XElement(cbcXmlns + "PayableRoundingAmount", new XAttribute("currencyID", "NOK"), roundValue.ToString("0.00", CultureInfo.InvariantCulture)) : null,
-                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", "NOK"), totalSumRoundedValue.ToString("0.00", CultureInfo.InvariantCulture)) : null
+                        getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "LineExtensionAmount", new XAttribute("currencyID", currency), sumExVat.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                        getInvoice.GetInvoiceSumExVat != null ? new XElement(cbcXmlns + "TaxExclusiveAmount", new XAttribute("currencyID", currency), sumExVat.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "TaxInclusiveAmount", new XAttribute("currencyID", currency), getTotalAmount.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                        new XElement(cbcXmlns + "AllowanceTotalAmount", new XAttribute("currencyID", currency), "0"),
+                        new XElement(cbcXmlns + "ChargeTotalAmount", new XAttribute("currencyID", currency), "0.00"),
+                        new XElement(cbcXmlns + "PrepaidAmount", new XAttribute("currencyID", currency), "0"),
+                        getInvoice.InvoiceEHF.Rounding_Value != null ? new XElement(cbcXmlns + "PayableRoundingAmount", new XAttribute("currencyID", currency), roundValue.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                        getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", currency), totalSumRoundedValue.ToString("0.00", CultureInfo.InvariantCulture)) : null
                     ),
-                    GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF.ToList(), invoiceParams.Type, systemConfig)
+                    GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF.ToList(), invoiceParams.Type, systemConfig, currency)
                 );
                 doc.LoadXml(root.ToString());
                 XmlElement xmlContent = doc.DocumentElement;
@@ -372,16 +397,17 @@ namespace Avalia.Urdal.API.Services
 
             XDocument doc = XDocument.Load(fileName);
             string msg = "";
-            doc.Validate(schemas, (o, e) => {
+            doc.Validate(schemas, (o, e) =>
+            {
                 msg += e.Message + Environment.NewLine;
             });
-            if(!string.IsNullOrEmpty(msg))
+            if (!string.IsNullOrEmpty(msg))
             {
-                throw new Exception("Validation failed: "+ msg);
+                throw new Exception("Validation failed: " + msg);
             }
         }
 
-        private List<XElement> GetInvoiceLines(IEnumerable<InvoiceItemEHF> invoiceItemEHFs, int type, SystemConfiguration systemConfiguration)
+        private List<XElement> GetInvoiceLines(IEnumerable<InvoiceItemEHF> invoiceItemEHFs, int type, SystemConfiguration systemConfiguration, string currency)
         {
             string lineValue = string.Empty;
             string invoicedQuantity = string.Empty;
@@ -398,7 +424,7 @@ namespace Avalia.Urdal.API.Services
             List<XElement> listOfElements = new List<XElement>();
             int count = 1;
             bool canShowProductNumberInEHF = true;
-            if(systemConfiguration != null && systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF)
+            if (systemConfiguration != null && systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemConfiguration.DontShowProductNumberInInvoicePDFAndEHF)
             {
                 canShowProductNumberInEHF = false;
             }
@@ -410,11 +436,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     taxCode = "E";
                 }
-                
+
                 listOfElements.Add(new XElement(cacXmlns + lineValue,
                     new XElement(cbcXmlns + "ID", new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), count),
                     invoiceItem.Qty != null ? new XElement(cbcXmlns + invoicedQuantity, new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName), !string.IsNullOrEmpty(invoiceItem.UnitName) ? new XAttribute("unitCode", GetUnitValue(invoiceItem.UnitName)) : new XAttribute("unitCode", "STK"), invoiceItem.Qty) : null,
-                    invoiceItem.Sum_Ex_Vat != null ? new XElement(cbcXmlns + "LineExtensionAmount", new XAttribute("currencyID", "NOK"), invoiceItem.Sum_Ex_Vat.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
+                    invoiceItem.Sum_Ex_Vat != null ? new XElement(cbcXmlns + "LineExtensionAmount", new XAttribute("currencyID", currency), invoiceItem.Sum_Ex_Vat.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
 
                     new XElement(cacXmlns + "Item", new XAttribute(XNamespace.Xmlns + "cac", cacXmlns.NamespaceName), new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName),
                         !string.IsNullOrEmpty(invoiceItem.Comments) ? new XElement(cbcXmlns + "Description", invoiceItem.Comments) : null,
@@ -433,7 +459,7 @@ namespace Avalia.Urdal.API.Services
                             )
                         ),
                     new XElement(cacXmlns + "Price", new XAttribute(XNamespace.Xmlns + "cac", cacXmlns.NamespaceName), new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName),
-                        invoiceItem.Sum_Ex_Vat != null ? new XElement(cbcXmlns + "PriceAmount", new XAttribute("currencyID", "NOK"), Math.Abs(invoiceItem.Sum_Ex_Vat.Value).ToString("0.00", CultureInfo.InvariantCulture)) : null,////the priceamount cannot be negative or 0
+                        invoiceItem.Sum_Ex_Vat != null ? new XElement(cbcXmlns + "PriceAmount", new XAttribute("currencyID", currency), Math.Abs(invoiceItem.Sum_Ex_Vat.Value).ToString("0.00", CultureInfo.InvariantCulture)) : null,////the priceamount cannot be negative or 0
                         invoiceItem.Qty != null ? new XElement(cbcXmlns + "BaseQuantity", Math.Abs(invoiceItem.Qty ?? 0)) : null)//the baseqty cannot be negative or 0
                     )
                 );

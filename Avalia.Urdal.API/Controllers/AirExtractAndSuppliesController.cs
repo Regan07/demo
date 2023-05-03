@@ -1,17 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
+﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -68,13 +66,13 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<AirExtractAndSupply>> Post(AirExtractAndSupply obj)
         {
-            if(obj.Qty != 0 && obj.Supplier_Id != null && obj.Supplier_Id != 0)
+            if (obj.Qty != 0 && obj.Supplier_Id != null && obj.Supplier_Id != 0)
             {
                 var newObj = await _dBRepository.Add(obj);
                 return newObj;
             }
             return null;
-            
+
         }
 
         [HttpPut("{id}")]
@@ -100,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 for (int i = 0; i < list.Count; i++)
                 {
-                    if(list[i].Qty != 0 && list[i].Supplier_Id != null && list[i].Supplier_Id != 0)
+                    if (list[i].Qty != 0 && list[i].Supplier_Id != null && list[i].Supplier_Id != 0)
                     {
                         list[i].Equipment_Id = id;
                         if (list[i].Id != 0)
@@ -112,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
                             await _dBRepository.Add(list[i]);
                         }
                     }
-                    
+
                 }
             }
             return true;

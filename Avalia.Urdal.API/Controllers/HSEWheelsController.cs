@@ -1,18 +1,17 @@
-﻿using System;
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Models;
-using Avalia.Urdal.DAL.Interfaces;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Avalia.Urdal.DAL.Models;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using ProcessDrive.Libs.PDOData;
-using ProcessDrive.Libs.PDOData.Models;
-using Newtonsoft.Json;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -76,6 +75,7 @@ namespace Avalia.Urdal.API.Controllers
                     wheelModel.Circles = new List<HSECircleModel>();
                     List<HSECircleModel> hSECircles = new List<HSECircleModel>();
                     var circles = listOfCircles.Where(x => x.HSEWheelId == hSEWheel.Id);
+                    circles = circles.ToList().OrderBy(x => x.SortOrder_No);
                     var clonedCircles = JsonConvert.SerializeObject(circles);
                     List<HSECircleModel> allHSEWheelCircles = JsonConvert.DeserializeObject<List<HSECircleModel>>(clonedCircles);
 
