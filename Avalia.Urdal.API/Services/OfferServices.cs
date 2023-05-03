@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using OfficeOpenXml;
 using OfficeOpenXml.Style;
 using System;
@@ -22,11 +23,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Offer> _offersRepository;
         private readonly IDBRepository<OfferOrderOverview> _offerOverviewRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
-        private readonly IDBRepository<OfferType> _offerTypeRepository;
 
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<Customer> _customersRepository;
-        private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
@@ -44,22 +43,19 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
-        private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
-        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IConfiguration _configuration;
 
         public OfferServices(IDBRepository<Offer> offersRepository,
             IDBRepository<OfferOrderOverview> offerOverviewRepository,
             IDBRepository<OfferProduct> offerProductsRepository,
-            IDBRepository<Project> projectRepository,
             IDBRepository<Customer> customersRepository,
-            IDBRepository<User> usersRepository,
+            IDBRepository<Project> projectRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderCategory> orderCategoryRepository,
             IDBRepository<OrderType> orderTypeRepository,
-            IDBRepository<OfferType> offerTypeRepository,
             IMapper mapper,
             IAuthServices authServices,
             IModuleFolderServices moduleFolderServices,
@@ -69,6 +65,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderImage> orderImagesRepository,
             IDBRepository<OfferImage> offerImagesRepository,
             IDBRepository<Contact> customerContactsRepository,
+            IConfiguration configuration,
             IDBRepository<CurrencyList> currencyListRepository,
             IWebHostEnvironment hostingEnvironment)
         {
@@ -77,11 +74,7 @@ namespace Avalia.Urdal.API.Services
             _offerOverviewRepository = offerOverviewRepository;
             _offerProductsRepository = offerProductsRepository;
             _projectRepository = projectRepository;
-            _customersRepository = customersRepository;
-            _offerTypeRepository = offerTypeRepository;
-
             _ordersRepository = ordersRepository;
-            _usersRepository = usersRepository;
             _orderProductsRepository = orderProductsRepository;
             _orderOverviewRepository = orderOverviewRepository;
             _orderCategoryRepository = orderCategoryRepository;
@@ -97,9 +90,10 @@ namespace Avalia.Urdal.API.Services
             _orderImagesRepository = orderImagesRepository;
             _offerImagesRepository = offerImagesRepository;
             _currencyListRepository = currencyListRepository;
+            _customersRepository = customersRepository;
 
             _authServices = authServices;
-            _hostingEnvironment = hostingEnvironment;
+            _configuration = configuration;
         }
 
         public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages)
@@ -224,13 +218,13 @@ namespace Avalia.Urdal.API.Services
                     var orderImage = _mapper.Map<OrderImage>(image);
                     orderImage.Id = 0;
                     orderImage.Order_Id = order.Id;
-                    string webRootPath = _hostingEnvironment.WebRootPath;
+                    string webRootPath = _configuration["FilesStorageLocation"];
                     string filePath = webRootPath + orderImage.File_Path;
                     if (File.Exists(filePath))
                     {
                         string fileName = Path.GetFileName(image.File_Path);
-                        string newFilePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), _hostingEnvironment.WebRootPath, order.Id.ToString(), fileName);
-                        string destImagePath = _hostingEnvironment.WebRootPath + newFilePath;
+                        string newFilePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), webRootPath, order.Id.ToString(), fileName);
+                        string destImagePath = webRootPath + newFilePath;
                         if (File.Exists(destImagePath))
                         {
                             File.Delete(destImagePath);
@@ -382,14 +376,14 @@ namespace Avalia.Urdal.API.Services
                     var offerImage = _mapper.Map<OfferImage>(image);
                     offerImage.Id = 0;
                     offerImage.Offer_Id = offer.Id;
-                    string webRootPath = _hostingEnvironment.WebRootPath;
+                    string webRootPath = _configuration["FilesStorageLocation"];
                     string filePath = webRootPath + offerImage.File_Path;
                     if (File.Exists(filePath))
                     {
                         string fileName = Path.GetFileName(image.File_Path);
-                        string newFilePath = ModuleImagesHelper.GetOfferPathAndFilename(_authServices.GetDomain(), _hostingEnvironment.WebRootPath, offer.Id.ToString(), fileName);
-                        string destImagePath = _hostingEnvironment.WebRootPath + newFilePath;
-                        if (File.Exists(destImagePath))
+                        string newFilePath = ModuleImagesHelper.GetOfferPathAndFilename(_authServices.GetDomain(), webRootPath, offer.Id.ToString(), fileName);
+                        string destImagePath = webRootPath + newFilePath;
+                        if(File.Exists(destImagePath))
                         {
                             File.Delete(destImagePath);
                         }
@@ -571,8 +565,8 @@ namespace Avalia.Urdal.API.Services
                                 break;
                         }
 
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = title;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Font.Bold = true;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = title;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Font.Bold = true;
 
                         excelColumnIndex++;
                     }
@@ -612,7 +606,7 @@ namespace Avalia.Urdal.API.Services
                                         if (totalCost != 0)
                                         {
                                             value = totalCost;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
 
                                     }
@@ -623,7 +617,7 @@ namespace Avalia.Urdal.API.Services
                                         if (total_db != 0)
                                         {
                                             value = total_db;
-                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                                         }
                                     }
                                     break;
@@ -632,7 +626,7 @@ namespace Avalia.Urdal.API.Services
                                     break;
                             }
 
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
                             excelColumnIndex++;
                         }
                     }
@@ -667,12 +661,12 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         Color colFromHex = ColorTranslator.FromHtml("#ffbac0");
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
-                        worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.PatternType = ExcelFillStyle.Solid;
+                        worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Fill.BackgroundColor.SetColor(colFromHex);
                         if (value != 0)
                         {
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Value = value;
-                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
                         }
 
                         excelColumnIndex++;

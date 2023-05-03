@@ -2,7 +2,6 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
 using System.IO;
@@ -11,14 +10,14 @@ namespace Avalia.Urdal.API.Services
 {
     public class PasswordResetServices : IPasswordResetServices
     {
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
-        public PasswordResetServices(IWebHostEnvironment hostingEnvironment, //NO DB Reference should be called here
+        //NO DB Reference should be called here
+        public PasswordResetServices(
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration)
         {
-            _hostingEnvironment = hostingEnvironment;
+            _smtpConfiguration = smtpConfiguration;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
         }
@@ -33,8 +32,7 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
             {
                 string systemName = _configuration["SystemName"];
-                string webRootPath = _hostingEnvironment.WebRootPath;
-                string templateFile = webRootPath + "/MailTemplates/PasswordSet.txt";
+                string templateFile = $"{_configuration["FilesStorageLocation"]}MailTemplates/PasswordSet.txt";
                 string body;
                 //Read License template file 
                 using (var sr = new StreamReader(templateFile))

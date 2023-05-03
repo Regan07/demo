@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -29,13 +30,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepo;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IConfiguration _configuration;
 
         public DocumentTemplatesController(IDBRepository<DocumentTemplate> dBRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepo,
             IDocumentManagementServices documentManagementServices,
+            IConfiguration configuration,
             IModuleFolderServices moduleFolderServices)
         {
             _dBRepository = dBRepository;
+            _configuration = configuration;
             _sharePointSettingRepo = sharePointSettingRepo;
             _documentManagementServices = documentManagementServices;
             _moduleFolderServices = moduleFolderServices;

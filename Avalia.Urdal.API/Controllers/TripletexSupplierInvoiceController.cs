@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -28,12 +29,12 @@ namespace Avalia.Urdal.API.Controllers
 
         private readonly IDBRepository<TripletexSupplierInvoice> _commonManipulations;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
-        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IConfiguration _configuration;
         public TripletexSupplierInvoiceController(IDBRepository<TripletexSupplierInvoice> commonManipulations,
             IDBRepository<OrderOverview> orderOverviewRepository,
-            IWebHostEnvironment hostingEnvironment)
+            IConfiguration configuration)
         {
-            _hostingEnvironment = hostingEnvironment;
+            _configuration = configuration;
             _commonManipulations = commonManipulations;
             _orderOverviewRepository = orderOverviewRepository;
         }
@@ -323,7 +324,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ITripletexServices tripletexServices)
         {
             var domain = authServices.GetDomain();
-            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + domain + "/";
+            var filePath = $"{_configuration["FilesStorageLocation"]}SupplierInvoicePreview/{domain}/";
 
             // Delete 2 days before created files
             CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null);
@@ -347,7 +348,7 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<bool> DeleteInvoicePreview(string filename,
             [FromServices] IAuthServices authServices)
         {
-            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + authServices.GetDomain() + "/";
+            var filePath = $"{_configuration["FilesStorageLocation"]}SupplierInvoicePreview/{authServices.GetDomain()}/";
             if (!Directory.Exists(filePath)) return true;
             filePath = filePath + filename;
             if (System.IO.File.Exists(filePath))

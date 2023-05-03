@@ -20,21 +20,18 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly ILoggerManager _logger;
         private readonly IApi1881Configuration _api1881Configuration;
-        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         public Api1881Services(
             IConfiguration configuration,
             ILoggerManager logger,
             IApi1881Configuration api1881Configuration,
-            IWebHostEnvironment hostingEnvironment,
             IAuthServices authServices,
             IDBRepository<SystemConfiguration> systemConfigurationRepository)
         {
             _configuration = configuration;
             _logger = logger;
             _api1881Configuration = api1881Configuration;
-            _hostingEnvironment = hostingEnvironment;
             _authServices = authServices;
             _systemConfigurationRepository = systemConfigurationRepository;
         }
@@ -51,7 +48,7 @@ namespace Avalia.Urdal.API.Services
             string response = null;
             if (_configuration.GetValue<bool>("IsDebugMode"))
             {
-                var filePath = Path.Combine(_hostingEnvironment.WebRootPath, "sample1881response.txt");
+                var filePath = Path.Combine(_configuration["FilesStorageLocation"], "sample1881response.txt");
                 response = File.ReadAllText(filePath);
             }
             else
