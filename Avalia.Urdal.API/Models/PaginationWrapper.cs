@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Models
         public int? EquipmentId { get; set; }
         public List<int> ResponsibleId { get; set; }
         public int ProjectLeadId { get; set; }
-        public int TypeId { get; set; }
+        public List<int> TypeId { get; set; }
         public List<int> Status { get; set; }
         public int? ZipFrom { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
