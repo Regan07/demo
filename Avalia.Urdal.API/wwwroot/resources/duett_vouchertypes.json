@@ -5,7 +5,7 @@
   },
   {
     "Type": 1,
-    "Description": "Nøytral postering"
+    "Description": "NÃ¸ytral postering"
   },
   {
     "Type": 2,
@@ -25,19 +25,19 @@
   },
   {
     "Type": 6,
-    "Description": "Salg: Kontantføring mot kunder "
+    "Description": "Salg: KontantfÃ¸ring mot kunder "
   },
   {
     "Type": 7,
-    "Description": "Mottatt produsentoppgjør "
+    "Description": "Mottatt produsentoppgjÃ¸r "
   },
   {
     "Type": 9,
-    "Description": "Kontantført kjøp/salg "
+    "Description": "KontantfÃ¸rt kjÃ¸p/salg "
   },
   {
     "Type": 12,
-    "Description": "Betaling Leverandører "
+    "Description": "Betaling LeverandÃ¸rer "
   },
   {
     "Type": 13,
@@ -53,11 +53,11 @@
   },
   {
     "Type": 16,
-    "Description": "Kjøp: Kontantføring mot leverandør "
+    "Description": "KjÃ¸p: KontantfÃ¸ring mot leverandÃ¸r "
   },
   {
     "Type": 17,
-    "Description": "Levert produsentoppgjør "
+    "Description": "Levert produsentoppgjÃ¸r "
   },
   {
     "Type": 21,
@@ -65,7 +65,7 @@
   },
   {
     "Type": 22,
-    "Description": "Avg.fri føring "
+    "Description": "Avg.fri fÃ¸ring "
   },
   {
     "Type": 27,
@@ -77,11 +77,11 @@
   },
   {
     "Type": 31,
-    "Description": "Nytt lån "
+    "Description": "Nytt lÃ¥n "
   },
   {
     "Type": 50,
-    "Description": "Lønn fra H&L "
+    "Description": "LÃ¸nn fra H&L "
   },
   {
     "Type": 56,
@@ -105,11 +105,11 @@
   },
   {
     "Type": 61,
-    "Description": "Innbetaling fra kunder (avløserlag) "
+    "Description": "Innbetaling fra kunder (avlÃ¸serlag) "
   },
   {
     "Type": 62,
-    "Description": "Utbetaling til kunder (avløserlag) "
+    "Description": "Utbetaling til kunder (avlÃ¸serlag) "
   },
   {
     "Type": 65,
@@ -209,59 +209,59 @@
   },
   {
     "Type": 109,
-    "Description": "Overført fra s.gr. h/i til s.gr. j"
+    "Description": "OverfÃ¸rt fra s.gr. h/i til s.gr. j"
   },
   {
     "Type": 122,
-    "Description": "Bokført Betaling Kunder "
+    "Description": "BokfÃ¸rt Betaling Kunder "
   },
   {
     "Type": 123,
-    "Description": "Bokført Utg. Faktura "
+    "Description": "BokfÃ¸rt Utg. Faktura "
   },
   {
     "Type": 124,
-    "Description": "Bokført Utg. Kreditnota "
+    "Description": "BokfÃ¸rt Utg. Kreditnota "
   },
   {
     "Type": 125,
-    "Description": "Bokført Utg. Renter/Gebyr "
+    "Description": "BokfÃ¸rt Utg. Renter/Gebyr "
   },
   {
     "Type": 126,
-    "Description": "Bokført Kontantfaktura "
+    "Description": "BokfÃ¸rt Kontantfaktura "
   },
   {
     "Type": 127,
-    "Description": "Bokført Kontantfaktura Betalingskort "
+    "Description": "BokfÃ¸rt Kontantfaktura Betalingskort "
   },
   {
     "Type": 128,
-    "Description": "Bokført Kontantfaktura Kredittkort "
+    "Description": "BokfÃ¸rt Kontantfaktura Kredittkort "
   },
   {
     "Type": 129,
-    "Description": "Bokført Medlemskontingent "
+    "Description": "BokfÃ¸rt Medlemskontingent "
   },
   {
     "Type": 131,
-    "Description": "Bokført betaling lønn "
+    "Description": "BokfÃ¸rt betaling lÃ¸nn "
   },
   {
     "Type": 132,
-    "Description": "Bokført Betaling Leverandører "
+    "Description": "BokfÃ¸rt Betaling LeverandÃ¸rer "
   },
   {
     "Type": 133,
-    "Description": "Bokført Inngående faktura "
+    "Description": "BokfÃ¸rt InngÃ¥ende faktura "
   },
   {
     "Type": 134,
-    "Description": "Bokført Avregning "
+    "Description": "BokfÃ¸rt Avregning "
   },
   {
     "Type": 136,
-    "Description": "Bokført Kontantavregning "
+    "Description": "BokfÃ¸rt Kontantavregning "
   },
   {
     "Type": 148,
@@ -269,11 +269,11 @@
   },
   {
     "Type": 150,
-    "Description": "Bokført lønn "
+    "Description": "BokfÃ¸rt lÃ¸nn "
   },
   {
     "Type": 151,
-    "Description": "Ant. dyr født/Døde "
+    "Description": "Ant. dyr fÃ¸dt/DÃ¸de "
   },
   {
     "Type": 152,
@@ -281,7 +281,7 @@
   },
   {
     "Type": 153,
-    "Description": "Ant. dyr overført "
+    "Description": "Ant. dyr overfÃ¸rt "
   },
   {
     "Type": 191,
@@ -293,19 +293,19 @@
   },
   {
     "Type": 195,
-    "Description": "Overføring privat/egenkapital 11, felles"
+    "Description": "OverfÃ¸ring privat/egenkapital 11, felles"
   },
   {
     "Type": 196,
-    "Description": "Kontantføring fra Type 9 "
+    "Description": "KontantfÃ¸ring fra Type 9 "
   },
   {
     "Type": 197,
-    "Description": "Bokført faktura, MVA "
+    "Description": "BokfÃ¸rt faktura, MVA "
   },
   {
     "Type": 198,
-    "Description": "Automatisk overført "
+    "Description": "Automatisk overfÃ¸rt "
   },
   {
     "Type": 199,
@@ -325,15 +325,15 @@
   },
   {
     "Type": 237,
-    "Description": "Inntektsf. fra tidl. år (ekstraord.avvirkn) "
+    "Description": "Inntektsf. fra tidl. Ã¥r (ekstraord.avvirkn) "
   },
   {
     "Type": 238,
-    "Description": "Oversk. til framføring (ekstraord.avvirkn) "
+    "Description": "Oversk. til framfÃ¸ring (ekstraord.avvirkn) "
   },
   {
     "Type": 239,
-    "Description": "Inntektsført i år (ekstraord.avvirkn) "
+    "Description": "InntektsfÃ¸rt i Ã¥r (ekstraord.avvirkn) "
   },
   {
     "Type": 241,
@@ -345,11 +345,11 @@
   },
   {
     "Type": 243,
-    "Description": "Påkostninger ved nyanskaffelser "
+    "Description": "PÃ¥kostninger ved nyanskaffelser "
   },
   {
     "Type": 244,
-    "Description": "Nedskr. på nyanskaffelser(skl §14-7) "
+    "Description": "Nedskr. pÃ¥ nyanskaffelser(skl Â§14-7) "
   },
   {
     "Type": 245,
@@ -361,7 +361,7 @@
   },
   {
     "Type": 247,
-    "Description": "Inntektsføres i år(skl §14-44) "
+    "Description": "InntektsfÃ¸res i Ã¥r(skl Â§14-44) "
   },
   {
     "Type": 248,
@@ -369,11 +369,11 @@
   },
   {
     "Type": 249,
-    "Description": "Overføring gevinst-/tapskonto (personinnt.) (E-I) "
+    "Description": "OverfÃ¸ring gevinst-/tapskonto (personinnt.) (E-I) "
   },
   {
     "Type": 250,
-    "Description": "Årets avskrivning/evt. innt.-fradragsføring "
+    "Description": "Ã…rets avskrivning/evt. innt.-fradragsfÃ¸ring "
   },
   {
     "Type": 251,
@@ -381,7 +381,7 @@
   },
   {
     "Type": 252,
-    "Description": "Overføring gevinst-/tapskonto(B) "
+    "Description": "OverfÃ¸ring gevinst-/tapskonto(B) "
   },
   {
     "Type": 253,
@@ -401,7 +401,7 @@
   },
   {
     "Type": 257,
-    "Description": "Deltakers andel av gev. ved betinget skattefrih. etter sktl. § 9-3 (2-6)"
+    "Description": "Deltakers andel av gev. ved betinget skattefrih. etter sktl. Â§ 9-3 (2-6)"
   },
   {
     "Type": 258,
@@ -409,7 +409,7 @@
   },
   {
     "Type": 259,
-    "Description": "Inntektsføres i år (kapitalinntekt) "
+    "Description": "InntektsfÃ¸res i Ã¥r (kapitalinntekt) "
   },
   {
     "Type": 260,
@@ -421,11 +421,11 @@
   },
   {
     "Type": 267,
-    "Description": "Overføring gevinst-/tapskonto (kapitalposter) (E-I) "
+    "Description": "OverfÃ¸ring gevinst-/tapskonto (kapitalposter) (E-I) "
   },
   {
     "Type": 268,
-    "Description": "Overføring til saldogruppe j"
+    "Description": "OverfÃ¸ring til saldogruppe j"
   },
   {
     "Type": 269,
@@ -521,7 +521,7 @@
   },
   {
     "Type": 295,
-    "Description": "Overføring privat/egenkapital 11, skatt "
+    "Description": "OverfÃ¸ring privat/egenkapital 11, skatt "
   },
   {
     "Type": 299,
@@ -541,11 +541,11 @@
   },
   {
     "Type": 342,
-    "Description": "Tilgang i året "
+    "Description": "Tilgang i Ã¥ret "
   },
   {
     "Type": 345,
-    "Description": "Avgang i året/kostpris "
+    "Description": "Avgang i Ã¥ret/kostpris "
   },
   {
     "Type": 346,
@@ -553,7 +553,7 @@
   },
   {
     "Type": 348,
-    "Description": "MVA justering resultatført "
+    "Description": "MVA justering resultatfÃ¸rt "
   },
   {
     "Type": 349,
@@ -561,7 +561,7 @@
   },
   {
     "Type": 350,
-    "Description": "Årets avskrivninger (finans/drift) "
+    "Description": "Ã…rets avskrivninger (finans/drift) "
   },
   {
     "Type": 351,
@@ -673,7 +673,7 @@
   },
   {
     "Type": 395,
-    "Description": "Overføring privat/egenkapital 11, finans/drift "
+    "Description": "OverfÃ¸ring privat/egenkapital 11, finans/drift "
   },
   {
     "Type": 398,

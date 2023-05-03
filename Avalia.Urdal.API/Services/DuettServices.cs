@@ -162,7 +162,7 @@ namespace Avalia.Urdal.API.Services
 
             if(File.Exists(voucherTypeJsonFiles))
             {
-                var voucherTypesStr = File.ReadAllText(voucherTypeJsonFiles);
+                var voucherTypesStr = File.ReadAllText(voucherTypeJsonFiles, Encoding.UTF8);
                 voucherTypes = JsonConvert.DeserializeObject<List<VoucherType>>(voucherTypesStr);
             }
 
@@ -210,7 +210,7 @@ namespace Avalia.Urdal.API.Services
             var productLinesVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == productLines.voucherType);
             if (productLinesVoucherObj != null)
             {
-                productLines.description = productLinesVoucherObj.Description;
+                productLines.description = productLinesVoucherObj.Description.Trim();
             }
             productLines.amount = totalSumRoundedValue;
             productLines.dueDate = duettVoucherItem.voucherDate;
@@ -247,7 +247,7 @@ namespace Avalia.Urdal.API.Services
             var taxLineVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == taxLine.voucherType);
             if (taxLineVoucherObj != null)
             {
-                taxLine.description = taxLineVoucherObj.Description;
+                taxLine.description = taxLineVoucherObj.Description.Trim();
             }
             duettVouchers.Add(taxLine);
 
@@ -263,7 +263,7 @@ namespace Avalia.Urdal.API.Services
             var saleAccountLineVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == saleAccountLine.voucherType);
             if (saleAccountLineVoucherObj != null)
             {
-                saleAccountLine.description = saleAccountLineVoucherObj.Description;
+                saleAccountLine.description = saleAccountLineVoucherObj.Description.Trim();
             }
 
             duettVouchers.Add(saleAccountLine);
@@ -279,7 +279,7 @@ namespace Avalia.Urdal.API.Services
                 var roundingVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == roundingLine.voucherType);
                 if (roundingVoucherObj != null)
                 {
-                    roundingLine.description = roundingVoucherObj.Description;
+                    roundingLine.description = roundingVoucherObj.Description.Trim();
                 }
                 duettVouchers.Add(roundingLine);
             }

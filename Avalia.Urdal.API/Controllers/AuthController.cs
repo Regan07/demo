@@ -61,12 +61,12 @@ namespace Avalia.Urdal.API.Controllers
 
             if (System.IO.File.Exists(voucherTypeJsonFiles))
             {
-                var voucherTypesStr = string.Empty;// System.IO.File.ReadAllText(voucherTypeJsonFiles, Encoding.UTF8);
-                using (var sr = new StreamReader(voucherTypeJsonFiles, Encoding.UTF8))
-                {
-                    voucherTypesStr = sr.ReadToEnd();
-                }
+                var voucherTypesStr = System.IO.File.ReadAllText(voucherTypeJsonFiles, Encoding.UTF8);
                 var testObj = JsonConvert.DeserializeObject<List<VoucherType>>(voucherTypesStr);
+                foreach (var item in testObj)
+                {
+                    var str = item.Description.Trim();
+                }
             }
             CommonHelper.ExtractTextBetweenTwoString("Ruban Felix Joshva", "Ruban", "Joshva");
             var test = string.IsNullOrWhiteSpace("      ");
