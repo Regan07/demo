@@ -24,6 +24,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -56,15 +57,21 @@ namespace Avalia.Urdal.API.Controllers
             List<VoucherType> voucherTypes = new();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
 
+            
+
             if (System.IO.File.Exists(voucherTypeJsonFiles))
             {
-                var voucherTypesStr = System.IO.File.ReadAllText(voucherTypeJsonFiles);
+                var voucherTypesStr = string.Empty;// System.IO.File.ReadAllText(voucherTypeJsonFiles, Encoding.UTF8);
+                using (var sr = new StreamReader(voucherTypeJsonFiles, Encoding.UTF8))
+                {
+                    voucherTypesStr = sr.ReadToEnd();
+                }
                 var testObj = JsonConvert.DeserializeObject<List<VoucherType>>(voucherTypesStr);
             }
-
+            CommonHelper.ExtractTextBetweenTwoString("Ruban Felix Joshva", "Ruban", "Joshva");
             var test = string.IsNullOrWhiteSpace("      ");
-            throw new Exception("Test sentry");
-            // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
+            //throw new Exception("Test sentry");
+            //InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
             // var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
             // await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
 
