@@ -1478,6 +1478,7 @@ namespace Avalia.Urdal.API.Services
                 defaultGroupId = productGroupObj.Id;
             }
 
+
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Count > 0)
             {
@@ -1490,6 +1491,17 @@ namespace Avalia.Urdal.API.Services
                     {
                         order = new Order();
                     }
+
+                    // Get currency exchange rate & apply the calculation!
+                    var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
+                    var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                    var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    decimal exchangeRate = 1;
+                    if (currencyExchangeRateObj != null)
+                    {
+                        exchangeRate = (decimal)currencyExchangeRateObj.ExchangeRate;
+                    }
+
                     var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
                     var orderOverviews = orderOverviewsAsync.ToList();
                     //float _breakTime = (float)hours.Where(x => x.Amount <= 0).Sum(s=>s.Amount);//it will be break time
@@ -1610,8 +1622,21 @@ namespace Avalia.Urdal.API.Services
                                     orderOverview = await getHourEarningAndDiscount(worktypeid, orderOverview);
                                 }
 
-                                orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
+                                decimal costPrice = orderOverview.Net_Price ?? 0;
                                 decimal salePrice = orderOverview.Base_Price ?? 0;
+
+                                if (exchangeRate != 1)
+                                {
+                                    costPrice /= exchangeRate;
+                                    salePrice /= exchangeRate;
+
+                                    costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
+                                    salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
+                                    orderOverview.Net_Price = costPrice;
+                                    orderOverview.Base_Price = salePrice;
+                                }
+
+                                orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
                                 decimal qty = orderOverview.To_Invoice ?? 0;
                                 decimal vat = orderOverview.Vat ?? 0;
                                 if (vat != 0)
