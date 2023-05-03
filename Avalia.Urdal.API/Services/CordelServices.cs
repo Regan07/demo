@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Services
             var payload = await mapCordelOrder(order, uniqueId);
             var response = await MakeAPIRequest("POST", "Orders", payload);
             var cordelOrder = JsonConvert.DeserializeObject<CordelOrder>(response);
-            if (cordelOrder != null && cordelOrder.WorkingHours.Count > 0)
+            if (cordelOrder != null && cordelOrder.WorkingHours != null && cordelOrder.WorkingHours.Count > 0)
             {
                 foreach (var workingHour in cordelOrder.WorkingHours)
                 {
