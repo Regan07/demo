@@ -214,10 +214,17 @@ namespace Avalia.Urdal.API.Controllers
                 responsible = string.Join(",", paginationRequest.ResponsibleId);
             }
 
+
+            string type = string.Empty;
+            if (paginationRequest.TypeId != null && paginationRequest.TypeId.Count > 0)
+            {
+                type = JsonConvert.SerializeObject(paginationRequest.TypeId);
+            }
+            parameters.Add("@typeIds", type);
+            
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@responsibleid", responsible);
             parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
-            parameters.Add("@typeid", paginationRequest.TypeId);
             parameters.Add("@search", searchTerm);
 
             string status = string.Empty;

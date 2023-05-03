@@ -108,7 +108,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@customerid", 0);
                 parameters.Add("@responsibleid", "");
                 parameters.Add("@projectleadid", 0);
-                parameters.Add("@typeid", 0);
+                parameters.Add("@typeIds", "");
                 parameters.Add("@search", search_term);
 
                 int offset = 0;
