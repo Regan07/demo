@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<Event> _deviationsRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IAuthServices _authServices;
         public OrderOverviewController(IOrderOverviewServices orderOverviewServices,
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Hour> hoursRepository,
             IDBRepository<Event> deviationsRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
+            IDBRepository<Currency> currencyRepository,
             ISyncForIntegrations syncForIntegrations,
             IAuthServices authServices)
         {
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderProductsRepository = orderProductsRepository;
             _deviationsRepository = deviationsRepository;
             _syncForIntegrations = syncForIntegrations;
+            _currencyRepository = currencyRepository;
 
             //delete temp files older than 1 hr
             CommonHelper.DeleteTempFiles(CommonHelper.GetTempFolderPath(), DateTime.Now.AddHours(-1), null);
@@ -110,12 +113,14 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<OrderOverview>> Post(OrderOverview obj)
         {
+            var orderObj = await _ordersRepository.GetById(obj.Order_Id);
             int userId = _authServices.GetUserId();
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
             obj.Modified_By = userId;
             obj.Modified_On = DateTime.Now;
             obj.Order_Index = Int32.MaxValue;
+
             var newObj = await _dBRepository.Add(obj);
 
             await _syncForIntegrations.SyncOrderProducts(newObj.Order_Id, new List<OrderOverview> { newObj });
@@ -265,11 +270,13 @@ namespace Avalia.Urdal.API.Controllers
             int userId = _authServices.GetUserId();
             List<OrderOverview> result = new List<OrderOverview>();
             var existingItems = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
+            var orderObj = await _ordersRepository.GetById(order_id);
             if (items != null && items.Count > 0)
             {
                 int orderIndex = 0;
-                foreach (var item in items)
+                foreach (var orderviewItem in items)
                 {
+                    var item = CommonHelper.Clone(orderviewItem);
                     orderIndex++;
                     item.Order_Index = orderIndex;
 
@@ -307,7 +314,6 @@ namespace Avalia.Urdal.API.Controllers
             await _orderOverviewServices.MakeSureTheProductExistsInStock(result);
             return result;
         }
-
 
         [HttpPost]
         [Route("create_orderoverview_from_rental")]
@@ -640,7 +646,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("updatecurrency_recalculateprices/{id}")]
         public async Task<ActionResult<bool>> UpdateOrderCurrencyAndRecalculatePrices(
-            [FromServices] IDBRepository<Currency> _currencyRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _ordersRepository.GetSingle(x => x.Id == id);

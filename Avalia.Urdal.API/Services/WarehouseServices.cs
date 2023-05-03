@@ -606,9 +606,9 @@ namespace Avalia.Urdal.API.Services
                             placeholdersTobeReplaced.Add("{payload_number}", order.Number ?? String.Empty);
                             placeholdersTobeReplaced.Add("{payload_orderdate}", order.OrderDate.ToString("dd.MM.yyyy"));
                             var currencyName = string.Empty;
-                            if (customerObj.InvoiceCurrencyId != null)
+                            if (customerObj.CurrencyId != null)
                             {
-                                var currencyObj = allCurrencies.FirstOrDefault(x => x.Id == customerObj.InvoiceCurrencyId);
+                                var currencyObj = allCurrencies.FirstOrDefault(x => x.Id == customerObj.CurrencyId);
                                 if (currencyObj != null)
                                 {
                                     currencyName = currencyObj.Name;
@@ -965,7 +965,7 @@ namespace Avalia.Urdal.API.Services
                         var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.SupplierId);
                         if (customerObj != null)
                         {
-                            productSupplier = new ProductSupplier() { ArticleName = string.Empty, CurrencyId = customerObj.InvoiceCurrencyId }; // allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id);
+                            productSupplier = new ProductSupplier() { ArticleName = string.Empty, CurrencyId = customerObj.CurrencyId }; // allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id);
                         }
                     }
                     if (productSupplier != null)
@@ -1157,9 +1157,9 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (customerObj != null)
                     {
-                        var getCurrencyName = allCurrencies.FirstOrDefault(x => x.Id == customerObj.InvoiceCurrencyId);
+                        var getCurrencyName = allCurrencies.FirstOrDefault(x => x.Id == customerObj.CurrencyId);
                         orderItemsModel.SupplierCurrency = getCurrencyName != null ? getCurrencyName.Name : string.Empty;
-                        orderItemsModel.SupplierCurrencyId = customerObj.InvoiceCurrencyId ?? 0;
+                        orderItemsModel.SupplierCurrencyId = customerObj.CurrencyId ?? 0;
                     }
                 }
                 //var getMaterialIds = new List<int>();
