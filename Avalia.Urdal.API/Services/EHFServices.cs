@@ -31,7 +31,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
         private readonly IAuthServices _authServices;
-        private readonly IHostingEnvironment _hostingEnvironment;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         public EHFServices(
@@ -50,12 +49,11 @@ namespace Avalia.Urdal.API.Services
             _documentManagementServices = documentManagementServices;
             _ehfConfigurationRepository = ehfConfigurationRepository;
             _authServices = authServices;
-            _hostingEnvironment = hostingEnvironment;
             _systemConfigurationRepository = systemConfigurationRepository;
             _currencyListRepository = currencyListRepository;
         }
 
-        public async Task<bool> GenerateEHFInvoiceReport(string filePath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
+        public async Task<bool> GenerateEHFInvoiceReport(string webRootPath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
         {
             try
             {
@@ -154,7 +152,7 @@ namespace Avalia.Urdal.API.Services
                 settings.Indent = true;
                 string fileName = getInvoice.InvoiceEHF.Number != null ? getInvoice.InvoiceEHF.Number : DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
                 string domain = _authServices.GetDomain();
-                string xmlFilePath = $"{filePath}/{domain}/InvoiceXML/";
+                string xmlFilePath = $"{webRootPath}{domain}/InvoiceXML/";
 
                 int projectNumber = 0;
                 if (!string.IsNullOrEmpty(getInvoice.InvoiceEHF.ProjectData))
@@ -394,7 +392,7 @@ namespace Avalia.Urdal.API.Services
         {
             XmlSchemaSet schemas = new XmlSchemaSet();
             var schemaNamespace = "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2";
-            var schemaFileName = Path.Combine(_hostingEnvironment.WebRootPath, "EHFSchema", "PEPPOL-EN16931-UBL.sch");
+            var schemaFileName = Path.Combine(_configuration["FilesStorageLocation"], "EHFSchema", "PEPPOL-EN16931-UBL.sch");
             schemas.Add(null, "https://docs.peppol.eu/poacc/billing/3.0/files/CEN-EN16931-UBL.sch");
 
             XDocument doc = XDocument.Load(fileName);

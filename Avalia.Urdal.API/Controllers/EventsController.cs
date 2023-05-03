@@ -42,7 +42,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IConfiguration _configuration;
         private readonly IErrorTrackerService _errorTrackerService;
-        private readonly IWebHostEnvironment _env;
         private readonly IDeviationServices _deviationServices;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
@@ -54,7 +53,6 @@ namespace Avalia.Urdal.API.Controllers
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
             IErrorTrackerService errorTrackerService,
-            IWebHostEnvironment env,
             IDeviationServices deviationServices)
         {
             _configuration = configuration;
@@ -67,7 +65,6 @@ namespace Avalia.Urdal.API.Controllers
             _sharePointFolderServices = sharePointFolderServices;
             _orderOverviewServices = orderOverviewServices;
             _errorTrackerService = errorTrackerService;
-            _env = env;
             _deviationServices = deviationServices;
         }
 
@@ -461,59 +458,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-        [HttpPost, DisableRequestSizeLimit]
-        [Route("signature_base64")]
-        //this function is not more in the use
-        public async Task<ActionResult<string>> Signature(Base64Image request)
-        {
-            try
-            {
-                //bool _result = false;
-                string filePath = string.Empty;
-                var _event = await _dBRepository.GetById(request.id);
-                if (_event != null)
-                {
-
-                    Regex regex = new Regex(@"^[\w/\:.-]+;base64,");
-                    request.stringBase64 = regex.Replace(request.stringBase64, string.Empty);
-                    byte[] bytes = Convert.FromBase64String(request.stringBase64);
-                    Image img;
-                    using (MemoryStream ms = new MemoryStream(bytes))
-                    {
-
-                        img = Image.FromStream(ms);
-                        //scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
-                        //var img = scaleImage.ScaleByHeight(scaleImage.Height);
-                        //img.SaveAs(this._env.WebRootPath + ordImage.File_Path);
-                        string fileNewName = _event.Id.ToString() + ".png";
-                        filePath = this.GetPathAndFilename(_event.Id.ToString(), fileNewName);
-                        img.Save(this._env.WebRootPath + filePath);
-                        _event.customer_signature = _configuration["WebAPIUrl"] + filePath;
-                        await _dBRepository.Update(_event);
-                        // _result = true;
-                    }
-
-                }
-
-                return _configuration["WebAPIUrl"] + filePath;
-
-            }
-            catch (Exception)
-            {
-                //       return false;
-                throw;
-            }
-        }
-        private string GetPathAndFilename(string projectCode, string filename)
-        {
-
-            string _mainPath = this._env.WebRootPath + "/events/signature/" + projectCode;
-            if (!Directory.Exists(_mainPath))
-            {
-                Directory.CreateDirectory(_mainPath);
-            }
-            return "/events/signature/" + projectCode + "/" + filename;
-        }
+        
         [HttpPost]
         [Route("bulk_save")]
         public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<Event> list)

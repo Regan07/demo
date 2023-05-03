@@ -171,7 +171,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete]
         [Route("delete_pdf_template/{checklist_template_id}")]
         public async Task<ActionResult<bool>> RemoveTemplate(
-             [FromServices] IWebHostEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
              int checklist_template_id)
         {
@@ -187,7 +186,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     // delete the uploaded template
                     var domain = authServices.GetDomain();
-                    string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                    string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
                     var filePath = Path.Combine(templatePath, pdfTemplatePath);
                     if (System.IO.File.Exists(filePath))
                     {
@@ -204,7 +203,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_pdf_template/{checklist_template_id}")]
         public async Task<ActionResult<bool>> Upload(
-             [FromServices] IWebHostEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
              int checklist_template_id)
         {
@@ -217,7 +215,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var domain = authServices.GetDomain();
                     var file = files[0];
-                    string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                    string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
                     if (!Directory.Exists(templatePath))
                     {
                         Directory.CreateDirectory(templatePath);
@@ -255,7 +253,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("download_pdf_template/{checklist_template_id}")]
         public async Task<ActionResult<string>> Download(
-            [FromServices] IWebHostEnvironment hostingEnvironment,
              [FromServices] IAuthServices authServices,
             int checklist_template_id)//file name
         {
@@ -263,7 +260,7 @@ namespace Avalia.Urdal.API.Controllers
             if (checklistObj != null)
             {
                 var domain = authServices.GetDomain();
-                string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
                 if (!Directory.Exists(templatePath))
                 {
                     Directory.CreateDirectory(templatePath);
@@ -296,7 +293,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_pdf/{id}")]
         public async Task<ActionResult<string>> GeneratePdf(
-            [FromServices] IWebHostEnvironment hostingEnvironment,
             [FromServices] IAuthServices authServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISpireDocServices spireDocServices,
@@ -366,7 +362,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         // generate field mapped pdf
                         var domain = authServices.GetDomain();
-                        string templatePath = Path.Combine(hostingEnvironment.WebRootPath, domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                        string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
                         if (!Directory.Exists(templatePath))
                         {
                             Directory.CreateDirectory(templatePath);

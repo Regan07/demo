@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -44,7 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Warehouse> _warehouseRepository;
-        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IConfiguration _configuration;
 
         private int userId = 0;
 
@@ -76,7 +77,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoiceRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<Warehouse> warehouseRepository,
-            IWebHostEnvironment hostingEnvironment
+             IConfiguration configuration
             )
         {
             _sharePointFolderServices = sharePointFolderServices;
@@ -108,7 +109,7 @@ namespace Avalia.Urdal.API.Services
             _expensesRepository = expenseRepository;
             _invoiceRepository = invoiceRepository;
             userId = _authServices.GetUserId();
-            _hostingEnvironment = hostingEnvironment;
+            _configuration = configuration;
             _warehouseRepository = warehouseRepository;
         }
 
@@ -1085,7 +1086,7 @@ namespace Avalia.Urdal.API.Services
 
         public List<SharePointField> GetModuleFieldsByModule(int module)
         {
-            var placeHoldersPath = Path.Combine(_hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
+            var placeHoldersPath = Path.Combine(_configuration["FilesStorageLocation"], "DocumentTemplatePlaceholders");
             List<SharePointField> moduleFields = new List<SharePointField>();
             string moduleName = string.Empty;
             switch (module)

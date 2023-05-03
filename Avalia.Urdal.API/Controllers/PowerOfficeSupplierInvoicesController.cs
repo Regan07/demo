@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Microsoft.Extensions.Configuration;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -25,11 +26,8 @@ namespace Avalia.Urdal.API.Controllers
     {
 
         private readonly IDBRepository<TripletexSupplierInvoice> _commonManipulations;
-        private readonly IWebHostEnvironment _hostingEnvironment;
-        public PowerOfficeSupplierInvoicesController(IDBRepository<TripletexSupplierInvoice> commonManipulations,
-            IWebHostEnvironment hostingEnvironment)
+        public PowerOfficeSupplierInvoicesController(IDBRepository<TripletexSupplierInvoice> commonManipulations)
         {
-            _hostingEnvironment = hostingEnvironment;
             _commonManipulations = commonManipulations;
         }
 
@@ -84,10 +82,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_supplier_invoice_preview/{po_invoice_id}")]
         public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(string po_invoice_id,
             [FromServices] IAuthServices authServices,
+            [FromServices] IConfiguration _configuration,
             [FromServices] IPowerOfficeServices powerOfficeServices)
         {
             var domain = authServices.GetDomain();
-            var filePath = _hostingEnvironment.WebRootPath + "/SupplierInvoicePreview/" + domain + "/";
+            var filePath = $"{_configuration["FilesStorageLocation"]}SupplierInvoicePreview/{domain}/";
 
             // Delete 2 days before created files
             CommonHelper.DeleteTempFiles(filePath, DateTime.Now.AddDays(-2), null);
