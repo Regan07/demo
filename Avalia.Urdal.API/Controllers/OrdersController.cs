@@ -596,9 +596,9 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.CustomerId > 0)
             {
                 var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
-                if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                 {
-                    obj.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                    obj.InvoiceCurrencyId = customerObj.CurrencyId;
                 }
                 else
                 {
@@ -926,9 +926,9 @@ namespace Avalia.Urdal.API.Controllers
 
                                 obj.CustomerPhone = customerObj.Phone;
                                 obj.CustomerEmail = customerObj.Email;
-                                if (customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                                if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                                 {
-                                    obj.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                                    obj.InvoiceCurrencyId = customerObj.CurrencyId;
                                 } else
                                 {
                                     obj.InvoiceCurrencyId = nokCurrency.Id;
@@ -1273,9 +1273,9 @@ namespace Avalia.Urdal.API.Controllers
                     if (obj.CustomerId > 0)
                     {
                         var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
-                        if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                        if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                         {
-                            obj.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                            obj.InvoiceCurrencyId = customerObj.CurrencyId;
                         }
                         else
                         {

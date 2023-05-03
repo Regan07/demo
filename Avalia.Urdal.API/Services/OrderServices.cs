@@ -1418,9 +1418,9 @@ namespace Avalia.Urdal.API.Services
 
                 if (order.Id == 0)
                 {
-                    if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                    if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                     {
-                        order.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                        order.InvoiceCurrencyId = customerObj.CurrencyId;
                     } else
                     {
                         var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);

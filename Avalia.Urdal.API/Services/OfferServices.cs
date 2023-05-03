@@ -135,9 +135,9 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     var customerObj = await _customersRepository.GetSingle(x => x.Id == order.CustomerId);
-                    if (customerObj != null && customerObj.InvoiceCurrencyId != null && customerObj.InvoiceCurrencyId > 0)
+                    if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                     {
-                        order.InvoiceCurrencyId = customerObj.InvoiceCurrencyId;
+                        order.InvoiceCurrencyId = customerObj.CurrencyId;
                     }
                     else
                     {
