@@ -2991,7 +2991,6 @@ namespace Avalia.Urdal.API.Services
                         }
                         .product_section {
                             border: 1px solid #797979;
-                            margin-bottom: 2rem;
                         }
                         .bottom-right-section {
                             border-top: 1px solid #797979;
