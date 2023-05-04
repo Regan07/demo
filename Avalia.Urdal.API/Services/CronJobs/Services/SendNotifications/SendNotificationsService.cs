@@ -8,6 +8,8 @@ using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,6 +21,8 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<NotificationsQueueEmail> _notificationsQueueEmail;
+        private readonly IDBRepository<Expertise> _expertiseRepo;
+        private readonly IDBRepository<User> _userRepo;
         private readonly IReminderProcedureRepository _reminderProcedure;
         private readonly INotificationTypesService _notificationTemplateService;
         private readonly string _in_process = "in-process";
@@ -33,6 +37,8 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
             _notificationsQueueEmail = new DBRepository<NotificationsQueueEmail>(_configuration, dbName);
+            _expertiseRepo = new DBRepository<Expertise>(_configuration, dbName);
+            _userRepo = new DBRepository<User>(_configuration, dbName);
             _reminderProcedure = new ReminderProcedureRepository(_configuration, dbName);
             _notificationTemplateService = new NotificationTypesService(_configuration, dbName);
         }
@@ -167,41 +173,61 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
         private async Task<ResultBase> Send_Expertise_Expires_Reminder_NotificationEmail(NotificationsQueueEmail model)
         {
             ResultBase _emailResult = new ResultBase();
-            string toEmailAddress = string.Empty;
-            List<string> _toEmailList = new List<string>();
-            List<string> _ccEmailList = new List<string>();
-            //
-            var _mailData = await _reminderProcedure.GetExpertiseEmails_ById(model.Rel_Id);
-            if (_mailData != null)
-            {
-                toEmailAddress = _mailData.ToEmailAddress;
-                _toEmailList.Add(_mailData.ToEmailAddress);
-            }
-            //get admin users emails
-            var _adminEmails = await _reminderProcedure.GetEmail_Address_By_Role_Id(1);//role id=1 admin
-            foreach (var admin in _adminEmails)
-            {
-                _ccEmailList.Add(admin.ToEmailAddress);
-            }
+            List<string> to = new List<string>();
+            List<string> cc = new List<string>();
+            var expertiseObj = await _expertiseRepo.GetById(model.Rel_Id);
+            _emailResult.status = false;
 
-            if (_toEmailList.Count > 0)
+            if (expertiseObj != null)
             {
-                //get email body
-                var _messageBody = await _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
+                var allUsers = await _userRepo.GetAll();
+                if (expertiseObj.UserId > 0)
+                {
+                    var userObj = allUsers.FirstOrDefault(x => x.Id == expertiseObj.UserId);
+                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                    {
+                        to.Add(userObj.Email);
+                    }
+                }
+                if (!string.IsNullOrEmpty(expertiseObj.NotifyTo))
+                {
+                    try
+                    {
+                        var notifyTo = JsonConvert.DeserializeObject<List<int>>(expertiseObj.NotifyTo);
+                        if (notifyTo != null && notifyTo.Count > 0)
+                        {
+                            cc = allUsers.Where(x => notifyTo.Contains(x.Id) && !string.IsNullOrEmpty(x.Email)).Select(x => x.Email).ToList();
+                        }
+                    } 
+                    catch
+                    {
 
-                string _emailBody = _messageBody.EmailTemplate.Replace("{Title}", _mailData.Title).Replace("{ExpireDate}", _mailData.Expires.Date.ToString("dd.MM.yyyy"));
+                    }
+                }
 
-                _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, _toEmailList, _ccEmailList, null, "Expertise expires reminder for " + _mailData.Title, _emailBody, null);
-                _emailResult.errorMessage = _emailResult.errorMessage + "|" + toEmailAddress;
-                return _emailResult;
+                if (to.Count > 0)
+                {
+                    //get email body
+                    string expertiseTitle = string.IsNullOrEmpty(expertiseObj.Title) ? "N/A" : expertiseObj.Title;
+                    string expertiseExpiresDate = expertiseObj.Expires != null ? expertiseObj.Expires.Value.ToString("dd.MM.yyyy") : string.Empty;
 
-            }
-            else
+                    var _messageBody = await _notificationTemplateService.GetNotificationTemplateByCode(Enum_NotificationCode.Expertise_Expires_Reminder);
+
+                    string body = _messageBody.EmailTemplate.Replace("{Title}", expertiseTitle).Replace("{ExpireDate}", expertiseExpiresDate);
+                    string subject = "Expertise expires reminder for " + expertiseObj.Title;
+                    _emailResult = MailSender.SendMailWithReults(_smtpConfiguration, _smtpConfiguration.From, to, cc, null, subject, body, null);
+                    _emailResult.errorMessage = _emailResult.errorMessage + "|" + to.FirstOrDefault();
+                }
+                else
+                {
+                    _emailResult.errorMessage = "no email address is available for send an email for expertise expires reminder id #" + model.Rel_Id.ToString();
+                }
+            } else
             {
-                _emailResult.status = false;
-                _emailResult.errorMessage = "no email address is available for send an email for expertise expires reminder id #" + model.Rel_Id.ToString();
-                return _emailResult;
+                _emailResult.errorMessage = "Not found: expertise expires reminder id #" + model.Rel_Id.ToString();
             }
+            return _emailResult;
+
 
 
         }
