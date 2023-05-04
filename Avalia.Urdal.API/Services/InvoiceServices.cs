@@ -2247,7 +2247,7 @@ namespace Avalia.Urdal.API.Services
                     getContent += "</tr>";
                     if (!string.IsNullOrEmpty(item.Comments))
                     {
-                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td><td style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
+                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='${headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
                     }
                 }
 
@@ -2558,7 +2558,7 @@ namespace Avalia.Urdal.API.Services
                     getContent += "</tr>";
                     if (!string.IsNullOrEmpty(item.Comments))
                     {
-                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td><td style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
+                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='${headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
                     }
                     // find mva-sats - if atleast one has 25% then 25% or 0%
                     if (invoiceItems.Any(x => x.Vat >= 25))
@@ -2885,7 +2885,7 @@ namespace Avalia.Urdal.API.Services
                 getContent += "</tr>";
                 if (!string.IsNullOrEmpty(item.Comments))
                 {
-                    getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td><td style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
+                    getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='${headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
                 }
             }
 
