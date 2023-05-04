@@ -1,0 +1,686 @@
+[
+  {
+    "Type": 0,
+    "Description": "Inng.balanse (felles)"
+  },
+  {
+    "Type": 1,
+    "Description": "Nøytral postering"
+  },
+  {
+    "Type": 2,
+    "Description": "Betaling Kunder"
+  },
+  {
+    "Type": 3,
+    "Description": "Utg.Faktura"
+  },
+  {
+    "Type": 4,
+    "Description": "Utg.Kreditnota"
+  },
+  {
+    "Type": 5,
+    "Description": "Utg.Rentenota "
+  },
+  {
+    "Type": 6,
+    "Description": "Salg: Kontantføring mot kunder "
+  },
+  {
+    "Type": 7,
+    "Description": "Mottatt produsentoppgjør "
+  },
+  {
+    "Type": 9,
+    "Description": "Kontantført kjøp/salg "
+  },
+  {
+    "Type": 12,
+    "Description": "Betaling Leverandører "
+  },
+  {
+    "Type": 13,
+    "Description": "Inng.Faktura "
+  },
+  {
+    "Type": 14,
+    "Description": "Inng.Kreditnota "
+  },
+  {
+    "Type": 15,
+    "Description": "Inng.Rentenota "
+  },
+  {
+    "Type": 16,
+    "Description": "Kjøp: Kontantføring mot leverandør "
+  },
+  {
+    "Type": 17,
+    "Description": "Levert produsentoppgjør "
+  },
+  {
+    "Type": 21,
+    "Description": "Nettopostering 1"
+  },
+  {
+    "Type": 22,
+    "Description": "Avg.fri føring "
+  },
+  {
+    "Type": 27,
+    "Description": "Kapital innt/utg "
+  },
+  {
+    "Type": 30,
+    "Description": "Periodiseringer "
+  },
+  {
+    "Type": 31,
+    "Description": "Nytt lån "
+  },
+  {
+    "Type": 50,
+    "Description": "Lønn fra H&L "
+  },
+  {
+    "Type": 56,
+    "Description": "Tilskudd skogbruk "
+  },
+  {
+    "Type": 57,
+    "Description": "Forskudd fra medlem "
+  },
+  {
+    "Type": 58,
+    "Description": "Refusjon ferie/fritid fra NIT "
+  },
+  {
+    "Type": 59,
+    "Description": "Refusjon sykdom "
+  },
+  {
+    "Type": 60,
+    "Description": "Annen refusjon "
+  },
+  {
+    "Type": 61,
+    "Description": "Innbetaling fra kunder (avløserlag) "
+  },
+  {
+    "Type": 62,
+    "Description": "Utbetaling til kunder (avløserlag) "
+  },
+  {
+    "Type": 65,
+    "Description": "Inng.Rentenota(Kunder) "
+  },
+  {
+    "Type": 66,
+    "Description": "Fri "
+  },
+  {
+    "Type": 70,
+    "Description": "Fri "
+  },
+  {
+    "Type": 71,
+    "Description": "Fri "
+  },
+  {
+    "Type": 72,
+    "Description": "Fri "
+  },
+  {
+    "Type": 73,
+    "Description": "Fri "
+  },
+  {
+    "Type": 74,
+    "Description": "Fri "
+  },
+  {
+    "Type": 75,
+    "Description": "Fri "
+  },
+  {
+    "Type": 76,
+    "Description": "Fri "
+  },
+  {
+    "Type": 77,
+    "Description": "Fri "
+  },
+  {
+    "Type": 78,
+    "Description": "Fri "
+  },
+  {
+    "Type": 79,
+    "Description": "Fri "
+  },
+  {
+    "Type": 80,
+    "Description": "Fri "
+  },
+  {
+    "Type": 81,
+    "Description": "Fri "
+  },
+  {
+    "Type": 82,
+    "Description": "Fri "
+  },
+  {
+    "Type": 83,
+    "Description": "Fri "
+  },
+  {
+    "Type": 84,
+    "Description": "Fri "
+  },
+  {
+    "Type": 85,
+    "Description": "Fri "
+  },
+  {
+    "Type": 86,
+    "Description": "Fri "
+  },
+  {
+    "Type": 87,
+    "Description": "Fri "
+  },
+  {
+    "Type": 88,
+    "Description": "Fri "
+  },
+  {
+    "Type": 89,
+    "Description": "Fri "
+  },
+  {
+    "Type": 101,
+    "Description": "Bevegelse i perioden, felles "
+  },
+  {
+    "Type": 102,
+    "Description": "Avstemming "
+  },
+  {
+    "Type": 109,
+    "Description": "Overført fra s.gr. h/i til s.gr. j"
+  },
+  {
+    "Type": 122,
+    "Description": "Bokført Betaling Kunder "
+  },
+  {
+    "Type": 123,
+    "Description": "Bokført Utg. Faktura "
+  },
+  {
+    "Type": 124,
+    "Description": "Bokført Utg. Kreditnota "
+  },
+  {
+    "Type": 125,
+    "Description": "Bokført Utg. Renter/Gebyr "
+  },
+  {
+    "Type": 126,
+    "Description": "Bokført Kontantfaktura "
+  },
+  {
+    "Type": 127,
+    "Description": "Bokført Kontantfaktura Betalingskort "
+  },
+  {
+    "Type": 128,
+    "Description": "Bokført Kontantfaktura Kredittkort "
+  },
+  {
+    "Type": 129,
+    "Description": "Bokført Medlemskontingent "
+  },
+  {
+    "Type": 131,
+    "Description": "Bokført betaling lønn "
+  },
+  {
+    "Type": 132,
+    "Description": "Bokført Betaling Leverandører "
+  },
+  {
+    "Type": 133,
+    "Description": "Bokført Inngående faktura "
+  },
+  {
+    "Type": 134,
+    "Description": "Bokført Avregning "
+  },
+  {
+    "Type": 136,
+    "Description": "Bokført Kontantavregning "
+  },
+  {
+    "Type": 148,
+    "Description": "Justering av inng. MVA "
+  },
+  {
+    "Type": 150,
+    "Description": "Bokført lønn "
+  },
+  {
+    "Type": 151,
+    "Description": "Ant. dyr født/Døde "
+  },
+  {
+    "Type": 152,
+    "Description": "Ant. dyr pelset "
+  },
+  {
+    "Type": 153,
+    "Description": "Ant. dyr overført "
+  },
+  {
+    "Type": 191,
+    "Description": "Periodisering"
+  },
+  {
+    "Type": 192,
+    "Description": "Periodisering"
+  },
+  {
+    "Type": 195,
+    "Description": "Overføring privat/egenkapital 11, felles"
+  },
+  {
+    "Type": 196,
+    "Description": "Kontantføring fra Type 9 "
+  },
+  {
+    "Type": 197,
+    "Description": "Bokført faktura, MVA "
+  },
+  {
+    "Type": 198,
+    "Description": "Automatisk overført "
+  },
+  {
+    "Type": 199,
+    "Description": "Automatpostering "
+  },
+  {
+    "Type": 200,
+    "Description": "Inng. balanse (bare skatt) "
+  },
+  {
+    "Type": 201,
+    "Description": "Internpostering (bare skatt) "
+  },
+  {
+    "Type": 202,
+    "Description": "Bevegelse i perioden, skatt "
+  },
+  {
+    "Type": 237,
+    "Description": "Inntektsf. fra tidl. år (ekstraord.avvirkn) "
+  },
+  {
+    "Type": 238,
+    "Description": "Oversk. til framføring (ekstraord.avvirkn) "
+  },
+  {
+    "Type": 239,
+    "Description": "Inntektsført i år (ekstraord.avvirkn) "
+  },
+  {
+    "Type": 241,
+    "Description": "Nedskr. verdi ved utskilte dr.midler "
+  },
+  {
+    "Type": 242,
+    "Description": "Kostpris ved nyanskaffelser "
+  },
+  {
+    "Type": 243,
+    "Description": "Påkostninger ved nyanskaffelser "
+  },
+  {
+    "Type": 244,
+    "Description": "Nedskr. på nyanskaffelser(skl §14-7) "
+  },
+  {
+    "Type": 245,
+    "Description": "Off. tilskudd ol forb. med nyanskaff. "
+  },
+  {
+    "Type": 246,
+    "Description": "Vederlag ved realisasjon/oms.verdi "
+  },
+  {
+    "Type": 247,
+    "Description": "Inntektsføres i år(skl §14-44) "
+  },
+  {
+    "Type": 248,
+    "Description": "Justering av inng. MVA "
+  },
+  {
+    "Type": 249,
+    "Description": "Overføring gevinst-/tapskonto (personinnt.) (E-I) "
+  },
+  {
+    "Type": 250,
+    "Description": "Årets avskrivning/evt. innt.-fradragsføring "
+  },
+  {
+    "Type": 251,
+    "Description": "Ovf. gevinst-/tapskonto (personinnt.) ikke avskr "
+  },
+  {
+    "Type": 252,
+    "Description": "Overføring gevinst-/tapskonto(B) "
+  },
+  {
+    "Type": 253,
+    "Description": "Gevinst ved realisasjon av hel buskap "
+  },
+  {
+    "Type": 254,
+    "Description": "Andre betinget skattefrie avsetninger "
+  },
+  {
+    "Type": 255,
+    "Description": "Deltakers ovf. fra diff. saldi ved ovgang. Nettoligning "
+  },
+  {
+    "Type": 256,
+    "Description": "Differense delt. andel av oppreg.verdi og bokf. verdi i 1992 v/ realisasjon"
+  },
+  {
+    "Type": 257,
+    "Description": "Deltakers andel av gev. ved betinget skattefrih. etter sktl. § 9-3 (2-6)"
+  },
+  {
+    "Type": 258,
+    "Description": "Ovf. gevinst-/tapskonto (kapitalposter) ikke avskr "
+  },
+  {
+    "Type": 259,
+    "Description": "Inntektsføres i år (kapitalinntekt) "
+  },
+  {
+    "Type": 260,
+    "Description": "Endring varelager "
+  },
+  {
+    "Type": 262,
+    "Description": "Endring nedskrivning kundefordringer "
+  },
+  {
+    "Type": 267,
+    "Description": "Overføring gevinst-/tapskonto (kapitalposter) (E-I) "
+  },
+  {
+    "Type": 268,
+    "Description": "Overføring til saldogruppe j"
+  },
+  {
+    "Type": 269,
+    "Description": "StTypeavskrivning i saldogruppe d"
+  },
+  {
+    "Type": 270,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 271,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 272,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 273,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 274,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 275,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 276,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 277,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 278,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 279,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 280,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 281,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 282,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 283,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 284,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 285,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 286,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 287,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 288,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 289,
+    "Description": "Valgfrie Typeer skatt "
+  },
+  {
+    "Type": 291,
+    "Description": "Periodisering"
+  },
+  {
+    "Type": 292,
+    "Description": "Periodisering"
+  },
+  {
+    "Type": 295,
+    "Description": "Overføring privat/egenkapital 11, skatt "
+  },
+  {
+    "Type": 299,
+    "Description": "Automatpostering skatt "
+  },
+  {
+    "Type": 300,
+    "Description": "Inng. balanse finans/drift "
+  },
+  {
+    "Type": 301,
+    "Description": "Periodisering/disponering finans/drift "
+  },
+  {
+    "Type": 302,
+    "Description": "Bevegelse i perioden, finans/drift "
+  },
+  {
+    "Type": 342,
+    "Description": "Tilgang i året "
+  },
+  {
+    "Type": 345,
+    "Description": "Avgang i året/kostpris "
+  },
+  {
+    "Type": 346,
+    "Description": "Nedskrivningstilskudd (drift) "
+  },
+  {
+    "Type": 348,
+    "Description": "MVA justering resultatført "
+  },
+  {
+    "Type": 349,
+    "Description": "Gevinst/tap (drift) "
+  },
+  {
+    "Type": 350,
+    "Description": "Årets avskrivninger (finans/drift) "
+  },
+  {
+    "Type": 351,
+    "Description": "Ekstraord. Nedskrivninger "
+  },
+  {
+    "Type": 352,
+    "Description": "Reversering av nedskrivninger(oppskrivning) "
+  },
+  {
+    "Type": 360,
+    "Description": "Endring varelager "
+  },
+  {
+    "Type": 361,
+    "Description": "Varer ukurans "
+  },
+  {
+    "Type": 362,
+    "Description": "Varer prisfallrisiko "
+  },
+  {
+    "Type": 370,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 371,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 372,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 373,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 374,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 375,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 376,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 377,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 378,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 379,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 380,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 381,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 382,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 383,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 384,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 385,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 386,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 387,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 388,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 389,
+    "Description": "Valgfrie Typeer Drift/Finans "
+  },
+  {
+    "Type": 391,
+    "Description": "Periodisering"
+  },
+  {
+    "Type": 392,
+    "Description": "Periodisering"
+  },
+  {
+    "Type": 395,
+    "Description": "Overføring privat/egenkapital 11, finans/drift "
+  },
+  {
+    "Type": 398,
+    "Description": "Automatpostering Drift/Finans "
+  },
+  {
+    "Type": 399,
+    "Description": "Automatpostering Drift/Finans "
+  }
+]

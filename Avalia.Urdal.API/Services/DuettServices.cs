@@ -4,9 +4,12 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Dapper;
+using Microsoft.AspNetCore.Hosting;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -23,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
+        private readonly IHostingEnvironment _hostingEnvironment;
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
@@ -30,7 +34,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customerRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBProcedureRepository dBProcedureRepository,
-            ILoggerManager logger)
+            ILoggerManager logger,
+            IHostingEnvironment hostingEnvironment)
         {
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
@@ -39,6 +44,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
+            _hostingEnvironment = hostingEnvironment;
         }
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
         {
@@ -151,6 +157,15 @@ namespace Avalia.Urdal.API.Services
         {
             var duettConfiguration = await getDuettConfiguration();
 
+            List<VoucherType> voucherTypes = new List<VoucherType>();
+            var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
+
+            if(File.Exists(voucherTypeJsonFiles))
+            {
+                var voucherTypesStr = File.ReadAllText(voucherTypeJsonFiles, Encoding.UTF8);
+                voucherTypes = JsonConvert.DeserializeObject<List<VoucherType>>(voucherTypesStr);
+            }
+
             var parameters = new DynamicParameters();
             parameters.Add("@invoice_id", invoice.Id);
             var getInvoice = await _dBProcedureRepository.GetInvoiceEHFResult(parameters);
@@ -192,7 +207,11 @@ namespace Avalia.Urdal.API.Services
                 productLines.voucherType = duettConfiguration.CreditNoteVoucherType ?? 4; // 3 - invoice, 4 - credit note 
             }
 
-            productLines.description = invoice.Comments;
+            var productLinesVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == productLines.voucherType);
+            if (productLinesVoucherObj != null)
+            {
+                productLines.description = productLinesVoucherObj.Description.Trim();
+            }
             productLines.amount = totalSumRoundedValue;
             productLines.dueDate = duettVoucherItem.voucherDate;
 
@@ -223,10 +242,13 @@ namespace Avalia.Urdal.API.Services
             var taxLine = new DuettVoucherLines();
             taxLine.accountNumber = duettConfiguration.TaxtLineAccountCode;
             taxLine.voucherType = duettConfiguration.TaxLineVoucherType ?? 1;
-
             taxLine.amount = sumMva * -1;
-            taxLine.description = invoice.Comments;
             taxLine.taxCode = duettConfiguration.TaxLineVatCode;
+            var taxLineVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == taxLine.voucherType);
+            if (taxLineVoucherObj != null)
+            {
+                taxLine.description = taxLineVoucherObj.Description.Trim();
+            }
             duettVouchers.Add(taxLine);
 
             //add the saleaccount voucher item
@@ -238,7 +260,12 @@ namespace Avalia.Urdal.API.Services
                 saleAccountLine.voucherType = duettConfiguration.SaleAccountVoucherTypeForCreditNote ?? 1;
             }
             saleAccountLine.amount = sumExVat * -1;
-            saleAccountLine.description = invoice.Comments;
+            var saleAccountLineVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == saleAccountLine.voucherType);
+            if (saleAccountLineVoucherObj != null)
+            {
+                saleAccountLine.description = saleAccountLineVoucherObj.Description.Trim();
+            }
+
             duettVouchers.Add(saleAccountLine);
 
             if(roundValue != 0)
@@ -248,7 +275,12 @@ namespace Avalia.Urdal.API.Services
                 roundingLine.accountNumber = duettConfiguration.RoundingValueAccountCode;
                 roundingLine.voucherType = duettConfiguration.RoundingValueVoucherType ?? 1;
                 roundingLine.amount = roundValue;
-                roundingLine.description = invoice.Comments;
+
+                var roundingVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == roundingLine.voucherType);
+                if (roundingVoucherObj != null)
+                {
+                    roundingLine.description = roundingVoucherObj.Description.Trim();
+                }
                 duettVouchers.Add(roundingLine);
             }
 
