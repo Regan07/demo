@@ -144,13 +144,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Expertise>> Put(int id, [FromServices] IAuthServices authServices,
-                 [FromBody] Dictionary<string, object> parameters)
+                 [FromBody] Expertise parameters)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 string oldTitle = obj.Title;
-                var newObj = await _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(parameters);
 
                 newObj = await _sharePointFolderServices.SyncExpertiseFolder(newObj);
 
