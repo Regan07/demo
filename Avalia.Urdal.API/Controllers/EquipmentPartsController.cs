@@ -78,8 +78,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save/{id}")]
-        public async Task<ActionResult<bool>> BulkUpdate(int id, [FromBody] List<EquipmentPart> list)
+        public async Task<ActionResult<List<EquipmentPart>>> BulkUpdate(int id, [FromBody] List<EquipmentPart> list)
         {
+            var result = new List<EquipmentPart>();
             if (list != null)
             {
                 for (int i = 0; i < list.Count; i++)
@@ -87,18 +88,20 @@ namespace Avalia.Urdal.API.Controllers
                     if (!string.IsNullOrEmpty(list[i].Model) || !string.IsNullOrEmpty(list[i].Description) || !string.IsNullOrEmpty(list[i].SerialNumber))
                     {
                         list[i].EquipmentId = id;
+                        var obj = new EquipmentPart();
                         if (list[i].Id != 0)
                         {
-                            await _commonManipulations.Update(list[i]);
+                            obj = await _commonManipulations.Update(list[i]);
                         }
                         else
                         {
-                            await _commonManipulations.Add(list[i]);
+                            obj = await _commonManipulations.Add(list[i]);
                         }
+                        result.Add(obj);
                     }
                 }
             }
-            return true;
+            return result;
         }
 
         [HttpDelete("{id}")]
