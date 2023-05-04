@@ -1031,3 +1031,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'timer', N'dateOfWork', N'Date of work', N'Dato arbeidet', N'Date of work', N'Date of work')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'hse' AND [Key] = 'notifyTo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'hse', N'notifyTo', N'Notify to', N'Notify to', N'Notify to', N'Notify to')
+END;
