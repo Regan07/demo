@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -192,7 +193,7 @@ namespace Avalia.Urdal.API.Services
                 voucherSerieStartnumber = duettConfiguration.VoucherSeriesStartNumber ?? 1
             };
 
-            var customerRef = await _customerRepository.GetSingle(x => x.Id == invoice.Customer_Id);
+            var customerRef = await _customerRepository.GetById(invoice.Customer_Id ?? 0);
             if (customerRef == null)
             {
                 throw new Exception("Respective customer is not found!");
@@ -218,6 +219,17 @@ namespace Avalia.Urdal.API.Services
             if (invoice.Number != null)
             {
                 productLines.refNumber = invoice.Number.Value.ToString();
+            }
+
+            if(customerRef != null && (customerRef.Duett_Id == null || customerRef.Duett_Id == 0))
+            {
+                //check if the customer is in sync, if not sync it
+                var newContactObj = await SyncCustomer(customerRef);
+                if (newContactObj != null && newContactObj.id > 0)
+                {
+                    customerRef.Duett_Id = newContactObj.id;
+                    customerRef = await _customerRepository.Update(customerRef);
+                }
             }
 
             if (customerRef != null && customerRef.Duett_Id > 0)
