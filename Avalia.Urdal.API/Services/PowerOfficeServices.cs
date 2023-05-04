@@ -1086,7 +1086,7 @@ namespace Avalia.Urdal.API.Services
                     string External_Id = await getInvoiceItemExternal_IdFromProductOrWorkType(item.Product_Id);
                     if (!string.IsNullOrEmpty(External_Id))
                     {
-                        if(powerOfficeProducts == null)
+                        if (powerOfficeProducts == null)
                         {
                             powerOfficeProducts = api.Product.Get().ToList();
                         }
@@ -1141,7 +1141,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         invoiceItem.VatCode = vatType.Id.ToString();
                     }
-                   
+
 
                     lines.Add(invoiceItem);
                 }
