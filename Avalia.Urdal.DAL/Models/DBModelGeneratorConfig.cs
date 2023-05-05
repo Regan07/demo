@@ -744,6 +744,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Cordel_Id { get; set; }
         public virtual string HR_ResponsibleIds { get; set; }
         public virtual bool? VisibleForResourcePlanner { get; set; }
+        public virtual bool? IsSystemUser { get; set; }
     }
 
     /// <summary>
@@ -1197,6 +1198,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasSimplifiedCustomerForm { get; set; }
         public virtual int? Order_Confirmation_Pdf_Template_File_Id { get; set; }
         public virtual bool? DontGenerateKidInInvoice { get; set; }
+        public virtual string DefaultCurrency { get; set; }
     }
 
     /// <summary>
