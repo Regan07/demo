@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Models
         public static string CCSHEET_TYPE_FULL = "full";
         public static string CCSHEET_TYPE_QUICK = "quick";
 
-        public static string CURRENCY_NOK = "NOK";
+       // public static string CURRENCY_NOK = "NOK";
 
         public static string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public static string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";

@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderImage> _orderImagesRepository;
         private readonly IDBRepository<OfferImage> _offerImagesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly ICurrencyServices _currencyServices;
 
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> customerContactsRepository,
             IConfiguration configuration,
             IDBRepository<CurrencyList> currencyListRepository,
+            ICurrencyServices currencyServices,
             IWebHostEnvironment hostingEnvironment)
         {
             _mapper = mapper;
@@ -92,6 +94,8 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = currencyListRepository;
             _customersRepository = customersRepository;
 
+            _currencyServices = currencyServices;
+
             _authServices = authServices;
             _configuration = configuration;
         }
@@ -109,7 +113,8 @@ namespace Avalia.Urdal.API.Services
             order.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
             if (offerObj.Customer_Id != null)
             {
-                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
 
                 order.CustomerId = offerObj.Customer_Id ?? 0;

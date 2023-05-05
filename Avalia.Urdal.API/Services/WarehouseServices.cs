@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Stock> _stockManipulations;
         private readonly IDBRepository<Order> _saleOrdersRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
+        private readonly ICurrencyServices _currencyServices;
 
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
@@ -75,6 +76,7 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<ProductUnit> unitsRepository,
              IDBRepository<Product> productRepository,
              IDBRepository<CommonSetting> commonSettingRepository,
+             ICurrencyServices currencyServices,
 
              IDBRepository<WarehouseReceivedOrder> receivedOrderManipulations,
              IDBRepository<WarehouseOrder> orderManipulations,
@@ -111,6 +113,7 @@ namespace Avalia.Urdal.API.Services
             _stockManipulations = stockManipulations;
             _adjustOrderManipulations = adjustOrderManipulations;
             _saleOrdersRepository = saleOrdersRepository;
+            _currencyServices = currencyServices;
 
             _configuration = configuration;
             _logger = logger;
@@ -360,21 +363,22 @@ namespace Avalia.Urdal.API.Services
                     {
                         worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(sumVal, true);
                     }
-                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = "NOK";
+                    var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = defaultCurrency;
 
                     // tax column
                     row++;
                     worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "VAT 25%";
                     var vatValue = sumVal * 0.25; // 25%
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(vatValue, true);
-                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = "NOK";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = defaultCurrency;
 
                     // tax column
                     row++;
                     worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "Total incl. vat";
                     var grandValue = sumVal + vatValue; // 25%
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(grandValue, true);
-                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = "NOK";
+                    worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = defaultCurrency;
                 }
 
                 for (int i = 1; i < 9; i++)
