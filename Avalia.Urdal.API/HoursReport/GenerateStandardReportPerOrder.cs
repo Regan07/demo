@@ -193,7 +193,10 @@ namespace Avalia.Urdal.API.HoursReport
                                 title = "Ansatt";
                                 break;
                             case "start_date":
-                                title = "Dato";
+                                title = "Dato arbeidet";
+                                break;
+                            case "created_at":
+                                title = "Dato opprettet";
                                 break;
                             case "startdateweeknr":
                                 title = "Uke";
@@ -246,6 +249,9 @@ namespace Avalia.Urdal.API.HoursReport
                                     break;
                                 case "start_date":
                                     value = hour.Start_Date != null ? Convert.ToDateTime(hour.Start_Date).ToString("dd.MM.yyyy") : string.Empty;
+                                    break;
+                                case "created_at":
+                                    value = hour.Created_At != null ? Convert.ToDateTime(hour.Created_At).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
                                 case "startdateweeknr":
                                     value = hour.StartDateWeekNr;

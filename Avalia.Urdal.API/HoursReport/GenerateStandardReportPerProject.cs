@@ -236,7 +236,10 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                     title = "Ordre";
                                     break;
                                 case "start_date":
-                                    title = "Dato";
+                                    title = "Dato arbeidet";
+                                    break;
+                                case "created_at":
+                                    title = "Dato opprettet";
                                     break;
                                 case "amount":
                                     title = "Timer";
@@ -292,6 +295,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                                         break;
                                     case "start_date":
                                         value = hour.Start_Date != null ? Convert.ToDateTime(hour.Start_Date).ToString("dd.MM.yyyy") : string.Empty;
+                                        break;
+                                    case "created_at":
+                                        value = hour.Created_At != null ? Convert.ToDateTime(hour.Created_At).ToString("dd.MM.yyyy") : string.Empty;
                                         break;
                                     case "amount":
                                         {
@@ -379,7 +385,7 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         // ORDER SUM
                         row++;
                         var sumTotalCell = worksheet.Cells[$"A{row}:{_excelColumns[columns.Count - 1]}{row}"];
-                        Color colTotalFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#ffbac0");
+                        Color colTotalFromHexForSum = ColorTranslator.FromHtml("#ffbac0");
                         sumTotalCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                         sumTotalCell.Style.Fill.BackgroundColor.SetColor(colTotalFromHexForSum);
 
