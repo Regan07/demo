@@ -257,6 +257,45 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_by_customer/{customer_id}")]
+        public async Task<IEnumerable<EquipmentViewModel>> GetCustomerEquipments(
+            [FromServices] IDBRepository<Customer> _customerRepository,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            int customer_id, bool show_all = false)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            var customerObj = await _customerRepository.GetById(customer_id);
+            if (customerObj != null)
+            {
+                var models = await equipmentModelRepo.GetAll();
+                var fabricates = await equipmentFabricateRepo.GetAll();
+                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                if (!show_all)
+                {
+                    equipments = equipments.Where(x => x.Customer_Id == customer_id);
+                }
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
+                }
+            }
+            return equipmentsResult;
+        }
+
+        [HttpGet]
         [Route("get_unrelated_offer_equipments/{offer_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedOfferEquipments(
             [FromServices] IDBRepository<Offer> _offerRepository,
