@@ -1136,12 +1136,14 @@ namespace Avalia.Urdal.API.Services
                     //}
 
                     invoiceItem.AccountCode = accountCode;//
-                    var vatType = vatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)item.Vat);
-                    if (vatType != null)
+                    if(item.Vat != null)
                     {
-                        invoiceItem.VatCode = vatType.Id.ToString();
+                        var vatType = vatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)item.Vat);
+                        if (vatType != null)
+                        {
+                            invoiceItem.VatCode = vatType.Id.ToString();
+                        }
                     }
-
 
                     lines.Add(invoiceItem);
                 }
