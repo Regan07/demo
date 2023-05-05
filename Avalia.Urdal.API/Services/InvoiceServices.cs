@@ -2103,16 +2103,16 @@ namespace Avalia.Urdal.API.Services
         private List<InvoiceReportProductHeader> invoiceReportHeaders(string locale, List<Translation> allTranslations)
         {
             List<InvoiceReportProductHeader> headers = new List<InvoiceReportProductHeader>();
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "product", Value = "Number", Width = "6%", ReportWidth = "6%", Class = "text-left" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "description", Value = "Description", Width = "8%", ReportWidth = "22%", Class = "text-left" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "qty", Value = "Qty", Width = "5%", ReportWidth = "7%", Class = "text-right" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "product", Key = "unit", Value = "ProductUnitName", Width = "5%", ReportWidth = "7%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "product", Value = "Number", Width = "6%", ReportWidth = "10%", Class = "text-left" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "description", Value = "Description", Width = "8%", ReportWidth = "25%", Class = "text-left" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "qty", Value = "Qty", Width = "5%", ReportWidth = "8%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "product", Key = "unit", Value = "ProductUnitName", Width = "5%", ReportWidth = "8%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "costPrice", Value = "Net_Price", Width = "10%", ReportWidth = "10%", Class = "text-right" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "salesPrice", Value = "Base_Price", Width = "15%", ReportWidth = "10%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "salesPrice", Value = "Base_Price", Width = "15%", ReportWidth = "11%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "discount", Value = "Discount", Width = "6%", ReportWidth = "5%", Class = "text-right" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "sumeksMva", Value = "Sum_Ex_Vat", Width = "11%", ReportWidth = "15%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "sumeksMva", Value = "Sum_Ex_Vat", Width = "11%", ReportWidth = "11%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "vat", Value = "Vat", Width = "8%", ReportWidth = "5%", Class = "text-right" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "priceIncVat", Value = "Price", Width = "11%", ReportWidth = "15%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "priceIncVat", Value = "Price", Width = "11%", ReportWidth = "11%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "timer", Key = "cost", Value = "Cost", Width = "10%", ReportWidth = "10%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "DB", Key = "DB", Value = "DB", Width = "10%", ReportWidth = "10%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "DG", Key = "DG", Value = "DG", Width = "10%", ReportWidth = "10%", Class = "text-right" });
