@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Warehouse> _warehouseRepository;
         private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         private int userId = 0;
 
@@ -77,7 +78,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoiceRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<Warehouse> warehouseRepository,
-             IConfiguration configuration
+             IConfiguration configuration,
+             IWebHostEnvironment hostingEnvironment
             )
         {
             _sharePointFolderServices = sharePointFolderServices;
@@ -108,9 +110,12 @@ namespace Avalia.Urdal.API.Services
             _translationRepo = translationRepo;
             _expensesRepository = expenseRepository;
             _invoiceRepository = invoiceRepository;
-            userId = _authServices.GetUserId();
-            _configuration = configuration;
             _warehouseRepository = warehouseRepository;
+            
+            _hostingEnvironment = hostingEnvironment;
+            _configuration = configuration;
+            
+            userId = _authServices.GetUserId();
         }
 
         public async Task<string> GetRecordsSharePoinFoldertId(int module, int recordId)
@@ -1086,7 +1091,7 @@ namespace Avalia.Urdal.API.Services
 
         public List<SharePointField> GetModuleFieldsByModule(int module)
         {
-            var placeHoldersPath = Path.Combine(_configuration["FilesStorageLocation"], "DocumentTemplatePlaceholders");
+            var placeHoldersPath = Path.Combine(_hostingEnvironment.WebRootPath, "DocumentTemplatePlaceholders");
             List<SharePointField> moduleFields = new List<SharePointField>();
             string moduleName = string.Empty;
             switch (module)
