@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IOrderOverviewServices _orderOverViewService;
         private readonly IProductPriceHistoryServices _productPriceHistoryServices;
+        private readonly ICurrencyServices _currencyServices;
 
         public OrderFromMailParserServices(IConfiguration configuration, string dbName,
             IOrderOverviewServices orderOverViewService)
@@ -66,6 +67,7 @@ namespace Avalia.Urdal.API.Services
             _currencyListRepository = new DBRepository<CurrencyList>(configuration, dbName);
 
             _productPriceHistoryServices = new ProductPriceHistoryServices(configuration, dbName);
+            _currencyServices = new CurrencyServices(configuration, dbName);
             _orderOverViewService = orderOverViewService;
         }
 
@@ -464,7 +466,8 @@ namespace Avalia.Urdal.API.Services
                         }
                         else
                         {
-                            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                             if (nokCurrency == null) nokCurrency = new CurrencyList();
                             newOrder.InvoiceCurrencyId = nokCurrency.Id;
                         }
@@ -586,7 +589,8 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
                 obj.InvoiceCurrencyId = nokCurrency.Id;
             }

@@ -53,6 +53,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly ICurrencyServices _currencyServices;
+
         public InvoiceServices(
             IAuthServices authServices,
             IDBRepository<Invoice> invoiceRepository,
@@ -83,7 +85,8 @@ namespace Avalia.Urdal.API.Services
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
             IDocumentManagementServices documentManagementServices,
-            IOrderOverviewServices orderOverviewServices
+            IOrderOverviewServices orderOverviewServices,
+            ICurrencyServices currencyServices
            )
         {
             _authServices = authServices;
@@ -116,6 +119,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentRepository = equipmentRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
             _currencyListRepository = currencyListRepository;
+            _currencyServices = currencyServices;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
@@ -2006,7 +2010,7 @@ namespace Avalia.Urdal.API.Services
                     else creationModel.ProjectNameNumber += creationModel.Order_Name;
                 }
 
-                creationModel.CurrencyName= "NOK";
+                creationModel.CurrencyName= await _currencyServices.GetDefaultCurrency();
                 if (invoiceObj.InvoiceCurrencyId != null && invoiceObj.InvoiceCurrencyId > 0)
                 {
                     var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == invoiceObj.InvoiceCurrencyId);

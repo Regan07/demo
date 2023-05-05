@@ -362,41 +362,41 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task addProductSupplier(Product newObj, int unitMatrixId)
-        {
-            //add product supplier
-            if (newObj.Supplier_Id != null && newObj.Supplier_Id != 0)
-            {
-                ProductSupplier supplier = new ProductSupplier();
-                supplier.ProductId = newObj.Id;
+        //private async Task addProductSupplier(Product newObj, int unitMatrixId)
+        //{
+        //    //add product supplier
+        //    if (newObj.Supplier_Id != null && newObj.Supplier_Id != 0)
+        //    {
+        //        ProductSupplier supplier = new ProductSupplier();
+        //        supplier.ProductId = newObj.Id;
 
-                supplier.SupplierId = newObj.Supplier_Id ?? 0;
-                supplier.ArticleNumber = newObj.Number;
-                supplier.ArticleName = newObj.Name;
+        //        supplier.SupplierId = newObj.Supplier_Id ?? 0;
+        //        supplier.ArticleNumber = newObj.Number;
+        //        supplier.ArticleName = newObj.Name;
 
-                var currencyObj = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
-                if (currencyObj != null)
-                {
-                    supplier.CurrencyId = currencyObj.Id;
-                }
+        //        var currencyObj = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+        //        if (currencyObj != null)
+        //        {
+        //            supplier.CurrencyId = currencyObj.Id;
+        //        }
 
-                supplier.UnitId = unitMatrixId;
+        //        supplier.UnitId = unitMatrixId;
 
-                float? costPrice = newObj.CostPrice;
-                supplier.SupplierPrice = costPrice;
+        //        float? costPrice = newObj.CostPrice;
+        //        supplier.SupplierPrice = costPrice;
 
-                supplier.SupplierDiscount = 0;
+        //        supplier.SupplierDiscount = 0;
 
-                supplier.RealCost = costPrice;
-                supplier.IsMain = true;
-                supplier.Discounted = supplier.RealCost;
-                supplier.ShipmentAddon = 0;
-                supplier.Other = 0;
-                supplier.RealCost = supplier.Discounted;
-                supplier.RealCostNOK = costPrice;
-                supplier = await _productSupplierRepository.Add(supplier);
-            }
-        }
+        //        supplier.RealCost = costPrice;
+        //        supplier.IsMain = true;
+        //        supplier.Discounted = supplier.RealCost;
+        //        supplier.ShipmentAddon = 0;
+        //        supplier.Other = 0;
+        //        supplier.RealCost = supplier.Discounted;
+        //        supplier.RealCostNOK = costPrice;
+        //        supplier = await _productSupplierRepository.Add(supplier);
+        //    }
+        //}
 
         [HttpPost]
         [Route("mass_adjust_prices")]
