@@ -915,11 +915,21 @@ namespace Avalia.Urdal.API.Services
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
                 && (newObj.Number == null || newObj.Number == 0))
             {
+                try
+                {
+                    newObj.Number = await getInvoiceOrCreditNoteNumber();
+                }
+                catch(Exception ex)
+                {
+                    //if the issue occurs when generating number, then put back the invoice as draft
+                    newObj.Status = Constants.INVOICE_STATUS_DRAFT;
+                    await _invoiceRepository.Update(newObj);
+                    throw new Exception($"Invoice completion failed with following issue: {ex.Message}. Please try again!");
+                }
                 if (newObj.Completed_Date == null)
                 {
                     newObj.Completed_Date = DateTime.Now;
                 }
-                newObj.Number = await getInvoiceOrCreditNoteNumber();
                 await _invoiceRepository.Update(newObj);
 
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE)
@@ -1016,11 +1026,23 @@ namespace Avalia.Urdal.API.Services
 
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && (newObj.Number == null || newObj.Number == 0))
             {
+                try
+                {
+                    newObj.Number = await getInvoiceOrCreditNoteNumber();
+                }
+                catch(Exception ex)
+                {
+                    //if the issue occurs when generating number, then put back the invoice as draft
+                    newObj.Status = Constants.INVOICE_STATUS_DRAFT;
+                    await _invoiceRepository.Update(newObj);
+                    throw new Exception($"Invoice completion failed with following issue: {ex.Message}. Please try again!");
+                }
+
                 if (newObj.Completed_Date == null)
                 {
                     newObj.Completed_Date = DateTime.Now;
                 }
-                newObj.Number = await getInvoiceOrCreditNoteNumber();
+
                 newObj = await _invoiceRepository.Update(newObj);
 
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE)

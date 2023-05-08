@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -17,7 +18,6 @@ namespace Avalia.Urdal.API.ReportServices
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private List<string> _defaultLanguages = new List<string> { "en", "no" };
-        private readonly List<string> _excelColumns = new List<string> { "B", "C", "D" };
 
         public TranslationsReportServices(IDBRepository<Translation> translationRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository)
@@ -51,23 +51,24 @@ namespace Avalia.Urdal.API.ReportServices
                     switch (_defaultLanguages[i])
                     {
                         case "en":
-                            worksheet.Cells[$"{_excelColumns[i]}{row}"].Value = "En Value";
-                            worksheet.Cells[$"{_excelColumns[i]}{row}"].Style.Font.Bold = true;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = "En Value";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Style.Font.Bold = true;
                             break;
                         case "no":
-                            worksheet.Cells[$"{_excelColumns[i]}{row}"].Value = "No Value";
-                            worksheet.Cells[$"{_excelColumns[i]}{row}"].Style.Font.Bold = true;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = "No Value";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Style.Font.Bold = true;
                             break;
                         case "po":
-                            worksheet.Cells[$"{_excelColumns[i]}{row}"].Value = "Po Value";
-                            worksheet.Cells[$"{_excelColumns[i]}{row}"].Style.Font.Bold = true;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = "Po Value";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Style.Font.Bold = true;
+                            break;
+                        case "sw":
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = "Sw Value";
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Style.Font.Bold = true;
                             break;
                     }
                 }
-                /*worksheet.Cells[$"C{row}"].Value = "No Value";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Po Value";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;*/
+                
                 foreach (var record in records)
                 {
                     row++;
@@ -77,19 +78,19 @@ namespace Avalia.Urdal.API.ReportServices
                         switch (_defaultLanguages[i])
                         {
                             case "en":
-                                worksheet.Cells[$"{_excelColumns[i]}{row}"].Value = record.En_Value;
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i +1]}{row}"].Value = record.En_Value;
                                 break;
                             case "no":
-                                worksheet.Cells[$"{_excelColumns[i]}{row}"].Value = record.No_Value;
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = record.No_Value;
                                 break;
                             case "po":
-                                worksheet.Cells[$"{_excelColumns[i]}{row}"].Value = record.Po_Value;
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = record.Po_Value;
+                                break;
+                            case "sw":
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = record.Po_Value;
                                 break;
                         }
                     }
-                    /*worksheet.Cells[$"B{row}"].Value = record.En_Value;
-                    worksheet.Cells[$"C{row}"].Value = record.No_Value;
-                    worksheet.Cells[$"D{row}"].Value = record.Po_Value;*/
                 }
 
                 for (int i = 1; i <= _defaultLanguages.Count; i++)
@@ -132,7 +133,7 @@ namespace Avalia.Urdal.API.ReportServices
                         {
                             for (int i = 0; i < _defaultLanguages.Count; i++)
                             {
-                                var value = cells[$"{_excelColumns[i]}{row}"].Text;
+                                var value = cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Text;
                                 switch (_defaultLanguages[i])
                                 {
                                     case "en":
@@ -143,6 +144,9 @@ namespace Avalia.Urdal.API.ReportServices
                                         break;
                                     case "po":
                                         translationObj.Po_Value = value;
+                                        break;
+                                    case "sw":
+                                        translationObj.Sw_Value = value;
                                         break;
                                 }
                                 await _translationRepository.Update(translationObj);
