@@ -750,6 +750,30 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<LeaveList>(query, parameters, commandType: CommandType.Text);
             }
         }
+
+        public async Task<ProjectsBudgetDashboardOverviewModel> GetProjectsBudgetDashboardOverview(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                ProjectsBudgetDashboardOverviewModel projectsBudgetDashboardOverviewModel = new ProjectsBudgetDashboardOverviewModel();
+                var result = await _con.QueryMultipleAsync($"P_GetProjectsBudgetDashboardOverview", parameters, commandType: CommandType.StoredProcedure);
+                var budgetResult = await result.ReadAsync<ProjectsBudgetDashboardOverviewModel>();
+                var invoiceResult = await result.ReadAsync<QuarterObject>();
+                var costResult = await result.ReadAsync<QuarterObject>();
+                var hourCostResult = await result.ReadAsync<QuarterObject>();
+
+                projectsBudgetDashboardOverviewModel = budgetResult.FirstOrDefault();
+                projectsBudgetDashboardOverviewModel.InvoiceResultByQuarter = new List<QuarterObject>();
+                projectsBudgetDashboardOverviewModel.CostResultByQuarter = new List<QuarterObject>();
+                projectsBudgetDashboardOverviewModel.HourCostResultByQuarter = new List<QuarterObject>();
+
+                projectsBudgetDashboardOverviewModel.InvoiceResultByQuarter = invoiceResult.ToList();
+                projectsBudgetDashboardOverviewModel.CostResultByQuarter = costResult.ToList();
+                projectsBudgetDashboardOverviewModel.HourCostResultByQuarter = hourCostResult.ToList();
+                return projectsBudgetDashboardOverviewModel;
+            }
+        }
         #endregion
 
 

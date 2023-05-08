@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -120,6 +121,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<CCSheetItem>> Post(
+            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Product> productsRepository,
             CCSheetItem obj)
         {
@@ -147,18 +149,28 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj.SalesPrice = productObj.CostPrice ?? 0;
             }
+
+            obj.Created_By = authServices.GetUserId();
+            obj.Created_On = DateTime.Now;
             var newObj = await _dBRepository.Add(obj);
 
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<CCSheetItem>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<CCSheetItem>> Put(int id,
+            [FromServices] IAuthServices authServices,
+            [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
                 var newObj = await _dBRepository.Update(obj, parameters);
+
+                newObj.Updated_By = authServices.GetUserId();
+                newObj.Updated_On = DateTime.Now;
+
+                newObj = await _dBRepository.Update(newObj);
                 return newObj;
             }
             else

@@ -12,6 +12,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -27,12 +28,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDashboardServices _dashboardServices;
         private readonly IAuthServices _authServices;
         private readonly IDashbaordCalenderService _dashbaordCalenderService;
+        private readonly IBudgetServices _budgetService;
         public DashboardController(IDashboardServices dashboardServices,
-            IAuthServices authServices, IDashbaordCalenderService dashbaordCalenderService)
+            IAuthServices authServices, IDashbaordCalenderService dashbaordCalenderService,
+            IBudgetServices budgetService)
         {
             _dashboardServices = dashboardServices;
             _authServices = authServices;
             _dashbaordCalenderService = dashbaordCalenderService;
+            _budgetService = budgetService;
         }
 
 
@@ -231,6 +235,14 @@ namespace Avalia.Urdal.API.Controllers
             )
         {
             return await sensorDashboardServices.GetLowestTemperatureAndBatterOfTheDay(filter);
+        }
+
+        [HttpPost]
+        [Route("get_projects_budget_dashboard_overview")]
+        public async Task<ActionResult<BudgetViewModel>> GetProjectsBudgetDashboardOverview(int year)
+        {
+            if (year == 0) year = DateTime.Now.Year;
+            return await _budgetService.GetProjectsBudgetDashboardOverview(year);
         }
     }
 }

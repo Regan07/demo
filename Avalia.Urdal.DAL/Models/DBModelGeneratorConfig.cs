@@ -1014,6 +1014,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float OnStock { get; set; }
         public virtual float? Counted { get; set; }
         public virtual float? SalesPrice { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual DateTime? Created_On { get; set; }
     }
 
     /// <summary>
@@ -1107,6 +1111,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasSimplifiedCustomerForm { get; set; }
         public virtual bool? DontGenerateKidInInvoice { get; set; }
         public virtual string DefaultCurrency { get; set; }
+        public virtual string TenantTemplate { get; set; }
     }
 
     /// <summary>
