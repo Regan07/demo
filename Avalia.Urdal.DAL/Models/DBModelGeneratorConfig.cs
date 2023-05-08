@@ -780,6 +780,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? TwentyFour7Id { get; set; }
         public virtual decimal? DefaultVatValue { get; set; }
         public virtual bool? SetSalePriceFromCostPrice { get; set; }
+        public virtual int? VatCode { get; set; }
     }
 
     /// <summary>
@@ -1111,6 +1112,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasSimplifiedCustomerForm { get; set; }
         public virtual bool? DontGenerateKidInInvoice { get; set; }
         public virtual string DefaultCurrency { get; set; }
+        public virtual string TenantTemplate { get; set; }
     }
 
     /// <summary>
