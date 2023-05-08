@@ -1111,6 +1111,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasSimplifiedCustomerForm { get; set; }
         public virtual bool? DontGenerateKidInInvoice { get; set; }
         public virtual string DefaultCurrency { get; set; }
+        public virtual string TenantTemplate { get; set; }
     }
 
     /// <summary>
