@@ -305,5 +305,9 @@ namespace Avalia.Urdal.API.Models
         public static string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_NOT_STARTED = "not_started";
         public static string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_STARTED = "started";
         public static string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED = "completed";
+
+        //Tenant templates
+        public static string TENANT_TEMPLATE_DIGITOOL = "digitool";
+        public static string TENANT_TEMPLATE_QUALITY_MANAGEMENT = "quality_management";
     }
 }
