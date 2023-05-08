@@ -489,6 +489,7 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Is_Hour_Or_UsedProduct = true;
             invoiceItem.Invoice_Id = invoice.Id;
             invoiceItem.SaleAccountId = item.SaleAccountId;
+            invoiceItem.VatCode = item.VatCode;
 
             var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
             if (unitObj != null)

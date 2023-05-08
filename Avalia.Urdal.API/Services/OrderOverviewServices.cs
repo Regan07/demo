@@ -21,9 +21,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
-        private readonly IDBRepository<Hour> _hoursRepository;
-        private readonly IDBRepository<Invoice> _invoicesRepository;
-        private readonly IDBRepository<InvoiceItem> _invoiceItemsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<User> _usersRepository;
@@ -52,6 +49,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalsRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -61,9 +59,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Customer> customersRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
-            IDBRepository<Hour> hoursRepository,
-            IDBRepository<Invoice> invoicesRepository,
-            IDBRepository<InvoiceItem> invoiceItemsRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<WorkType> workTypesRepository,
@@ -91,6 +86,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<SalesAccount> salesAccountsRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -98,9 +94,6 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = ordersRepository;
             _customersRepository = customersRepository;
             _orderProductsRepository = orderProductsRepository;
-            _hoursRepository = hoursRepository;
-            _invoicesRepository = invoicesRepository;
-            _invoiceItemsRepository = invoiceItemsRepository;
             _systemConfigRepository = systemConfigRepository;
             _productsRepository = productsRepository;
             _usersRepository = usersRepository;
@@ -129,6 +122,7 @@ namespace Avalia.Urdal.API.Services
             _rentalTypeRepository = rentalTypeRepository;
             _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
             _currencyRepository = currencyRepository;
+            _salesAccountsRepository = salesAccountsRepository;
             _logger = logger;
             _authServices = authServices;
         }
@@ -139,9 +133,6 @@ namespace Avalia.Urdal.API.Services
             _ordersRepository = new DBRepository<Order>(_configuration, dbName);
             _customersRepository = new DBRepository<Customer>(_configuration, dbName);
             _orderProductsRepository = new DBRepository<OrderProduct>(_configuration, dbName);
-            _hoursRepository = new DBRepository<Hour>(_configuration, dbName);
-            _invoicesRepository = new DBRepository<Invoice>(_configuration, dbName);
-            _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
             _productsRepository = new DBRepository<Product>(_configuration, dbName);
             _usersRepository = new DBRepository<User>(_configuration, dbName);
             _workTypesRepository = new DBRepository<WorkType>(_configuration, dbName);
@@ -153,6 +144,8 @@ namespace Avalia.Urdal.API.Services
             _productWarehouseLocationRepository = new DBRepository<ProductWarehouseLocation>(_configuration, dbName);
             _orderEarningAndDiscountRepository = new DBRepository<OrderEearningAndDiscount>(_configuration, dbName);
             _customerSaleTypesRepository = new DBRepository<CustomerSaleType>(_configuration, dbName);
+            _currencyRepository = new DBRepository<Currency>(_configuration, dbName);
+            _salesAccountsRepository = new DBRepository<SalesAccount>(_configuration, dbName);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
@@ -192,6 +185,13 @@ namespace Avalia.Urdal.API.Services
                 if (currencyExchangeRateObj != null)
                 {
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                }
+
+                SalesAccount defaultSaleAccount = await _salesAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                ProductTax defaultVat = null;
+                if(defaultSaleAccount != null && defaultSaleAccount.VatId != null && defaultSaleAccount.VatId != 0)
+                {
+                    defaultVat = await _productTaxRepository.GetById((int)defaultSaleAccount.VatId);
                 }
 
                 foreach (var orderProduct in orderProducts)
@@ -249,6 +249,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         orderOverview.Vat = productObj.VATId;
+                        orderOverview.VatCode = productObj.VatCode;
 
                         if (orderOverview.Vat == null)
                         {
@@ -283,6 +284,7 @@ namespace Avalia.Urdal.API.Services
                         if (customerSaleTypeObj.DefaultVatValue != null)
                         {
                             orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                            orderOverview.VatCode = customerSaleTypeObj.VatCode;
                         }
                         if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
                         {
@@ -1608,6 +1610,7 @@ namespace Avalia.Urdal.API.Services
                                     if (customerSaleTypeObj.DefaultVatValue != null)
                                     {
                                         orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                                        orderOverview.VatCode = customerSaleTypeObj.VatCode;
                                     }
                                     if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
                                     {
