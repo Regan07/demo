@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Services
                         if (productObj != null && productObj.SalesPrice != null)
                         {
                             rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
-                            if (rentalProduct.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
+                            if (rentalProduct.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                             {
                                 rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice / 31;
                             }
