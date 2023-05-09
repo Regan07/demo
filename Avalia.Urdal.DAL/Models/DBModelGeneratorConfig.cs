@@ -143,6 +143,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SmsContent { get; set; }
         public virtual DateTime? LastNotificationSendAt { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual string NotifyBy { get; set; }
+        public virtual string MailSubject { get; set; }
     }
 
     /// <summary>
