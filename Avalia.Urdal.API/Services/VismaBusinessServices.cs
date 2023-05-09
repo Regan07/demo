@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderCategory> _orderCategoryRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly ILoggerManager _logger;
 
         public VismaBusinessServices(
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderCategory> orderCategoryRepository,
             IDBRepository<SalesAccount> saleAccountsRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
+            IDBRepository<ProductTax> productTaxRepository,
             ILoggerManager logger)
         {
             _vismaBusinessApiConfigRepository = vismaBusinessApiConfigRepository;
@@ -44,6 +46,7 @@ namespace Avalia.Urdal.API.Services
             _orderCategoryRepository = orderCategoryRepository;
             _saleAccountsRepository = saleAccountsRepository;
             _systemConfigRepository = systemConfigRepository;
+            _productTaxRepository = productTaxRepository;
             _logger = logger;
         }
 
@@ -295,6 +298,8 @@ namespace Avalia.Urdal.API.Services
                 defaultSaleAccount = allSaleAccounts.FirstOrDefault();
             }
 
+            var allProductTaxes = await _productTaxRepository.GetAll();
+
             DynamicParameters dynamicParameters = new DynamicParameters();
             dynamicParameters.Add("@invoice_id", invoice.Id);
 
@@ -413,7 +418,46 @@ namespace Avalia.Urdal.API.Services
                 {
                     var saleAccountLine = new VismaBusinessVocher();
                     saleAccountLine.creditAccountNo = item.Key ?? 3000;
-                    saleAccountLine.creditTaxCode = 0;
+                    //find the taxcode
+                    int creditVatCode = 0;
+                    var taxCodeObj = item.Where(x => x.VatCode != null).FirstOrDefault();
+                    if(taxCodeObj != null)
+                    {
+                        creditVatCode = (int)taxCodeObj.VatCode;
+                    }
+                    else
+                    {
+                        var firstLineWithVat = item.Where(x => x.Vat != null).FirstOrDefault();
+                        if(firstLineWithVat != null)
+                        {
+                            var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == saleAccountLine.creditAccountNo);
+                            if (saleAccountObj != null)
+                            {
+                                List<int> vatIds = new List<int>();
+                                if (saleAccountObj.VatId != null)
+                                {
+                                    vatIds.Add((int)saleAccountObj.VatId);
+                                }
+                                if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
+                                {
+                                    var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
+                                    if (relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                    {
+                                        vatIds.AddRange(relatedVatCodes);
+                                    }
+                                }
+                                if (vatIds.Count > 0)
+                                {
+                                    var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == (float)firstLineWithVat.Vat && vatIds.Contains(x.Id));
+                                    if (taxObj != null && taxObj.VatCode != null)
+                                    {
+                                        creditVatCode = (int)taxObj.VatCode;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    saleAccountLine.creditTaxCode = creditVatCode;
                     saleAccountLine.debitAccountNo = 0;
                     saleAccountLine.debitTaxCode = 0;
                     saleAccountLine.invoiceNo = invoice.Number.ToString();

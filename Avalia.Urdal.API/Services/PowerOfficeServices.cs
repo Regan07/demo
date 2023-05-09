@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
 
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBProcedureRepository dBProcedureRepository,
+            IDBRepository<ProductTax> productTaxRepository,
               IErrorTrackerService errorTrackerService,
               ILoggerManager logger,
               IConfiguration configuration
@@ -68,6 +70,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _salesAccountRepository = salesAccountRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _productTaxRepository = productTaxRepository;
             _logger = logger;
             _configuration = configuration;
 
@@ -936,8 +939,10 @@ namespace Avalia.Urdal.API.Services
             {
                 defaultSaleAccount = allSaleAccounts.FirstOrDefault();
             }
-            var section = _configuration.GetSection("PowerOfficeVatIdAndPercentageMapping");
-            var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
+            var allProductTaxes = await _productTaxRepository.GetAll();
+
+            //var section = _configuration.GetSection("PowerOfficeVatIdAndPercentageMapping");
+            //var vatIdAndPercentageMappings = section.Get<List<VatIdAndPercentageMapping>>();
 
             DynamicParameters dynamicParameters = new DynamicParameters();
             dynamicParameters.Add("@invoice_id", invoiceObj.Id);
@@ -1136,12 +1141,38 @@ namespace Avalia.Urdal.API.Services
                     //}
 
                     invoiceItem.AccountCode = accountCode;//
-                    var vatType = vatIdAndPercentageMappings.FirstOrDefault(x => x.Percentage == (float)item.Vat);
-                    if (vatType != null)
+                    if(item.VatCode != null)
                     {
-                        invoiceItem.VatCode = vatType.Id.ToString();
+                        invoiceItem.VatCode = item.VatCode.ToString();
                     }
-
+                    else if(item.Vat != null)
+                    {
+                        var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == accountCode);
+                        if(saleAccountObj != null)
+                        {
+                            List<int> vatIds = new List<int>();
+                            if(saleAccountObj.VatId != null)
+                            {
+                                vatIds.Add((int)saleAccountObj.VatId);
+                            }
+                            if (!string.IsNullOrEmpty(saleAccountObj.RelatedVatCodes))
+                            {
+                                var relatedVatCodes = JsonConvert.DeserializeObject<List<int>>(saleAccountObj.RelatedVatCodes);
+                                if(relatedVatCodes != null && relatedVatCodes.Count > 0)
+                                {
+                                    vatIds.AddRange(relatedVatCodes);
+                                }
+                            }
+                            if(vatIds.Count > 0)
+                            {
+                                var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == (float)item.Vat && vatIds.Contains(x.Id));
+                                if(taxObj != null && taxObj.VatCode != null)
+                                {
+                                    invoiceItem.VatCode = taxObj.VatCode.ToString();
+                                }
+                            }
+                        }
+                    }
 
                     lines.Add(invoiceItem);
                 }

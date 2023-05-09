@@ -16,6 +16,7 @@ namespace Avalia.Urdal.DTO
         public string Description { get; set; }
         public decimal? Discount { get; set; }
         public decimal? Vat { get; set; }
+        public int? VatCode { get; set; }
         public int? Product_Id { get; set; }
         public int? SaleAccountNumber { get; set; }
     }

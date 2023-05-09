@@ -255,7 +255,7 @@ namespace Avalia.Urdal.API.Services
             taxLine.accountNumber = duettConfiguration.TaxtLineAccountCode;
             taxLine.voucherType = duettConfiguration.TaxLineVoucherType ?? 1;
             taxLine.amount = sumMva * -1;
-            taxLine.taxCode = duettConfiguration.TaxLineVatCode;
+            //taxLine.taxCode = duettConfiguration.TaxLineVatCode; //4.5.23 as Kent said the taxcode has to be set in the saleaccount line
             var taxLineVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == taxLine.voucherType);
             if (taxLineVoucherObj != null)
             {
@@ -277,7 +277,7 @@ namespace Avalia.Urdal.API.Services
             {
                 saleAccountLine.description = saleAccountLineVoucherObj.Description.Trim();
             }
-
+            saleAccountLine.taxCode = duettConfiguration.TaxLineVatCode;//4.5.23 as Kent said the taxcode has to be set in the saleaccount line
             duettVouchers.Add(saleAccountLine);
 
             if(roundValue != 0)
