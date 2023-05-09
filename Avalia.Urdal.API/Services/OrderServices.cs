@@ -450,13 +450,9 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     reportItem.HoursCost += getHours * workTypeCost;
-                    decimal uninvoicedCost = 0;
-                    decimal uninvoicedQty = 0;
 
-                    //the records we get here will always be uninvoiced, so the above is not needed
-                    uninvoicedQty = getHours;
-                    uninvoicedCost = getHours * workTypeCost;
-                    reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                    //decimal uninvoicedCost = getHours * workTypeCost;
+                    //reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
             }
 
