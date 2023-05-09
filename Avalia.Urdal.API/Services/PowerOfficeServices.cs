@@ -305,9 +305,12 @@ namespace Avalia.Urdal.API.Services
                             response.Code = newObj.Code;
                         }
                     }
-                    catch
+                    catch(Exception ex)
                     {
-
+                        if(isCustomer)
+                        {//if isCustomer == true, it means the error is coming from Save method and did not occur in Get method, so we need to throw it
+                            throw ex;
+                        }
                     }
 
                     if (!isCustomer)
@@ -433,6 +436,19 @@ namespace Avalia.Urdal.API.Services
             _customer.InvoiceEmailAddress = customerFromDb.Email;
             _customer.PhoneNumber = customerFromDb.Phone;
             _customer.PaymentTerms = customerFromDb.PaymentTerm;
+
+            //if(customerFromDb.PaymentMethod != null && customerFromDb.PaymentMethod != 0)
+            //{
+            //    if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EMAIL)
+            //    {
+            //        _customer.InvoiceDeliveryType = InvoiceDeliveryType.PdfByEmail;
+            //    }
+            //    else if(customerFromDb.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EHF)
+            //    {
+            //        _customer.InvoiceDeliveryType = InvoiceDeliveryType.EHF;
+            //    }
+            //}
+            
             _customer.VatNumber = customerFromDb.OrganizationNumber;
             if (customerFromDb.IsPrivateCustomer != null && (bool)customerFromDb.IsPrivateCustomer)
             {
