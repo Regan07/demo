@@ -89,19 +89,22 @@ namespace Avalia.Urdal.API.Controllers
                     if (productObj != null)
                     {
                         equipmentForRentalObj.ProductSalePrice = productObj.SalesPrice ?? 0;
+                        if (equipmentProductObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                        {
+                            equipmentForRentalObj.ProductSalePrice = equipmentForRentalObj.ProductSalePrice / 31;
+                        }
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
                         var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
-                        float Vat = 25;
-                        if (productObj.ProductTax_Id != null)
+                        float Vat = productObj.VATId ?? 25;
+                        /*if (productObj.ProductTax_Id != null)
                         {
-                            var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
+                            // var taxObj = await _productTaxRepository.GetById((int)productObj.ProductTax_Id);
 
-                            if (taxObj != null)
+                            // if (taxObj != null)
                             {
-                                Vat = taxObj.Percentage;
                             }
-                        }
+                        }*/
 
                         equipmentForRentalObj.PriceInclInsuranceAndVat = priceWithInsurance + ((priceWithInsurance * Vat) / 100);
                     }

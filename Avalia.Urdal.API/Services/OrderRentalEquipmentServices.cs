@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
@@ -75,6 +76,10 @@ namespace Avalia.Urdal.API.Services
                         if (productObj != null && productObj.SalesPrice != null)
                         {
                             rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
+                            if (rentalProduct.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
+                            {
+                                rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice / 31;
+                            }
                             if (product.IsRecurring != null && (bool)product.IsRecurring)
                             {
                                 totalPriceMonthly += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
