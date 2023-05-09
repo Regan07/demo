@@ -188,10 +188,13 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 SalesAccount defaultSaleAccount = await _salesAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                
+                var allProductTaxes = await _productTaxRepository.GetAll();
+                
                 ProductTax defaultVat = null;
                 if(defaultSaleAccount != null && defaultSaleAccount.VatId != null && defaultSaleAccount.VatId != 0)
                 {
-                    defaultVat = await _productTaxRepository.GetById((int)defaultSaleAccount.VatId);
+                    defaultVat = allProductTaxes.FirstOrDefault(x => x.Id == (int)defaultSaleAccount.VatId);
                 }
 
                 foreach (var orderProduct in orderProducts)
@@ -265,7 +268,22 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Unit_Id = defaultUnit.Id;
                         }
-                        orderOverview.Vat = orderProduct.Vat ?? 25;
+
+                        if(defaultSaleAccount != null)
+                        {
+                            orderOverview.SaleAccountId = defaultSaleAccount.Id;
+                        }
+
+                        if(defaultVat != null)
+                        {
+                            orderOverview.Vat = (decimal)defaultVat.Percentage;
+                            orderOverview.VatCode = defaultVat.VatCode;
+                        }
+                        else
+                        {
+                            orderOverview.Vat = orderProduct.Vat ?? 25;
+                        }
+                        
                     }
 
                     orderOverview.Comments = orderProduct.Comments;
@@ -1480,6 +1498,9 @@ namespace Avalia.Urdal.API.Services
                 defaultGroupId = productGroupObj.Id;
             }
 
+            var allSaleAccounts = await _salesAccountsRepository.GetAll();
+
+            var allProductTaxes = await _productTaxRepository.GetAll();
 
             hours = hours.Where(x => x.Order_Id != null && x.Order_Id != 0).ToList();
             if (hours != null && hours.Count > 0)
@@ -1578,6 +1599,28 @@ namespace Avalia.Urdal.API.Services
                                 orderOverview.To_Invoice = hour.To_Invoice != null ? (decimal)hour.To_Invoice : 0;
                                 orderOverview.Is_Hour_Or_UsedProduct = true;
 
+                                decimal vat = 25;
+                                if(!string.IsNullOrEmpty(workTypeObj.Ext_Account_No))
+                                {
+                                    int ext_account_no = CommonHelper.ParseStringToInt(workTypeObj.Ext_Account_No);
+                                    var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.AccountNumber == ext_account_no);
+                                    if (saleAccountObj != null)
+                                    {
+                                        orderOverview.SaleAccountId = saleAccountObj.Id;
+
+
+                                        ProductTax defaultVat = null;
+                                        if (saleAccountObj.VatId != null && saleAccountObj.VatId != 0)
+                                        {
+                                            defaultVat = allProductTaxes.FirstOrDefault(x => x.Id == (int)saleAccountObj.VatId);
+                                            if(defaultVat != null)
+                                            {
+                                                vat = (decimal)defaultVat.Percentage;
+                                            }
+                                        }
+                                    }
+                                }
+
                                 if (order.IsHourlyBased == true)
                                 {
                                     orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
@@ -1602,7 +1645,7 @@ namespace Avalia.Urdal.API.Services
                                 var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
                                 orderOverview.Earning_Percentage = order.Hours_Earning_Percentage;
                                 orderOverview.Discount = order.Hours_Discount != null ? (decimal)order.Hours_Discount : (customerObj.Hours_Discount_Rate != null ? (decimal)customerObj.Hours_Discount_Rate : 0);
-                                orderOverview.Vat = 25;
+                                orderOverview.Vat = vat;
 
                                 //orderride the values by customer sale type
                                 if (customerSaleTypeObj != null)
@@ -1641,7 +1684,7 @@ namespace Avalia.Urdal.API.Services
 
                                 orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
                                 decimal qty = orderOverview.To_Invoice ?? 0;
-                                decimal vat = orderOverview.Vat ?? 0;
+                                vat = orderOverview.Vat ?? 0;
                                 if (vat != 0)
                                 {
                                     vat = vat / 100;
