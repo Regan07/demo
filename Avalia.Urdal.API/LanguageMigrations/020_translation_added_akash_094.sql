@@ -1081,3 +1081,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'excludeFromResourcePlannerAndCalendar', N'Exl. from R.pl. and calendar', N'Exl. from R.pl. and calendar', N'Exl. from R.pl. and calendar', N'Exl. from R.pl. and calendar')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'roundingLineSaleAccount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'roundingLineSaleAccount', N'Rounding line sale account', N'Rounding line sale account', N'Rounding line sale account', N'Rounding line sale account')
+END;
