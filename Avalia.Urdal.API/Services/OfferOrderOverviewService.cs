@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
+        private readonly IDBRepository<Currency> _currencyRepository;
         public OfferOrderOverviewService(
             IConfiguration configuration,
             IDBRepository<Offer> ordersRepository,
@@ -35,7 +36,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductUnit> unitsRepository,
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
             IDBRepository<OfferProduct> offerProductsRepository,
-            IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository)
+            IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
+            IDBRepository<Currency> currencyRepository)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -47,6 +49,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentProductsRepository = equipmentProductsRepository;
             _offerProductsRepository = offerProductsRepository;
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
+            _currencyRepository = currencyRepository;
         }
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
@@ -68,13 +71,23 @@ namespace Avalia.Urdal.API.Services
         {
             if (orderProducts != null && orderProducts.Count > 0)
             {
-                int orderId = orderProducts.FirstOrDefault().OrderId;
-                var item = await _orderOverviewRepository.GetMultiple(x => x.Offer_Id == orderId);
+                int offerId = orderProducts.FirstOrDefault().OrderId;
+                var offerObj = await _ordersRepository.GetById(offerId);
+                var item = await _orderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
                 var orderOverviews = item.ToList();
+                
+                // Get currency exchange rate & apply the calculation!
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                double exchangeRate = 1;
+                if (currencyExchangeRateObj != null)
+                {
+                    exchangeRate = currencyExchangeRateObj.ExchangeRate;
+                }
 
                 foreach (var orderProduct in orderProducts)
                 {
-                    orderId = orderProduct.OrderId;
                     OfferOrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
                     if (orderOverview == null)
                     {
@@ -127,46 +140,16 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Discount = orderProduct.Discount ?? 0;
                     orderOverview.Earning_Percentage = orderProduct.Earning_Percentage ?? 0;
                     //if it is not a rate then set discount #8869
-                    if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
-                    {
-                        var customerObj = await getInvoiceCustomer(orderOverview.Offer_Id);
-                        if (customerObj.Supply_Discount_Rate != null)
-                        {
-                            orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
-                        }
-                    }
-                    orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
+                    //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
+                    //{
+                    //    var customerObj = await getInvoiceCustomer(orderOverview.Offer_Id);
+                    //    if (customerObj.Supply_Discount_Rate != null)
+                    //    {
+                    //        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                    //    }
+                    //}
 
-                    decimal salePrice = orderOverview.Base_Price ?? 0;
-                    decimal qty = orderOverview.Qty ?? 0;
-                    decimal vat = orderOverview.Vat ?? 0;
-                    if (vat != 0)
-                    {
-                        vat = vat / 100;
-                    }
-
-                    //new calculation from front-end logic
-                    var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
-                    if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
-                    {
-                        sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
-                    }
-                    var sumIncVat = sumExVat * (1 + vat);
-                    var sumVat = sumExVat * vat;
-                    orderOverview.Sum_Ex_Vat = sumExVat;
-                    orderOverview.Price = sumIncVat;
-                    if (orderOverview.Cost != null)
-                    {
-                        orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
-                    }
-                    if (orderOverview.DB != null)
-                    {
-                        if (sumExVat == 0)
-                        {
-                            sumExVat = 1;
-                        }
-                        orderOverview.DG = orderOverview.DB * 100 / sumExVat;
-                    }
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview, 0, (decimal)exchangeRate);
                     orderOverview.Created_On = orderProduct.DateUsed;
                     orderOverview.Created_By = orderProduct.UserId;
                     orderOverview.Modified_On = DateTime.Now;
@@ -196,6 +179,63 @@ namespace Avalia.Urdal.API.Services
                 //set order index
                 //SetOrderIndex(orderOverviews);
             }
+        }
+
+        public OfferOrderOverview DoAllSummingForOrderOverview(OfferOrderOverview orderOverview, decimal previousCurrencyExchangeRate = 0, decimal activeCurrencyExchangeRate = 0)
+        {
+            decimal costPrice = orderOverview.Net_Price ?? 0;
+            decimal salePrice = orderOverview.Base_Price ?? 0;
+
+            // Currency logic should work only when we add Product
+            if ((orderOverview.Id == 0 || previousCurrencyExchangeRate > 0) && activeCurrencyExchangeRate != 0)
+            {
+                // It shouldn't be Invoiced && (it should be new product || it can be existing product, since we change the currency on the UI)
+                if (previousCurrencyExchangeRate != 0)
+                {
+                    costPrice *= previousCurrencyExchangeRate;
+                    salePrice *= previousCurrencyExchangeRate;
+                }
+                costPrice /= activeCurrencyExchangeRate;
+                salePrice /= activeCurrencyExchangeRate;
+
+                costPrice = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero);
+                salePrice = Math.Round(salePrice, 2, MidpointRounding.AwayFromZero);
+                orderOverview.Net_Price = costPrice;
+                orderOverview.Base_Price = salePrice;
+            }
+
+            orderOverview.Cost = orderOverview.Qty * costPrice;
+
+            decimal qty = orderOverview.Qty ?? 0;
+            decimal vat = orderOverview.Vat ?? 0;
+            if (vat != 0)
+            {
+                vat = vat / 100;
+            }
+
+            //new calculation from front-end logic
+            var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+            if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
+            {
+                sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+            }
+            var sumIncVat = sumExVat * (1 + vat);
+            var sumVat = sumExVat * vat;
+            orderOverview.Sum_Ex_Vat = sumExVat;
+            orderOverview.Price = sumIncVat;
+            if (orderOverview.Cost != null)
+            {
+                orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
+            }
+            if (orderOverview.DB != null)
+            {
+                if (sumExVat == 0)
+                {
+                    sumExVat = 1;
+                }
+                orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+            }
+            return orderOverview;
         }
 
         private async Task<Customer> getInvoiceCustomer(int offer_id)

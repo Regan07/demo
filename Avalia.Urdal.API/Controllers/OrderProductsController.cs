@@ -200,9 +200,9 @@ namespace Avalia.Urdal.API.Controllers
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
 
                 var allOrderProductWithExpenseItemIdSet = await _dBRepository.GetMultiple(x  => x.ExpenseItemId != null && x.ExpenseItemId != 0);
+                var orderObj = await _orderRepository.GetById(id);
                 for (int i = 0; i < list.Count; i++)
                 {
-                    var orderObj = await _orderRepository.GetById(list[i].OrderId);
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
 

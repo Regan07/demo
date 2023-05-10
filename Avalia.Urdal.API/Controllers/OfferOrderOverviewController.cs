@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -22,19 +23,22 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferOrderOverviewController : Controller
     {
 
-        private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IOfferOrderOverviewService _offerOverviewServices;
         private readonly IDBRepository<OfferOrderOverview> _offerOrderRepository;
         private readonly IDBRepository<Offer> _offersRepository;
         private readonly IAuthServices _authServices;
-        public OfferOrderOverviewController(IOrderOverviewServices orderOverviewServices,
+        private readonly IDBRepository<Currency> _currencyRepository;
+        public OfferOrderOverviewController(IOfferOrderOverviewService offerOverviewServices,
             IDBRepository<OfferOrderOverview> offerOrderRepository,
             IDBRepository<Offer> offersRepository,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<Currency> currencyRepository)
         {
-            _orderOverviewServices = orderOverviewServices;
+            _offerOverviewServices = offerOverviewServices;
             _offerOrderRepository = offerOrderRepository;
             _authServices = authServices;
             _offersRepository = offersRepository;
+            _currencyRepository = currencyRepository;
         }
 
         [HttpGet]
@@ -72,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
                 item.Created_On = obj.Created_On;
                 item.Modified_On = DateTime.Now;
                 item.Modified_By = userId;
+                item = _offerOverviewServices.DoAllSummingForOrderOverview(item);
                 var newObj = await _offerOrderRepository.Update(item);
 
                 // await _syncForIntegrations.SyncOrderProducts(item.Order_Id, new List<OrderOverview> { item });
@@ -212,7 +217,59 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("updatecurrency_recalculateprices/{id}")]
+        public async Task<ActionResult<bool>> UpdateOrderCurrencyAndRecalculatePrices(
+            int id, [FromBody] Dictionary<string, object> parameters)
+        {
+            var obj = await _offersRepository.GetSingle(x => x.Id == id);
+            int currencyId = obj.InvoiceCurrencyId ?? 0;
+            if (obj != null)
+            {
+                var order = await _offersRepository.Update(obj, parameters);
+                double previousRate = 0;
+                if (currencyId != 0)
+                {
+                    var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == currencyId);
+                    var previousCurrencyList = previousRates.OrderByDescending(x => x.ValidFrom).ToList();
+                    var prevExchangeRateObj = previousCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                    if (prevExchangeRateObj != null)
+                    {
+                        previousRate = prevExchangeRateObj.ExchangeRate;
+                    }
+                }
 
+                // Get currency exchange rate & do the calculation!
+                var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
+                var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
+                var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
+                if (currencyExchangeRate != null)
+                {
+                    await recalculateProductPrices(id, previousRate, currencyExchangeRate.ExchangeRate);
+                }
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        private async Task recalculateProductPrices(int offerId, double previousRate, double activeExchangeRate)
+        {
+            var allOverview = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == offerId);
+            if (allOverview != null)
+            {
+                foreach (var overview in allOverview)
+                {
+                    var orderOverview = CommonHelper.Clone(overview);
+                    orderOverview = _offerOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
+                    orderOverview.Modified_By = _authServices.GetUserId();
+                    orderOverview.Modified_On = DateTime.Now;
+                    await _offerOrderRepository.Update(orderOverview);
+                }
+            }
+        }
 
         private async Task deleteRelatedTaxRow(OfferOrderOverview obj)
         {

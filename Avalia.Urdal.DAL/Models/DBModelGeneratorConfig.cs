@@ -143,6 +143,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SmsContent { get; set; }
         public virtual DateTime? LastNotificationSendAt { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual string NotifyBy { get; set; }
+        public virtual string MailSubject { get; set; }
     }
 
     /// <summary>
@@ -1900,6 +1902,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProjectLead_Id { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? Type { get; set; }
+        public virtual int? InvoiceCurrencyId { get; set; }
     }
 
     /// <summary>

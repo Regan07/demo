@@ -133,6 +133,13 @@ namespace Avalia.Urdal.API.Models
         public static string CUSTOMER_CASH_SALE_TYPE = "cash_sale";
         public static string CUSTOMER_NORMAL_SALE_TYPE = "normal_sale";
 
+        // sms settings
+        public const string SMS_SETTING_NOTIFY_ON_HOUR = "hour";
+        public const string SMS_SETTING_NOTIFY_ON_TIME = "time";
+        public const string SMS_SETTING_NOTIFY_BY_SMS = "sms";
+        public const string SMS_SETTING_NOTIFY_BY_EMAIL = "email";
+        public const string SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL = "sms_and_email";
+
         // customer address type
         public static int CUSTOMER_POSTAL_ADDRESS = 1;
         public static int CUSTOMER_VISITING_ADDRESS = 2;
