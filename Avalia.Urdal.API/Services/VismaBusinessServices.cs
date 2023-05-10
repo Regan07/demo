@@ -277,6 +277,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception(errorObj.detail);
                     }
+                    else
+                    {
+                        throw new Exception(response);
+                    }
                 }
 
                 return vismaOrder;
