@@ -158,8 +158,15 @@ namespace Avalia.Urdal.API.Controllers
                         systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == login.UserName.Trim() && x.Password == encryptedPassword);
                         if (systemUser != null && !string.IsNullOrEmpty(systemUser.Tenants))
                         {
-                            string customerDomain = login.CustomerDomain ?? String.Empty;
                             listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
+                            string customerDomain = login.CustomerDomain ?? String.Empty;
+                            if (!string.IsNullOrEmpty(customerDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
+                            {
+                                if (!listOfDomains.Contains(customerDomain, StringComparer.OrdinalIgnoreCase))
+                                {
+                                    return Unauthorized();
+                                }
+                            }
                             if (string.IsNullOrEmpty(customerDomain) && listOfDomains != null && listOfDomains.Count > 0)
                             {
                                 string ownDomain = systemUser.UserName.Split("@")[1];

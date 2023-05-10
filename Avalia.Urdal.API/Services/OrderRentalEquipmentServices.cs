@@ -103,5 +103,38 @@ namespace Avalia.Urdal.API.Services
                 return null;
             }
         }
+
+        public async Task<bool> ReCalculateOrderRentalEquipmentPrice(int rentalId)
+        {
+            var rentalEquipment = await _rentalEquipmentsRepository.GetById(rentalId);
+            if (rentalEquipment != null)
+            {
+                decimal? totalPriceMonthly = 0;
+                decimal? totalPriceOneTime = 0;
+
+
+
+                var rentalProducts = await _rentalProductsRepository.GetMultiple(x => x.RentalId == rentalEquipment.Id);
+                foreach (var item in rentalProducts)
+                {
+                    if (item.IsRecurring != null && (bool)item.IsRecurring)
+                    {
+                        totalPriceMonthly += item.Qty != null ? (decimal)item.Qty * item.PriceExVat : 0;
+                    }
+                    else
+                    {
+                        totalPriceOneTime += item.Qty != null ? (decimal)item.Qty * item.PriceExVat : 0;
+                    }
+                }
+
+
+
+                // Update prices from children!
+                rentalEquipment.PriceMonthly = totalPriceMonthly;
+                rentalEquipment.PriceOneTime = totalPriceOneTime;
+                await _rentalEquipmentsRepository.Update(rentalEquipment);
+            }
+            return true;
+        }
     }
 }

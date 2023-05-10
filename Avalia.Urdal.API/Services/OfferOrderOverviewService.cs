@@ -185,11 +185,11 @@ namespace Avalia.Urdal.API.Services
                         orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
 
-                    if (productTax > 0)
-                    {
-                        //add productTaxRow
-                        await addOrUpdateProductTaxRow(orderOverview, productTax);
-                    }
+                    //if (productTax > 0)
+                    //{
+                    //    //add productTaxRow
+                    //    await addOrUpdateProductTaxRow(orderOverview, productTax);
+                    //}
 
                 }
                 //set order index
