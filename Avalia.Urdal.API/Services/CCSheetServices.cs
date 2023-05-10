@@ -447,7 +447,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task CreateAllCCItems(CCSheet sheet)
         {
-            var allProducts = await _productManipulations.GetAll();
+            var allProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             var checkProductGroupCondition = false;
             var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
             var allProductsByGroup = new List<Product>();
@@ -456,7 +456,7 @@ namespace Avalia.Urdal.API.Services
                 var productGroups = JsonConvert.DeserializeObject<List<int>>(sheet.ProductGroupIds);
                 if (productGroups != null && productGroups.Count > 0)
                 {
-                    var allProductsByGroupResult = await _productManipulations.GetMultiple(x => productGroups.Contains(x.Group_Id ?? 0));
+                    var allProductsByGroupResult = allProducts.Where(x => productGroups.Contains(x.Group_Id ?? 0)); // await _productManipulations.GetMultiple(x => productGroups.Contains(x.Group_Id ?? 0));
                     allProductsByGroup = allProductsByGroupResult.ToList();
                     checkProductGroupCondition = true;
                 }
