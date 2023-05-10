@@ -1902,6 +1902,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProjectLead_Id { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? Type { get; set; }
+        public virtual int? InvoiceCurrencyId { get; set; }
     }
 
     /// <summary>
