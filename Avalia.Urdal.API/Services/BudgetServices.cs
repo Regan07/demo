@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<WorkType> _workTypeRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IDBRepository<Project> _projectRepository;
         public BudgetServices(IDBRepository<Budget> budgetsRepository,
             IMapper mapper,
             IDBRepository<Order> ordersRepository,
@@ -34,7 +35,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypeRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
-            IDBProcedureRepository dBProcedureRepository)
+            IDBProcedureRepository dBProcedureRepository,
+            IDBRepository<Project> projectRepository)
         {
             _budgetsRepository = budgetsRepository;
             _mapper = mapper;
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.API.Services
             _workTypeRepository = workTypeRepository;
             _systemConfigRepository = systemConfigRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _projectRepository = projectRepository;
         }
 
         public async Task<BudgetViewModel> GetView(int module, int id, int year)
@@ -315,6 +318,15 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+            try
+            {
+                var quarterProjects = await _projectRepository.GetMultiple(x => x.BudgetType == Constants.BUDGET_TYPE_QUARTERLY);
+                var quarterProjectIds = quarterProjects.ToList().Select(x => x.Id);
+                var yearProjectBudgets = await _budgetsRepository.GetMultiple(x => x.ProjectId != null && quarterProjectIds.Contains((int)x.ProjectId) && x.Year == year);
+                viewModel.ProjectIds = yearProjectBudgets.ToList().Where(x => x.ProjectId != null).Select(x => (int)x.ProjectId).ToList();
+            }
+            catch (Exception e) { }
+            
             return viewModel;
         }
         private decimal GetHoursTotalCosts(IEnumerable<Hour> allHours, IEnumerable<WorkType> allWorkTypes, IEnumerable<User> allUsers, bool getHourCostFromEmployee, IEnumerable<Order> orders)
