@@ -90,6 +90,10 @@ namespace Avalia.Urdal.API.Models
         public static int INTEGRATION_REPORT_STATUS_PENDING = 1;
         public static int INTEGRATION_REPORT_STATUS_SENT = 2;
 
+        //Customer paymentmethod
+        public static int CUSTOMER_PAYMENT_METHOD_EMAIL = 1;
+        public static int CUSTOMER_PAYMENT_METHOD_EHF = 2;
+
         //Invoice type
         public static int INVOICE_TYPE_INVOICE = 1;
         public static int INVOICE_TYPE_CREDITNOTE = 2;
@@ -128,6 +132,13 @@ namespace Avalia.Urdal.API.Models
         public static string CUSTOMER_CREDIT_SALE_TYPE = "credit_sale";
         public static string CUSTOMER_CASH_SALE_TYPE = "cash_sale";
         public static string CUSTOMER_NORMAL_SALE_TYPE = "normal_sale";
+
+        // sms settings
+        public const string SMS_SETTING_NOTIFY_ON_HOUR = "hour";
+        public const string SMS_SETTING_NOTIFY_ON_TIME = "time";
+        public const string SMS_SETTING_NOTIFY_BY_SMS = "sms";
+        public const string SMS_SETTING_NOTIFY_BY_EMAIL = "email";
+        public const string SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL = "sms_and_email";
 
         // customer address type
         public static int CUSTOMER_POSTAL_ADDRESS = 1;
@@ -187,7 +198,7 @@ namespace Avalia.Urdal.API.Models
         public static string CCSHEET_TYPE_FULL = "full";
         public static string CCSHEET_TYPE_QUICK = "quick";
 
-        public static string CURRENCY_NOK = "NOK";
+       // public static string CURRENCY_NOK = "NOK";
 
         public static string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public static string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
@@ -305,5 +316,9 @@ namespace Avalia.Urdal.API.Models
         public static string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_NOT_STARTED = "not_started";
         public static string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_STARTED = "started";
         public static string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED = "completed";
+
+        //Tenant templates
+        public static string TENANT_TEMPLATE_DIGITOOL = "digitool";
+        public static string TENANT_TEMPLATE_QUALITY_MANAGEMENT = "quality_management";
     }
 }

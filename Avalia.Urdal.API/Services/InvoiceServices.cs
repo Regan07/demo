@@ -53,6 +53,8 @@ namespace Avalia.Urdal.API.Services
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly ICurrencyServices _currencyServices;
+
         public InvoiceServices(
             IAuthServices authServices,
             IDBRepository<Invoice> invoiceRepository,
@@ -83,7 +85,8 @@ namespace Avalia.Urdal.API.Services
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
             IDocumentManagementServices documentManagementServices,
-            IOrderOverviewServices orderOverviewServices
+            IOrderOverviewServices orderOverviewServices,
+            ICurrencyServices currencyServices
            )
         {
             _authServices = authServices;
@@ -116,6 +119,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentRepository = equipmentRepository;
             _orderEquipmentRepository = orderEquipmentRepository;
             _currencyListRepository = currencyListRepository;
+            _currencyServices = currencyServices;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
@@ -485,6 +489,7 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Is_Hour_Or_UsedProduct = true;
             invoiceItem.Invoice_Id = invoice.Id;
             invoiceItem.SaleAccountId = item.SaleAccountId;
+            invoiceItem.VatCode = item.VatCode;
 
             var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
             if (unitObj != null)
@@ -911,11 +916,21 @@ namespace Avalia.Urdal.API.Services
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED
                 && (newObj.Number == null || newObj.Number == 0))
             {
+                try
+                {
+                    newObj.Number = await getInvoiceOrCreditNoteNumber();
+                }
+                catch(Exception ex)
+                {
+                    //if the issue occurs when generating number, then put back the invoice as draft
+                    newObj.Status = Constants.INVOICE_STATUS_DRAFT;
+                    await _invoiceRepository.Update(newObj);
+                    throw new Exception($"Invoice completion failed with following issue: {ex.Message}. Please try again!");
+                }
                 if (newObj.Completed_Date == null)
                 {
                     newObj.Completed_Date = DateTime.Now;
                 }
-                newObj.Number = await getInvoiceOrCreditNoteNumber();
                 await _invoiceRepository.Update(newObj);
 
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE)
@@ -1012,11 +1027,23 @@ namespace Avalia.Urdal.API.Services
 
             if (newObj.Status == Constants.INVOICE_STATUS_COMPLETED && (newObj.Number == null || newObj.Number == 0))
             {
+                try
+                {
+                    newObj.Number = await getInvoiceOrCreditNoteNumber();
+                }
+                catch(Exception ex)
+                {
+                    //if the issue occurs when generating number, then put back the invoice as draft
+                    newObj.Status = Constants.INVOICE_STATUS_DRAFT;
+                    await _invoiceRepository.Update(newObj);
+                    throw new Exception($"Invoice completion failed with following issue: {ex.Message}. Please try again!");
+                }
+
                 if (newObj.Completed_Date == null)
                 {
                     newObj.Completed_Date = DateTime.Now;
                 }
-                newObj.Number = await getInvoiceOrCreditNoteNumber();
+
                 newObj = await _invoiceRepository.Update(newObj);
 
                 if (newObj.Type == Constants.INVOICE_TYPE_INVOICE)
@@ -1984,7 +2011,7 @@ namespace Avalia.Urdal.API.Services
                     else creationModel.ProjectNameNumber += creationModel.Order_Name;
                 }
 
-                creationModel.CurrencyName= "NOK";
+                creationModel.CurrencyName= await _currencyServices.GetDefaultCurrency();
                 if (invoiceObj.InvoiceCurrencyId != null && invoiceObj.InvoiceCurrencyId > 0)
                 {
                     var currencyObj = await _currencyListRepository.GetSingle(x => x.Id == invoiceObj.InvoiceCurrencyId);
@@ -2081,16 +2108,16 @@ namespace Avalia.Urdal.API.Services
         private List<InvoiceReportProductHeader> invoiceReportHeaders(string locale, List<Translation> allTranslations)
         {
             List<InvoiceReportProductHeader> headers = new List<InvoiceReportProductHeader>();
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "product", Value = "Number", Width = "6%", ReportWidth = "6%", Class = "text-left" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "description", Value = "Description", Width = "8%", ReportWidth = "22%", Class = "text-left" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "qty", Value = "Qty", Width = "5%", ReportWidth = "7%", Class = "text-right" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "product", Key = "unit", Value = "ProductUnitName", Width = "5%", ReportWidth = "7%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "product", Value = "Number", Width = "6%", ReportWidth = "10%", Class = "text-left" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "description", Value = "Description", Width = "8%", ReportWidth = "30%", Class = "text-left" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "qty", Value = "Qty", Width = "5%", ReportWidth = "8%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "product", Key = "unit", Value = "ProductUnitName", Width = "5%", ReportWidth = "8%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "costPrice", Value = "Net_Price", Width = "10%", ReportWidth = "10%", Class = "text-right" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "salesPrice", Value = "Base_Price", Width = "15%", ReportWidth = "10%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "salesPrice", Value = "Base_Price", Width = "15%", ReportWidth = "11%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "discount", Value = "Discount", Width = "6%", ReportWidth = "5%", Class = "text-right" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "sumeksMva", Value = "Sum_Ex_Vat", Width = "11%", ReportWidth = "15%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "sumeksMva", Value = "Sum_Ex_Vat", Width = "11%", ReportWidth = "11%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "products", Key = "vat", Value = "Vat", Width = "8%", ReportWidth = "5%", Class = "text-right" });
-            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "priceIncVat", Value = "Price", Width = "11%", ReportWidth = "15%", Class = "text-right" });
+            headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "invoice", Key = "priceIncVat", Value = "Price", Width = "11%", ReportWidth = "11%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "timer", Key = "cost", Value = "Cost", Width = "10%", ReportWidth = "10%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "DB", Key = "DB", Value = "DB", Width = "10%", ReportWidth = "10%", Class = "text-right" });
             headers.Add(new InvoiceReportProductHeader() { Text = "", SectionKey = "DG", Key = "DG", Value = "DG", Width = "10%", ReportWidth = "10%", Class = "text-right" });
@@ -2247,7 +2274,7 @@ namespace Avalia.Urdal.API.Services
                     getContent += "</tr>";
                     if (!string.IsNullOrEmpty(item.Comments))
                     {
-                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td><td style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
+                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='{headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
                     }
                 }
 
@@ -2558,7 +2585,7 @@ namespace Avalia.Urdal.API.Services
                     getContent += "</tr>";
                     if (!string.IsNullOrEmpty(item.Comments))
                     {
-                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td><td style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
+                        getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='{headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
                     }
                     // find mva-sats - if atleast one has 25% then 25% or 0%
                     if (invoiceItems.Any(x => x.Vat >= 25))
@@ -2767,7 +2794,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              '" + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"'
+                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                             </div>
                           </div>
                           <div class='row'>
@@ -2885,7 +2912,7 @@ namespace Avalia.Urdal.API.Services
                 getContent += "</tr>";
                 if (!string.IsNullOrEmpty(item.Comments))
                 {
-                    getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td><td style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
+                    getContent += $"<tr><td style='border-top:none;' class='{(systemInfo.DontShowProductNumberInInvoicePDFAndEHF != null && (bool)systemInfo.DontShowProductNumberInInvoicePDFAndEHF ? "hide-element" : "")}'></td></tr><tr><td colspan='{headers.Count}' style='border-top:none;font-style: italic;'>{item.Comments}</td></tr>";
                 }
             }
 
@@ -2991,7 +3018,6 @@ namespace Avalia.Urdal.API.Services
                         }
                         .product_section {
                             border: 1px solid #797979;
-                            margin-bottom: 2rem;
                         }
                         .bottom-right-section {
                             border-top: 1px solid #797979;

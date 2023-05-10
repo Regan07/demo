@@ -185,13 +185,17 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_counted/{id}")]
-        public async Task<ActionResult<CCSheetSaveCountedModel>> SaveCounted([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, int id, float? count)
+        public async Task<ActionResult<CCSheetSaveCountedModel>> SaveCounted(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, int id, float? count)
         {
 
             var obj = await ccItemsManipulations.GetById(id);
             if (obj != null)
             {
                 obj.Counted = count;
+                obj.Updated_On = DateTime.Now;
+                obj.Updated_By = authServices.GetUserId();
                 var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
                 CCSheetSaveCountedModel result = new CCSheetSaveCountedModel();
                 result.CCSheetItem = updatedObj;
@@ -215,7 +219,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("save_counted_pwa/{id}")]
-        public async Task<ActionResult<CCSheetItem>> SaveCountedForPWA([FromServices] IDBRepository<CCSheetItem> ccItemsManipulations,
+        public async Task<ActionResult<CCSheetItem>> SaveCountedForPWA(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDBRepository<CCSheetItem> ccItemsManipulations,
                 int id, float count, int isContinueCouting)
         {
             var obj = await ccItemsManipulations.GetById(id);
@@ -227,6 +233,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Counted += count;
                 }
                 else obj.Counted = count;
+                obj.Updated_On = DateTime.Now;
+                obj.Updated_By = authServices.GetUserId();
                 var updatedObj = await ccItemsManipulations.Update(obj, new Dictionary<string, object>());
                 return updatedObj;
             }

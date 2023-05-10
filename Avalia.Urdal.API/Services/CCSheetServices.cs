@@ -310,6 +310,7 @@ namespace Avalia.Urdal.API.Services
             var sheetObj = await _cCSheetManipulations.GetById(model.SheetId);
             if (sheetObj != null && model != null && model.Stocks != null)
             {
+                var userId = _authServices.GetUserId();
                 sheetObj.Status = status;
                 sheetObj.HavingConflict = false;
                 var allProducts = await _productManipulations.GetAll();
@@ -331,11 +332,14 @@ namespace Avalia.Urdal.API.Services
                             {
                                 item.SalesPrice = productObj.CostPrice;
                             }
-
+                            item.Created_By = userId;
+                            item.Created_On = DateTime.Now;
                             await _cCSheetItemManipulations.Add(item);
                         }
                         else
                         {
+                            item.Updated_By = userId;
+                            item.Updated_On = DateTime.Now;
                             await _cCSheetItemManipulations.Update(item, new Dictionary<string, object>());
                         }
                     }
@@ -378,6 +382,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     item.SalesPrice = productObj.CostPrice;
                 }
+
+                item.Created_On = DateTime.Now;
+                item.Created_By = _authServices.GetUserId();
+
                 var newItem = await _cCSheetItemManipulations.Add(item);
                 return newItem;
             }
@@ -476,6 +484,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             var groupedList = allStocks.GroupBy(x => new { x.ProductId, x.LocationId, x.BatchNumber });
+            var userId = _authServices.GetUserId();
             foreach (var item in groupedList)
             {
                 var getProductObj = allProducts.FirstOrDefault(x => x.Id == item.Key.ProductId);
@@ -504,6 +513,8 @@ namespace Avalia.Urdal.API.Services
                         sheetItem.ProductId = item.Key.ProductId;
                         sheetItem.BatchNumber = item.Key.BatchNumber;
                         sheetItem.Counted = null;
+                        sheetItem.Created_By = userId;
+                        sheetItem.Created_On = DateTime.Now;
 
                         sheetItem.SalesPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
 

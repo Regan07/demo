@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Charts;
+using Dapper;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,6 +24,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<WorkType> _workTypeRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IDBRepository<Project> _projectRepository;
         public BudgetServices(IDBRepository<Budget> budgetsRepository,
             IMapper mapper,
             IDBRepository<Order> ordersRepository,
@@ -31,7 +34,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderOverview> orderOverviewRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypeRepository,
-            IDBRepository<SystemConfiguration> systemConfigRepository)
+            IDBRepository<SystemConfiguration> systemConfigRepository,
+            IDBProcedureRepository dBProcedureRepository,
+            IDBRepository<Project> projectRepository)
         {
             _budgetsRepository = budgetsRepository;
             _mapper = mapper;
@@ -42,6 +47,8 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _workTypeRepository = workTypeRepository;
             _systemConfigRepository = systemConfigRepository;
+            _dBProcedureRepository = dBProcedureRepository;
+            _projectRepository = projectRepository;
         }
 
         public async Task<BudgetViewModel> GetView(int module, int id, int year)
@@ -234,6 +241,93 @@ namespace Avalia.Urdal.API.Services
             budget_ChartJsonData.series.Add(new Base_Chart_SeriesData() { name = "earning", data = new List<decimal> { viewObj.Quarter1_TotalInvoiceExVat, viewObj.Quarter2_TotalInvoiceExVat, viewObj.Quarter3_TotalInvoiceExVat, viewObj.Quarter4_TotalInvoiceExVat } });
 
             return budget_ChartJsonData;
+        }
+
+        public async Task<BudgetViewModel> GetProjectsBudgetDashboardOverview(int year)
+        {
+            BudgetViewModel viewModel = new BudgetViewModel();
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@year", year);
+            var result = await _dBProcedureRepository.GetProjectsBudgetDashboardOverview(parameters);
+            if (result != null)
+            {
+                viewModel = _mapper.Map<BudgetViewModel>(result);
+                if (result.InvoiceResultByQuarter != null && result.InvoiceResultByQuarter.Count > 0)
+                {
+                    foreach(var item in result.InvoiceResultByQuarter)
+                    {
+                        switch (item.Quarter)
+                        {
+                            case 1:
+                                viewModel.Quarter1_TotalInvoiceExVat = item.QuarterTotalValue ?? 0;
+                                break;
+                            case 2:
+                                viewModel.Quarter2_TotalInvoiceExVat = item.QuarterTotalValue ?? 0;
+                                break;
+                            case 3:
+                                viewModel.Quarter3_TotalInvoiceExVat = item.QuarterTotalValue ?? 0;
+                                break;
+                            case 4:
+                                viewModel.Quarter4_TotalInvoiceExVat = item.QuarterTotalValue ?? 0;
+                                break;
+                        }
+                    }
+                }
+
+                if (result.CostResultByQuarter != null && result.CostResultByQuarter.Count > 0)
+                {
+                    foreach (var item in result.CostResultByQuarter)
+                    {
+                        switch (item.Quarter)
+                        {
+                            case 1:
+                                viewModel.Quarter1_TotalCost = item.QuarterTotalValue ?? 0;
+                                break;
+                            case 2:
+                                viewModel.Quarter2_TotalCost = item.QuarterTotalValue ?? 0;
+                                break;
+                            case 3:
+                                viewModel.Quarter3_TotalCost = item.QuarterTotalValue ?? 0;
+                                break;
+                            case 4:
+                                viewModel.Quarter4_TotalCost = item.QuarterTotalValue ?? 0;
+                                break;
+                        }
+                    }
+                }
+
+                if (result.HourCostResultByQuarter != null && result.HourCostResultByQuarter.Count > 0)
+                {
+                    foreach (var item in result.HourCostResultByQuarter)
+                    {
+                        switch (item.Quarter)
+                        {
+                            case 1:
+                                viewModel.Quarter1_TotalCost += item.QuarterTotalValue ?? 0;
+                                break;
+                            case 2:
+                                viewModel.Quarter2_TotalCost += item.QuarterTotalValue ?? 0;
+                                break;
+                            case 3:
+                                viewModel.Quarter3_TotalCost += item.QuarterTotalValue ?? 0;
+                                break;
+                            case 4:
+                                viewModel.Quarter4_TotalCost += item.QuarterTotalValue ?? 0;
+                                break;
+                        }
+                    }
+                }
+            }
+            try
+            {
+                var quarterProjects = await _projectRepository.GetMultiple(x => x.BudgetType == Constants.BUDGET_TYPE_QUARTERLY);
+                var quarterProjectIds = quarterProjects.ToList().Select(x => x.Id);
+                var yearProjectBudgets = await _budgetsRepository.GetMultiple(x => x.ProjectId != null && quarterProjectIds.Contains((int)x.ProjectId) && x.Year == year);
+                viewModel.ProjectIds = yearProjectBudgets.ToList().Where(x => x.ProjectId != null).Select(x => (int)x.ProjectId).ToList();
+            }
+            catch (Exception e) { }
+            
+            return viewModel;
         }
         private decimal GetHoursTotalCosts(IEnumerable<Hour> allHours, IEnumerable<WorkType> allWorkTypes, IEnumerable<User> allUsers, bool getHourCostFromEmployee, IEnumerable<Order> orders)
         {

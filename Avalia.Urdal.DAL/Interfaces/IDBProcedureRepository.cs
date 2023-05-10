@@ -104,5 +104,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         #endregion WarehouseProcedures
         Task<IEnumerable<ProductStockModel>> GetProductStockModels();
+
+        Task<ProjectsBudgetDashboardOverviewModel> GetProjectsBudgetDashboardOverview(DynamicParameters parameters);
     }
 }

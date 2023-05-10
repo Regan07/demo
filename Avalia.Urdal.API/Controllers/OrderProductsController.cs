@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
+        private readonly ICurrencyServices _currencyServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -63,7 +64,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CurrencyList> currencyListRepository,
             IConfiguration configuration,
             IAuthServices authServices,
-            IDocumentManagementServices documentManagementServices)
+            IDocumentManagementServices documentManagementServices,
+            ICurrencyServices currencyServices)
         {
             _dBRepository = dBRepository;
             _productRepository = productRepository;
@@ -81,6 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             _documentManagementServices = documentManagementServices;
             _currencyRepository = currencyRepository;
             _currencyListRepository = currencyListRepository;
+            _currencyServices = currencyServices;
         }
 
         [HttpGet]
@@ -141,9 +144,10 @@ namespace Avalia.Urdal.API.Controllers
             if (orderObj != null)
             {
                 var allCurrencies = await _currencyRepository.GetAll();
-                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var defaultCurrencyObj = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
 
-                obj = currencyCalculationBeforeAdd(orderObj, obj, allCurrencies, nokCurrency);
+                obj = currencyCalculationBeforeAdd(orderObj, obj, allCurrencies, defaultCurrencyObj);
             }
 
             var newObj = await _dBRepository.Add(obj);
@@ -192,12 +196,13 @@ namespace Avalia.Urdal.API.Controllers
             {
 
                 var allCurrencies = await _currencyRepository.GetAll();
-                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
 
                 var allOrderProductWithExpenseItemIdSet = await _dBRepository.GetMultiple(x  => x.ExpenseItemId != null && x.ExpenseItemId != 0);
+                var orderObj = await _orderRepository.GetById(id);
                 for (int i = 0; i < list.Count; i++)
                 {
-                    var orderObj = await _orderRepository.GetById(list[i].OrderId);
                     list[i].OrderId = id;
                     list[i].UserId = _authServices.GetUserId();
 

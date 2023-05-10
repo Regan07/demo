@@ -12,6 +12,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
@@ -19,9 +20,11 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
+using System.IO;
 using System.Linq;
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -47,11 +50,28 @@ namespace Avalia.Urdal.API.Controllers
         // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
-        public async Task<ActionResult<bool>> Test()//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
+        public async Task<ActionResult<bool>> Test(
+            [FromServices] IHostingEnvironment _hostingEnvironment
+            )//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
         {
+            List<VoucherType> voucherTypes = new();
+            var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
+
+            
+
+            if (System.IO.File.Exists(voucherTypeJsonFiles))
+            {
+                var voucherTypesStr = System.IO.File.ReadAllText(voucherTypeJsonFiles, Encoding.UTF8);
+                var testObj = JsonConvert.DeserializeObject<List<VoucherType>>(voucherTypesStr);
+                foreach (var item in testObj)
+                {
+                    var str = item.Description.Trim();
+                }
+            }
+            CommonHelper.ExtractTextBetweenTwoString("Ruban Felix Joshva", "Ruban", "Joshva");
             var test = string.IsNullOrWhiteSpace("      ");
-            throw new Exception("Test sentry");
-            // InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
+            //throw new Exception("Test sentry");
+            //InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
             // var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
             // await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
 
@@ -135,7 +155,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         //password login
                         string encryptedPassword = EncryptDecryptHelper.Encrypt(login.Password);
-                        systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == login.UserName.Trim() && x.Password == encryptedPassword);
+                        systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == login.UserName.ToLower().Trim() && x.Password == encryptedPassword);
                         if (systemUser != null && !string.IsNullOrEmpty(systemUser.Tenants))
                         {
                             string customerDomain = string.Empty;
@@ -169,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
                             IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                             IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
 
-                            user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(systemUser.UserName));
+                            user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
                             if (user == null)
                             {
                                 var allUsers = await _commonManipulations.GetAll();
@@ -181,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
                                 user = new User();
                                 user.Email = systemUser.Email;
                                 user.Name = systemUser.Name;
-                                user.UserName = systemUser.UserName;
+                                user.UserName = systemUser.UserName.ToLower();
                                 user.Is_Employee = true;
                                 bool isAdmin = false;
 
@@ -244,7 +264,7 @@ namespace Avalia.Urdal.API.Controllers
                         throw new Exception($"Domain '{customerDomain}' is not allowed, please use your organization's domain.");
                     }
 
-                    systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == sp_user.UserPrincipalName);
+                    systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == sp_user.UserPrincipalName.ToLower().Trim());
                     if (systemUser != null)
                     {
                         if (systemUser.Tenants == null) systemUser.Tenants = string.Empty;
@@ -308,7 +328,7 @@ namespace Avalia.Urdal.API.Controllers
                     //validate by password
                     if (sp_user != null)
                     {
-                        user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.Equals(sp_user.UserPrincipalName));
+                        user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Equals(sp_user.UserPrincipalName.ToLower()));
                         if (user == null)
                         {
                             var allUsers = await _commonManipulations.GetAll();
@@ -320,7 +340,7 @@ namespace Avalia.Urdal.API.Controllers
                             user = new User();
                             user.Email = sp_user.Mail;
                             user.Name = sp_user.DisplayName;
-                            user.UserName = sp_user.UserPrincipalName;
+                            user.UserName = sp_user.UserPrincipalName.ToLower();
                             bool isAdmin = false;
 
                             if (allUsers == null || allUsers.Count() == 0)
@@ -542,13 +562,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
-                user = await _commonManipulations.GetSingle(x => x.UserName == currentUser.UserName);
+                user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower() == currentUser.UserName.ToLower());
                 if (user == null || (user.Is_Active == null || user.Is_Active == false))
                 {
                     return Unauthorized();
                 }
 
-                systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.Trim() == user.UserName.Trim());
+                systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == user.UserName.ToLower().Trim());
                 if (systemUser == null)
                 {
                     return Unauthorized();
@@ -867,11 +887,11 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<SystemUser> makeSureSystemUserForNewSharePointUser(User user, string customerDomain)
         {
-            var systemUser = await _systemUsersRepository.GetSingle(x => x.UserName == user.UserName);
+            var systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower() == user.UserName.ToLower());
             if (systemUser == null)
             {
                 systemUser = new SystemUser();
-                systemUser.UserName = user.UserName;
+                systemUser.UserName = user.UserName.ToLower();
                 systemUser.Email = user.Email;
                 systemUser.AuthenticationMethod = Constants.AUTH_METHOD_SHAREPOINT_LOGIN;
                 systemUser.IsSharePointUser = true;

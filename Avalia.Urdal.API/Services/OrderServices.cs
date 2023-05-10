@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly ICurrencyServices _currencyServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
 
 
@@ -65,7 +66,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderStatusList> orderStatusRepo,
             IDBRepository<Translation> translationRepo,
             IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
-            IDBRepository<CurrencyList> currencyListRepository)
+            IDBRepository<CurrencyList> currencyListRepository,
+            ICurrencyServices currencyServices)
         {
             _usersRepository = usersRepository;
             _orderCategoriesRepository = orderCategoriesRepository;
@@ -89,6 +91,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepo = translationRepo;
             _tripletexSupplierInvoicesRepository = tripletexSupplierInvoicesRepository;
             _currencyListRepository = currencyListRepository;
+            _currencyServices = currencyServices;
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -447,13 +450,9 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     reportItem.HoursCost += getHours * workTypeCost;
-                    decimal uninvoicedCost = 0;
-                    decimal uninvoicedQty = 0;
 
-                    //the records we get here will always be uninvoiced, so the above is not needed
-                    uninvoicedQty = getHours;
-                    uninvoicedCost = getHours * workTypeCost;
-                    reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
+                    //decimal uninvoicedCost = getHours * workTypeCost;
+                    //reportItem.Total_Uninvoiced_Cost = reportItem.Total_Uninvoiced_Cost + uninvoicedCost;
                 }
             }
 
@@ -1423,7 +1422,8 @@ namespace Avalia.Urdal.API.Services
                         order.InvoiceCurrencyId = customerObj.CurrencyId;
                     } else
                     {
-                        var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == Constants.CURRENCY_NOK);
+                        var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                        var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                         if (nokCurrency == null) nokCurrency = new CurrencyList();
                         order.InvoiceCurrencyId = nokCurrency.Id;
                     }

@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IAuthServices _authServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderOverviewServices _orderOverviewServices;
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IConfiguration configuration,
             IAuthServices authServices,
+            IWebHostEnvironment hostingEnvironment,
             ISyncForIntegrations syncForIntegrations,
             IOrderOverviewServices orderOverviewServices)
         {
@@ -68,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             _systemConfigurationRepository = systemConfigurationRepository;
             _configuration = configuration;
             _authServices = authServices;
+            _hostingEnvironment = hostingEnvironment;
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewServices = orderOverviewServices;
@@ -935,7 +938,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateHeaderFileName = "PdfHeaderTemplate_TruckTech.txt";
             }
-            var headerTemplateFile = $"{_configuration["FilesStorageLocation"]}InvoicePDFTemplates/{invoiceTemplateHeaderFileName}";
+            var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateHeaderFileName;
             var headerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(headerTemplateFile, Encoding.UTF8))
@@ -972,7 +975,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 invoiceTemplateFooterFileName = "PdfFooterTemplate_TruckTech.txt";
             }
-            var footerTemplateFile = $"{_configuration["FilesStorageLocation"]}InvoicePDFTemplates/{invoiceTemplateFooterFileName}";
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))

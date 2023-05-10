@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly ICurrencyServices _currencyServices;
         public EHFServices(
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
@@ -41,7 +42,8 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IHostingEnvironment hostingEnvironment,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
-            IDBRepository<CurrencyList> currencyListRepository)
+            IDBRepository<CurrencyList> currencyListRepository,
+            ICurrencyServices currencyServices)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _systemConfigurationRepository = systemConfigurationRepository;
             _currencyListRepository = currencyListRepository;
+            _currencyServices = currencyServices;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string webRootPath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -62,7 +65,7 @@ namespace Avalia.Urdal.API.Services
                 string typeCode = string.Empty;
                 string typeCodeValue = string.Empty;
                 string paymentCode = string.Empty;
-                string currency = "NOK";
+                string currency = await _currencyServices.GetDefaultCurrency();
 
                 if (getInvoice.InvoiceEHF == null)
                 {

@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Project;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -58,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Budget, BudgetViewModel>();
             CreateMap<Product, ProductSearchModel>();
             CreateMap<ProductSearchModel, Product>();
+            CreateMap<ProjectsBudgetDashboardOverviewModel, BudgetViewModel>();
         }
     }
 }
