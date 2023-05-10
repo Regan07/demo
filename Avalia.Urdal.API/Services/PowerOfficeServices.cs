@@ -1121,7 +1121,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             try
                             {
-                                var poProductId = CommonHelper.ParseStringToLong(External_Id);
+                                var poProductId = CommonHelper.ParseStringToLong(External_Id); 
                                 if (poProductId != 0)
                                 {
                                     var poProduct = api.Product.Get(poProductId);
@@ -1198,6 +1198,7 @@ namespace Avalia.Urdal.API.Services
 
             invoiceObj.External_Id = invoicenNew.Id.ToString(); // converted into string to avoid issues
             invoiceObj = await _invoicesRepository.Update(invoiceObj);
+
             //if (_configuration["AppMode"] == "1")
             //{
             //    string jsonObject = Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice);
