@@ -982,6 +982,7 @@ namespace Avalia.Urdal.API.Services
                     unitObj.UnitId = product.UnitId;
                     unitObj.MinQty = product.MinStock;
                     unitObj.OrderQty = product.OrderQty;
+                    unitObj.Qty = 1; // set by default
                     unitObj.IsSupplier = true;
                     unitObj.IsSaleUnit = true;
                     await _unitMatrixRepository.Add(unitObj);
@@ -994,6 +995,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         unitObj.UnitId = product.UnitId;
                     }
+                    unitObj.Qty = unitObj.Qty ?? 1; // set by default
                     await _unitMatrixRepository.Update(unitObj);
                 }
             }
