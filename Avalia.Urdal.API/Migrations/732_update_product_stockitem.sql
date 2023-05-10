@@ -1,0 +1,1 @@
+﻿Update Product Set StockItem = 1
