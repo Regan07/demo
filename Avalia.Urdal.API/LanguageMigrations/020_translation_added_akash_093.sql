@@ -1076,3 +1076,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'notif
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'notification', N'mailSubject', N'Mail subject', N'Mail subject', N'Mail subject', N'Mail subject')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'excludeFromResourcePlannerAndCalendar')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'excludeFromResourcePlannerAndCalendar', N'Exl. from R.pl. and calendar', N'Exl. from R.pl. and calendar', N'Exl. from R.pl. and calendar', N'Exl. from R.pl. and calendar')
+END;
