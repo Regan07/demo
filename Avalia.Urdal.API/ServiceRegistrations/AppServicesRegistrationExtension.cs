@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IOrderServices, OrderServices>();
             services.AddScoped<IHtmlToPdfConverter, HtmlToPdfConverter>();
             services.AddScoped<IEventServices, EventServices>();
+            services.AddScoped<IInvoicePdfServices, InvoicePdfServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             services.AddScoped<IChecklistServices, ChecklistServices>();
             services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
