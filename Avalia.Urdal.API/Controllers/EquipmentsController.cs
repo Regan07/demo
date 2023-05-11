@@ -1106,10 +1106,9 @@ namespace Avalia.Urdal.API.Controllers
         {
             paginationRequest.rowsPerPage = 0; // to get all the records
             var parameters = getpaginateParameters(paginationRequest);
-            PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
-            productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
+            var list = await dBProcedureRepository.PaginateEquipments(parameters);
 
-            string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(productsPaginationResult.items);
+            string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, "en");
 
             return Path.GetFileName(filePath);
         }
