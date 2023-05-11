@@ -1525,7 +1525,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
-        public virtual int? Order { get; set; }
+        public virtual int? OrderNo { get; set; }
         public virtual bool? IsActive { get; set; }
     }
 
