@@ -1,10 +1,13 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
+using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -245,11 +248,17 @@ namespace Avalia.Urdal.API.Services
                         stock.ProductName = productObj.Name;
                         stock.ProductNumber = productObj.Number;
                         stock.ProductHasBatch = productObj.BatchRequired;
-
                         var productUnitObj = allProductUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
                         if (productUnitObj != null)
                         {
                             stock.ProductUnit = productUnitObj.Name;
+                        }
+
+                        var productGroupObj = allProductGroups.FirstOrDefault(x => x.Id == productObj.Group_Id);
+                        if (productGroupObj != null)
+                        {
+                            stock.ProductGroupNumber = productGroupObj.Name;
+                            stock.ProductGroupName = productGroupObj.Number;
                         }
                     }
                     wrapper.Stocks.Add(stock);
@@ -443,8 +452,131 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        #region Private_Methods
+        public async Task<string> GenerateExcel(int ccsheet_id, Excel_File_Options excel_File_Options)
+        {
+            var obj = await GetSheetStocks(ccsheet_id);
+            if (obj == null) return null;
+            if (obj.Stocks != null && obj.Stocks.Count() > 0)
+            {
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string filePath = tempDir + excel_File_Options.FileName + ".xlsx";
+                if (File.Exists(filePath))
+                {
+                    File.Delete(filePath);
+                }
+                FileInfo file = new FileInfo(filePath);
+                using (ExcelPackage package = new ExcelPackage(file))
+                {
+                    // add a new worksheet to the empty workbook
+                    ExcelWorksheet worksheet = package.Workbook.Worksheets.Add(excel_File_Options.FileName);
 
+                    int row = 0;
+
+                    // Add Ccsheet obj info
+                    row += 1;
+                    worksheet.Cells[$"A{row}"].Value = $"Lager: {obj.WarehouseName}";
+                    worksheet.Cells[$"A{row}:E{row}"].Merge = true;
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+
+                    var modifiedByBame = obj.ModifiedBy != null ? obj.ModifiedBy.Name : "";
+                    worksheet.Cells[$"F{row}"].Value = $"Fullført av: {modifiedByBame}";
+                    worksheet.Cells[$"F{row}:J{row}"].Merge = true;
+                    worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+
+                    bool productGroupCreatedRow = false;
+                    if (obj.ProductGroupNames != null && obj.ProductGroupNames.Count() > 0)
+                    {
+                        row += 1;
+                        productGroupCreatedRow = true;
+                        worksheet.Cells[$"A{row}"].Value = $"Gruppe: {String.Join(", ", obj.ProductGroupNames)}";
+                        worksheet.Cells[$"A{row}:E{row}"].Merge = true;
+                        worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    }
+
+                    if (obj.LocationNames != null && obj.LocationNames.Count() > 0)
+                    {
+                        if (!productGroupCreatedRow) row += 1;
+                        worksheet.Cells[$"F{row}"].Value = $"Lokasjoner: {String.Join(", ", obj.LocationNames)}";
+                        worksheet.Cells[$"F{row}:J{row}"].Merge = true;
+                        worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                    }
+
+                    row += 1;
+                    worksheet.Cells[$"A{row}"].Value = $"Kommentarer: {obj.Comments}";
+                    worksheet.Cells[$"A{row}:E{row}"].Merge = true;
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"F{row}"].Value = $"Fullført på: { Convert.ToDateTime(obj.Date).ToString("dd.MM.yyyy HH:mm:ss")}";
+                    worksheet.Cells[$"F{row}:J{row}"].Merge = true;
+                    worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+
+                    row += 1;
+                    float totalSum = 0;
+                    if (obj.Stocks != null && obj.Stocks.Count() > 0)
+                    {
+                        totalSum = obj.Stocks.Sum(x => (x.Counted ?? 0) * (x.SalesPrice ?? 0));
+                    }
+                    worksheet.Cells[$"A{row}"].Value = $"Totalt verdi: {CommonHelper.FormatNumberToNorwegianFormat(totalSum)}";
+                    worksheet.Cells[$"A{row}:E{row}"].Merge = true;
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+
+                    row += 2;
+                    //Headers
+                    worksheet.Cells[$"A{row}"].Value = "Produkt";
+                    worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"B{row}"].Value = "Batchnr.";
+                    worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"C{row}"].Value = "Gruppe";
+                    worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"D{row}"].Value = "Lokasjon";
+                    worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"E{row}"].Value = "Enhet";
+                    worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"F{row}"].Value = "På lager";
+                    worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"G{row}"].Value = "Telt";
+                    worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"H{row}"].Value = "Kost";
+                    worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"I{row}"].Value = "Totalt";
+                    worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                    worksheet.Cells[$"J{row}"].Value = "Diff";
+                    worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+
+                    //Hours
+                    foreach (var ccsheetItem in obj.Stocks)
+                    {
+                        List<string> productInfo = new List<string>() { ccsheetItem.ProductNumber, ccsheetItem.ProductName };
+                        List<string> productGroupInfo = new List<string>() { ccsheetItem.ProductGroupNumber, ccsheetItem.ProductGroupName };
+                        row++;
+                        worksheet.Cells[$"A{row}"].Value = String.Join(" - ", productInfo.Where(x => !string.IsNullOrEmpty(x)));
+
+                        worksheet.Cells[$"B{row}"].Value = ccsheetItem.BatchNumber;
+
+                        worksheet.Cells[$"C{row}"].Value = String.Join(" - ", productGroupInfo.Where(x => !string.IsNullOrEmpty(x)));
+
+                        worksheet.Cells[$"D{row}"].Value = ccsheetItem.LocationName;
+
+                        worksheet.Cells[$"E{row}"].Value = ccsheetItem.ProductUnit;
+
+                        worksheet.Cells[$"F{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(ccsheetItem.OnStock);
+
+                        worksheet.Cells[$"G{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(ccsheetItem.Counted ?? 0);
+
+                        worksheet.Cells[$"H{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(ccsheetItem.SalesPrice ?? 0);
+
+                        worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.SalesPrice * ccsheetItem.Counted) ?? 0, 2, MidpointRounding.AwayFromZero));
+
+                        worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.OnStock - ccsheetItem.Counted) * ccsheetItem.SalesPrice?? 0, 2, MidpointRounding.AwayFromZero));
+                    }
+                    worksheet.Cells.AutoFitColumns();
+
+                    package.Save(); //Save the workbook.
+                }
+                return filePath;
+            } else { throw new Exception("Ccsheet contains no items!"); }
+        }
+
+        #region Private_Methods
         private async Task CreateAllCCItems(CCSheet sheet)
         {
             var allProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
