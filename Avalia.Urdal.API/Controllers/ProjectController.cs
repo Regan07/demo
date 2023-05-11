@@ -94,9 +94,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<PaginationResponse<ProjectPaginationModel>>> PaginateAndFilter(
-         [FromServices] IDBProcedureRepository dBProcedureRepository,
-         OrderPaginationRequest paginationRequest)
+        public async Task<ActionResult<PaginationResponse<ProjectPaginationModel>>> PaginateAndFilter([FromServices] IDBProcedureRepository dBProcedureRepository,
+                                                                                                       ProjectPaginationRequest paginationRequest)
         {
             int start = 0;
             int length = 10;
@@ -118,19 +117,20 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@customerid", paginationRequest.CustomerId);
-            string responsible = string.Empty;
+            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
+            parameters.Add("@search", searchTerm);
+
+            /*string responsible = string.Empty;
             if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
             {
                 responsible = string.Join(",", paginationRequest.ResponsibleId);
             }
-            parameters.Add("@responsibleid", responsible);
-            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
+            parameters.Add("@responsibleid", responsible);*/
             //   parameters.Add("@typeid", paginationRequest.TypeId);
-            parameters.Add("@search", searchTerm);
 
             //restrict controlled & invoiced status orders to technician
-            var userObj = await _usersRepository.GetById(userId);
-            if (paginationRequest.CustomerId == 0 &&
+            // var userObj = await _usersRepository.GetById(userId);
+            /*if (paginationRequest.CustomerId == 0 &&
                 (paginationRequest.Status == null || paginationRequest.Status.Count == 0)
                 && userObj != null && userObj.Role_Id == Constants.USER_ROLE_TECHNICIAN)
             {
@@ -141,8 +141,8 @@ namespace Avalia.Urdal.API.Controllers
                 paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
                 paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_ON_GOING);
                 paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_COMPLETED);
-            }
-
+            }*/
+            
             string status = string.Empty;
             if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
             {

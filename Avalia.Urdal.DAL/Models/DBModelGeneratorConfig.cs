@@ -1115,6 +1115,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DontGenerateKidInInvoice { get; set; }
         public virtual string DefaultCurrency { get; set; }
         public virtual string TenantTemplate { get; set; }
+        public virtual int? Equipment_Default_ServiceInterval { get; set; }
     }
 
     /// <summary>

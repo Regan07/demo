@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderOverviewServices _orderOverviewServices;
+        private readonly IInvoicePdfServices _invoicePdfServices;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -59,6 +60,7 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
             ISyncForIntegrations syncForIntegrations,
+            IInvoicePdfServices invoicePdfServices,
             IOrderOverviewServices orderOverviewServices)
         {
             _dBRepository = dBRepository;
@@ -74,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewServices = orderOverviewServices;
+            _invoicePdfServices = invoicePdfServices;
             _orderRepository = orderRepository;
         }
 
@@ -120,7 +123,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_invoice_html_contents/{orderId}/{invoiceId}")]
         public async Task<ActionResult<string>> GenerateInvoiceHtmlContents(int orderId, int invoiceId)
         {
-            var result = await _invoiceServices.GenerateInvoiceHtmlContent(orderId, invoiceId, null);
+            var result = await _invoicePdfServices.GenerateInvoiceHtmlContent(orderId, invoiceId, null);
             return result;
         }
 
@@ -272,7 +275,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var invoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice.Id);
-                var totalValues = _invoiceServices.CalculateTotalValues(invoiceItems.ToList());
+                var totalValues = _invoicePdfServices.CalculateTotalValues(invoiceItems.ToList());
 
                 Dictionary<string, object> parameters = new Dictionary<string, object>();
                 parameters.Add(nameof(Invoice.Completion_Type).ToLower(), invoiceCompletionType);
@@ -621,11 +624,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
-            if (!invoiceObj.CommonSettingData.Contains("OrganizationNumberPostFix")) getSettingsData.OrganizationNumberPostFix = "MVA";
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData, systemConfig);
-
+           
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName);
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
             var orderChecklists = await orderChecklistRepository.GetAll();
@@ -757,13 +757,10 @@ namespace Avalia.Urdal.API.Controllers
             var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds);
             var invoiceObj = invoiceAndInvoiceItems.Invoice;
 
-            var htmlContent = await _invoiceServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems);
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems);
             string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
 
-            var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
-            if (!invoiceObj.CommonSettingData.Contains("OrganizationNumberPostFix")) getSettingsData.OrganizationNumberPostFix = "MVA";
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent, fileName, getSettingsData, systemConfig);
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName);
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
@@ -818,10 +815,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            var getSettingsData = JsonConvert.DeserializeObject<CommonSetting>(invoiceObj.CommonSettingData);
-            if (!invoiceObj.CommonSettingData.Contains("OrganizationNumberPostFix")) getSettingsData.OrganizationNumberPostFix = "MVA";
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            string pdfPath = GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, getSettingsData, systemConfig);
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName);
 
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
@@ -909,147 +903,6 @@ namespace Avalia.Urdal.API.Controllers
 
             return Path.GetFileName(pdfPath);
         }
-
-        private string GeneratePdfReport(Invoice invoiceObj, string content, string fileName, CommonSetting generalSetting, SystemConfiguration systemConfig)
-        {
-            int Invoice_Pdf_Template_File_Id = 0;
-
-            if (systemConfig != null && systemConfig.Invoice_Pdf_Template_File_Id != null)
-            {
-                Invoice_Pdf_Template_File_Id = systemConfig.Invoice_Pdf_Template_File_Id ?? 0;
-            }
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "Rapport_Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
-            if (!string.IsNullOrEmpty(fileName))
-            {
-                reportFileName = fileName;
-            }
-            string filePath = tempDir + reportFileName;
-
-            if (System.IO.File.Exists(filePath))
-            {
-                System.IO.File.Delete(filePath);
-            }
-
-            string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert pdfConvert = new PdfConvert();
-            string invoiceTemplateHeaderFileName = "PdfHeaderTemplate.txt";
-            if (Invoice_Pdf_Template_File_Id == 3) //3-trucktech template // invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && 
-            {
-                invoiceTemplateHeaderFileName = "PdfHeaderTemplate_TruckTech.txt";
-            }
-            var headerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateHeaderFileName;
-            var headerText = string.Empty;
-            //Read License template file 
-            using (var sr = new StreamReader(headerTemplateFile, Encoding.UTF8))
-            {
-                headerText = sr.ReadToEnd();
-            }
-            string invoiceNumber = string.Empty;
-            string dueDate = string.Empty;
-            string comments = string.Empty;
-            if (invoiceObj != null)
-            {
-                invoiceNumber = invoiceObj.Number.ToString();
-                comments = invoiceObj.Comments;
-                if (invoiceObj.Due_Date != null)
-                {
-                    dueDate = invoiceObj.Due_Date.Value.ToString("dd.MM.yyyy");
-                }
-            }
-            headerText = headerText.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
-            headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
-            headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
-
-            // GET KID Number
-            string customerAccNumber = string.Empty;
-            var customerObj = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
-            if (customerObj != null && customerObj.Custom_Number != null)
-            {
-                customerAccNumber = customerObj.Custom_Number.ToString();
-            }
-
-            string kidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber, systemConfig);
-            string invoiceTemplateFooterFileName = "PdfFooterTemplate.txt";
-            if (Invoice_Pdf_Template_File_Id == 3) //3-trucktech template // invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && 
-            {
-                invoiceTemplateFooterFileName = "PdfFooterTemplate_TruckTech.txt";
-            }
-            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/InvoicePDFTemplates/" + invoiceTemplateFooterFileName;
-            var footerText = string.Empty;
-            //Read License template file 
-            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
-            {
-                footerText = sr.ReadToEnd();
-            }
-            if (generalSetting == null)
-            {
-                generalSetting = new CommonSetting();
-            }
-            var postAddress = string.Empty;
-            if (!string.IsNullOrEmpty(generalSetting.Post_Address))
-            {
-                postAddress = Regex.Replace(generalSetting.Post_Address, @"\r\n?|\n", "<br />");
-            }
-            // Get invoice total
-            footerText = footerText.Replace("{{comments}}", comments);
-            footerText = footerText.Replace("{{standard_invoice_text}}", generalSetting.Standard_Invoice_Text);
-            footerText = footerText.Replace("{{phone}}", generalSetting.ContactTelephone);
-            footerText = footerText.Replace("{{company_information}}", generalSetting.Company_Information);
-            footerText = footerText.Replace("{{post_address}}", postAddress);
-            footerText = footerText.Replace("{{email}}", generalSetting.ContactEmail);
-            footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
-            footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
-            footerText = footerText.Replace("{{due_date}}", dueDate);
-            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value) : "");
-            if (systemConfig.DontGenerateKidInInvoice == true)
-            {
-                footerText = footerText.Replace("{{kidNumber}}", "");
-                footerText = footerText.Replace("{{show_kid}}", " hide-element");
-                footerText = footerText.Replace("{{show_kid_title}}", " hide-element");
-            } else
-            {
-                footerText = footerText.Replace("{{show_kid}}", "");
-                footerText = footerText.Replace("{{show_kid_title}}", "");
-                footerText = footerText.Replace("{{kidNumber}}", kidNumber);
-            }
-
-            footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
-            if (systemConfig.CanAppendOrganizationNumberPostfix ?? false) footerText = footerText.Replace("{{organization_number_postfix}}", generalSetting.OrganizationNumberPostFix);
-            footerText = footerText.Replace("{{organization_number_postfix}}", string.Empty);
-
-            if (Invoice_Pdf_Template_File_Id == 3) //3-trucktech template
-            {
-                footerText = footerText.Replace("{{company_name}}", generalSetting.PartyName ?? string.Empty);
-                footerText = footerText.Replace("{{website}}", generalSetting.WebSite_Url ?? string.Empty);
-                footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International ?? string.Empty);
-                footerText = footerText.Replace("{{SWIFT}}", generalSetting.Swift ?? string.Empty);
-                footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(generalSetting.Standard_Invoice_Text) ? string.Empty : "bordertop");
-            }
-
-            // Hide the footer above section for urdal invoice template 
-            if (Invoice_Pdf_Template_File_Id == 2)//2-urdal template
-            {
-                footerText = footerText.Replace("{{hide-element}}", "hide-element");
-            }
-            else
-            {
-                footerText = footerText.Replace("{{hide-element}}", string.Empty);
-            }
-
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"],
-                PageHeaderHtml = headerText,
-                PageFooterHtml = footerText
-            });
-
-            return filePath;
-        }
-
 
         private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName)
         {
