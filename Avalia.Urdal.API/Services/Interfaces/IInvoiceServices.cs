@@ -22,12 +22,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<SharePointIdAndAzurePath> UploadInvoicePdfToDMS(Invoice invoice, string fileName);
         Task<InvoiceAndInvoiceItems> AddOrUpdateInvoiceItems(int invoiceId, InvoiceItemBulkSave items);
         Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId);
-        Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems);
-
         Task<Invoice> PerformInvoicePOSTMethod(Invoice obj);
         Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, string fileName);
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
         Task ReleaseInvoicedHoursAndOrderlines(int invoiceId);
-        InvoiceTotalValues CalculateTotalValues(List<InvoiceItem> invoiceItems);
     }
 }
