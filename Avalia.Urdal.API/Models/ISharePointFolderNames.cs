@@ -18,5 +18,6 @@
         string ProductFolder { get; set; }
         string DocumentTemplatesFolder { get; set; }
         string ExpenseFolder { get; set; }
+        string ProductionFolder { get; set; }
     }
 }

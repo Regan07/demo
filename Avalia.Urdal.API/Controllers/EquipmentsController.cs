@@ -15,6 +15,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -349,7 +350,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
         {
-            var parameters = GetpaginateParameters(paginationRequest);
+            var parameters = getpaginateParameters(paginationRequest);
 
             PaginationResponse<EquipmentPaginationModel> equipmentPaginateResponse = new PaginationResponse<EquipmentPaginationModel>();
             equipmentPaginateResponse.items = await dBProcedureRepository.PaginateEquipments(parameters);
@@ -555,7 +556,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentPaginationRequest paginationRequest)
         {
-            var parameters = GetpaginateParameters(paginationRequest);
+            var parameters = getpaginateParameters(paginationRequest);
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
             productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
@@ -1096,6 +1097,24 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [HttpPost]
+        [Route("export")]
+        public async Task<ActionResult<string>> ExportEquipments(
+                                                            [FromServices] IDBProcedureRepository dBProcedureRepository,
+                                                            [FromServices] IEquipmentReportServices equipmentReportServices,
+                                                            EquipmentPaginationRequest paginationRequest)
+        {
+            paginationRequest.rowsPerPage = 0; // to get all the records
+            var parameters = getpaginateParameters(paginationRequest);
+            PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
+            productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
+
+            string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(productsPaginationResult.items);
+
+            return Path.GetFileName(filePath);
+        }
+
+
         private async Task addHistory(Equipment obj, string comments = null)
         {
             EquipmentHistory hisitoryObj = new EquipmentHistory();
@@ -1130,7 +1149,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             return 0;
         }
-        private DynamicParameters GetpaginateParameters(EquipmentPaginationRequest paginationRequest)
+        private DynamicParameters getpaginateParameters(EquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
 

@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
@@ -31,5 +32,38 @@ namespace Avalia.Urdal.API.Models
         public OrderProduct OrderProduct { get; set; }
         public virtual string EmployeeEmail { get; set; }
         public virtual decimal VatPercentage { get; set; }
+    }
+
+    public class ProductionOrderProductReportResult
+    {
+        public int Id { get; set; }
+        public string CustomerName { get; set; }
+        public int OrderId { get; set; }
+        public string OrderNumber { get; set; }
+        public string OrderName { get; set; }
+        public string SharePoint_Id { get; set; }
+        public int? Responsible_Id { get; set; }
+        public string Participant { get; set; }
+        public int? ProjectLead_Id { get; set; }
+        public int? Status { get; set; }
+        public string ProductNumber { get; set; }
+        public string ProductName { get; set; }
+        public string ProductType { get; set; }
+        public string ProductGroup { get; set; }
+        public float UsedQty { get; set; }
+        public DateTime? UsedDate { get; set; }
+        public string UsedBy { get; set; }
+        public float? Cost { get; set; }
+        public float? Sale_Price { get; set; }
+        public float? Db { get; set; }
+    }
+
+    public class ProductionOrderProductRequest
+    {
+        public List<int> Products { get; set; }
+        public List<int> ProductGroups { get; set; }
+        public int Order { get; set; }
+        public DateTime? Start { get; set; }
+        public DateTime? End { get; set; }
     }
 }
