@@ -73,7 +73,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
         {
 
             //TODO : After test, following query will convert in proc
-            string query = @"SELECT   [Product_Id],
+            string query = @"SELECT Top(10)   [Product_Id],
                       SUM(Cost) as Sale,
 	                  prd.Name,
 	                  Month(inv.CreatedOn) as InvoiceMonth

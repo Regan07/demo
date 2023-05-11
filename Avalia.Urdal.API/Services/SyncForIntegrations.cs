@@ -14,7 +14,6 @@ namespace Avalia.Urdal.API.Services
 {
     public class SyncForIntegrations : ISyncForIntegrations
     {
-        //private readonly List<string> _enabledIntegrations;
         private readonly ITripletexServices _tripletexServices;
         private readonly IPowerOfficeServices _powerOfficeServices;
         private readonly IUniMicroServices _uniMicroServices;
@@ -1409,7 +1408,7 @@ namespace Avalia.Urdal.API.Services
                     var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.External_Id));
                     if (invoices != null && invoices.Count() > 0)
                     {
-                        throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
+                       throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
                     }
                     invoice = await _powerOfficeServices.SyncInvoice(invoice, invoiceItems);
                 }

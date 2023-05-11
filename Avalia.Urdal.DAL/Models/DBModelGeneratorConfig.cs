@@ -1209,6 +1209,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DontGenerateKidInInvoice { get; set; }
         public virtual string DefaultCurrency { get; set; }
         public virtual string TenantTemplate { get; set; }
+        public virtual int? Equipment_Default_ServiceInterval { get; set; }
     }
 
     /// <summary>
@@ -3998,6 +3999,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreditNoteVoucherType { get; set; }
         public virtual string CreditNoteVoucherName { get; set; }
         public virtual int? CurrencyNo { get; set; }
+        public virtual int? RoundingLineSaleAccount { get; set; }
     }
 
     /// <summary>

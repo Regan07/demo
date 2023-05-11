@@ -168,10 +168,11 @@ namespace Avalia.Urdal.API.Services
                         orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
 
+                    //9/5/23 commenting this out since no one wants this anymore
                     if (productTax > 0)
                     {
                         //add productTaxRow
-                        await addOrUpdateProductTaxRow(orderOverview, productTax);
+                       // await addOrUpdateProductTaxRow(orderOverview, productTax);
                     }
 
                 }

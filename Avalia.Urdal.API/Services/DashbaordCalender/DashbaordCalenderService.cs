@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using System;
 using System.Collections.Generic;
@@ -11,11 +12,15 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
     public class DashbaordCalenderService : IDashbaordCalenderService
     {
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
         private readonly IAuthServices _authServices;
-        public DashbaordCalenderService(IDBProcedureRepository dBProcedureRepository, IAuthServices authServices)
+        public DashbaordCalenderService(IDBProcedureRepository dBProcedureRepository, 
+                                        IDBRepository<OrderStatusList> orderStatusRepo, 
+                                        IAuthServices authServices)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
+            _orderStatusRepo = orderStatusRepo;
         }
         public async Task<ProjectResourceCalendar> ProjectResourceCalendarEvents(string startDate, string endDate)
         {
@@ -24,6 +29,8 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
                 ProjectResourceCalendar respons = new ProjectResourceCalendar();
                 List<ResourceEvent> resourceEvents = new List<ResourceEvent>();
                 var result = await _dBProcedureRepository.ProjectResourceCalendarEvents(startDate, endDate);
+                var invalidOrderStatusForCalendar = await _orderStatusRepo.GetMultiple(x => x.ExcludeFromResourceCalendar == true);
+                var invalidOrderStatusIdsForCalendar = invalidOrderStatusForCalendar.Select(x => x.Id).ToList();
                 var _resources = result.GroupBy(x => new { x.resourceId, x.title }).Select(r => new ProjectResource
                 {
                     id = r.Key.resourceId.ToString(),
@@ -31,7 +38,7 @@ namespace Avalia.Urdal.API.Services.DashbaordCalender
                 });
                 foreach (var item in _resources)
                 {
-                    var _events = result.Where(x => x.resourceId == item.id);
+                    var _events = result.Where(x => x.resourceId == item.id && !invalidOrderStatusIdsForCalendar.Contains(x.status ?? 0));
                     foreach (var subItem in _events)
                     {
                         resourceEvents.Add(new ResourceEvent
