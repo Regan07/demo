@@ -321,5 +321,7 @@ namespace Avalia.Urdal.API.Models
         //Tenant templates
         public static string TENANT_TEMPLATE_DIGITOOL = "digitool";
         public static string TENANT_TEMPLATE_QUALITY_MANAGEMENT = "quality_management";
+
+        public static string PRODUCTION = "production";
     }
 }
