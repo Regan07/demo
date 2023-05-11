@@ -14,6 +14,7 @@ using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.API.Services.UserAccess;
 using Avalia.Urdal.DAL.AllChartsDAL;
+using Avalia.Urdal.DAL.ProductionDAL;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Avalia.Urdal.API.ServiceRegistrations
@@ -28,6 +29,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
 
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
+            services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
             services.AddScoped<IVismaBusinessServices, VismaBusinessServices>();
             services.AddScoped<ITwentyFourSevenServices, TwentyFourSevenServices>();
             services.AddScoped<IDashboardServices, DashboardServices>();

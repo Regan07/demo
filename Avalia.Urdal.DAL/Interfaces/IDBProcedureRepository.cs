@@ -106,5 +106,9 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<ProductStockModel>> GetProductStockModels();
 
         Task<ProjectsBudgetDashboardOverviewModel> GetProjectsBudgetDashboardOverview(DynamicParameters parameters);
+
+        #region Production
+        Task<List<string>> SearchForWINNumber(DynamicParameters parameters);
+        #endregion
     }
 }

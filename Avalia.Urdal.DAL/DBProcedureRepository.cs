@@ -966,6 +966,16 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<ProductStockModel>("P_GetRawMaterialStocksWithWarehouseAndLocation", null, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<List<string>> SearchForWINNumber(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var list = await _con.QueryAsync<string>("P_SearchForWINNumbers", parameters, commandType: CommandType.StoredProcedure);
+                return list.ToList();
+            }
+        }
         #endregion
     }
 }
