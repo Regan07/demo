@@ -454,11 +454,11 @@ namespace Avalia.Urdal.API.Services
 
             if (customer.PaymentMethod != null && customer.PaymentMethod != 0)
             {
-                if (customer.PaymentMethod == 1)
+                if (customer.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EMAIL)
                 {
                     tripletexCustomer.invoiceSendMethod = "EMAIL";
                 }
-                else if (customer.PaymentMethod == 2)
+                else if (customer.PaymentMethod == Constants.CUSTOMER_PAYMENT_METHOD_EHF)
                 {
                     tripletexCustomer.invoiceSendMethod = "EHF";
                 }

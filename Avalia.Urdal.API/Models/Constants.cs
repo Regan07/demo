@@ -90,6 +90,10 @@ namespace Avalia.Urdal.API.Models
         public static int INTEGRATION_REPORT_STATUS_PENDING = 1;
         public static int INTEGRATION_REPORT_STATUS_SENT = 2;
 
+        //Customer paymentmethod
+        public static int CUSTOMER_PAYMENT_METHOD_EMAIL = 1;
+        public static int CUSTOMER_PAYMENT_METHOD_EHF = 2;
+
         //Invoice type
         public static int INVOICE_TYPE_INVOICE = 1;
         public static int INVOICE_TYPE_CREDITNOTE = 2;

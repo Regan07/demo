@@ -2943,6 +2943,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreditNoteVoucherType { get; set; }
         public virtual string CreditNoteVoucherName { get; set; }
         public virtual int? CurrencyNo { get; set; }
+        public virtual int? RoundingLineSaleAccount { get; set; }
     }
 
     /// <summary>
