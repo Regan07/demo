@@ -452,7 +452,7 @@ namespace Avalia.Urdal.API.Services
 
             List<InventoryResponseModel> records = new List<InventoryResponseModel>();
             InventoryResponseModel inventoryRecord = new InventoryResponseModel();
-            inventoryRecord.InventoryRecords = new List<InventoryRecord>();
+            List<InventoryRecord> inventoryRecords = new List<InventoryRecord>();
             foreach (var item in getRecords)
             {
                 InventoryRecord inventory = new InventoryRecord();
@@ -515,17 +515,42 @@ namespace Avalia.Urdal.API.Services
                         inventory.CostPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
 
                         //inventory.TotalInventory = inventory.Available * inventory.CostPrice;
-                        inventoryRecord.InventoryRecords.Add(inventory);
+                        // Find difference
+                        inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
+                        inventoryRecords.Add(inventory);
                     }
 
                 }
             }
-            inventoryRecord.InventoryRecords = inventoryRecord.InventoryRecords.OrderBy(x => x.ProductNumber)
-                    .ThenBy(x => x.Warehouse)
-                    .ThenBy(x => x.Location).ToList();
-            inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
-            inventoryRecord.TotalWarehouses = inventoryRecord.InventoryRecords.GroupBy(x => x.Warehouse).Count();
-            inventoryRecord.TotalLocations = inventoryRecord.InventoryRecords.GroupBy(x => x.Location).Count();
+            inventoryRecord.InventoryRecords = new List<InventoryRecord>();
+            if (requestModel.GroupByProductGroup != null && (bool)requestModel.GroupByProductGroup)
+            {
+                var groupList = inventoryRecords.GroupBy(x => x.ProductGroupName);
+                var groupedByInventoryRecords = new List<InventoryRecord>();
+                foreach (var item in groupList)
+                {
+                    InventoryRecord inventory = new InventoryRecord();
+                    inventory.ProductGroupName = item.Key;
+                    inventory.TotalInventory = item.Sum(x => x.TotalInventory);
+                    inventory.CostPrice = item.Sum(x => x.CostPrice);
+                    inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
+                    groupedByInventoryRecords.Add(inventory);
+                }
+                inventoryRecord.InventoryRecords = groupedByInventoryRecords;
+                inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
+                inventoryRecord.TotalWarehouses = inventoryRecords.GroupBy(x => x.Warehouse).Count();
+                inventoryRecord.TotalLocations = inventoryRecords.GroupBy(x => x.Location).Count();
+            }
+            else
+            {
+                inventoryRecord.InventoryRecords = inventoryRecords;
+                inventoryRecord.InventoryRecords = inventoryRecord.InventoryRecords.OrderBy(x => x.ProductNumber)
+                        .ThenBy(x => x.Warehouse)
+                        .ThenBy(x => x.Location).ToList();
+                inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
+                inventoryRecord.TotalWarehouses = inventoryRecord.InventoryRecords.GroupBy(x => x.Warehouse).Count();
+                inventoryRecord.TotalLocations = inventoryRecord.InventoryRecords.GroupBy(x => x.Location).Count();
+            }
             return inventoryRecord;
         }
 
