@@ -4,6 +4,8 @@ namespace Avalia.Urdal.API.Models
 {
     public static class Constants
     {
+        // Netowrk header constants
+
         //Auth elements
         public static string USERNAME = "user_username";
         public static string ID = "user_id";
