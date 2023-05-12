@@ -653,3 +653,52 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
  	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'common', N'uploadedSuccess', N'Uploaded successfully !', N'Lastet opp!', N'Uploaded successfully !')
  END; 
 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'uploadedSuccess')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'common', N'uploadedSuccess', N'Uploaded successfully !', N'Lastet opp!', N'Uploaded successfully !')
+ END; 
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'add_workOrderColumns')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'add_workOrderColumns', N'Add workorder columns', N'Add workorder columns', N'Add workorder columns')
+ END;
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'update_workOrderColumns')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'update_workOrderColumns', N'Update workorder columns', N'Update workorder columns', N'Update workorder columns')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'add_workflowStates')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'add_workflowStates', N'Add workflow states', N'Add workflow states', N'Add workflow states')
+ END;
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'update_workflowStates')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'update_workflowStates', N'Update workflow states', N'Update workflow states', N'Update workflow states')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'states')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'states', N'States', N'Statuser', N'States')
+ END;
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'is_generate_win')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'is_generate_win', N'Is Generate WIN', N'Is Generate WIN', N'Is Generate WIN')
+ END;
+
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'generateWin')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'generateWin', N'Generate WIN', N'Generate WIN', N'Generate WIN')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'selected_workflowList')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'selected_workflowList', N'Selected Workflow States', N'Selected Workflow States', N'Selected Workflow States')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'available_workflowList')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'available_workflowList', N'Available Workflow States', N'Available Workflow States', N'Available Workflow States')
+ END;
