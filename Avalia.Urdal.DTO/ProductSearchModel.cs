@@ -24,5 +24,6 @@
         public decimal? DiscountPercentageValue { get; set; }
 
         public bool? SetNoDiscountAndEarning { get; set; }
+        public bool? StockItem { get; set; }
     }
 }
