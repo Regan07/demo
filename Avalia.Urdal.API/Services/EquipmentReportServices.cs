@@ -628,7 +628,7 @@ namespace Avalia.Urdal.API.Services
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
             bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
             var equipments = await ExtractDataFromXlsx(filePath, equipmenntAsMachine);
-            // await importCustomers(customers);
+            await importEquipments(equipments, equipmenntAsMachine);
         }
         private async Task<List<Equipment>> ExtractDataFromXlsx(string filePath, bool equipmenntAsMachine)
         {
@@ -668,7 +668,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         // Name
                         var customerName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        if (string.IsNullOrEmpty(customerName))
+                        if (!string.IsNullOrEmpty(customerName))
                         {
                             var customerObj = allCustomers.FirstOrDefault(x => x.Name.ToLower() == customerName.ToLower());
                             if (customerObj != null)
@@ -691,7 +691,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         // Type
                         var typeName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        if (string.IsNullOrEmpty(typeName))
+                        if (!string.IsNullOrEmpty(typeName))
                         {
                             var typeObj = allEquipmentTypes.FirstOrDefault(x => x.Name.ToLower() == typeName.ToLower());
                             if (typeObj != null)
@@ -704,7 +704,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         // Fabricate_Id
                         var fabricateName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        if (string.IsNullOrEmpty(fabricateName))
+                        if (!string.IsNullOrEmpty(fabricateName))
                         {
                             var fabricateObj = allEquipmentFabricates.FirstOrDefault(x => x.Name.ToLower() == fabricateName.ToLower());
                             if (fabricateObj != null)
@@ -717,7 +717,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         // Model_Id
                         var modelName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        if (string.IsNullOrEmpty(modelName))
+                        if (!string.IsNullOrEmpty(modelName))
                         {
                             var modelObj = allEquipmentModels.FirstOrDefault(x => x.Name.ToLower() == modelName.ToLower());
                             if (modelObj != null)
@@ -763,7 +763,7 @@ namespace Avalia.Urdal.API.Services
                         columnIndex++;
                     }
                     {
-                        // IsActive
+                        // AvailableForRental
                         var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                         bool parsedValue = false;
                         int parsedIntValue = 0;
@@ -824,7 +824,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             // Category_Id
                             var categoryName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            if (string.IsNullOrEmpty(categoryName))
+                            if (!string.IsNullOrEmpty(categoryName))
                             {
                                 var categoryObj = allEquipmentCategories.FirstOrDefault(x => x.Name.ToLower() == categoryName.ToLower());
                                 if (categoryObj != null)
@@ -832,6 +832,11 @@ namespace Avalia.Urdal.API.Services
                                     model.CategoryId = categoryObj.Id;
                                 }
                             }
+                            columnIndex++;
+                        }
+                        {
+                            // Model_Details
+                            model.Model_Details = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
                             columnIndex++;
                         }
                         {
@@ -885,7 +890,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             // Refrigerant_Id
                             var refrigerantName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            if (string.IsNullOrEmpty(refrigerantName))
+                            if (!string.IsNullOrEmpty(refrigerantName))
                             {
                                 var refrigerantObj = allRefrigerants.FirstOrDefault(x => x.Name.ToLower() == refrigerantName.ToLower());
                                 if (refrigerantObj != null)
@@ -989,12 +994,78 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    models.Add(model);
+                    if (string.IsNullOrEmpty(model.Number) || string.IsNullOrEmpty(model.Machine) || string.IsNullOrEmpty(model.Serial_Number))
+                    {
+                        read = false;
+                    } else
+                    {
+                        models.Add(model);
+                    }
+
                 }
             }
             return models;
         }
 
+        private async Task importEquipments(List<Equipment> equipments, bool equipmenntAsMachine)
+        {
+            var existingObjs = await _equipmentRepository.GetAll();
+            foreach (var item in equipments)
+            {
+                var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                if (existingObj == null) existingObj = new Equipment();
+
+                existingObj.Customer_Id = item.Customer_Id;
+                existingObj.Number = item.Number;
+                existingObj.Machine = item.Machine;
+                existingObj.Type_Id = item.Type_Id;
+                existingObj.Fabricate_Id = item.Fabricate_Id;
+                existingObj.Model_Id = item.Model_Id;
+                existingObj.Serial_Number = item.Serial_Number;
+                existingObj.Barcode = item.Barcode;
+                existingObj.ServiceInterval = item.ServiceInterval;
+                existingObj.IsActive = item.IsActive;
+                existingObj.AvailableForRental = item.AvailableForRental;
+                existingObj.Info = item.Info;
+                existingObj.Comment = item.Comment;
+                existingObj.FollowUp = item.FollowUp;
+                if (equipmenntAsMachine)
+                {
+                    existingObj.Pnr = item.Pnr;
+                    existingObj.CategoryId = item.CategoryId;
+                    existingObj.Model_Details = item.Model_Details;
+                    existingObj.Location = item.Location;
+                    existingObj.HourMeter = item.HourMeter;
+                    existingObj.Year = item.Year;
+                    existingObj.Swl = item.Swl;
+                    existingObj.DeactivateNotification = item.DeactivateNotification;
+                } else
+                {
+                    existingObj.Refrigerant_Id = item.Refrigerant_Id;
+                    existingObj.Refrigerant_Volume = item.Refrigerant_Volume;
+                    existingObj.Cooling_Performance = item.Cooling_Performance;
+                    existingObj.Heat_Performance = item.Heat_Performance;
+                    existingObj.Warrenty_Due = item.Warrenty_Due;
+                    existingObj.Install_Date = item.Install_Date;
+                    existingObj.LeakInterval = item.LeakInterval;
+                    existingObj.Unit_Placement = item.Unit_Placement;
+                    existingObj.IsServiceAgreement = item.IsServiceAgreement;
+
+                }
+
+
+                if (existingObj.Id == 0)
+                {
+                    existingObj.IsActive = true;
+                    existingObj = await _equipmentRepository.Add(existingObj);
+                }
+                else
+                {
+                    existingObj = await _equipmentRepository.Update(existingObj);
+                }
+            }
+        }
+        
         public async Task<string> ExportEquipmentsAsExcel(IEnumerable<EquipmentPaginationModel> list, string lang)
         {
             var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
