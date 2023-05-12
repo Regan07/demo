@@ -1129,12 +1129,6 @@ namespace Avalia.Urdal.API.Services
             return numStarts_fromDB;
         }
 
-        private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
-        {
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0
-                                                                                && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-            await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
-        }
 
         public async Task addOrderHistory(Order obj, string comments = null) // on order status change during invoice/credit note
         {
@@ -1174,6 +1168,13 @@ namespace Avalia.Urdal.API.Services
             await releaseHours(invoiceId);
             await releaseProducts(invoiceId);
 
+        }
+
+        private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
+        {
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0
+                                                                                && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
         }
 
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
