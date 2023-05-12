@@ -4278,6 +4278,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual string SerialNumber { get; set; }
         public virtual int? Year { get; set; }
+        public virtual int? Model_Id { get; set; }
     }
 
     /// <summary>
