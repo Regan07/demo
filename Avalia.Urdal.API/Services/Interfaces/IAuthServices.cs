@@ -14,5 +14,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         bool IsExternalEmployee();
         string GetDbName();
         string GetDomain();
+        string GetSystemLang();
     }
 }
