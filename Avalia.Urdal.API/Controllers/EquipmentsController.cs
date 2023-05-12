@@ -35,6 +35,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentHistory> _equipmentHistoriesRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
+        private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -42,7 +44,10 @@ namespace Avalia.Urdal.API.Controllers
             IMapper mapper,
             IDBRepository<EquipmentHistory> equipmentHistoriesRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
-            IDBProcedureRepository dBProcedureRepository)
+            IDBProcedureRepository dBProcedureRepository,
+            IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+            IDBRepository<EquipmentModel> equipmentModelRepository
+            )
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -51,6 +56,8 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentHistoriesRepository = equipmentHistoriesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
             _dBProcedureRepository = dBProcedureRepository;
+            _equipmentFabricateRepository = equipmentFabricateRepository;
+            _equipmentModelRepository = equipmentModelRepository;
         }
 
         [HttpGet]
@@ -70,6 +77,9 @@ namespace Avalia.Urdal.API.Controllers
             var allRentalEquipments = await _dBRepository.GetMultiple(x => x.AvailableForRental == true);
             var allEquipmentProducts = await equipmentProductRepository.GetAll();
             var allProducts = await productRepository.GetAll();
+
+            var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
+            var allEquipmentModels = await _equipmentModelRepository.GetAll();
             //apply main filter here
             if (filterObj.EquipmentCategoryId > 0)
             {
@@ -101,6 +111,19 @@ namespace Avalia.Urdal.API.Controllers
                         float Vat = productObj.VATId ?? 25;
                         equipmentForRentalObj.PriceInclInsuranceAndVat = priceWithInsurance + ((priceWithInsurance * Vat) / 100);
                     }
+                }
+
+                // Set Fabricate name
+                var fabricateObj = allEquipmentFabricates.FirstOrDefault(x => x.Id == equipmentForRentalObj.Fabricate_Id);
+                if (fabricateObj != null)
+                {
+                    equipmentForRentalObj.Fabricate_Name = fabricateObj.Name;
+                }
+                // Set Model name
+                var modelObj = allEquipmentModels.FirstOrDefault(x => x.Id == equipmentForRentalObj.Model_Id);
+                if (modelObj != null)
+                {
+                    equipmentForRentalObj.Model_Name = modelObj.Name;
                 }
 
                 result.Add(equipmentForRentalObj);
@@ -1109,7 +1132,9 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = getpaginateParameters(paginationRequest);
             var list = await dBProcedureRepository.PaginateEquipments(parameters);
 
-            string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, "en");
+            var lang = _authServices.GetSystemLang();
+
+            string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, lang);
 
             return Path.GetFileName(filePath);
         }

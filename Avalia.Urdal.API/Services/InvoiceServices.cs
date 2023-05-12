@@ -958,11 +958,13 @@ namespace Avalia.Urdal.API.Services
                 //when credit note is created, delete the respective akonto rows from overview
                 await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
+                //put back warehouse qties
+                //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
+                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
+
                 //if it is credit note, then release shopbox entries of its respective invoice
                 await ReleaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
 
-                //put back warehouse qties
-                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
             }
 
             if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Invoice_Ref != null)
@@ -1070,12 +1072,12 @@ namespace Avalia.Urdal.API.Services
                 //when credit note is created, delete the respective akonto rows from overview
                 await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
-                //if it is credit note, then release shopbox entries of its respective invoice
-                await ReleaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
-
                 //put back warehouse qties
+                //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
                 await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
 
+                //if it is credit note, then release shopbox entries of its respective invoice
+                await ReleaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
             }
 
             return newObj;
