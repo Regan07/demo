@@ -566,7 +566,6 @@ namespace Avalia.Urdal.API.Services
         {
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-
                 var customerObj = await _customerRepository.GetById(obj.CustomerId);
                 if (customerObj != null)
                 {
@@ -592,6 +591,31 @@ namespace Avalia.Urdal.API.Services
             {
                 //Create Images Folder on Share Point
                 obj = await SyncOrderCoBuilderFolder(obj);
+            }
+            return obj;
+        }
+
+        public async Task<ProductionOrder> SyncProductionOrderFolderAsync(ProductionOrder obj)
+        {
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = string.Empty;
+                if (!string.IsNullOrEmpty(obj.Number))
+                {
+                    name = obj.Number;
+                }
+                if (obj.Order_Date != null)
+                {
+                    name = $"{name} - {obj.Order_Date.Value.ToString("dd.MM.yyyy")}";
+                }
+                var baseFolderObj = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProductionFolder);
+                var moduleFolderId = baseFolderObj.Id;
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
             }
             return obj;
         }

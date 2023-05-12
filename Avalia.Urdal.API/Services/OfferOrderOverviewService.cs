@@ -169,11 +169,11 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     //9/5/23 commenting this out since no one wants this anymore
-                    if (productTax > 0)
-                    {
-                        //add productTaxRow
-                       // await addOrUpdateProductTaxRow(orderOverview, productTax);
-                    }
+                    //if (productTax > 0)
+                    //{
+                    //    //add productTaxRow
+                    //   // await addOrUpdateProductTaxRow(orderOverview, productTax);
+                    //}
 
                 }
                 //set order index

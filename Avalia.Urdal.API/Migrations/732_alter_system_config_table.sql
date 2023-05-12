@@ -1,0 +1,3 @@
+﻿Alter table SystemConfiguration
+Add
+	Equipment_Default_ServiceInterval int;

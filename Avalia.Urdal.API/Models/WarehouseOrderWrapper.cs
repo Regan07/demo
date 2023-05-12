@@ -120,6 +120,21 @@ namespace Avalia.Urdal.API.Models
         public float? OnCustomerOrder { get; set; }
     }
 
+    public class WINWrapper
+    {
+        public int Id { get; set; }
+        public string WINNumber { get; set; }
+        public float? OnStock { get; set; }
+        public bool IsDefectProduct { get; set; }
+    }
+
+    public class ReceivedWinWrapper
+    {
+        public string WIN_Number { get; set; }
+        public float? OnStock { get; set; }
+        public bool Is_Defect_Product { get; set; }
+    }
+
     public class Receivable_Order_Item
     {
         public int OrderItemId { get; set; }

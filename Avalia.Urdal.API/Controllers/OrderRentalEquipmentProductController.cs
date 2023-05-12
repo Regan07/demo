@@ -113,12 +113,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(
+         [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices,
+         int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                var rentalId = obj.RentalId;
+                await _commonManipulations.Delete(obj);
+                await orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(rentalId);
+                return true;
             }
             else
             {

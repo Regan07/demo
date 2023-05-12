@@ -298,7 +298,8 @@ namespace Avalia.Urdal.API.Models
 
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
         public const string STANDARD_FOOTER = "standard_footer";
-        public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
+        public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+                                                                        "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ"};
 
         //Production Order states
         public static string PRODUCTION_ORDER_STATE_PLAN = "1";
@@ -320,5 +321,7 @@ namespace Avalia.Urdal.API.Models
         //Tenant templates
         public static string TENANT_TEMPLATE_DIGITOOL = "digitool";
         public static string TENANT_TEMPLATE_QUALITY_MANAGEMENT = "quality_management";
+
+        public static string PRODUCTION = "production";
     }
 }

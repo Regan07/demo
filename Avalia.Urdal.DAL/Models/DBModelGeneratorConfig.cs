@@ -1115,6 +1115,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? DontGenerateKidInInvoice { get; set; }
         public virtual string DefaultCurrency { get; set; }
         public virtual string TenantTemplate { get; set; }
+        public virtual int? Equipment_Default_ServiceInterval { get; set; }
     }
 
     /// <summary>
@@ -1630,7 +1631,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
-        public virtual int? Order { get; set; }
+        public virtual int? OrderNo { get; set; }
         public virtual bool? IsActive { get; set; }
     }
 
@@ -2368,6 +2369,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SupplierId { get; set; }
         public virtual float? UsedQty { get; set; }
         public virtual string UsageInfo { get; set; }
+        public virtual bool? IsFromProductionOrder { get; set; }
     }
 
     /// <summary>
@@ -4124,6 +4126,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Type { get; set; }
         public virtual string SerialNumber { get; set; }
         public virtual int? Year { get; set; }
+        public virtual int? Model_Id { get; set; }
     }
 
     /// <summary>
@@ -4386,6 +4389,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ExpenseItemId { get; set; }
         public virtual int? SaleAccountId { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual string WIN_Number { get; set; }
     }
 
     /// <summary>
@@ -4405,6 +4409,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool IsInternal { get; set; }
         public virtual bool ExcludeFromResourceCalendar { get; set; }
+        public virtual bool? IsClosed { get; set; }
     }
 
     /// <summary>
@@ -4488,6 +4493,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderModelYear table.
+    /// </summary>
+    [Table("OrderModelYear", Schema = "dbo")]
+    public partial class OrderModelYear
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModelYear { get; set; }
+        public virtual int? StartYear { get; set; }
+        public virtual int? Count { get; set; }
+        public virtual int? ProductIdd { get; set; }
+        public virtual int? ModelId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the EventNotificationSetting table.
     /// </summary>
     [Table("EventNotificationSetting", Schema = "dbo")]
@@ -4565,6 +4586,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsEnabled { get; set; }
         public virtual string Title { get; set; }
         public virtual int? SortOrder { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductionStockHistory table.
+    /// </summary>
+    [Table("ProductionStockHistory", Schema = "dbo")]
+    public partial class ProductionStockHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual DateTime Date { get; set; }
+        public virtual string Transaction_Type { get; set; }
+        public virtual int Product_Id { get; set; }
+        public virtual float Weight { get; set; }
+        public virtual float Qty_Change { get; set; }
+        public virtual float Stock_Before { get; set; }
+        public virtual float Stock_After { get; set; }
+        public virtual int? Transaction_Ref_Id { get; set; }
     }
 
     /// <summary>
