@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Http;
 using System;
+using System.Web;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -95,5 +96,16 @@ namespace Avalia.Urdal.API.Services
             //context.Permissions = GetPermissions();
             return context;
         }
+
+        public string GetSystemLang()
+        {
+            var lang = "no";
+            if (_httpContextAccessor.HttpContext.Request.Headers != null && _httpContextAccessor.HttpContext.Request.Headers.ContainsKey(Constants.NETWORK_HEADER_LANGUAGE))
+            {
+                lang = _httpContextAccessor.HttpContext.Request.Headers[Constants.NETWORK_HEADER_LANGUAGE];
+            }
+            return lang;
+        }
+        
     }
 }

@@ -702,3 +702,43 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
  BEGIN
  	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'available_workflowList', N'Available Workflow States', N'Available Workflow States', N'Available Workflow States')
  END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'calendar' AND [Key] = 'addMeetingType')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'calendar', N'addMeetingType', N'Add meeting type', N'Add meeting type', N'Add meeting type')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'calendar' AND [Key] = 'updateMeetingType')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'calendar', N'updateMeetingType', N'Update meeting type', N'Update meeting type', N'Update meeting type')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'calendar' AND [Key] = 'addMeetingStatus')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'calendar', N'addMeetingStatus', N'Add meeting status', N'Add meeting status', N'Add meeting status')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'calendar' AND [Key] = 'updateMeetingStatus')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'calendar', N'updateMeetingStatus', N'Update meeting status', N'Update meeting status', N'Update meeting status')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'products' AND [Key] = 'operation_type')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'products', N'operation_type', N'Operation Type', N'Operasjon', N'Operation Type')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'workFlow')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'layout', N'workFlow', N'Product Workflow', N'Arbeidsflyt', N'Product Workflow')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'WorkFlowStates')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'layout', N'WorkFlowStates', N'Workflow States', N'Workflow States', N'Workflow States')
+ END;
+ 
+ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'prefixForwin')
+ BEGIN
+ 	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'prefixForwin', N'Prefix for WIN', N'Prefix for WIN', N'Prefix for WIN')
+ END;

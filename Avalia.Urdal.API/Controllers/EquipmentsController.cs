@@ -1132,7 +1132,9 @@ namespace Avalia.Urdal.API.Controllers
             var parameters = getpaginateParameters(paginationRequest);
             var list = await dBProcedureRepository.PaginateEquipments(parameters);
 
-            string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, "en");
+            var lang = _authServices.GetSystemLang();
+
+            string filePath = await equipmentReportServices.ExportEquipmentsAsExcel(list, lang);
 
             return Path.GetFileName(filePath);
         }
