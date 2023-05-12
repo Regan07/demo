@@ -528,7 +528,10 @@ namespace Avalia.Urdal.API.Services
                     inventory.TotalInventory = item.Sum(x => x.TotalInventory);
                     inventory.CostPrice = item.Sum(x => x.CostPrice);
                     inventory.Difference = inventory.TotalInventory - inventory.CostPrice;
-                    groupedByInventoryRecords.Add(inventory);
+                    if (string.IsNullOrEmpty(item.Key) && (inventory.CostPrice <= 0 && inventory.TotalInventory <= 0))
+                    {
+
+                    } else groupedByInventoryRecords.Add(inventory);
                 }
                 inventoryRecord.InventoryRecords = groupedByInventoryRecords;
                 inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
@@ -671,10 +674,10 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> ExportTurnoverData(InventoryRequestModel model)
         {
             var data = await InventoryReportData(model);
-            return ConstructInventoryDataXlsx(data);
+            return ConstructInventoryDataXlsx(data, model);
         }
 
-        private string ConstructInventoryDataXlsx(InventoryResponseModel inventory)
+        private string ConstructInventoryDataXlsx(InventoryResponseModel inventory, InventoryRequestModel filterModel)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Lagerverdirapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -706,57 +709,105 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"E{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
                 row++;
-
-                worksheet.Cells[$"A{row}"].Value = "Prod.nr";
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = "Description";
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = "Product Group";
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Vendor";
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = "Warehouse";
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Location";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Available";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = "Cost price";
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = "Total Inventory";
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = "Difference";
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-
-                foreach (var item in inventory.InventoryRecords)
+                if (filterModel.GroupByProductGroup != null && (bool)filterModel.GroupByProductGroup)
                 {
-                    row++;
-                    worksheet.Cells[$"A{row}"].Value = item.ProductNumber;
-                    worksheet.Cells[$"B{row}"].Value = item.ProductDescription;
-                    worksheet.Cells[$"C{row}"].Value = item.ProductGroupName;
-                    worksheet.Cells[$"D{row}"].Value = item.MainSupplierName;
-                    worksheet.Cells[$"E{row}"].Value = item.Warehouse;
-                    worksheet.Cells[$"F{row}"].Value = item.Location;
-                    worksheet.Cells[$"G{row}"].Value = item.Available;
-
-                    float costPrice = (float)Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
-                    var costPriceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPrice, 2, MidpointRounding.AwayFromZero));
-                    worksheet.Cells[$"H{row}"].Value = costPriceValue;
-                    worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-
-                    float inventoryTotal = (float)Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
-                    var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2, MidpointRounding.AwayFromZero));
-                    worksheet.Cells[$"I{row}"].Value = inventoryTotalValue;
-                    worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
-
-                    float inventoryDifference = (float)Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
-                    var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
-                    worksheet.Cells[$"I{row}"].Value = inventoryDifferenceValue;
-                    worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+                    worksheet = ConstructInventoryReportGroupedByProductGroup(worksheet, row, inventory);
+                } else
+                {
+                    worksheet = ConstructInventoryReport(worksheet, row, inventory);
                 }
+                worksheet.Cells.AutoFitColumns();
+
                 package.Save(); //Save the workbook.
             }
             return filePath;
+        }
+
+        private ExcelWorksheet ConstructInventoryReportGroupedByProductGroup(ExcelWorksheet worksheet, int row, InventoryResponseModel inventory)
+        {
+            worksheet.Cells[$"A{row}"].Value = "Product Group";
+            worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"B{row}"].Value = "Cost price";
+            worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"C{row}"].Value = "Total Inventory";
+            worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"D{row}"].Value = "Difference";
+            worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+
+            foreach (var item in inventory.InventoryRecords)
+            {
+                row++;
+                worksheet.Cells[$"A{row}"].Value = item.ProductGroupName;
+
+                float costPrice = (float)Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
+                var costPriceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPrice, 2, MidpointRounding.AwayFromZero));
+                worksheet.Cells[$"B{row}"].Value = costPriceValue;
+                worksheet.Cells[$"B{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+
+                float inventoryTotal = (float)Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
+                var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2, MidpointRounding.AwayFromZero));
+                worksheet.Cells[$"C{row}"].Value = inventoryTotalValue;
+                worksheet.Cells[$"C{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+
+                float inventoryDifference = (float)Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
+                var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
+                worksheet.Cells[$"D{row}"].Value = inventoryDifferenceValue;
+                worksheet.Cells[$"D{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+            }
+            return worksheet;
+        }
+
+        private ExcelWorksheet ConstructInventoryReport(ExcelWorksheet worksheet, int row, InventoryResponseModel inventory)
+        {
+            worksheet.Cells[$"A{row}"].Value = "Prod.nr";
+            worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"B{row}"].Value = "Description";
+            worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"C{row}"].Value = "Product Group";
+            worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"D{row}"].Value = "Vendor";
+            worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"E{row}"].Value = "Warehouse";
+            worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"F{row}"].Value = "Location";
+            worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"G{row}"].Value = "Available";
+            worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"H{row}"].Value = "Cost price";
+            worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"I{row}"].Value = "Total Inventory";
+            worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+            worksheet.Cells[$"J{row}"].Value = "Difference";
+            worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+
+            foreach (var item in inventory.InventoryRecords)
+            {
+                row++;
+                worksheet.Cells[$"A{row}"].Value = item.ProductNumber;
+                worksheet.Cells[$"B{row}"].Value = item.ProductDescription;
+                worksheet.Cells[$"C{row}"].Value = item.ProductGroupName;
+                worksheet.Cells[$"D{row}"].Value = item.MainSupplierName;
+                worksheet.Cells[$"E{row}"].Value = item.Warehouse;
+                worksheet.Cells[$"F{row}"].Value = item.Location;
+                worksheet.Cells[$"G{row}"].Value = item.Available;
+
+                float costPrice = (float)Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
+                var costPriceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPrice, 2, MidpointRounding.AwayFromZero));
+                worksheet.Cells[$"H{row}"].Value = costPriceValue;
+                worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+
+                float inventoryTotal = (float)Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
+                var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2, MidpointRounding.AwayFromZero));
+                worksheet.Cells[$"I{row}"].Value = inventoryTotalValue;
+                worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+
+                float inventoryDifference = (float)Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
+                var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
+                worksheet.Cells[$"J{row}"].Value = inventoryDifferenceValue;
+                worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+            }
+
+            return worksheet;
         }
 
         public async Task<string> ExportMonthUsageData(List<int> productGroupIds)
