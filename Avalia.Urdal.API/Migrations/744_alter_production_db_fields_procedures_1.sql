@@ -1,4 +1,9 @@
-﻿ALTER PROCEDURE [dbo].[P_SearchForProduct]
+﻿ALTER TABLE Product
+	Add Operation_Type int;
+
+GO
+
+ALTER PROCEDURE [dbo].[P_SearchForProduct]
 	-- Add the parameters for the stored procedure here
 	@id int,
 	@excludeProductId int,
@@ -75,8 +80,3 @@ BEGIN
 		OR ProductSupplier.AlternativeProductNumber_2 LIKE '%'+@term+'%'
 		)
 END
-
-GO
-
-ALTER TABLE Product
-	Add Operation_Type varchar(100);
