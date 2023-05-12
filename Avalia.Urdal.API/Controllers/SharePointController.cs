@@ -222,6 +222,34 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_production_order_documents_and_fields/{id}")]
+        public async Task<ActionResult<SharePointMultiItemsAndFields>> GetProductionOrderDocumentsAndFieldsAsync(
+            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<ProductionOrder> productionOrderRepository,
+            int id)
+        {
+            SharePointMultiItemsAndFields result = new SharePointMultiItemsAndFields();
+            var productionObj = await productionOrderRepository.GetById(id);
+            if (productionObj != null)
+            {
+                if (string.IsNullOrEmpty(productionObj.SharePoint_Id))
+                {
+                    productionObj = await sharePointFolderServices.SyncProductionOrderFolderAsync(productionObj);
+                    await productionOrderRepository.Update(productionObj);
+                }
+
+                if (!string.IsNullOrEmpty(productionObj.SharePoint_Id))
+                {
+                    List<string> spIds = new List<string>();
+                    result.SharePointMultiFolderItems = await _sharePointGraphServices.GetMultiFoldersItems(productionObj.SharePoint_Id, spIds);
+                }
+
+            }
+            result.Fields = await _sharePointGraphServices.GetSelectedFields();
+            return result;
+        }
+
+        [HttpGet]
         [Route("get_offer_documents_and_fields/{id}")]
         public async Task<ActionResult<SharePointMultiItemsAndFields>> GetOfferDocumentsAndFields(
             [FromServices] IDBRepository<Offer> offerRepository,

@@ -1697,7 +1697,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
         public virtual string ShortName { get; set; }
-        public virtual int? Order { get; set; }
+        public virtual int? OrderNo { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
     }
@@ -3672,7 +3672,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
         public virtual string ShortName { get; set; }
-        public virtual int? Order { get; set; }
+        public virtual int? OrderNo { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
     }
@@ -4769,6 +4769,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AkontoValue { get; set; }
         public virtual bool? AvailableForChecklist { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual string Operation_Type { get; set; }
     }
 
     /// <summary>
