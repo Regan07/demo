@@ -49,6 +49,8 @@ namespace Avalia.Urdal.API.Models
         public float OnStock { get; set; }
         public float? Counted { get; set; }
         public float? SalesPrice { get; set; }
+        public string ProductGroupNumber { get; set; }
+        public string ProductGroupName { get; set; }
     }
 
     public class CCSheetSaveModel
@@ -81,5 +83,9 @@ namespace Avalia.Urdal.API.Models
     {
         public List<int> ProductGroupIds { get; set; }
         public List<int> LocationIds { get; set; }
+    }
+    public class Excel_File_Options
+    {
+        public string FileName { get; set; }
     }
 }

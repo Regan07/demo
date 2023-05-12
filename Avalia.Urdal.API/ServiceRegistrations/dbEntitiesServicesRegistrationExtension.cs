@@ -708,6 +708,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<WorkOrderColumn>, DBRepository<WorkOrderColumn>>();
             services.AddScoped<IPDOData<WorkOrderColumn>, PDOData<WorkOrderColumn>>();
+
+            services.AddScoped<IDBRepository<OrderModelYear>, DBRepository<OrderModelYear>>();
+            services.AddScoped<IPDOData<OrderModelYear>, PDOData<OrderModelYear>>();
+
+            services.AddScoped<IDBRepository<ProductionStockHistory>, DBRepository<ProductionStockHistory>>();
+            services.AddScoped<IPDOData<ProductionStockHistory>, PDOData<ProductionStockHistory>>();
         }
     }
 }

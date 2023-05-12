@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             List<VoucherType> voucherTypes = new();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
 
-            
+
 
             if (System.IO.File.Exists(voucherTypeJsonFiles))
             {

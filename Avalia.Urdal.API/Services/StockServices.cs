@@ -40,8 +40,8 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<ProductStockTracking> _productStocksTrackingRepository;
         private readonly IDBRepository<Currency> _currenciesRepository;
-        private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
 
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IMapper _mapper;
@@ -70,8 +70,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductGroup> productGroupManipulations,
             IDBRepository<ProductUnit> unitManipulations,
             IDBRepository<OrderProduct> orderProductsRepository,
-            IDBRepository<Invoice> invoicesRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBProcedureRepository dBProcedureRepository,
             ISmtpConfiguration smtpConfiguration,
             IMapper mapper,
             ILoggerManager logger,
@@ -98,7 +98,6 @@ namespace Avalia.Urdal.API.Services
             _purchaseOrdersManipulations = purchaseOrdersManipulations;
             _currenciesRepository = currenciesRepository;
             _orderProductsRepository = orderProductsRepository;
-            _invoicesRepository = invoicesRepository;
             _unitManipulations = unitManipulations;
             _smtpConfiguration = smtpConfiguration;
             _currencyRepository = currencyRepository;
@@ -107,6 +106,8 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _orderOverviewServices = orderOverviewServices;
             _syncForIntegrations = syncForIntegrations;
+
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
@@ -124,14 +125,7 @@ namespace Avalia.Urdal.API.Services
 
             var allReceivedOrders = await _receivedOrdersManipulations.GetAll();
 
-            var invoicesInDraft = await _invoicesRepository.GetMultiple(x => x.Type == Constants.INVOICE_TYPE_INVOICE && x.Status == Constants.INVOICE_STATUS_DRAFT);
-            List<int> draftInvoices = new List<int>();
-            if (invoicesInDraft != null && invoicesInDraft.Count() > 0)
-            {
-                draftInvoices = invoicesInDraft.Select(x => x.Id).ToList();
-            }
-            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultiple(x => (x.Invoice_Id == null || x.Invoice_Id == 0)
-                                                                        || (x.Invoice_Id != null && draftInvoices.Contains((int)x.Invoice_Id)));
+            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
 
             var allWareHouseLocations = await _warehouseLocationsManipulations.GetAll();
             var allOrders = await _orderManipulations.GetMultiple(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
@@ -427,7 +421,7 @@ namespace Avalia.Urdal.API.Services
         {
             var getRecords = await _stockManipulations.GetAll();
             var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultiple(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
-            var getProducts = await _productManipulations.GetAll();
+            var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             if (requestModel.WarehouseIds != null && requestModel.WarehouseIds.Count > 0)
             {
                 getRecords = getRecords.Where(x => requestModel.WarehouseIds.Contains(x.WarehouseId)).ToList();
@@ -435,7 +429,7 @@ namespace Avalia.Urdal.API.Services
 
             if (requestModel.ProductGroupIds != null && requestModel.ProductGroupIds.Count > 0)
             {
-                var getFilteredProductsAsync = await _productManipulations.GetMultiple(x => requestModel.ProductGroupIds.Contains(x.Group_Id ?? 0));
+                var getFilteredProductsAsync = getProducts.Where(x => requestModel.ProductGroupIds.Contains(x.Group_Id ?? 0));// await _productManipulations.GetMultiple(x => requestModel.ProductGroupIds.Contains(x.Group_Id ?? 0));
                 var getFilteredProducts = getFilteredProductsAsync.Select(x => x.Id).ToList();
                 if (getFilteredProducts == null)
                 {
@@ -532,7 +526,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<ProductUsageResponse>> GetProductUsageData(List<int> groupIds)
         {
             var unitMatrices = await _unitMatrixManipulations.GetAll();
-            var getProducts = await _productManipulations.GetAll();
+            var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             var allStockProductsAsync = await _stockManipulations.GetMultiple(x => x.OnStock > 0);
             var allStockProducts = allStockProductsAsync.GroupBy(x => x.ProductId).ToList();
             var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultiple(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
@@ -543,7 +537,7 @@ namespace Avalia.Urdal.API.Services
             var getRecords = getRecordsAsync.GroupBy(x => x.ProductId).ToList();
             if (groupIds != null && groupIds.Count > 0)
             {
-                var getFilteredProductsAsync = await _productManipulations.GetMultiple(x => groupIds.Contains(x.Group_Id ?? 0));
+                var getFilteredProductsAsync = getProducts.Where(x => groupIds.Contains(x.Group_Id ?? 0)); //  await _productManipulations.GetMultiple(x => groupIds.Contains(x.Group_Id ?? 0));
                 var getFilteredProducts = getFilteredProductsAsync.Select(x => x.Id).ToList();
                 if (getFilteredProducts == null)
                 {

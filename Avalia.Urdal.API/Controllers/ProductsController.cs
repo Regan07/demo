@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ProductionDAL;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -603,6 +604,15 @@ namespace Avalia.Urdal.API.Controllers
             productSearchModels = await setOrderEarningAndDiscountsForProducts(orderid, offerid, productSearchModels);
 
             return productSearchModels;
+        }
+
+
+        [HttpGet]
+        [Route("search_rawmaterials")]
+        public ActionResult<List<ProductSimplifiedModel>> SearchRawmaterials([FromServices] IProductionProcedureRepository productionProcedure, string search_term, bool only_active = true)
+        {
+            var records = productionProcedure.SearchProducts(search_term, false, true, only_active); // changed 3rd param false to true to get raw materials- which is isproduct false
+            return records;
         }
 
         [HttpPost]

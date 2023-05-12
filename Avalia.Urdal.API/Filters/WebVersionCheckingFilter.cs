@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Avalia.Urdal.API.Models;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Configuration;
 
@@ -6,8 +7,8 @@ namespace Avalia.Urdal.API.Filters
 {
     public class WebVersionCheckingFilter : IActionFilter
     {
-        private const string WEB_VERSION_HEADER = "x-web-version";
-        private const string PWA_VERSION_HEADER = "x-pwa-version";
+        private const string WEB_VERSION_HEADER = Constants.NETWORK_HEADER_WEB_VERSION;
+        private const string PWA_VERSION_HEADER = Constants.NETWORK_HEADER_PWA_VERSION;
         private readonly IConfiguration _configuration;
         public WebVersionCheckingFilter(IConfiguration configuration)
         {

@@ -4,14 +4,20 @@ namespace Avalia.Urdal.API.Models
 {
     public static class Constants
     {
+        // Netowrk header constants
+        public const string NETWORK_HEADER_WEB_VERSION = "x-web-version";
+        public const string NETWORK_HEADER_PWA_VERSION = "x-pwa-version";
+        public const string NETWORK_HEADER_LANGUAGE = "system-lang";
+        public const string OPEN_API_HEADER = "x-digitool-open-api";
+
         //Auth elements
-        public static string USERNAME = "user_username";
-        public static string ID = "user_id";
-        public static string PERMISSIONS = "user_permissions";
-        public static string DEPARTMENT = "user_department";
-        public static string IS_ADMIN = "is_admin";
-        public static string USER_ROLE = "user_role";
-        public static string FROM_PWA = "from_pwa";
+        public const string USERNAME = "user_username";
+        public const string ID = "user_id";
+        public const string PERMISSIONS = "user_permissions";
+        public const string DEPARTMENT = "user_department";
+        public const string IS_ADMIN = "is_admin";
+        public const string USER_ROLE = "user_role";
+        public const string FROM_PWA = "from_pwa";
         public const string DBNAME = "dbname";
         public const string DOMAIN = "domain";
         public const string IS_SHAREPOINT_USER = "is_sharepoint_user";
@@ -28,13 +34,13 @@ namespace Avalia.Urdal.API.Models
         public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";
 
         //HOURS elements
-        public static string HOUR_TYPE_WORKING = "working";
-        public static string HOUR_TYPE_NON_WORKING = "non_working";
+        public const string HOUR_TYPE_WORKING = "working";
+        public const string HOUR_TYPE_NON_WORKING = "non_working";
 
-        public static string HOUR_STATE_NOT_DELIVERED = "not_delivered";
-        public static string HOUR_STATE_DELIVERED = "delivered";
-        public static string HOUR_STATE_NOT_APPROVED = "not_approved";
-        public static string HOUR_STATE_APPROVED = "approved";
+        public const string HOUR_STATE_NOT_DELIVERED = "not_delivered";
+        public const string HOUR_STATE_DELIVERED = "delivered";
+        public const string HOUR_STATE_NOT_APPROVED = "not_approved";
+        public const string HOUR_STATE_APPROVED = "approved";
 
         //Offer elements
         public static int OFFER_STATE_DRAFT = 1;
@@ -44,11 +50,11 @@ namespace Avalia.Urdal.API.Models
         public static int OFFER_STATE_DECLINED = 5;
 
         //Project Sales Volume stages
-        public static string PROJECT_SALE_STAGE_BASIS = "basis";
-        public static string PROJECT_SALE_STAGE_DESIGN = "design";
-        public static string PROJECT_SALE_STAGE_PRODUCTION = "production";
-        public static string PROJECT_SALE_STAGE_DELIVERY = "delivery";
-        public static string PROJECT_SALE_STAGE_BILLING = "billing";
+        public const string PROJECT_SALE_STAGE_BASIS = "basis";
+        public const string PROJECT_SALE_STAGE_DESIGN = "design";
+        public const string PROJECT_SALE_STAGE_PRODUCTION = "production";
+        public const string PROJECT_SALE_STAGE_DELIVERY = "delivery";
+        public const string PROJECT_SALE_STAGE_BILLING = "billing";
 
         //Hours Distributive by types
         public static int DISTRIBUTIVE_BY_M2 = 1;
@@ -69,11 +75,11 @@ namespace Avalia.Urdal.API.Models
         public static int PERIOD_NEXT_YEAR = 5;
 
         //INVOICE ACTIONS
-        public static string INVOICE_ACTION_LOCKED = "locked";
-        public static string INVOICE_ACTION_UNLOCKED = "unlocked";
-        public static string INVOICE_ACTION_GENERATED = "generated";
-        public static string INVOICE_ACTION_DOWNLOADED = "downloaded";
-        public static string INVOICE_ACTION_SHARED = "shared";
+        public const string INVOICE_ACTION_LOCKED = "locked";
+        public const string INVOICE_ACTION_UNLOCKED = "unlocked";
+        public const string INVOICE_ACTION_GENERATED = "generated";
+        public const string INVOICE_ACTION_DOWNLOADED = "downloaded";
+        public const string INVOICE_ACTION_SHARED = "shared";
 
         //Dashboard view types
         public static int DASHBOARD_ORDER_VIEW_BY_DAY = 1;
@@ -129,9 +135,9 @@ namespace Avalia.Urdal.API.Models
         public static int CUSTOMER_TYPE_BUSINESS = 2;
 
         // customer sale type
-        public static string CUSTOMER_CREDIT_SALE_TYPE = "credit_sale";
-        public static string CUSTOMER_CASH_SALE_TYPE = "cash_sale";
-        public static string CUSTOMER_NORMAL_SALE_TYPE = "normal_sale";
+        public const string CUSTOMER_CREDIT_SALE_TYPE = "credit_sale";
+        public const string CUSTOMER_CASH_SALE_TYPE = "cash_sale";
+        public const string CUSTOMER_NORMAL_SALE_TYPE = "normal_sale";
 
         // sms settings
         public const string SMS_SETTING_NOTIFY_ON_HOUR = "hour";
@@ -183,26 +189,26 @@ namespace Avalia.Urdal.API.Models
 
         /*************** Warehouse part ***************/
 
-        public static string WAREHOUSE = "warehouse";
-        public static string CUSTOMER = "customer";
+        public const string WAREHOUSE = "warehouse";
+        public const string CUSTOMER = "customer";
 
         //CCSheet elements
-        public static string CCSHEET_STATE_ON_GOING = "ongoing";
-        public static string CCSHEET_STATE_COMPLETED = "completed";
-        public static string CCSHEET_STATE_COUNTED = "counted";
-        public static string CCSHEET_STATE_RECOUNT = "recount";
-        public static string CCSHEET_STATE_COMPLETED_AND_ADJUSTED = "completed_and_adjusted";
+        public const string CCSHEET_STATE_ON_GOING = "ongoing";
+        public const string CCSHEET_STATE_COMPLETED = "completed";
+        public const string CCSHEET_STATE_COUNTED = "counted";
+        public const string CCSHEET_STATE_RECOUNT = "recount";
+        public const string CCSHEET_STATE_COMPLETED_AND_ADJUSTED = "completed_and_adjusted";
 
         //CCSheet type
-        public static string CCSHEET_TYPE_PARTIAL = "partial";
-        public static string CCSHEET_TYPE_FULL = "full";
-        public static string CCSHEET_TYPE_QUICK = "quick";
+        public const string CCSHEET_TYPE_PARTIAL = "partial";
+        public const string CCSHEET_TYPE_FULL = "full";
+        public const string CCSHEET_TYPE_QUICK = "quick";
 
-       // public static string CURRENCY_NOK = "NOK";
+       // public const string CURRENCY_NOK = "NOK";
 
-        public static string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
-        public static string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
-        public static string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
+        public const string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
+        public const string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
+        public const string PRODUCT_PRICE_IMPORT_BY_DIRECT_UPDATE = "by_direct_update";
 
         public const string ORDER_STATE_DRAFT = "draft";
         public const string ORDER_STATE_ORDERED = "ordered";
@@ -224,13 +230,13 @@ namespace Avalia.Urdal.API.Models
         public const string ORDER_PRIORITY_LOW = "low";
         public const string ORDER_PRIORITY_HIGH = "high";
 
-        public static string CUSTOMER_ORDER_TYPE_OFFER = "offer";
-        public static string CUSTOMER_ORDER_TYPE_ORDER = "order";
+        public const string CUSTOMER_ORDER_TYPE_OFFER = "offer";
+        public const string CUSTOMER_ORDER_TYPE_ORDER = "order";
 
 
-        public static string PRODUCT_TYPE_PRODUCT = "product";
-        public static string PRODUCT_TYPE_WORK = "work";
-        public static string PRODUCT_TYPE_GAS = "gas";
+        public const string PRODUCT_TYPE_PRODUCT = "product";
+        public const string PRODUCT_TYPE_WORK = "work";
+        public const string PRODUCT_TYPE_GAS = "gas";
 
         //public static string CUSTOMER_ORDER_TYPE_REST_ORDER = "rest_order";
 
@@ -259,8 +265,7 @@ namespace Avalia.Urdal.API.Models
         public static int SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION = 1;
         public static int SUPPLIER_INVOICE_STATUS_CLARIFIED = 2;
 
-        //custom headers
-        public static string OPEN_API_HEADER = "x-digitool-open-api";
+        
 
         public static int EVENT_TYPE_DEVIATION = 1;
 
@@ -298,7 +303,8 @@ namespace Avalia.Urdal.API.Models
 
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
         public const string STANDARD_FOOTER = "standard_footer";
-        public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
+        public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+                                                                        "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ"};
 
         //Production Order states
         public static string PRODUCTION_ORDER_STATE_PLAN = "1";
@@ -320,5 +326,7 @@ namespace Avalia.Urdal.API.Models
         //Tenant templates
         public static string TENANT_TEMPLATE_DIGITOOL = "digitool";
         public static string TENANT_TEMPLATE_QUALITY_MANAGEMENT = "quality_management";
+
+        public static string PRODUCTION = "production";
     }
 }

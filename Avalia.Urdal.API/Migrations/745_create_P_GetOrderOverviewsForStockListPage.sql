@@ -1,0 +1,23 @@
+﻿CREATE PROCEDURE P_GetOrderOverviewsForStockListPage
+	-- Add the parameters for the stored procedure here
+	
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+    -- Insert statements for procedure here
+	SELECT OrderOverview.*
+
+	FROM OrderOverview 
+	WHERE		(
+					(OrderOverview.Invoice_Id IS NULL OR OrderOverview.Invoice_Id = 0) OR
+					(OrderOverview.Invoice_Id IS NOT NULL AND OrderOverview.Invoice_Id IN (Select Invoice.Id FROM Invoice where Invoice.Type = 1 -- 1 => invoice type
+																														AND Invoice.Status = 'draft'))
+				)
+			AND (
+					OrderOverview.Order_Id IN (Select [Order].Id FROM [Order] WHERE [Order].Status NOT IN (Select OrderStatusList.Id FROM OrderStatusList Where OrderStatusList.IsClosed = 1))
+				)
+END
+GO

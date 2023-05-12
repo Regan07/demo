@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
@@ -449,6 +450,15 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<InvoiceItemsForERPSync>("P_GetInvoiceItemsForERPSync", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<OrderOverview>> GetOrderOverviewForStockListPage()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderOverview>("P_GetOrderOverviewsForStockListPage", commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -964,6 +974,16 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<ProductStockModel>("P_GetRawMaterialStocksWithWarehouseAndLocation", null, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<List<string>> SearchForWINNumber(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var list = await _con.QueryAsync<string>("P_SearchForWINNumbers", parameters, commandType: CommandType.StoredProcedure);
+                return list.ToList();
             }
         }
         #endregion
