@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Services
             {
                 Name = "expectedCost",
                 Value = expectedCost,
-                Order = 3
+                Order = 4
             });
             result.Sales_Report.Add(new DashboardChartResult()
             {
@@ -154,7 +154,7 @@ namespace Avalia.Urdal.API.Services
             {
                 Name = "expectedEarning",
                 Value = expectedEarning,
-                Order = 7
+                Order = 8
             });
 
 
@@ -321,7 +321,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     Name = "actualCost",
                     Value = Math.Round(costPrice, 2, MidpointRounding.AwayFromZero),
-                    Order = 4
+                    Order = 5
                 });
 
                 //actual cost (calculated from ERP + hours cost)
@@ -331,7 +331,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     Name = "actualCostFromERPCalculatedSum",
                     Value = Math.Round(actualCostFromERPCalculatedSum, 2, MidpointRounding.AwayFromZero),
-                    Order = 5
+                    Order = 6
                 });
 
                 //actual cost (only from supplier inv and hours)
@@ -341,7 +341,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     Name = "actualCostOnlySupplierInvAndHours",
                     Value = Math.Round(actualCostFromSupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero),
-                    Order = 6
+                    Order = 7
                 });
 
 
@@ -375,7 +375,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     Name = "actualEarning",
                     Value = Math.Round(earningPrice, 2, MidpointRounding.AwayFromZero),
-                    Order = 8
+                    Order = 9
                 });
                 // Earning Price Calculation
                 var actualEarningFromAllSupplierInvoiceAndHours = salePrice - actualCostFromERPCalculatedSum;
@@ -383,7 +383,15 @@ namespace Avalia.Urdal.API.Services
                 {
                     Name = "actualEarningFromAllSupplierInvoiceAndHours",
                     Value = Math.Round(actualEarningFromAllSupplierInvoiceAndHours, 2, MidpointRounding.AwayFromZero),
-                    Order = 9
+                    Order = 10
+                });
+
+                // Rest Sale
+                result.Sales_Report.Add(new DashboardChartResult()
+                {
+                    Name = "restSale",
+                    Value = Math.Round(expectedSale - salePrice, 2, MidpointRounding.AwayFromZero),
+                    Order = 3
                 });
 
             }

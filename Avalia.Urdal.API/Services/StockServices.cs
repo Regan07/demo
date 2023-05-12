@@ -725,6 +725,8 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"I{row}"].Value = "Total Inventory";
                 worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Difference";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
 
                 foreach (var item in inventory.InventoryRecords)
                 {
@@ -745,6 +747,11 @@ namespace Avalia.Urdal.API.Services
                     float inventoryTotal = (float)Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
                     var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2, MidpointRounding.AwayFromZero));
                     worksheet.Cells[$"I{row}"].Value = inventoryTotalValue;
+                    worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
+
+                    float inventoryDifference = (float)Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
+                    var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
+                    worksheet.Cells[$"I{row}"].Value = inventoryDifferenceValue;
                     worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
                 }
                 package.Save(); //Save the workbook.
