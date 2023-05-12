@@ -23,8 +23,8 @@ namespace Avalia.Urdal.API.Services
     public class PowerOfficeServices : IPowerOfficeServices
     {
         private readonly IDBRepository<PowerOfficeConfiguration> _powerOfficeConfigRepository;
-        private readonly IDBRepository<DAL.Models.Product> _productManipulations;
-        private readonly IDBRepository<DAL.Models.WorkType> _workTypeManipulations;
+        private readonly IDBRepository<Product> _productManipulations;
+        private readonly IDBRepository<WorkType> _workTypeManipulations;
         /*private readonly IDBRepository<DAL.Models.ProductUnit> _unitManipulations;*/
         private readonly IDBRepository<DAL.Models.Customer> _customerManipulations;
         private readonly IDBRepository<CustomerAddress> _customerAddressManipulations;
@@ -35,18 +35,18 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SalesAccount> _salesAccountRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<ProductTax> _productTaxRepository;
+        private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
 
         public PowerOfficeServices(
-            //IPowerOfficeConfiguration powerOfficeConfiguration,
             IDBRepository<PowerOfficeConfiguration> powerOfficeConfigRepository,
-            IDBRepository<DAL.Models.Product> productManipulations,
+            IDBRepository<Product> productManipulations,
             IDBRepository<Contact> contactManipulations,
             IDBRepository<DAL.Models.Customer> customerManipulations,
             IDBRepository<CustomerAddress> customerAddressManipulations,
             IDBRepository<Invoice> invoiceManipulations,
-            IDBRepository<DAL.Models.WorkType> workTypeManipulations,
+            IDBRepository<WorkType> workTypeManipulations,
             IDBRepository<Order> ordersRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<User> usersRepository,
@@ -54,10 +54,10 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductTax> productTaxRepository,
-              IErrorTrackerService errorTrackerService,
-              ILoggerManager logger,
-              IConfiguration configuration
-            )
+            IErrorTrackerService errorTrackerService,
+            IInvoicePdfServices invoicePdfServices,
+            ILoggerManager logger,
+            IConfiguration configuration)
         {
             _customerManipulations = customerManipulations;
             _powerOfficeConfigRepository = powerOfficeConfigRepository;
@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             _salesAccountRepository = salesAccountRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _productTaxRepository = productTaxRepository;
+            _invoicePdfServices = invoicePdfServices;
             _logger = logger;
             _configuration = configuration;
 
@@ -1205,7 +1206,28 @@ namespace Avalia.Urdal.API.Services
             //    _errorTrackerService.LogError(Newtonsoft.Json.JsonConvert.SerializeObject(outgoingInvoice), "Payload for " + invoiceObj.Number.ToString() + " invoice", ErrorPriority.Log);
             //}
 
+            // upload inovice as voucher documentation
+
+            await uploadInvoicePdfAsVoucherDocument(invoiceObj, invoicenNew.Id.Value);
+
             return invoiceObj;
+        }
+
+        private async Task<bool> uploadInvoicePdfAsVoucherDocument(Invoice invoice, Guid powerofficeInvoiceRef)
+        {
+            var api = await Authenticate();
+
+            var voucherDoc = new VoucherDocumentation();
+            voucherDoc.FileType = DocumentationFileType.Pdf;
+            voucherDoc.FileName = $"Faktura_{invoice.Number}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
+            voucherDoc.VoucherId = powerofficeInvoiceRef;
+
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoice.Order_Id, invoice.Id, null);
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoice, htmlContent, voucherDoc.FileName);
+            voucherDoc.Base64EncodedData = await CommonHelper.ConvertFileToBase64(pdfPath);
+            
+            api.VoucherDocumentation.Save(voucherDoc);
+            return true;
         }
 
         public async Task<int> GetLastInvoiceNumber(int lastInvoiceNumberInDigitool)

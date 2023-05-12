@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -13,5 +14,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<EquipmentStatusReportResult>> GetStatusReport(EquipmentStatusReportFilter filter);
         Task<string> CreateSerialNumberReport(EquipmentSerialReportFilter filter);
         Task<string> CreateStatusExcelReport(EquipmentStatusReportFilter filter);
+        Task<string> ExportEquipmentsAsExcel(IEnumerable<EquipmentPaginationModel> list, string lang);
+        Task ImportEquipments(string filePath);
     }
 }

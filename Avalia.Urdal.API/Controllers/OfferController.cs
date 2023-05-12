@@ -47,6 +47,9 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferBuilding> _offerBuildingRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly ICurrencyServices _currencyServices;
         private readonly IMapper _mapper;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
@@ -62,6 +65,9 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OfferEquipment> offerEquipmentsRepository,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<CurrencyList> currencyListRepository,
+            ICurrencyServices currencyServices,
             IMapper mapper
             )
         {
@@ -79,6 +85,9 @@ namespace Avalia.Urdal.API.Controllers
             _offerHistoriesRepository = offerHistoriesRepository;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
+            _customerRepository = customerRepository;
+            _currencyListRepository = currencyListRepository;
+            _currencyServices = currencyServices;
             _mapper = mapper;
 
             userId = _authServices.GetUserId();
@@ -272,6 +281,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
+                var allCustomers = await _customerRepository.GetAll();
+                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+                if (nokCurrency == null) nokCurrency = new CurrencyList();
+
                 var allExistingObjs = await _offerRepository.GetAll();
                 if (allExistingObjs.Any(x => x.Number == obj.Number))
                 {
@@ -282,6 +296,23 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Created_By = _authServices.GetUserId();
                 obj.Created_On = DateTime.Now;
                 obj.Number = await getNumber();
+
+                if (obj.Customer_Id > 0)
+                {
+                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                    if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
+                    {
+                        obj.InvoiceCurrencyId = customerObj.CurrencyId;
+                    }
+                    else
+                    {
+                        obj.InvoiceCurrencyId = nokCurrency.Id;
+                    }
+                }
+                else
+                {
+                    obj.InvoiceCurrencyId = nokCurrency.Id;
+                }
 
                 obj = await _sharePointFolderServices.SyncOfferFolder(obj);
 

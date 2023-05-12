@@ -32,19 +32,28 @@ namespace Avalia.Urdal.API.Models
         public int? ZipTo { get; set; }
     }
 
+    public class ProjectPaginationRequest : PaginationRequest
+    {
+        public int CustomerId { get; set; }
+        public int ProjectLeadId { get; set; }
+        public List<int> Status { get; set; }
+        public List<int> ResponsibleId { get; set; }
+    }
+
     public class OrderPaginationRequest : PaginationRequest
     {
         public int CustomerId { get; set; }
         public int? EquipmentId { get; set; }
         public List<int> ResponsibleId { get; set; }
         public int ProjectLeadId { get; set; }
+        public int? ZipFrom { get; set; }
+        public int? ZipTo { get; set; }
+        public int? ProjectAddress_Id { get; set; }
         public List<int> TypeId { get; set; }
         public List<int> Status { get; set; }
-        public int? ZipFrom { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
         public bool OnlyMyOrders { get; set; }
         public bool OnlyUnAssignedOrders { get; set; }
-        public int? ZipTo { get; set; }
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTo { get; set; }
         public List<int> Ids { get; set; }

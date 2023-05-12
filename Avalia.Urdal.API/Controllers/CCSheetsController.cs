@@ -14,6 +14,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -88,6 +89,14 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return obj;
+        }
+        [HttpPost]
+        [Route("generate_as_xlsx/{id}")]
+        public async Task<ActionResult<string>> GenerateExcel(int id, Excel_File_Options excel_File_Options)
+        {
+            var filePath = await _ccServices.GenerateExcel(id, excel_File_Options);
+            if (filePath == null) return NotFound();
+            return Path.GetFileName(filePath);
         }
 
         [HttpGet]
