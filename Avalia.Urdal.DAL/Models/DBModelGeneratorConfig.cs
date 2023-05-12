@@ -4771,7 +4771,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? AkontoValue { get; set; }
         public virtual bool? AvailableForChecklist { get; set; }
         public virtual int? VatCode { get; set; }
-        public virtual string Operation_Type { get; set; }
+        public virtual int? Operation_Type { get; set; }
     }
 
     /// <summary>
