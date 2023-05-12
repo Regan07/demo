@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.ViewModels;
+﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Offer;
@@ -74,6 +75,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<ShopboxBasketsPaginationModel>> PaginateShopboxBaskets(DynamicParameters parameters);
 
         Task<IEnumerable<InvoiceItemsForERPSync>> GetInvoiceItemsForERPSync(DynamicParameters parameters);
+
+        Task<IEnumerable<OrderOverview>> GetOrderOverviewForStockListPage();
 
         #region WarehouseProcedures
 

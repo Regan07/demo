@@ -320,10 +320,15 @@ namespace Avalia.Urdal.API.Services.Customers
                             //Is Supplier
                             var value = cells[$"P{row}"].Text;
                             bool parsedValue = false;
+                            int parsedIntValue = 0;
                             if (bool.TryParse(value, out parsedValue))
                             {
+                                model.IsSupplier = parsedValue;
                             }
-                            model.IsSupplier = parsedValue;
+                            else if (int.TryParse(value, out parsedIntValue))
+                            {
+                                model.IsSupplier = parsedIntValue == 1;
+                            }
                         }
                         {
                             //Is Customer
