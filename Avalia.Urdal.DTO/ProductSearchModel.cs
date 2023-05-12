@@ -26,5 +26,6 @@
         public int Operation_Type { get; set; }
         public int Workflow_Id { get; set; }
         public string Workflow_States { get; set; }
+        public bool? StockItem { get; set; }
     }
 }

@@ -27,6 +27,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string SupplierArticleNumber { get; set; }
 
         public int? SaleAccountNumber { get; set; }
+        public bool? StockItem { get; set; }
 
     }
 }

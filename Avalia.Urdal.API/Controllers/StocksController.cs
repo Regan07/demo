@@ -705,7 +705,7 @@ namespace Avalia.Urdal.API.Controllers
                 getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();
             }
 
-            var allProducts = await productsRepository.GetAll();
+            var allProducts = await productsRepository.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             List<int> allProductIds = new List<int>();
             List<int> totalProductIds = new List<int>();
 
