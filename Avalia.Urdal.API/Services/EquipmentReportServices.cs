@@ -9,6 +9,7 @@ using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -619,6 +620,183 @@ namespace Avalia.Urdal.API.Services
             );
         }
 
+        public async Task ImportEquipments(string filePath)
+        {
+            var systemConfig = await _systemConfgiurationRepo.GetSingle(x => x.Id != 0);
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+            var equipments = await ExtractDataFromXlsx(filePath, equipmenntAsMachine);
+            // await importCustomers(customers);
+        }
+        private async Task<List<Equipment>> ExtractDataFromXlsx(string filePath, bool equipmenntAsMachine)
+        {
+
+            List<Equipment> models = new List<Equipment>();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 1;//start from the 2nd row
+
+                var allCustomers = await _customerRepository.GetAll();
+                var allEquipments = await _equipmentRepository.GetAll();
+
+                while (read)
+                {
+                    row++;
+                    var columnIndex = 0;
+                    Equipment model = new Equipment();
+                    {
+                        // Id
+                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        int parsedValue = 0;
+                        if (int.TryParse(value, out parsedValue))
+                        {
+                            model.Id = parsedValue;
+                        }
+                        columnIndex++;
+                    }
+                    {
+                        //Name
+                        var customerName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+                    {
+                        //Number
+                        model.Number = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+                    {
+                        //Number
+                        model.Machine = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+                    {
+                        // Type
+                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        int parsedValue = 0;
+                        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
+                        {
+                        }
+                        model.Type_Id = parsedValue;
+                        columnIndex++;
+                    }
+                    {
+                        // Fabricate_Id
+                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        int parsedValue = 0;
+                        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
+                        {
+                        }
+                        model.Fabricate_Id = parsedValue;
+                        columnIndex++;
+                    }
+                    {
+                        // Model_Id
+                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        int parsedValue = 0;
+                        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
+                        {
+                        }
+                        model.Model_Id = parsedValue;
+                        columnIndex++;
+                    }
+                    {
+                        // Serial_Number
+                        model.Serial_Number = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+                    {
+                        // Barcode
+                        model.Barcode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+                    {
+                        // ServiceInterval
+                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        int parsedValue = 0;
+                        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
+                        {
+                        }
+                        model.ServiceInterval = parsedValue;
+                        columnIndex++;
+                    }
+                    {
+                        // IsActive
+                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        bool parsedValue = false;
+                        int parsedIntValue = 0;
+                        if (bool.TryParse(value, out parsedValue))
+                        {
+                            model.IsActive = parsedValue;
+                        }
+                        else if (int.TryParse(value, out parsedIntValue))
+                        {
+                            model.IsActive = parsedIntValue == 1;
+                        }
+                        columnIndex++;
+                    }
+                    {
+                        // IsActive
+                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        bool parsedValue = false;
+                        int parsedIntValue = 0;
+                        if (bool.TryParse(value, out parsedValue))
+                        {
+                            model.AvailableForRental = parsedValue;
+                        }
+                        else if (int.TryParse(value, out parsedIntValue))
+                        {
+                            model.AvailableForRental = parsedIntValue == 1;
+                        }
+                        columnIndex++;
+                    }
+                    {
+                        // Info
+                        model.Info = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+                    {
+                        // Comment
+                        model.Comment = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+                    }
+                    {
+                        // FollowUp
+                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value;
+                        if (value != null)
+                        {
+                            if (value.GetType() == typeof(DateTime))
+                            {
+                                model.FollowUp = (DateTime)value;
+                            }
+                            else
+                            {
+                                string strVal = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                                if (!string.IsNullOrEmpty(strVal))
+                                {
+                                    var priceValidFrom = DateTime.ParseExact(strVal, "dd.MM.yyyy", CultureInfo.InvariantCulture);
+                                    model.FollowUp = priceValidFrom;
+                                }
+                            }
+                        }
+                    }
+
+                    if (equipmenntAsMachine)
+                    {
+
+                    } else
+                    {
+
+                    }
+
+
+                    models.Add(model);
+                }
+            }
+            return models;
+        }
 
         public async Task<string> ExportEquipmentsAsExcel(IEnumerable<EquipmentPaginationModel> list, string lang)
         {
