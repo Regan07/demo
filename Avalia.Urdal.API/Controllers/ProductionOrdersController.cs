@@ -161,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("reduce_count_for_win_number/{productId}")]
         public async Task<ActionResult<bool>> ReduceCountForWinNumberAsync([FromServices] IProductionOrderServices _productionOrderServices, int productId)
         {
-            return await _productionOrderServices.ReduceCountForProduct(productId);
+            return await _productionOrderServices.ReduceCountForProductAsync(productId);
         }
 
         [HttpGet]
@@ -374,6 +374,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("generate_label_pdf_per_win")]
         public async Task<ActionResult<string>> GenerateLabelPdfAsync(
             [FromServices] IHostingEnvironment hostingEnvironment,
+            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<ProductPackage> packagesRepo,
             WinPrintModel printModel)
         {
@@ -444,7 +445,9 @@ namespace Avalia.Urdal.API.Controllers
                 pdfText.AppendLine(currentRecord);
             }
 
-            var rootPath = Path.Combine(hostingEnvironment.WebRootPath, "pdf_files");
+            var tempPath = CommonHelper.GetTempFolderPath();
+            string rootPath = tempPath + $"pdf_files/";
+
             if (!Directory.Exists(rootPath))
             {
                 Directory.CreateDirectory(rootPath);

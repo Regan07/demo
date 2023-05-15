@@ -18,6 +18,7 @@ namespace Avalia.Urdal.API.Controllers
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
+    [ApiController]
     public class ProductionOrderItemsController : ControllerBase
     {
         private readonly IDBRepository<ProductionOrderItem> _commonManipulations;
@@ -253,7 +254,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var existingObj = await _commonManipulations.GetSingle(x => x.Id == obj.Id);
                 obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());
-                if (await productionOrderServices.IsOrderItemChanged(obj, existingObj))
+                if (productionOrderServices.IsOrderItemChanged(obj, existingObj))
                 {
                     await productionOrderServices.AddOrderItemHistory(obj);
                 }
@@ -431,7 +432,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var existingObj = await _commonManipulations.GetSingle(x => x.Id == item.Id);
                         var updatedObj = await _commonManipulations.Update(item, new Dictionary<string, object>());
-                        if (await productionOrderServices.IsOrderItemChanged(updatedObj, existingObj))
+                        if (productionOrderServices.IsOrderItemChanged(updatedObj, existingObj))
                         {
                             await productionOrderServices.AddOrderItemHistory(updatedObj);
                         }

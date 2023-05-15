@@ -2346,6 +2346,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual float? UsedQty { get; set; }
         public virtual string UsageInfo { get; set; }
         public virtual bool? IsFromProductionOrder { get; set; }
+        public virtual bool? Is_Defect_Batch { get; set; }
+        public virtual bool? Is_WIN { get; set; }
     }
 
     /// <summary>
