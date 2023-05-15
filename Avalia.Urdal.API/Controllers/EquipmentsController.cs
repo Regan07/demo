@@ -31,7 +31,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _dBRepository;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
-        private readonly IDBRepository<ProductTax> _productTaxRepository;
         private readonly IDBRepository<EquipmentHistory> _equipmentHistoriesRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -40,7 +39,6 @@ namespace Avalia.Urdal.API.Controllers
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
-            IDBRepository<ProductTax> productTaxRepository,
             IMapper mapper,
             IDBRepository<EquipmentHistory> equipmentHistoriesRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
@@ -51,7 +49,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
-            _productTaxRepository = productTaxRepository;
             _mapper = mapper;
             _equipmentHistoriesRepository = equipmentHistoriesRepository;
             _systemConfigurationRepository = systemConfigurationRepository;
@@ -592,8 +589,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<EquipmentViewWithBuilding>> Post(
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            [FromServices] IDBRepository<EquipmentImage> equipmentImagesRepository,
             [FromServices] IDBRepository<User> userRepository,
-            Equipment obj)
+            Equipment obj, int? temporary_id)
         {
             obj.UpdatedBy = _authServices.GetUserId();
 
@@ -614,6 +612,20 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var newObj = await _dBRepository.Add(obj);
+
+            //check for images uploaded during creation
+            if(temporary_id != null && temporary_id != 0)
+            {
+                var images = await equipmentImagesRepository.GetMultiple(x => x.Equipment_Id == temporary_id);
+                if(images != null && images.Count() > 0)
+                {
+                    foreach (var image in images)
+                    {
+                        image.Equipment_Id = newObj.Id;
+                        await equipmentImagesRepository.Update(image);
+                    }
+                }
+            }
 
             //sync to sharepoint
             newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
