@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Controllers
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
+    [ApiController]
     public class ProductionProductsController : ControllerBase
     {
         private readonly IDBRepository<ProductionProduct> _commonManipulations;
@@ -69,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<ProductionProduct>> PostAsync(ProductionProduct obj)
+        public async Task<ActionResult<ProductionProduct>> Post(ProductionProduct obj)
         {
             if (obj.Id == 0)
             {

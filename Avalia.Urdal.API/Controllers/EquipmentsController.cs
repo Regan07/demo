@@ -1277,6 +1277,13 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@orderEquipmentStatusId", paginationRequest.OrderEquipmentStatusId ?? 0);
             parameters.Add("@categoryId", paginationRequest.Category_Id ?? 0);
             parameters.Add("@availableForRental", paginationRequest.AvailableForRental);
+
+            string ids = string.Empty;
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            {
+                ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
+            }
+            parameters.Add("@ids", ids);
             return parameters;
         }
     }
