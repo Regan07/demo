@@ -1,0 +1,172 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class BoligmappaServices : IBoligmappaServices
+    {
+        private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
+        private readonly IDBRepository<BoligmappaConfiguration> _boligmappaConfigRepository;
+        public BoligmappaServices(
+            IBoligmappaAPIConfiguration boligmappaAPIConfiguration,
+            IDBRepository<BoligmappaConfiguration> boligmappaConfigRepository)
+        {
+            _boligmappaAPIConfiguration = boligmappaAPIConfiguration;
+            _boligmappaConfigRepository = boligmappaConfigRepository;
+        }
+
+        private async Task<BoligmappaConfiguration> getFaikenConfiguration()
+        {
+            var config = await _boligmappaConfigRepository.GetSingle(x => x.Id != 0);
+
+            if (config == null)
+            {
+                throw new Exception("Boligmappa Configuration not found");
+            }
+            return config;
+        }
+
+        public async Task<BoligmappaConfiguration> GetAccessTokenFromCode(BoligmappaConfiguration model, string code)
+        {
+
+            var client = new HttpClient();
+            var requestUri = new Uri($"{_boligmappaAPIConfiguration.AuthUrl}token");
+
+            var urlencoded = new Dictionary<string, string>();
+            urlencoded.Add("client_id", model.ClientId);
+            urlencoded.Add("client_secret", model.ClientSecret);
+            urlencoded.Add("grant_type", "authorization_code");
+            urlencoded.Add("code", code);
+            urlencoded.Add("redirect_uri", _boligmappaAPIConfiguration.RedirectUrl);
+
+            var content = new FormUrlEncodedContent(urlencoded);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+            var response = await client.PostAsync(requestUri, content);
+            var result = await response.Content.ReadAsStringAsync();
+            if (response.IsSuccessStatusCode)
+            {
+                var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+                model = await updateTokenValues(model, tokenResponse);
+            }
+            else
+            {
+                throw new Exception("Boligmappa Login failed...");
+            }
+
+            return model;
+        }
+
+        public async Task<BoligmappaConfiguration> GetAccessTokenFromRefreshToken(BoligmappaConfiguration model)
+        {
+            if (model.ExpiresIn < DateTime.Now)
+            {
+                var client = new HttpClient();
+                var requestUri = new Uri($"{_boligmappaAPIConfiguration.AuthUrl}token");
+
+                var urlencoded = new Dictionary<string, string>();
+                urlencoded.Add("client_id", model.ClientId);
+                urlencoded.Add("client_secret", model.ClientSecret);
+                urlencoded.Add("grant_type", "refresh_token");
+                urlencoded.Add("refresh_token", $"{model.RefreshToken}");
+                var content = new FormUrlEncodedContent(urlencoded);
+                content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+
+                var response = await client.PostAsync(requestUri, content);
+                var result = await response.Content.ReadAsStringAsync();
+                if (response.IsSuccessStatusCode)
+                {
+                    var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+                    model = await updateTokenValues(model, tokenResponse);
+                }
+                else
+                {
+                    throw new Exception("Boligmappa can't get accesstoken using refresh token...");
+                }
+
+            }
+            
+            return model;
+        }
+
+        private async Task<BoligmappaConfiguration> updateTokenValues(BoligmappaConfiguration model, BoligmappaAuthTokenResponse tokenObj)
+        {
+            model.AccessToken = tokenObj.access_token;
+            model.RefreshToken = tokenObj.refresh_token;
+            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety
+            return await _boligmappaConfigRepository.Update(model);
+        }
+
+        private async Task<string> MakeAPIRequest(string method, string url, object formData, bool returnBodyContent = false)
+        {
+            try
+            {
+                var faikenCofigObj = await getFaikenConfiguration();
+                if (faikenCofigObj.ExpiresIn <= DateTime.Now)
+                {
+                    var accessTokenResult = await GetAccessTokenFromRefreshToken(faikenCofigObj);
+                    faikenCofigObj.AccessToken = accessTokenResult.AccessToken;
+                }
+
+                string accessToken = faikenCofigObj.AccessToken;
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+                string baseUrl = _boligmappaAPIConfiguration.ApiUrl;
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri(baseUrl + url);
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(uri);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(uri, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "PATCH":
+                        response = await httpClient.PatchAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
+                        break;
+                }
+
+                if (returnBodyContent) return await response.Content.ReadAsStringAsync();
+
+                if (response.Headers != null && response.Headers.Contains("Location"))
+                {
+                    var value = response.Headers.FirstOrDefault(x => x.Key == "Location").Value.FirstOrDefault();
+                    if (!string.IsNullOrEmpty(value))
+                    {
+                        return value;
+                    }
+                }
+
+                var error = await response.Content.ReadAsStringAsync();
+                throw new Exception(error);
+            }
+            catch (WebException ex)
+            {
+                throw new Exception("Fiken error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+        }
+
+    }
+}
