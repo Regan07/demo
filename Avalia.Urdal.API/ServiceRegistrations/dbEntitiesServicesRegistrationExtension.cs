@@ -505,6 +505,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<CustomerEearningAndDiscount>, DBRepository<CustomerEearningAndDiscount>>();
             services.AddScoped<IPDOData<CustomerEearningAndDiscount>, PDOData<CustomerEearningAndDiscount>>();
 
+            services.AddScoped<IDBRepository<ProjectEarningAndDiscount>, DBRepository<ProjectEarningAndDiscount>>();
+            services.AddScoped<IPDOData<ProjectEarningAndDiscount>, PDOData<ProjectEarningAndDiscount>>();
+
             services.AddScoped<IDBRepository<OrderEearningAndDiscount>, DBRepository<OrderEearningAndDiscount>>();
             services.AddScoped<IPDOData<OrderEearningAndDiscount>, PDOData<OrderEearningAndDiscount>>();
 
