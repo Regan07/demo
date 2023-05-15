@@ -64,5 +64,12 @@ namespace Avalia.Urdal.API.Models
 
         public bool UpdateOrderOverview { get; set; }
     }
+    public class OfferChecklistViewModel : OrderEquipmentChecklist
+    {
+        public string Offer_SharePoint_Id { get; set; }
+        public int Offer_Id { get; set; }
+        public string Offer_Name { get; set; }
+        public int? Offer_Number { get; set; }
+    }
 
 }
