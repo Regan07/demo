@@ -31,6 +31,9 @@ namespace Avalia.Urdal.API.Controllers
     public class ProjectsController : ControllerBase
     {
         private readonly IDBRepository<Project> _dBRepository;
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
+        private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -38,23 +41,27 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
 
         private readonly IAuthServices _authServices;
-        private readonly IDBRepository<User> _usersRepository;
         private int userId = 0;
-        public ProjectsController(IDBRepository<Project> project
-            , IPowerOfficeServices powerOfficeServices,
-            IAuthServices authServices, IErrorTrackerService errorTrackerService
-            , IModuleFolderServices sharePointFolderServices,
-            ISyncForIntegrations syncForIntegrations
-            , IDBRepository<User> usersRepository,
+        public ProjectsController(
+            IDBRepository<Project> project,
+            IDBRepository<User> usersRepository,
+            IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
+            IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
+            IAuthServices authServices,
+            IErrorTrackerService errorTrackerService,
+            IModuleFolderServices sharePointFolderServices,
+            ISyncForIntegrations syncForIntegrations,
             IOrderServices orderServices,
             IConfiguration configuration
             )
         {
             _dBRepository = project;
+            _usersRepository = usersRepository;
+            _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
+            _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _authServices = authServices;
             _errorTrackerService = errorTrackerService;
             _sharePointFolderServices = sharePointFolderServices;
-            _usersRepository = usersRepository;
             _syncForIntegrations = syncForIntegrations;
             _orderServices = orderServices;
             userId = _authServices.GetUserId();
@@ -201,12 +208,41 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _dBRepository.Add(obj);
                 //SharePoint Folder
                 await SyncProjectFolder(newObj);
+
+                // clone the earnings and discounts from custopmer
+                cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id ?? 0);
+
                 return newObj;
             }
             catch (Exception ex)
             {
                 _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
                 throw;
+            }
+        }
+
+        private async void cloneEarningAndDiscountsFromCustomer(int projectId, int customerId)
+        {
+            if (customerId > 0)
+            {
+                var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var projectEarningAndDiscounts = new List<ProjectEarningAndDiscount>();
+                    foreach (var item in customerEarningAndDiscounts)
+                    {
+                        projectEarningAndDiscounts.Add(new ProjectEarningAndDiscount()
+                        {
+                            ProjectId = projectId,
+                            ModuleType = item.ModuleType,
+                            EarningOrDiscountType = item.EarningOrDiscountType,
+                            GroupIds = item.GroupIds,
+                            PercentageValue = item.PercentageValue
+                        });
+                    }
+
+                    await _projectEarningAndDiscountRepository.AddMultiple(projectEarningAndDiscounts);
+                }
             }
         }
 
