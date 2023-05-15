@@ -2537,6 +2537,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the BoligmappaConfiguration table.
+    /// </summary>
+    [Table("BoligmappaConfiguration", Schema = "dbo")]
+    public partial class BoligmappaConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual DateTime? ExpiresIn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CustomerEquipment table.
     /// </summary>
     [Table("CustomerEquipment", Schema = "dbo")]

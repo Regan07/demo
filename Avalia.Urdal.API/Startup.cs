@@ -159,6 +159,7 @@ namespace Avalia.Urdal.API
             //services.AddSingleton<IClickSendConfiguration>(Configuration.GetSection("ClickSendConfiguration").Get<ClickSendConfiguration>());
             services.AddSingleton<IUniMicroAPIConfiguration>(Configuration.GetSection("UniMicroAPIConfiguration").Get<UniMicroAPIConfiguration>());
             services.AddSingleton<IFikenAPIConfiguration>(Configuration.GetSection("FikenAPIConfiguration").Get<FikenAPIConfiguration>());
+            services.AddSingleton<IBoligmappaAPIConfiguration>(Configuration.GetSection("BoligmappaAPIConfiguration").Get<BoligmappaAPIConfiguration>());
 
             services.AddScoped<WebVersionCheckingFilter>();
 
