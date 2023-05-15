@@ -67,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<User>> Get()
         {
-            var result = await _commonManipulations.GetAll();
+            var result = await _commonManipulations.GetMultiple(x => x.IsSystemUser == null || !(bool)x.IsSystemUser );
             return result.OrderBy(x => x.Name);
         }
 
@@ -132,7 +132,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 orderUsers = orderUsers.Distinct().ToList();
             }
-            return await _commonManipulations.GetMultiple(x => orderUsers.Contains(x.Id));
+            return await _commonManipulations.GetMultiple(x => orderUsers.Contains(x.Id) && (x.IsSystemUser == null || !(bool)x.IsSystemUser));
         }
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -143,7 +143,7 @@ namespace Avalia.Urdal.API.Controllers
             EmployeeViewFilter filter)
         {
             List<EmployeeViewModel> viewModels = new List<EmployeeViewModel>();
-            var employeesEnumList = await _commonManipulations.GetMultiple(x => x.Is_Employee != null && (bool)x.Is_Employee);
+            var employeesEnumList = await _commonManipulations.GetMultiple(x => x.Is_Employee != null && (bool)x.Is_Employee && (x.IsSystemUser == null || !(bool)x.IsSystemUser));
             var employees = employeesEnumList.OrderBy(x => x.Name).ToList();
             var allOrders = await ordersRepository.GetAll();
             if (filter != null)
