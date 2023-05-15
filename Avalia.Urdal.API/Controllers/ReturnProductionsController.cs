@@ -18,6 +18,7 @@ namespace Avalia.Urdal.API.Controllers
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
+    [ApiController]
     public class ReturnProductionsController : ControllerBase
     {
         private readonly IDBRepository<ReturnProduction> _returnProductionManipulations;

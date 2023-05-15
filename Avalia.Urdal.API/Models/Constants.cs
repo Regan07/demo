@@ -328,5 +328,15 @@ namespace Avalia.Urdal.API.Models
         public static string TENANT_TEMPLATE_QUALITY_MANAGEMENT = "quality_management";
 
         public static string PRODUCTION = "production";
+        //Stock transactions types
+        public static string STOCK_TRANSACTION_TYPE_SUPPLIER_ORDER = "supplier_order";
+        public static string STOCK_TRANSACTION_TYPE_ADJUSTMENT_ORDER = "adjustment_order";
+        public static string STOCK_TRANSACTION_TYPE_RETURN_ORDER = "return_order";
+        public static string STOCK_TRANSACTION_TYPE_PRODUCED = "produced";
+        //public static string STOCK_TRANSACTION_TYPE_USED = "used";
+        public static string STOCK_TRANSACTION_TYPE_RETURNED = "returned";
+        public static string STOCK_TRANSACTION_TYPE_TAKEN = "taken";
+        public static string STOCK_TRANSACTION_TYPE_UNI_IMPORT = "uni_import";
+        public static string STOCK_TRANSACTION_TYPE_CYCLE_COUNT = "cycle_count";
     }
 }

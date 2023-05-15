@@ -174,7 +174,6 @@ namespace Avalia.Urdal.API.Services
                     //    //add productTaxRow
                     //   // await addOrUpdateProductTaxRow(orderOverview, productTax);
                     //}
-
                 }
                 //set order index
                 //SetOrderIndex(orderOverviews);

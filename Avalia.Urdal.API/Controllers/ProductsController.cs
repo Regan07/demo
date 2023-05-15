@@ -1110,6 +1110,25 @@ namespace Avalia.Urdal.API.Controllers
             return productWithSuppliers;
         }
 
+        [HttpGet]
+        [Route("get_workflow_states/{id}")]
+        public async Task<ActionResult<List<string>>> GetWFStatesAsync(
+            [FromServices] IDBRepository<ProductWorkFlow> _workFlowRepo,
+            int id)
+        {
+            List<string> states = new List<string>();
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && obj.Workflow_Id != null)
+            {
+                var wfObj = await _workFlowRepo.GetSingle(x => x.Id == obj.Workflow_Id);
+                if (wfObj != null && !string.IsNullOrEmpty(wfObj.States))
+                {
+                    states = JsonConvert.DeserializeObject<List<string>>(wfObj.States);
+                }
+            }
+            return states;
+        }
+
         private async Task<bool> canDeleteProduct(Product obj)
         {
             var stocks = await _stocksRepository.GetMultiple(x => x.ProductId == obj.Id);
