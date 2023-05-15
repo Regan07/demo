@@ -116,6 +116,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Followup_To { get; set; }
         public string DistrictSearchTerm { get; set; }
         public bool AvailableForRental { get; set; }
+        public List<int> Ids { get; set; }
     }
     public class ToDoPaginationRequest : PaginationRequest
     {

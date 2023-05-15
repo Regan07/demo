@@ -1453,3 +1453,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashb
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboardWidget', N'expiringExpertiseList', N'Expiring expertise list', N'Expiring expertise list', N'Expiring expertise list', N'Expiring expertise list')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'reports' AND [Key] = 'groupByProductGroup')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'reports', N'groupByProductGroup', N'Group by product group', N'Group by product group', N'Group by product group', N'Group by product group')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'restSale')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'restSale', N'Rest sale', N'Rest sale', N'Rest sale', N'Rest sale')
+END;

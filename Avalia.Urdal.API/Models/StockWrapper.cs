@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Models
     {
         public List<int> WarehouseIds { get; set; }
         public List<int> ProductGroupIds { get; set; }
+        public bool? GroupByProductGroup { get; set; }
     }
 
     public class InventoryResponseModel
@@ -77,6 +78,7 @@ namespace Avalia.Urdal.API.Models
         public float Available { get; set; }
         public float CostPrice { get; set; }
         public float TotalInventory { get; set; }
+        public float Difference { get; set; }
     }
 
     public class AvailableStockItem
