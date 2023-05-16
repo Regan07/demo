@@ -638,7 +638,7 @@ namespace Avalia.Urdal.API.Services
                                     var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => earningGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
                                     if (earningPercentageObj != null)
                                     {
-                                        orderOverview.Earning_Percentage = earningPercentageObj.PercentageValue;
+                                        orderOverview.Earning_Percentage = earningPercentageObj.PercentageValue ?? 0;
                                         isOrderEarningSet = true;
                                     }
                                 }
@@ -649,7 +649,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             if (!isOrderEarningSet && earningWithoutGroupSelected != null)
                             {
-                                orderOverview.Earning_Percentage = earningWithoutGroupSelected.PercentageValue;
+                                orderOverview.Earning_Percentage = earningWithoutGroupSelected.PercentageValue ?? 0;
                             }
 
                             //set discount
@@ -662,7 +662,7 @@ namespace Avalia.Urdal.API.Services
                                     var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => earningGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
                                     if (discountPercentageObj != null)
                                     {
-                                        orderOverview.Discount = discountPercentageObj.PercentageValue;
+                                        orderOverview.Discount = discountPercentageObj.PercentageValue ?? 0;
                                         isOrderDiscountSet = true;
                                     }
                                 }
@@ -673,7 +673,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             if (!isOrderDiscountSet && discountWithoutGroupSelected != null)
                             {
-                                orderOverview.Discount = discountWithoutGroupSelected.PercentageValue;
+                                orderOverview.Discount = discountWithoutGroupSelected.PercentageValue ?? 0;
                             }
                         }
                     }
