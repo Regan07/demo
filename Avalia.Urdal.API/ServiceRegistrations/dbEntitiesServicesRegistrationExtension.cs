@@ -224,6 +224,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<EquipmentChecklist>, DBRepository<EquipmentChecklist>>();
             services.AddScoped<IPDOData<EquipmentChecklist>, PDOData<EquipmentChecklist>>();
 
+            services.AddScoped<IDBRepository<OfferChecklist>, DBRepository<OfferChecklist>>();
+            services.AddScoped<IPDOData<OfferChecklist>, PDOData<OfferChecklist>>();
+
             services.AddScoped<IDBRepository<CommonChecklist>, DBRepository<CommonChecklist>>();
             services.AddScoped<IPDOData<CommonChecklist>, PDOData<CommonChecklist>>();
 
