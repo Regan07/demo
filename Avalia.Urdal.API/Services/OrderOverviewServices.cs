@@ -1691,10 +1691,10 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 //new calculation from front-end logic
-                                var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                                var sumExVat = qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100);
                                 if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
                                 {
-                                    sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                                    sumExVat = sumExVat + ((sumExVat * (orderOverview.Earning_Percentage ?? 0)) / 100);
                                 }
                                 var sumIncVat = sumExVat * (1 + vat);
                                 var sumVat = sumExVat * vat;
