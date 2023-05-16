@@ -994,7 +994,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    if (string.IsNullOrEmpty(model.Number) || string.IsNullOrEmpty(model.Machine) || string.IsNullOrEmpty(model.Serial_Number))
+                    if (string.IsNullOrEmpty(model.Number) && string.IsNullOrEmpty(model.Machine) && string.IsNullOrEmpty(model.Serial_Number))
                     {
                         read = false;
                     } else
