@@ -291,8 +291,8 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Qty = (decimal)orderProduct.Qty;
                     orderOverview.Entered_Qty = orderOverview.Qty;
                     orderOverview.To_Invoice = (decimal)orderProduct.Qty;
-                    orderOverview.Net_Price = orderProduct.Cost != null ? (decimal)orderProduct.Cost : 0;
-                    orderOverview.Base_Price = orderProduct.Price != null ? (decimal)orderProduct.Price : 0;
+                    orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
+                    orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
 
                     orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
 
