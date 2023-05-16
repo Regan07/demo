@@ -2578,7 +2578,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task upAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, float qtyToAdjust)
+        private async Task upAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, decimal qtyToAdjust)
         {
             var trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.Id);
             if (trackedItems != null && trackedItems.Count() > 0)
@@ -2625,7 +2625,7 @@ namespace Avalia.Urdal.API.Services
                                 var productObj = allProducts.FirstOrDefault(x => x.Id == order.Product_Id);
                                 try
                                 {
-                                    await upAdjustStocksAccordingToFIFO(productObj, order, (float)order.Qty);
+                                    await upAdjustStocksAccordingToFIFO(productObj, order, order.Qty ?? 0);
                                 }
                                 catch (Exception ex)
                                 {
