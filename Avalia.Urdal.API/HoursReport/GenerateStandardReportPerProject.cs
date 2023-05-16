@@ -69,9 +69,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     worksheet.Cells[$"A{row}"].Value = $"{item.ProjectNumber}";
                     worksheet.Cells[$"A{row}"].AutoFitColumns();
 
-                    float projectTotalAmount = 0;
-                    float projectTotalToInvoice = 0;
-                    float additionVal = 0;
+                    decimal projectTotalAmount = 0;
+                    decimal projectTotalToInvoice = 0;
+                    decimal additionVal = 0;
                     foreach (var order in item.Orders)
                     {
                         projectTotalAmount = projectTotalAmount + order.Hours.Sum(x => x.Amount) ?? 0;
@@ -172,10 +172,10 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     }
                 }
 
-                double grandSum = 0;
-                double grandBreakSum = 0;
-                double grandInvoiceSum = 0;
-                double grandAdditionSum = 0;
+                decimal grandSum = 0;
+                decimal grandBreakSum = 0;
+                decimal grandInvoiceSum = 0;
+                decimal grandAdditionSum = 0;
 
                 foreach (var item in records)
                 {
@@ -191,18 +191,18 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     projectCell.Style.Fill.BackgroundColor.SetColor(colFromHex);
                     projectCell.Style.Font.Color.SetColor(textColFromHex);
 
-                    double projectSum = 0;
-                    double projectBreakSum = 0;
-                    double projectInvoiceSum = 0;
-                    double projectAdditionSum = 0;
+                    decimal projectSum = 0;
+                    decimal projectBreakSum = 0;
+                    decimal projectInvoiceSum = 0;
+                    decimal projectAdditionSum = 0;
 
                     foreach (var order in item.Orders)
                     {
 
-                        double orderSum = 0;
-                        double breakSum = 0;
-                        double invoiceSum = 0;
-                        double additionSum = 0;
+                        decimal orderSum = 0;
+                        decimal breakSum = 0;
+                        decimal invoiceSum = 0;
+                        decimal additionSum = 0;
 
                         //Order row
                         row++;

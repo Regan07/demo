@@ -433,20 +433,20 @@ namespace Avalia.Urdal.API.Controllers
                         productPriceHistory.SupplierId = supplier.SupplierId;
 
                         var currency = allCurrencies.Where(x => x.CurrencyId == supplier.CurrencyId).OrderByDescending(x => x.ValidFrom).FirstOrDefault(x => x.ValidFrom.Date <= model.Date.Date);
-                        float exchangeRate = 1;
+                        decimal exchangeRate = 1;
                         if (currency != null)
                         {
                             exchangeRate = currency.ExchangeRate;
                         }
 
-                        float supplierPrice = supplier.SupplierPrice ?? 0;
+                        decimal supplierPrice = supplier.SupplierPrice ?? 0;
                         supplierPrice = supplierPrice + (supplierPrice * model.AdjustByVal / 100);
                         supplier.SupplierPrice = supplierPrice;
-                        float discount = supplier.SupplierDiscount ?? 0;
+                        decimal discount = supplier.SupplierDiscount ?? 0;
                         supplier.Discounted = supplierPrice * (100 - discount) / 100;
-                        float discounted = supplier.Discounted ?? 0;
-                        float shipmentAddon = supplier.ShipmentAddon ?? 0;
-                        float other = supplier.Other ?? 0;
+                        decimal discounted = supplier.Discounted ?? 0;
+                        decimal shipmentAddon = supplier.ShipmentAddon ?? 0;
+                        decimal other = supplier.Other ?? 0;
                         var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
                         supplier.RealCost = total;
                         supplier.RealCostNOK = total * exchangeRate;
@@ -464,7 +464,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (supplier.IsMain)//then need to update product cost and sale prices as well
                         {
                             product.CostPrice = supplier.RealCostNOK;
-                            float? grossMargin = product.GrosMargin;
+                            decimal? grossMargin = product.GrosMargin;
                             if (product.GrosMargin == null || product.GrosMargin == 0)
                             {
                                 var grossMarginObj = allGrossMargins.FirstOrDefault(x => x.Group_Id == product.Group_Id
@@ -487,9 +487,9 @@ namespace Avalia.Urdal.API.Controllers
                                 product.SalesPrice = salesPrice;
                             }
                             //calculate the price inc.vat
-                            float finalSalePrice = product.SalesPrice ?? 0;
-                            float productVat = product.VATId ?? 0;
-                            product.SalesPriceIncVat = (float)Math.Round((finalSalePrice * (productVat + 100) / 100), 2, MidpointRounding.AwayFromZero);
+                            decimal finalSalePrice = product.SalesPrice ?? 0;
+                            decimal productVat = product.VATId ?? 0;
+                            product.SalesPriceIncVat = Math.Round((finalSalePrice * (productVat + 100) / 100), 2, MidpointRounding.AwayFromZero);
 
                             product.PriceValidFrom = model.Date;
 

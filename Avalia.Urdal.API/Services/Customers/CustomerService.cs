@@ -310,8 +310,8 @@ namespace Avalia.Urdal.API.Services.Customers
                         {
                             //Hours Discount Rate
                             var value = cells[$"O{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
                             {
                             }
                             model.Hours_Discount_Rate = parsedValue;

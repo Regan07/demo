@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Models
         public string Equipment_Barcode { get; set; }
         public string Equipment_Model_Name { get; set; }
         public string Equipment_Fabricate_Name { get; set; }
-        public float? Equipment_HourMeter { get; set; }
+        public decimal? Equipment_HourMeter { get; set; }
         public string Checklist_Id { get; set; }
         public string Name { get; set; }
         public string Form_Id { get; set; }

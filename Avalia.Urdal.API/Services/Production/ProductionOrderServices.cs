@@ -527,11 +527,11 @@ namespace Avalia.Urdal.API.Services.Production
                         }
 
                         stockAvailability.AvailableQty = stockVal;
-                        float qty = item.Quantity ?? 0;
-                        float packageQty = productItem.Qty ?? 0;
+                        decimal qty = item.Quantity ?? 0;
+                        decimal packageQty = productItem.Qty ?? 0;
 
-                        float producedQty = allProductionItems.Where(x => x.ProductionItemId == item.Id && x.Order_Id == orderId && x.Product_Id == item.Product_Id).Sum(x => x.Produced ?? 0);
-                        float remainingToProduce = qty - producedQty;
+                        decimal producedQty = allProductionItems.Where(x => x.ProductionItemId == item.Id && x.Order_Id == orderId && x.Product_Id == item.Product_Id).Sum(x => x.Produced ?? 0);
+                        decimal remainingToProduce = qty - producedQty;
                         if (remainingToProduce > 0)
                         {
                             var requiredQty = remainingToProduce * packageQty;

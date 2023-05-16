@@ -122,24 +122,24 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             var value = cells[$"K{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.HourSalePrice = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.HourSalePrice = parsedValue;
                             }
                         }
                         {
                             var value = cells[$"L{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.HourCostPrice = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.HourCostPrice = parsedValue;
                             }

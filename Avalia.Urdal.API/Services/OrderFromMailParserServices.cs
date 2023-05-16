@@ -241,16 +241,16 @@ namespace Avalia.Urdal.API.Services
                         productObj.CostPrice = pcKasseProduct.CostPrice;
                         var costPrice = pcKasseProduct.CostPrice;
                         var salesPrice = pcKasseProduct.SalesPrice;
-                        float grossMargin = 0;
+                        decimal grossMargin = 0;
                         if (costPrice != 0 && salesPrice != 0)
                         {
-                            grossMargin = (float)((salesPrice - costPrice) / costPrice * 100);
+                            grossMargin = (decimal)((salesPrice - costPrice) / costPrice * 100);
                             productObj.GrosMargin = grossMargin;
                         }
                         if (salesPrice != 0)
                         {
                             // just check if we get the VAT also from DB and set it!
-                            float salesIncVat = ((float)(salesPrice * (productObj.VATId + 100) / 100));
+                            decimal salesIncVat = ((salesPrice ?? 0) * ((productObj.VATId ?? 0) + 100) / 100);
                             productObj.SalesPriceIncVat = salesIncVat;
                         }
                         productObj.Group_Id = pcKasseProduct.Group_Id;

@@ -235,8 +235,8 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     projectCell.Style.Font.Color.SetColor(textColFromHex);
 
 
-                    double orderSum = 0;
-                    double invoiceSum = 0;
+                    decimal orderSum = 0;
+                    decimal invoiceSum = 0;
                     int excelColumnIndex = 0;
                     //Orders
                     foreach (var order in item.Orders)

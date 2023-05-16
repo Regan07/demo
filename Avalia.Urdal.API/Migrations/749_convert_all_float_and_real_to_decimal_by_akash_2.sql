@@ -51,7 +51,7 @@ GO
 -- CCSheetItem
 
 Alter table CCSheetItem
-alter column OnStock decimal(18,2);
+alter column OnStock decimal(18,2) NOT NULL;
 
 Alter table CCSheetItem
 alter column Counted decimal(18,2);
@@ -73,13 +73,13 @@ Go
 -- Currency
 
 Alter table Currency
-alter column ExchangeRate decimal(18,2);
+alter column ExchangeRate decimal(18,2) not null;
 
 Go
 -- CurrencyRateHistory
 
 Alter table CurrencyRateHistory
-alter column ExchangeRate decimal(18,2);
+alter column ExchangeRate decimal(18,2) NOT NULL;
 
 Go
 -- Customer
@@ -109,24 +109,29 @@ Go
 -- CustomerNetPrice
 
 Alter table CustomerNetPrice
-alter column SalesPrice decimal(18,2);
+alter column SalesPrice decimal(18,2) NOT NULL;
 
 Go
 -- DrainFill
 
 Alter table DrainFill
-alter column DrainQty decimal(18,2);
+alter column DrainQty decimal(18,2) NOT NULL;
 
 Alter table DrainFill
-alter column DrainPrice decimal(18,2);
+alter column DrainPrice decimal(18,2) NOT NULL;
 
 Alter table DrainFill
-alter column FillQty decimal(18,2);
+alter column FillQty decimal(18,2) NOT NULL;
 
 Alter table DrainFill
-alter column FillPrice decimal(18,2);
+alter column FillPrice decimal(18,2) NOT NULL;
 
 Go
+
+--DiscountGroup
+Alter table DiscountGroup
+alter column Discount decimal(18,2) NOT NULL;
+
 -- DrainFillHistory
 
 Alter table DrainFillHistory
@@ -179,5 +184,5 @@ Go
 
 -- Event
 
-Alter table Event
+Alter table [Event]
 alter column EstCost decimal(18,2);

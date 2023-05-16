@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Models
         public int? LocationId { get; set; }
         public int? Warehouse_Id { get; set; }
         public string Warehouse_Name { get; set; }
-        public float? On_Stock { get; set; }
+        public decimal? On_Stock { get; set; }
         public string Location_Name { get; set; }
         public bool? IsDefault { get; set; }
         public string BatchNumber { get; set; }
@@ -23,12 +23,12 @@ namespace Avalia.Urdal.API.Models
 
         public bool IsBatch { get; set; }
         public List<ReceivedQtyByLocation> Locations { get; set; }
-        public float OrderedQty { get; set; }
-        public float ReceivedQty { get; set; }
+        public decimal OrderedQty { get; set; }
+        public decimal ReceivedQty { get; set; }
     }
 
     public class ReceivedQtyByLocation : WarehouseLocation
     {
-        public float ReceivedQty { get; set; }
+        public decimal ReceivedQty { get; set; }
     }
 }

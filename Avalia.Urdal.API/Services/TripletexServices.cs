@@ -1549,9 +1549,9 @@ namespace Avalia.Urdal.API.Services
                         productSupplier.ProductId = productObj.Id;
                         productSupplier.SupplierId = (int)productObj.Supplier_Id;
 
-                        productSupplier.SupplierPrice = (float)productObj.CostPrice;
-                        productSupplier.Discounted = (float)productObj.CostPrice;
-                        productSupplier.RealCost = (float)productObj.CostPrice;
+                        productSupplier.SupplierPrice = productObj.CostPrice;
+                        productSupplier.Discounted = productObj.CostPrice;
+                        productSupplier.RealCost = productObj.CostPrice;
                         productSupplier.RealCostNOK = productObj.CostPrice;
                         productSupplier.CurrencyId = 3;
                         productSupplier.IsMain = true;
@@ -1888,7 +1888,7 @@ namespace Avalia.Urdal.API.Services
             //    }
             //}
             //line.order = order;
-            line.count = orderProduct.Qty != null ? (float)orderProduct.Qty : 0;
+            line.count = orderProduct.Qty ?? 0;
             line.description = orderProduct.Comments ?? string.Empty;
 
             if (product != null && !string.IsNullOrEmpty(product.Tripletex_Id))
@@ -1910,9 +1910,9 @@ namespace Avalia.Urdal.API.Services
                 line.vatType = new TripletexEntity() { id = vatType.Id };//3 -> 25 %
             }
 
-            line.discount = orderProduct.Discount != null ? (float)orderProduct.Discount : 0;
-            line.unitCostCurrency = orderProduct.Net_Price != null ? (float)orderProduct.Net_Price : 0;
-            line.unitPriceExcludingVatCurrency = orderProduct.Base_Price != null ? (float)orderProduct.Base_Price : 0;
+            line.discount = orderProduct.Discount ?? 0;
+            line.unitCostCurrency = orderProduct.Net_Price ?? 0;
+            line.unitPriceExcludingVatCurrency = orderProduct.Base_Price ?? 0;
 
             if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
             {

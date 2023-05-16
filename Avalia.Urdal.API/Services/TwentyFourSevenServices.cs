@@ -439,11 +439,11 @@ namespace Avalia.Urdal.API.Services
                         product.TwentyFour7Id = tsProduct.Id;
                         product.Name = tsProduct.Name;
                         product.Number = tsProduct.No;
-                        product.CostPrice = (float)tsProduct.Cost;
-                        product.SalesPrice = (float)tsProduct.Price;
+                        product.CostPrice = tsProduct.Cost;
+                        product.SalesPrice = tsProduct.Price;
                         product.VATId = (int)tsProduct.TaxRate;
                         product.Description = tsProduct.Description;
-                        product.Weight = (float)tsProduct.Weight;
+                        product.Weight = tsProduct.Weight;
 
                         if (product.VATId != 0)
                         {

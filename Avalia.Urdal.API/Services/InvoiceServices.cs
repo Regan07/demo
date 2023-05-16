@@ -1572,7 +1572,7 @@ namespace Avalia.Urdal.API.Services
                         line.Rabatt = item.Discount ?? 0;
                         line.kontonr = "3000";//verify this
                         decimal vat = 0;
-                        var taxObj = productTaxes.FirstOrDefault(x => x.Percentage == (float)item.Vat);
+                        var taxObj = productTaxes.FirstOrDefault(x => x.Percentage == item.Vat);
                         if (taxObj != null && taxObj.Uni_Value != null)
                         {
                             vat = (decimal)taxObj.Uni_Value;

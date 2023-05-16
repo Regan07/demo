@@ -240,9 +240,9 @@ namespace Avalia.Urdal.API.Models
         public string Id { get; set; }
         public string Description { get; set; }
         public string Unit { get; set; }
-        public double Price { get; set; }
+        public decimal Price { get; set; }
         public bool AdditionalCost { get; set; }
-        public float HourBankInteraction { get; set; }
+        public decimal HourBankInteraction { get; set; }
     }
 
 }

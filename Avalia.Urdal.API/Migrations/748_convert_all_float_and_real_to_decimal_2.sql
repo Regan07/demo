@@ -1,4 +1,10 @@
-﻿Alter table Product
+﻿Alter table OrderProduct
+alter column Qty  decimal(18,2) NOT NULL;
+
+GO
+
+-- Product
+Alter table Product
 alter column SalesPrice decimal(18,2);
  
 Alter table Product
@@ -77,7 +83,7 @@ GO
 
 -- WarehouseReceivedOrder
 Alter table WarehouseReceivedOrder
-alter column ReceivedQty decimal(18,2);
+alter column ReceivedQty decimal(18,2) NOT NULL;
 
 Alter table WarehouseReceivedOrder
 alter column AdjustedQty decimal(18,2);
@@ -98,7 +104,7 @@ GO
 
 --WarehousePurchaseOrder
 Alter table WarehousePurchaseOrder
-alter column ReceivedQty decimal(18,2);
+alter column ReceivedQty decimal(18,2) NOT NULL;
 
 Alter table WarehousePurchaseOrder
 alter column CostPrice decimal(18,2);
@@ -113,7 +119,7 @@ GO
 
 --WarehouseOrderItem
 Alter table WarehouseOrderItem
-alter column Qty decimal(18,2);
+alter column Qty decimal(18,2) NOT NULL;
 
 Alter table WarehouseOrderItem
 alter column PickedQty decimal(18,2);
@@ -143,7 +149,7 @@ GO
 
 --WarehouseAdjustOrder
 Alter table WarehouseAdjustOrder
-alter column PickedQty decimal(18,2);
+alter column PickedQty decimal(18,2) NOT NULL;
 
 Alter table WarehouseAdjustOrder
 alter column CostPrice decimal(18,2);
@@ -184,10 +190,10 @@ alter column Other  decimal(18,2);
 
 --Stock
 Alter table Stock
-alter column OnStock  decimal(18,2);
+alter column OnStock  decimal(18,2) NOT NULL;
 
 Alter table Stock
-alter column OnOrder decimal(18,2);
+alter column OnOrder decimal(18,2) NOT NULL;
 
 Alter table Stock
 alter column Reserved  decimal(18,2);
@@ -260,7 +266,7 @@ alter column ExpectedEarning decimal(18,2);
 GO
 --ProductTax
 Alter table ProductTax
-alter column [Percentage] decimal(18,2);
+alter column [Percentage] decimal(18,2) NOT NULL;
 
 Alter table ProductTax
 alter column Uni_Value decimal(18,2);
@@ -294,7 +300,7 @@ GO
 
 --ProductStockTracking
 Alter table ProductStockTracking
-alter column Qty decimal(18,2);
+alter column Qty decimal(18,2) NOT NULL;
 
 Alter table ProductStockTracking
 alter column CostPrice decimal(18,2);
@@ -306,7 +312,7 @@ GO
 
 --ProductStockHistory
 Alter table ProductStockHistory
-alter column Qty decimal(18,2);
+alter column Qty decimal(18,2) NOT NULL;
 
 Alter table ProductStockHistory
 alter column CostPrice decimal(18,2);
@@ -332,7 +338,7 @@ alter column SalesPrice decimal(18,2);
 GO
 --ProductPriceImport
 Alter table ProductPriceImport
-alter column Qty decimal(18,2);
+alter column Qty decimal(18,2) NOT NULL;
 
 Alter table ProductPriceImport
 alter column CostPrice decimal(18,2);
@@ -378,16 +384,16 @@ alter column SalesPrice decimal(18,2);
 GO
 --ProductionStockHistory
 Alter table ProductionStockHistory
-alter column [Weight] decimal(18,2);
+alter column [Weight] decimal(18,2) NOT NULL;
 
 Alter table ProductionStockHistory
-alter column Qty_Change decimal(18,2);
+alter column Qty_Change decimal(18,2) NOT NULL;
 
 Alter table ProductionStockHistory
-alter column Stock_Before decimal(18,2);
+alter column Stock_Before decimal(18,2) NOT NULL;
 
 Alter table ProductionStockHistory
-alter column Stock_After decimal(18,2);
+alter column Stock_After decimal(18,2) NOT NULL;
 GO
 --ProductionProduct
 Alter table ProductionProduct
@@ -417,9 +423,9 @@ alter column Sold_Qty decimal(18,2);
 GO
 --ProductDiscount
 Alter table ProductDiscount
-alter column Price decimal(18,2);
+alter column Price decimal(18,2) NOT NULL;
 
 Alter table ProductDiscount
-alter column Discount decimal(18,2);
+alter column Discount decimal(18,2) NOT NULL;
 GO
 --

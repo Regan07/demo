@@ -87,17 +87,17 @@ namespace Avalia.Urdal.API.Models
             public int id { get; set; }
             public string manufacturer { get; set; }
             public string model { get; set; }
-            public float price { get; set; }
-            public float tax_value { get; set; }
-            public float rating { get; set; }
+            public decimal price { get; set; }
+            public decimal tax_value { get; set; }
+            public decimal rating { get; set; }
             public List<OpencartProductDescription> product_description { get; set; }
             public string manufacturer_id { get; set; }
             public int subtract { get; set; }
             public int tax_class_id { get; set; }
-            public float? weight { get; set; }
-            public float? length { get; set; }
-            public float? width { get; set; }
-            public float? height { get; set; }
+            public decimal? weight { get; set; }
+            public decimal? length { get; set; }
+            public decimal? width { get; set; }
+            public decimal? height { get; set; }
             public List<List<OpencartCategory>> category { get; set; }
             public string sku { get; set; }
             public int minimum { get; set; }
@@ -125,22 +125,22 @@ namespace Avalia.Urdal.API.Models
             public string invoice_prefix { get; set; }
             public int? customer_id { get; set; }
             public string comment { get; set; }
-            public float total { get; set; }
+            public decimal total { get; set; }
             public string order_status { get; set; }
             public string currency_code { get; set; }
-            public float? currency_value { get; set; }
+            public decimal? currency_value { get; set; }
             public DateTime date_added { get; set; }
             public DateTime date_modified { get; set; }
 
             public List<OpencartOrderProductModel> products { get; set; }
             public List<OpencartOrderHistoryModel> histories { get; set; }
 
-            public float shipping_exclude_tax { get; set; }
-            public float shipping_tax { get; set; }
-            public float shipping_total { get; set; }
-            public float item_total_tax { get; set; }
-            public float item_total_exclude_tax { get; set; }
-            public float subtotal { get; set; }
+            public decimal shipping_exclude_tax { get; set; }
+            public decimal shipping_tax { get; set; }
+            public decimal shipping_total { get; set; }
+            public decimal item_total_tax { get; set; }
+            public decimal item_total_exclude_tax { get; set; }
+            public decimal subtotal { get; set; }
         }
 
         public class OpencartOrderProductModel
@@ -151,15 +151,15 @@ namespace Avalia.Urdal.API.Models
             public string model { get; set; }
             public int? quantity { get; set; }
             public string currency_code { get; set; }
-            public float? currency_value { get; set; }
+            public decimal? currency_value { get; set; }
             public string price_formated { get; set; }
-            public float? price { get; set; }
-            public float? price_exclude_tax { get; set; }
-            public float? tax { get; set; }
+            public decimal? price { get; set; }
+            public decimal? price_exclude_tax { get; set; }
+            public decimal? tax { get; set; }
             public string total_formated { get; set; }
-            public float? total { get; set; }
-            public float? total_exclude_tax { get; set; }
-            public float? total_tax { get; set; }
+            public decimal? total { get; set; }
+            public decimal? total_exclude_tax { get; set; }
+            public decimal? total_tax { get; set; }
         }
 
         public class OpencartOrderHistoryModel
@@ -174,14 +174,14 @@ namespace Avalia.Urdal.API.Models
         {
             public string title { get; set; }
             public string text { get; set; }
-            public float value { get; set; }
+            public decimal value { get; set; }
         }
 
         public class OpencartCreateProduct
         {
             public string model { get; set; }
             public int quantity { get; set; }
-            public float price { get; set; }
+            public decimal price { get; set; }
             public int tax_class_id { get; set; }
             public string sku { get; set; }
             public int status { get; set; }
@@ -189,11 +189,11 @@ namespace Avalia.Urdal.API.Models
             public int stock_status_id { get; set; }
             public string location { get; set; }
             public string date_available { get; set; }
-            public float weight { get; set; }
+            public decimal weight { get; set; }
             public int weight_class_id { get; set; }
-            public float length { get; set; }
-            public float width { get; set; }
-            public float height { get; set; }
+            public decimal length { get; set; }
+            public decimal width { get; set; }
+            public decimal height { get; set; }
             public int length_class_id { get; set; }
             public int subtract { get; set; }
             public int minimum { get; set; }

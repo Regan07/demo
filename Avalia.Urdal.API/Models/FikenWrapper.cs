@@ -76,11 +76,11 @@ namespace Avalia.Urdal.API.Models
     public class FikenProduct
     {
         public string name { get; set; }
-        public float unitPrice { get; set; }
+        public decimal unitPrice { get; set; }
         public string incomeAccount { get; set; }//sale account from our app
         public bool active { get; set; }
         public string productNumber { get; set; }
-        public float stock { get; set; }
+        public decimal stock { get; set; }
         public string note { get; set; }
 
         public string vatType { get; set; } //high - 25%, low - 12% // One of {"HIGH", "MEDIUM", "LOW", "EXEMPT", "EXEMPT_IMPORT_EXPORT", "EXEMPT_REVERSE", "OUTSIDE", "NONE"}. "HIGH" is the most common

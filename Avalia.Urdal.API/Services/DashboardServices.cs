@@ -122,22 +122,22 @@ namespace Avalia.Urdal.API.Services
                             break;
                         case "thisYearSale":
                             {
-                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
+                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
                             }
                             break;
                         case "thisMonthSale":
                             {
-                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
+                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
                             }
                             break;
                         case "offerSumInThisMonth":
                             {
-                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
+                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
                             }
                             break;
                         case "acceptedOfferSumInThisMonth":
                             {
-                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 4).FirstOrDefault().TotalValue;
+                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 4).FirstOrDefault().TotalValue;
                             }
                             break;
                         case "totalDeviationInThisYear":
@@ -149,12 +149,12 @@ namespace Avalia.Urdal.API.Services
                             break;
                         case "offerSumInThisYear":
                             {
-                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 5).FirstOrDefault().TotalValue;
+                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 5).FirstOrDefault().TotalValue;
                             }
                             break;
                         case "acceptedOfferSumInThisYear":
                             {
-                                if (result != null) dashboardWidgetObj.Value = (float)result.Where(c => c.RecordType == 6).FirstOrDefault().TotalValue;
+                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 6).FirstOrDefault().TotalValue;
                             }
                             break;
 
@@ -190,10 +190,10 @@ namespace Avalia.Urdal.API.Services
 
             int _thisMonth = DateTime.Now.Month;
             var allHours = await _hoursRepository.GetMultiple(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id == null);
-            double totalHours = allHours.Sum(x => x.Amount ?? 0);
+            decimal totalHours = allHours.Sum(x => x.Amount ?? 0);
 
             var allAbsenceHours = await _hoursRepository.GetMultiple(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id != null);
-            double totalAbsenceHours = allAbsenceHours.Sum(x => x.Amount ?? 0);
+            decimal totalAbsenceHours = allAbsenceHours.Sum(x => x.Amount ?? 0);
 
             DashboardWidetResult dashboardWidetResult = new DashboardWidetResult();
             dashboardWidetResult.TotalCustomers = totalCustomers;

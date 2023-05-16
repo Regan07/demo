@@ -202,9 +202,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                         }
                     }
 
-                    double orderSum = 0;
-                    double breakSum = 0;
-                    double invoiceSum = 0;
+                    decimal orderSum = 0;
+                    decimal breakSum = 0;
+                    decimal invoiceSum = 0;
                     //Orders
                     foreach (var order in item.Orders)
                     {
@@ -328,9 +328,9 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                             excelColumnIndex++;
                         }
 
-                        orderSum = orderSum + order.Hours.Sum(x => x.Amount) ?? 0;
-                        breakSum = breakSum + order.Hours.Sum(x => x.Break_Hr) ?? 0;
-                        invoiceSum = invoiceSum + order.Hours.Sum(x => x.To_Invoice) ?? 0;
+                        orderSum = orderSum + order.Hours.Sum(x => x.Amount ?? 0);
+                        breakSum = breakSum + order.Hours.Sum(x => x.Break_Hr ?? 0);
+                        invoiceSum = invoiceSum + order.Hours.Sum(x => x.To_Invoice ?? 0);
                     }
 
                     // ORDER SUM
@@ -339,7 +339,6 @@ namespace Avalia.Urdal.API.TimeSheetReportServices
                     Color colTotalFromHexForSum = System.Drawing.ColorTranslator.FromHtml("#40e0d0");
                     sumTotalCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                     sumTotalCell.Style.Fill.BackgroundColor.SetColor(colTotalFromHexForSum);
-
 
                     excelColumnIndex = 0;
                     for (int i = 0; i < columns.Count; i++)

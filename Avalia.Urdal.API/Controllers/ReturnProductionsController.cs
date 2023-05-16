@@ -243,9 +243,9 @@ namespace Avalia.Urdal.API.Controllers
                 if (item.Product_Id != 0 && item.Qty != null && item.Qty != 0)
                 {
                     bool stockAdjusted = false;
-                    float stockPrevoiusQty = 0;
-                    float qtyChange = 0;
-                    float stockAfterQty = 0;
+                    decimal stockPrevoiusQty = 0;
+                    decimal qtyChange = 0;
+                    decimal stockAfterQty = 0;
 
                     item.ReturnProduction_Id = returnProduction.Id;
                     item.Section = type == 1 ? Constants.RETURN_PRODUCTION_SECTION_TAKE : Constants.RETURN_PRODUCTION_SECTION_RETURN;
@@ -258,8 +258,8 @@ namespace Avalia.Urdal.API.Controllers
                         if (type == Constants.RETURN_PRODUCTION_SECTION_TAKE_ID)
                         {
                             //need to remove the stock according to FIFO
-                            float qty = item.Qty ?? 0;
-                            float qtyToAdjust = qty * -1;
+                            decimal qty = item.Qty ?? 0;
+                            decimal qtyToAdjust = qty * -1;
                             await downAdjustStocksAccordingToFIFOAsync(productObj, item, allWorkflows.ToList(), qtyToAdjust);
                         }
                         else if (type == Constants.RETURN_PRODUCTION_SECTION_RETURN_ID)
@@ -361,7 +361,7 @@ namespace Avalia.Urdal.API.Controllers
                     //add stock history
                     if (stockAdjusted)
                     {
-                        float productWeight = 0;
+                        decimal productWeight = 0;
                         var currentProductObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
                         if (currentProductObj != null)
                         {
@@ -388,7 +388,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task downAdjustStocksAccordingToFIFOAsync(Product productObj, ReturnProductionItem item, List<ProductWorkFlow> allWorkflows, float qtyToAdjust)
+        private async Task downAdjustStocksAccordingToFIFOAsync(Product productObj, ReturnProductionItem item, List<ProductWorkFlow> allWorkflows, decimal qtyToAdjust)
         {
             WarehouseReceivedOrder getExistingItem = null;
 
@@ -418,8 +418,8 @@ namespace Avalia.Urdal.API.Controllers
             if (getExistingItem != null)
             {
 
-                float adjustedQty = getExistingItem.AdjustedQty ?? 0;
-                float qtyAfterAdjustment = getExistingItem.ReceivedQty + adjustedQty + qtyToAdjust;
+                decimal adjustedQty = getExistingItem.AdjustedQty ?? 0;
+                decimal qtyAfterAdjustment = getExistingItem.ReceivedQty + adjustedQty + qtyToAdjust;
                 if (qtyAfterAdjustment >= 0)
                 {
                     getExistingItem.AdjustedQty = adjustedQty + qtyToAdjust;
@@ -428,7 +428,7 @@ namespace Avalia.Urdal.API.Controllers
                 else
                 {
                     //calculate qty picked
-                    float qtyPicked = getExistingItem.ReceivedQty + adjustedQty;
+                    decimal qtyPicked = getExistingItem.ReceivedQty + adjustedQty;
 
                     getExistingItem.AdjustedQty = getExistingItem.ReceivedQty * -1;
                     await _receivedOrdersManipulations.Update(getExistingItem);
@@ -438,7 +438,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task AddReturnStockHistoryAsync(int productId, float weight, float qtyChange, float stockAfterQty, float stockPrevoiusQty, string transaction, int transaction_id)
+        private async Task AddReturnStockHistoryAsync(int productId, decimal weight, decimal qtyChange, decimal stockAfterQty, decimal stockPrevoiusQty, string transaction, int transaction_id)
         {
             DateTime date = DateTime.Now;
             ProductionStockHistory history = new ProductionStockHistory();

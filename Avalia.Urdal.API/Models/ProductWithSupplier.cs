@@ -13,11 +13,11 @@ namespace Avalia.Urdal.API.Models
     {
         public string SupplierCurrency { get; set; }
         public Product Product { get; set; }
-        public float SupplierDiscount { get; set; }
+        public decimal SupplierDiscount { get; set; }
         public int SupplierId { get; set; }
         public bool IsMainSupplier { get; set; }
-        public float CostPriceNok { get; set; }
-        public float OnCustomerOrder { get; set; }
+        public decimal CostPriceNok { get; set; }
+        public decimal OnCustomerOrder { get; set; }
         public string SupplierArticleNumber { get; set; }
     }
 
@@ -45,11 +45,11 @@ namespace Avalia.Urdal.API.Models
     {
         public string ArticleNumber { get; set; }
         public string ArticleName { get; set; }
-        public float SupplierPrice { get; set; }
-        public float SupplierDiscount { get; set; }
-        public float Discounted { get; set; }
-        public float ShipmentAddon { get; set; }
-        public float Other { get; set; }
+        public decimal SupplierPrice { get; set; }
+        public decimal SupplierDiscount { get; set; }
+        public decimal Discounted { get; set; }
+        public decimal ShipmentAddon { get; set; }
+        public decimal Other { get; set; }
         public string HS { get; set; }
         public string COO { get; set; }
         public string Barcode { get; set; }

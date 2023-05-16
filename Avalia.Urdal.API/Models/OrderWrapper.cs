@@ -50,12 +50,12 @@ namespace Avalia.Urdal.API.Models
         public string ProductName { get; set; }
         public string ProductType { get; set; }
         public string ProductGroup { get; set; }
-        public float UsedQty { get; set; }
+        public decimal UsedQty { get; set; }
         public DateTime? UsedDate { get; set; }
         public string UsedBy { get; set; }
-        public float? Cost { get; set; }
-        public float? Sale_Price { get; set; }
-        public float? Db { get; set; }
+        public decimal? Cost { get; set; }
+        public decimal? Sale_Price { get; set; }
+        public decimal? Db { get; set; }
     }
 
     public class ProductionOrderProductRequest

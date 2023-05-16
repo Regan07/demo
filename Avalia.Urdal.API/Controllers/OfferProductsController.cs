@@ -926,7 +926,7 @@ namespace Avalia.Urdal.API.Controllers
             if (item.Id == 0)
             {
                 // Convert the prices into currency exchange rate!!!
-                float activeExchangeRate = 1;
+                decimal activeExchangeRate = 1;
                 var currencies = listOfCurrencies.Where(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
                 var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
@@ -936,7 +936,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (nokCurrency != null)
                 {
-                    float nokExchangeRate = 1;
+                    decimal nokExchangeRate = 1;
                     var nokCurrencies = listOfCurrencies.Where(x => x.CurrencyId == nokCurrency.Id);
                     var nokCurrencyList = nokCurrencies.OrderByDescending(x => x.ValidFrom).ToList();
                     var nokExchangeRateObj = nokCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);

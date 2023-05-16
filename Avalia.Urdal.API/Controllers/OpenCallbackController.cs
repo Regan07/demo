@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var defaultVatPercentage = 15; // for foods, they have default vat %
                         prouct.Vat = defaultVatPercentage;
-                        var price = (prouct.Price ?? 0) / (1 + ((float)(prouct.Vat ?? 0) / 100));
+                        var price = (prouct.Price ?? 0) / (1 + ((prouct.Vat ?? 0) / 100));
 
                         prouct.Price = price;
                         prouct.Cost = price;

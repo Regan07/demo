@@ -245,8 +245,8 @@ namespace Avalia.Urdal.API.Services
             var shopboxConfig = await getShopboxConfiguration();
             ShopboxProduct model = new ShopboxProduct();
             model.client = shopboxConfig.Client;
-            float sellingPrice = product.SalesPriceIncVat ?? 0; // product.RetailPrice_Inc_Vat ?? 0
-            float stockPrice = product.CostPrice ?? 0; // product.NetPrice ?? 0
+            decimal sellingPrice = product.SalesPriceIncVat ?? 0; // product.RetailPrice_Inc_Vat ?? 0
+            decimal stockPrice = product.CostPrice ?? 0; // product.NetPrice ?? 0
             int productCategoryId = product.CategoryId ?? 0;
 
             model.code = product.Barcode ?? "";
@@ -375,8 +375,8 @@ namespace Avalia.Urdal.API.Services
 
                     ShopboxProduct model = new ShopboxProduct();
                     model.client = shopboxConfig.Client;
-                    float sellingPrice = product.SalesPriceIncVat ?? 0; // product.RetailPrice_Inc_Vat ?? 0
-                    float stockPrice = product.CostPrice ?? 0; // product.NetPrice ?? 0
+                    decimal sellingPrice = product.SalesPriceIncVat ?? 0; // product.RetailPrice_Inc_Vat ?? 0
+                    decimal stockPrice = product.CostPrice ?? 0; // product.NetPrice ?? 0
                     int productCategoryId = product.CategoryId ?? 0;
 
                     model.code = product.Barcode ?? "";
@@ -721,7 +721,7 @@ namespace Avalia.Urdal.API.Services
                 //calcualte the sale price
                 var salePriceIncVat = entity.SalesPriceIncVat ?? 0;
                 var vatValue = entity.VATId ?? 0;
-                entity.SalesPrice = (float)Math.Round(salePriceIncVat / (100 + vatValue) * 100, 2);
+                entity.SalesPrice = Math.Round(salePriceIncVat / (100 + vatValue) * 100, 2);
             }
 
             if (model.stock_price > 0)

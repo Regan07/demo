@@ -196,7 +196,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("save_counted/{id}")]
         public async Task<ActionResult<CCSheetSaveCountedModel>> SaveCounted(
             [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, int id, float? count)
+            [FromServices] IDBRepository<CCSheetItem> ccItemsManipulations, int id, decimal? count)
         {
 
             var obj = await ccItemsManipulations.GetById(id);
@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<CCSheetItem>> SaveCountedForPWA(
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<CCSheetItem> ccItemsManipulations,
-                int id, float count, int isContinueCouting)
+                int id, decimal count, int isContinueCouting)
         {
             var obj = await ccItemsManipulations.GetById(id);
             if (obj != null)
@@ -287,7 +287,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         WarehouseOrderItemsModelForPwa orderItem = new WarehouseOrderItemsModelForPwa();
                         orderItem.ProductId = item.ProductId;
-                        float counted = item.Counted ?? 0;
+                        decimal counted = item.Counted ?? 0;
                         orderItem.Qty = counted - item.OnStock;
                         orderItem.ReceivedQty = item.Counted - item.OnStock;
                         orderItem.LocationId = item.LocationId;

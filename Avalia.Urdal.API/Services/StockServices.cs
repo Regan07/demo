@@ -155,7 +155,7 @@ namespace Avalia.Urdal.API.Services
                     var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == product.ProductId);
                     var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
                     List<int> customerOrders = getCustomerOrderMaterials.Select(x => x.Order_Id).Distinct().ToList();
-                    product.OnCustomerOrder = (float)qty;
+                    product.OnCustomerOrder = qty;
                     product.ListOfCustomerOrders = customerOrders;
                     product.StocksPerLocation = new List<StockPerLocation>();
 
@@ -201,8 +201,8 @@ namespace Avalia.Urdal.API.Services
 
                                             //if (getOnStock > 0)
                                             //{
-                                            float OnCustomerOrderVal = 0;
-                                            OnCustomerOrderVal = (float)onCustomerQtyPerBatch;
+                                            decimal OnCustomerOrderVal = 0;
+                                            OnCustomerOrderVal = onCustomerQtyPerBatch;
                                             receivedOrderWrappers.Add(new ReceivedOrderWrapper { BatchNumber = batch.Key, OnStock = getOnStock, OnCustomerOrder = OnCustomerOrderVal });
                                             stockPerLocation.ReceivedOrderWithBatches = receivedOrderWrappers;
                                             // }
@@ -214,7 +214,7 @@ namespace Avalia.Urdal.API.Services
                                     stockPerLocation.OnStock = getOnStockOnLocation;
                                     var getListOnCustomerOrder = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.WarehouseId == entry.WarehouseId && x.LocationId == entry.LocationId);
                                     var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
-                                    stockPerLocation.OnCustomerOrder = (float)onCustomerQty;
+                                    stockPerLocation.OnCustomerOrder = onCustomerQty;
                                     stockPerLocation.Available = getOnStockOnLocation;
                                     product.StocksPerLocation.Add(stockPerLocation);
                                     //  }
@@ -283,7 +283,7 @@ namespace Avalia.Urdal.API.Services
                                         stockPerLocation.LocationName = string.Empty;
                                         stockPerLocation.WarehouseId = warehouseObj.Id;
                                         stockPerLocation.WarehouseName = warehouseObj.Name;
-                                        float unitQty = item.UnitQty ?? 0;
+                                        decimal unitQty = item.UnitQty ?? 0;
                                         stockPerLocation.OnOrder = (item.Qty * unitQty) - ((item.ReceivedQty ?? 0) * unitQty);
                                         if (stockPerLocation.OnOrder > 0)
                                         {
@@ -301,7 +301,7 @@ namespace Avalia.Urdal.API.Services
                                 else
                                 {
                                     if (existingStockPerLocation.WarehouseOrderIds == null) existingStockPerLocation.WarehouseOrderIds = new List<int>();
-                                    float unitQty = item.UnitQty ?? 0;
+                                    decimal unitQty = item.UnitQty ?? 0;
                                     existingStockPerLocation.OnOrder = existingStockPerLocation.OnOrder + ((item.Qty * unitQty) - ((item.ReceivedQty ?? 0) * unitQty));
                                     if (existingStockPerLocation.OnOrder > 0)
                                     {
@@ -348,7 +348,7 @@ namespace Avalia.Urdal.API.Services
                                     stockPerLocation.LocationName = string.Empty;// locationObj.Name;
                                     stockPerLocation.WarehouseId = warehouseObj.Id;
                                     stockPerLocation.WarehouseName = warehouseObj.Name;
-                                    float unitQty = item.UnitQty ?? 0;
+                                    decimal unitQty = item.UnitQty ?? 0;
                                     stockPerLocation.OnOrder = (item.Qty * unitQty) - ((item.ReceivedQty ?? 0) * unitQty);
                                     if (stockPerLocation.OnOrder > 0)
                                     {
@@ -366,7 +366,7 @@ namespace Avalia.Urdal.API.Services
                             else
                             {
                                 if (existingStockPerLocation.WarehouseOrderIds == null) existingStockPerLocation.WarehouseOrderIds = new List<int>();
-                                float unitQty = item.UnitQty ?? 0;
+                                decimal unitQty = item.UnitQty ?? 0;
                                 existingStockPerLocation.OnOrder = existingStockPerLocation.OnOrder + ((item.Qty * unitQty) - ((item.ReceivedQty ?? 0) * unitQty));
                                 if (existingStockPerLocation.OnOrder > 0)
                                 {
@@ -487,16 +487,16 @@ namespace Avalia.Urdal.API.Services
                     {
                         currentReceivedItems = new List<WarehouseReceivedOrder> { };
                     }
-                    float costValue = 0;
-                    float productStock = 0;
+                    decimal costValue = 0;
+                    decimal productStock = 0;
                     foreach (var currentReceivedItem in currentReceivedItems)
                     {
-                        float receivedQties = currentReceivedItem.ReceivedQty;
-                        float adjustedQties = currentReceivedItem.AdjustedQty != null ? (float)currentReceivedItem.AdjustedQty : 0;
+                        decimal receivedQties = currentReceivedItem.ReceivedQty;
+                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                         var stock = receivedQties + adjustedQties;
                         if (stock > 0)
                         {
-                            float costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                             costValue = costValue + (stock * costPrice);
                             productStock = productStock + stock;
                         }
@@ -506,7 +506,7 @@ namespace Avalia.Urdal.API.Services
                         inventory.Available = productStock;
                         inventory.TotalInventory = costValue;
 
-                        inventory.CostPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
+                        inventory.CostPrice = Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
 
                         //inventory.TotalInventory = inventory.Available * inventory.CostPrice;
                         // Find difference
@@ -605,11 +605,11 @@ namespace Avalia.Urdal.API.Services
                     {
                         currentReceivedItems = new List<WarehouseReceivedOrder> { };
                     }
-                    float productStock = 0;
+                    decimal productStock = 0;
                     foreach (var currentReceivedItem in currentReceivedItems)
                     {
-                        float receivedQties = currentReceivedItem.ReceivedQty;
-                        float adjustedQties = currentReceivedItem.AdjustedQty != null ? (float)currentReceivedItem.AdjustedQty : 0;
+                        decimal receivedQties = currentReceivedItem.ReceivedQty;
+                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                         var stock = receivedQties + adjustedQties;
                         if (stock > 0)
                         {
@@ -932,7 +932,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     openOrder.CustomerName = getCustomer.Name;
                                 }
-                                openOrder.Qty = (float)qty;
+                                openOrder.Qty = qty;
                                 openOrder.OrderDate = orderObj.StartDate;
                                 openOrder.EstimateDeliveryDate = orderObj.EndDate;
 
@@ -950,7 +950,7 @@ namespace Avalia.Urdal.API.Services
                     var groupedByOrderList = allOrderItems.GroupBy(x => x.OrderId);
                     foreach (var groupedByOrder in groupedByOrderList)
                     {
-                        float totalQty = groupedByOrder.Sum(x => x.Qty - (x.ReceivedQty ?? 0));
+                        decimal totalQty = groupedByOrder.Sum(x => x.Qty - (x.ReceivedQty ?? 0));
                         if (totalQty > 0)
                         {
                             var orderObj = getAllWarehouseOrders.FirstOrDefault(x => x.Id == groupedByOrder.Key);
@@ -1073,7 +1073,7 @@ namespace Avalia.Urdal.API.Services
                             orderProduct.DateUsed = DateTime.Now.Date;
                             orderProduct.OrderId = (int)item.SaleOrderId;
                             orderProduct.Supplier_Id = order.SupplierId;
-                            orderProduct.Qty = (float)(item.Qty * (item.UnitQty ?? 0));
+                            orderProduct.Qty = (item.Qty * (item.UnitQty ?? 0));
                             orderProduct.Cost = item.CostPriceNOK;
                             orderProduct.Discount = item.Discount;
 
@@ -1159,12 +1159,12 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    float sofarReceivedCount = 0;
+                    decimal sofarReceivedCount = 0;
                     if (currentItemReceived != null && currentItemReceived.Count > 0)
                     {
                         sofarReceivedCount = currentItemReceived.Sum(x => x.ReceivedQty / x.UnitQty ?? 0);
                     }
-                    float totalReceivedCount = sofarReceivedCount + (item.ReceivedQty ?? 0);
+                    decimal totalReceivedCount = sofarReceivedCount + (item.ReceivedQty ?? 0);
 
                     if (item.Qty > totalReceivedCount)
                     {
@@ -1199,7 +1199,7 @@ namespace Avalia.Urdal.API.Services
                                 receivedOrder.WarehouseId = order.WarehouseId;
                                 receivedOrder.BatchNumber = recOrder.BatchNumber;
                                 receivedOrder.UnitQty = item.UnitQty;
-                                receivedOrder.ReceivedQty = (float)(item.ReceivedQty * item.UnitQty ?? 0);
+                                receivedOrder.ReceivedQty = (item.ReceivedQty * item.UnitQty ?? 0);
                                 receivedOrder.AdjustedQty = 0;
                                 receivedOrder.ReceivedOn = DateTime.Now;
 
@@ -1264,7 +1264,7 @@ namespace Avalia.Urdal.API.Services
                                                 else
                                                 {
                                                     var orderObj = await _customerOrderManipulations.GetById(orderOverviewObj.Order_Id);
-                                                    double exchangeRate = 1;
+                                                    decimal exchangeRate = 1;
                                                     if (orderObj != null)
                                                     {
                                                         var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
@@ -1340,7 +1340,7 @@ namespace Avalia.Urdal.API.Services
             receivedOrder.CustmerOrderMaterialId = materialList[receivedIndex];
 
             receivedOrder.UnitQty = item.UnitQty;
-            receivedOrder.ReceivedQty = (float)(item.ReceivedQty * item.UnitQty ?? 0);
+            receivedOrder.ReceivedQty = (item.ReceivedQty * item.UnitQty ?? 0);
             receivedOrder.ReceivedOn = DateTime.Now;
 
             receivedOrder.ExpiryDate = recOrder.ExpiryDate;
@@ -1527,8 +1527,8 @@ namespace Avalia.Urdal.API.Services
             else if (order.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS)
                 || order.Status.Equals(Constants.ORDER_STATE_PARTIALLY_RECEIVED))
             {
-                float allReceived = 0;
-                float grandTotalCount = 0;
+                decimal allReceived = 0;
+                decimal grandTotalCount = 0;
 
                 var allProducts = await _productManipulations.GetAll();
                 var allWarehouses = await _warehouseManipulations.GetAll();
@@ -1599,7 +1599,7 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        private async Task downAdjustStocksAccordingToFIFO(Product productObj, WarehouseOrder order, WarehouseOrderItemSaveModel item, float qtyToAdjust, WarehouseAdjustOrder pickOrder, bool isFromAdjustOrder = false)
+        private async Task downAdjustStocksAccordingToFIFO(Product productObj, WarehouseOrder order, WarehouseOrderItemSaveModel item, decimal qtyToAdjust, WarehouseAdjustOrder pickOrder, bool isFromAdjustOrder = false)
         {
             WarehouseReceivedOrder getExistingItem = null;
 
@@ -1646,8 +1646,8 @@ namespace Avalia.Urdal.API.Services
 
             if (getExistingItem != null)
             {
-                float adjustedQty = getExistingItem.AdjustedQty ?? 0;
-                float qtyAfterAdjustment = getExistingItem.ReceivedQty + adjustedQty + qtyToAdjust;
+                decimal adjustedQty = getExistingItem.AdjustedQty ?? 0;
+                decimal qtyAfterAdjustment = getExistingItem.ReceivedQty + adjustedQty + qtyToAdjust;
                 if (qtyAfterAdjustment >= 0)
                 {
                     getExistingItem.AdjustedQty = adjustedQty + qtyToAdjust;
@@ -1678,7 +1678,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in orderItems)
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
-                    float? qtyToAdjust = -item.ReceivedQty;
+                    decimal? qtyToAdjust = -item.ReceivedQty;
                     await downAdjustStocksAccordingToFIFO(productObj, order, item, qtyToAdjust ?? 0, null);
                     //it is not needed for return order, because if only there exists stock we can do return
                     //else
@@ -1693,7 +1693,7 @@ namespace Avalia.Urdal.API.Services
                     //    receivedOrder.CostPriceNOK = 0;
                     //    await _receivedOrdersManipulations.Add(receivedOrder);
                     //}
-                    float? actualReceivedValue = item.ReceivedQty;
+                    decimal? actualReceivedValue = item.ReceivedQty;
                     item.ReceivedQty = -item.ReceivedQty;
                     await UpdateOnStock(order, item, allProducts.ToList());
                     //need to set to correct value to save in DB
@@ -1737,9 +1737,9 @@ namespace Avalia.Urdal.API.Services
                 || order.Status.Equals(Constants.ORDER_STATE_PICKED)
                 || order.Status.Equals(Constants.ORDER_STATE_PARTIALLY_RECEIVED))
             {
-                float allReceived = 0;
-                float allPicked = 0;
-                float grandTotalCount = 0;
+                decimal allReceived = 0;
+                decimal allPicked = 0;
+                decimal grandTotalCount = 0;
 
                 var allPickedOrders = await _adjustOrdersManipulations.GetAll();
                 var allReceivedOrders = await _receivedOrdersManipulations.GetAll();
@@ -1805,7 +1805,7 @@ namespace Avalia.Urdal.API.Services
                                     //sourceObj.AdjustedQty = sourceObj.AdjustedQty - pickedOrder.PickedQty;
                                     // await _receivedOrdersManipulations.Update(sourceObj);
 
-                                    float qtyToAdjust = -pickedOrder.PickedQty;
+                                    decimal qtyToAdjust = -pickedOrder.PickedQty;
                                     await downAdjustStocksAccordingToFIFO(productObj, order, item, qtyToAdjust, pickedOrder, true);
 
                                     WarehouseReceivedOrder warehouseReceivedOrder = new WarehouseReceivedOrder();
@@ -1962,7 +1962,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 //sourceObj.AdjustedQty = sourceObj.AdjustedQty - pickedOrder.PickedQty;
                                 // _receivedOrdersManipulations.Update(sourceObj);
-                                float qtyToAdjust = -pickedOrder.PickedQty;
+                                decimal qtyToAdjust = -pickedOrder.PickedQty;
                                 await downAdjustStocksAccordingToFIFO(productObj, order, item, qtyToAdjust, pickedOrder, true);
                                 WarehouseReceivedOrder warehouseReceivedOrder = new WarehouseReceivedOrder();
                                 warehouseReceivedOrder = MapModel(sourceObj);

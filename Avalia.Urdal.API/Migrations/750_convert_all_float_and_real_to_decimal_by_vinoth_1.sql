@@ -1,17 +1,17 @@
 ﻿-- GrossMargin
 Alter table GrossMargin
-alter column Gross_Margin decimal(18,2);
+alter column Gross_Margin decimal(18,2) NOT NULL;
 
 Go
 
 -- Hour
-Alter table Hour
+Alter table [Hour]
 alter column Amount decimal(18,2);
 
-Alter table Hour
+Alter table [Hour]
 alter column Break_Hr decimal(18,2);
 
-Alter table Hour
+Alter table [Hour]
 alter column To_Invoice decimal(18,2);
 
 Go
@@ -45,7 +45,7 @@ Go
 
 -- OfferProduct
 Alter table OfferProduct
-alter column Qty decimal(18,2);
+alter column Qty decimal(18,2) NOT NULL;
 
 Alter table OfferProduct
 alter column Price decimal(18,2);
@@ -102,7 +102,7 @@ Go
 
 -- OrderMaterialStockPickTrack
 Alter table OrderMaterialStockPickTrack
-alter column QtyPicked decimal(18,2);
+alter column QtyPicked decimal(18,2) NOT NULL;
 
 Go
 

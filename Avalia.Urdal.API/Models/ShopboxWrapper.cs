@@ -72,14 +72,14 @@ namespace Avalia.Urdal.API.Models
             public string official_name { get; set; }
             public string kitchen_name { get; set; }
             public bool? is_favourite { get; set; }
-            public float stock_price { get; set; }
-            public float selling_price { get; set; }
+            public decimal stock_price { get; set; }
+            public decimal selling_price { get; set; }
             public string code { get; set; }
             public string sku_code { get; set; }
-            public float? quantity { get; set; }
+            public decimal? quantity { get; set; }
             public int client { get; set; }
             public string color { get; set; }
-            public float? weight { get; set; }
+            public decimal? weight { get; set; }
             public string description { get; set; }
             public int tax { get; set; }
             public int? unit { get; set; }
@@ -95,13 +95,13 @@ namespace Avalia.Urdal.API.Models
             public int uid { get; set; }
             public int type { get; set; }
             public string type_text { get; set; }
-            public float total_amount { get; set; }
+            public decimal total_amount { get; set; }
             public int client { get; set; }
             public float? discount { get; set; }
             public string customer { get; set; }
             public int? order_id { get; set; }
             public int creation_time { get; set; }
-            public float? total_no_discount { get; set; }
+            public decimal? total_no_discount { get; set; }
             public ShopboxAccountModel account0 { get; set; }
             public List<ShopboxBasketItemModel> basket_items { get; set; }
         }
@@ -122,15 +122,15 @@ namespace Avalia.Urdal.API.Models
             public int uid { get; set; }
             public string quantity { get; set; }
             public int? product { get; set; }
-            public float? total { get; set; }
-            public float? discount { get; set; }
-            public float? custom_price { get; set; }
-            public float? total_no_tax { get; set; }
-            public float? tax { get; set; }
-            public float? vat_percentage { get; set; }
-            public float? total_no_discount { get; set; }
-            public float? selling_price { get; set; }
-            public float? selling_price_no_discount { get; set; }
+            public decimal? total { get; set; }
+            public decimal? discount { get; set; }
+            public decimal? custom_price { get; set; }
+            public decimal? total_no_tax { get; set; }
+            public decimal? tax { get; set; }
+            public decimal? vat_percentage { get; set; }
+            public decimal? total_no_discount { get; set; }
+            public decimal? selling_price { get; set; }
+            public decimal? selling_price_no_discount { get; set; }
         }
 
         public class ShopboxProductTax
@@ -148,7 +148,7 @@ namespace Avalia.Urdal.API.Models
             public int uid { get; set; }
             public string name { get; set; }
             public int client { get; set; }
-            public float? weight { get; set; }
+            public decimal? weight { get; set; }
             public string image { get; set; }
             public string color { get; set; }
             public int product_count { get; set; }
@@ -161,9 +161,9 @@ namespace Avalia.Urdal.API.Models
             public int branch { get; set; }
             public int product { get; set; }
             //public int? product_variance { get; set; }
-            public float? quantity { get; set; }
-            public float? add_quantity { get; set; }
-            public float? min_quantity { get; set; }
+            public decimal? quantity { get; set; }
+            public decimal? add_quantity { get; set; }
+            public decimal? min_quantity { get; set; }
 
             /*additional*/
             public int uid { get; set; }
@@ -199,10 +199,10 @@ namespace Avalia.Urdal.API.Models
             public int Total_Invoiced { get; set; }
             public int Total_Yet_To_Invoice { get; set; }
             public int Total_Cancelled { get; set; }
-            public float? Total_Amount { get; set; }
-            public float? Total_Cancelled_Amount { get; set; }
-            public float? Total_Invoiced_Amount { get; set; }
-            public float? Total_Yet_To_Invoice_Amount { get; set; }
+            public decimal? Total_Amount { get; set; }
+            public decimal? Total_Cancelled_Amount { get; set; }
+            public decimal? Total_Invoiced_Amount { get; set; }
+            public decimal? Total_Yet_To_Invoice_Amount { get; set; }
         }
     }
 }

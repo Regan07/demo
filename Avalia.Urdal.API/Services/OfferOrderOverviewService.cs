@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Services
                 var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
                 var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                double exchangeRate = 1;
+                decimal exchangeRate = 1;
                 if (currencyExchangeRateObj != null)
                 {
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;

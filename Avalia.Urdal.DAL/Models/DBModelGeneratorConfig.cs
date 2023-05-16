@@ -40,8 +40,8 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual float Percentage { get; set; }
-        public virtual float? Uni_Value { get; set; }
+        public virtual decimal Percentage { get; set; }
+        public virtual decimal? Uni_Value { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
@@ -139,7 +139,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderType { get; set; }
         public virtual string ByHourOrTime { get; set; }
         public virtual string TimeValue { get; set; }
-        public virtual float? HourValue { get; set; }
+        public virtual decimal? HourValue { get; set; }
         public virtual string SmsContent { get; set; }
         public virtual DateTime? LastNotificationSendAt { get; set; }
         public virtual bool? IsActive { get; set; }
@@ -192,7 +192,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
-        public virtual float? GWP { get; set; }
+        public virtual decimal? GWP { get; set; }
     }
 
     /// <summary>
@@ -637,7 +637,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual string Color { get; set; }
-        public virtual double? Cost_Per_Hour { get; set; }
+        public virtual decimal? Cost_Per_Hour { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual long? PowerOfficeCode { get; set; }
         public virtual bool? IsExternalEmployee { get; set; }
@@ -662,7 +662,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalType { get; set; }
         public virtual bool? IsRecurring { get; set; }
         public virtual int ProductId { get; set; }
-        public virtual float? Qty { get; set; }
+        public virtual decimal? Qty { get; set; }
         public virtual decimal? PriceExVat { get; set; }
         public virtual string PricePeriod { get; set; }
         public virtual DateTime? FromDate { get; set; }
@@ -683,7 +683,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Equipment_Id { get; set; }
         public virtual int ProductId { get; set; }
-        public virtual float? Qty { get; set; }
+        public virtual decimal? Qty { get; set; }
         public virtual string Comments { get; set; }
         public virtual string RentalType { get; set; }
         public virtual bool? IsRecurring { get; set; }
@@ -818,8 +818,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsBillable { get; set; }
         public virtual string Ext_Salary_Code { get; set; }
         public virtual string Ext_Account_No { get; set; }
-        public virtual float? Price { get; set; }
-        public virtual float? Sale_Price { get; set; }
+        public virtual decimal? Price { get; set; }
+        public virtual decimal? Sale_Price { get; set; }
         public virtual string Number { get; set; }
         public virtual bool? IsOvertime { get; set; }
         public virtual string External_Id { get; set; }
@@ -848,7 +848,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Serial_Number { get; set; }
         public virtual int? Checklist_Id { get; set; }
         public virtual int? Refrigerant_Id { get; set; }
-        public virtual float? Refrigerant_Volume { get; set; }
+        public virtual decimal? Refrigerant_Volume { get; set; }
         public virtual string Cooling_Performance { get; set; }
         public virtual string Heat_Performance { get; set; }
         public virtual string Unit_Placement { get; set; }
@@ -859,10 +859,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual string SharePoint_Link { get; set; }
-        public virtual float? Hours_Per_Visit { get; set; }
-        public virtual float? GWP { get; set; }
-        public virtual float? CO2 { get; set; }
-        public virtual float? Leak_Check { get; set; }
+        public virtual decimal? Hours_Per_Visit { get; set; }
+        public virtual decimal? GWP { get; set; }
+        public virtual decimal? CO2 { get; set; }
+        public virtual decimal? Leak_Check { get; set; }
         public virtual int? ServiceInterval { get; set; }
         public virtual int? LeakInterval { get; set; }
         public virtual bool? IsServiceAgreement { get; set; }
@@ -877,7 +877,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CategoryId { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? FollowUp { get; set; }
-        public virtual float? HourMeter { get; set; }
+        public virtual decimal? HourMeter { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual DateTime? LeakControl_Date { get; set; }
     }
@@ -914,15 +914,15 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual bool? HasSupplierInvoiceAutoImport { get; set; }
-        public virtual double? HoursEstimation { get; set; }
+        public virtual decimal? HoursEstimation { get; set; }
         public virtual bool NotifyWhenHoursReach { get; set; }
         public virtual decimal? HoursNotifyPercentage { get; set; }
-        public virtual double? SumEstimation { get; set; }
+        public virtual decimal? SumEstimation { get; set; }
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
-        public virtual float? ExpectedCost { get; set; }
-        public virtual float? ExpectedSale { get; set; }
-        public virtual float? ExpectedEarning { get; set; }
+        public virtual decimal? ExpectedCost { get; set; }
+        public virtual decimal? ExpectedSale { get; set; }
+        public virtual decimal? ExpectedEarning { get; set; }
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string BudgetType { get; set; }
@@ -1014,9 +1014,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int LocationId { get; set; }
         public virtual int ProductId { get; set; }
         public virtual string BatchNumber { get; set; }
-        public virtual float OnStock { get; set; }
-        public virtual float? Counted { get; set; }
-        public virtual float? SalesPrice { get; set; }
+        public virtual decimal OnStock { get; set; }
+        public virtual decimal? Counted { get; set; }
+        public virtual decimal? SalesPrice { get; set; }
         public virtual int? Updated_By { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Updated_On { get; set; }
@@ -1175,7 +1175,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int CurrencyId { get; set; }
-        public virtual float ExchangeRate { get; set; }
+        public virtual decimal ExchangeRate { get; set; }
         public virtual DateTime ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
     }
@@ -1222,13 +1222,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Uid { get; set; }
         public virtual int? Type { get; set; }
         public virtual string Type_Text { get; set; }
-        public virtual double? Total_Amount { get; set; }
+        public virtual decimal? Total_Amount { get; set; }
         public virtual int? Client { get; set; }
-        public virtual double? Discount { get; set; }
+        public virtual decimal? Discount { get; set; }
         public virtual string Customer { get; set; }
         public virtual int? Order_Id { get; set; }
         public virtual decimal? Creation_Time { get; set; }
-        public virtual double? Total_No_Discount { get; set; }
+        public virtual decimal? Total_No_Discount { get; set; }
         public virtual bool? Is_Invoiced { get; set; }
         public virtual int? Invoice_Id { get; set; }
         public virtual DateTime? Order_Date { get; set; }
@@ -1249,7 +1249,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int CurrencyId { get; set; }
-        public virtual float ExchangeRate { get; set; }
+        public virtual decimal ExchangeRate { get; set; }
         public virtual DateTime ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
     }
@@ -1267,15 +1267,15 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Uid { get; set; }
         public virtual string Quantity { get; set; }
         public virtual int? Product { get; set; }
-        public virtual double? Total { get; set; }
-        public virtual double? Discount { get; set; }
-        public virtual double? Custom_Price { get; set; }
-        public virtual double? Total_No_Tax { get; set; }
-        public virtual double? Tax { get; set; }
-        public virtual double? Vat_Percentage { get; set; }
-        public virtual double? Total_No_Discount { get; set; }
-        public virtual double? Selling_Price { get; set; }
-        public virtual double? Selling_Price_No_Discount { get; set; }
+        public virtual decimal? Total { get; set; }
+        public virtual decimal? Discount { get; set; }
+        public virtual decimal? Custom_Price { get; set; }
+        public virtual decimal? Total_No_Tax { get; set; }
+        public virtual decimal? Tax { get; set; }
+        public virtual decimal? Vat_Percentage { get; set; }
+        public virtual decimal? Total_No_Discount { get; set; }
+        public virtual decimal? Selling_Price { get; set; }
+        public virtual decimal? Selling_Price_No_Discount { get; set; }
         public virtual string Name { get; set; }
         public virtual string Product_Name { get; set; }
         public virtual DateTime? Modified_At { get; set; }
@@ -1328,7 +1328,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int CustomerId { get; set; }
         public virtual int ProductId { get; set; }
-        public virtual float SalesPrice { get; set; }
+        public virtual decimal SalesPrice { get; set; }
         public virtual DateTime ValidUntil { get; set; }
     }
 
@@ -1376,7 +1376,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Type { get; set; }
         public virtual int? Supplier_Id { get; set; }
         public virtual int? Product_Id { get; set; }
-        public virtual float? Qty { get; set; }
+        public virtual decimal? Qty { get; set; }
     }
 
     /// <summary>
@@ -1391,9 +1391,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual int ProductId { get; set; }
-        public virtual float OnStock { get; set; }
-        public virtual float OnOrder { get; set; }
-        public virtual float? Reserved { get; set; }
+        public virtual decimal OnStock { get; set; }
+        public virtual decimal OnOrder { get; set; }
+        public virtual decimal? Reserved { get; set; }
     }
 
     /// <summary>
@@ -1434,19 +1434,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string City { get; set; }
         public virtual string Comment { get; set; }
         public virtual int? Visits_Qty_Year { get; set; }
-        public virtual float? Hours_Per_Visit { get; set; }
+        public virtual decimal? Hours_Per_Visit { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual DateTime? Planned_Visit { get; set; }
         public virtual int? ServiceInterval { get; set; }
         public virtual DateTime? Last_visit { get; set; }
-        public virtual float? ExpectedCost { get; set; }
-        public virtual float? ExpectedSale { get; set; }
-        public virtual float? ExpectedEarning { get; set; }
-        public virtual double? HoursEstimation { get; set; }
+        public virtual decimal? ExpectedCost { get; set; }
+        public virtual decimal? ExpectedSale { get; set; }
+        public virtual decimal? ExpectedEarning { get; set; }
+        public virtual decimal? HoursEstimation { get; set; }
         public virtual bool NotifyWhenHoursReach { get; set; }
         public virtual decimal? HoursNotifyPercentage { get; set; }
-        public virtual double? SumEstimation { get; set; }
+        public virtual decimal? SumEstimation { get; set; }
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
         public virtual decimal? Products_Earning_Percentage { get; set; }
@@ -1454,8 +1454,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Hours_Discount { get; set; }
         public virtual decimal? Products_Discount { get; set; }
         public virtual bool IsHourlyBased { get; set; }
-        public virtual float? HourCostPrice { get; set; }
-        public virtual float? HourSalePrice { get; set; }
+        public virtual decimal? HourCostPrice { get; set; }
+        public virtual decimal? HourSalePrice { get; set; }
         public virtual int? RoundTrip_Km { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string ProductGroupIds { get; set; }
@@ -1488,9 +1488,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int? ProductId { get; set; }
         public virtual int? UnitId { get; set; }
-        public virtual float? Qty { get; set; }
-        public virtual float? MinQty { get; set; }
-        public virtual float? OrderQty { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual decimal? MinQty { get; set; }
+        public virtual decimal? OrderQty { get; set; }
         public virtual bool? IsSaleUnit { get; set; }
         public virtual bool? IsSupplier { get; set; }
         public virtual string Ean { get; set; }
@@ -1648,10 +1648,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderItemId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
-        public virtual float PickedQty { get; set; }
+        public virtual decimal PickedQty { get; set; }
         public virtual DateTime? AdjustedOn { get; set; }
-        public virtual float? CostPrice { get; set; }
-        public virtual float? CostPriceNOK { get; set; }
+        public virtual decimal? CostPrice { get; set; }
+        public virtual decimal? CostPriceNOK { get; set; }
     }
 
     /// <summary>
@@ -1832,7 +1832,7 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int? Lock_Month_On { get; set; }
-        public virtual float? Mininum_Hours { get; set; }
+        public virtual decimal? Mininum_Hours { get; set; }
         public virtual string OrganizationNumber { get; set; }
         public virtual string PartyIdentification { get; set; }
         public virtual string PartyName { get; set; }
@@ -1857,7 +1857,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasProjectModule { get; set; }
         public virtual string Admin_Message { get; set; }
         public virtual bool? Show_Admin_Message { get; set; }
-        public virtual float? Default_Break_Hour { get; set; }
+        public virtual decimal? Default_Break_Hour { get; set; }
         public virtual string CaseBusiness { get; set; }
         public virtual string CaseBusinessDepartment { get; set; }
         public virtual string CertificationBody { get; set; }
@@ -2013,8 +2013,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float? In_Production { get; set; }
-        public virtual float? Produced { get; set; }
+        public virtual decimal? In_Production { get; set; }
+        public virtual decimal? Produced { get; set; }
         public virtual string Status { get; set; }
         public virtual DateTime? Date_On { get; set; }
         public virtual int? User_Id { get; set; }
@@ -2027,7 +2027,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Defect_Product { get; set; }
         public virtual string Defect_Comments { get; set; }
         public virtual string BatchNumber { get; set; }
-        public virtual double? Sold_Qty { get; set; }
+        public virtual decimal? Sold_Qty { get; set; }
     }
 
     /// <summary>
@@ -2041,20 +2041,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int OrderId { get; set; }
         public virtual int ProductId { get; set; }
-        public virtual float Qty { get; set; }
-        public virtual float? PickedQty { get; set; }
-        public virtual float? ReceivedQty { get; set; }
+        public virtual decimal Qty { get; set; }
+        public virtual decimal? PickedQty { get; set; }
+        public virtual decimal? ReceivedQty { get; set; }
         public virtual string Comments { get; set; }
-        public virtual float? OnStock { get; set; }
+        public virtual decimal? OnStock { get; set; }
         public virtual DateTime? DeliveryDate { get; set; }
         public virtual string CustmerOrderMaterialId { get; set; }
         public virtual int? CustomerOrderId { get; set; }
-        public virtual float? RestQty { get; set; }
+        public virtual decimal? RestQty { get; set; }
         public virtual int? UnitId { get; set; }
-        public virtual float? MinQty { get; set; }
-        public virtual float? UnitQty { get; set; }
-        public virtual float? CostPrice { get; set; }
-        public virtual float? CostPriceNOK { get; set; }
+        public virtual decimal? MinQty { get; set; }
+        public virtual decimal? UnitQty { get; set; }
+        public virtual decimal? CostPrice { get; set; }
+        public virtual decimal? CostPriceNOK { get; set; }
         public virtual string ProductNumber { get; set; }
         public virtual string ProductText { get; set; }
         public virtual decimal? Discount { get; set; }
@@ -2115,8 +2115,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaymentMethod { get; set; }
         public virtual string Vat { get; set; }
         public virtual int? Company_Id { get; set; }
-        public virtual float? Hours_Discount_Rate { get; set; }
-        public virtual float? Supply_Discount_Rate { get; set; }
+        public virtual decimal? Hours_Discount_Rate { get; set; }
+        public virtual decimal? Supply_Discount_Rate { get; set; }
         public virtual string Description { get; set; }
         public virtual bool? IsSupplier { get; set; }
         public virtual bool? IsCustomer { get; set; }
@@ -2125,7 +2125,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Agreement_Number { get; set; }
         public virtual int? Contact_Id { get; set; }
         public virtual string Invoice_Email { get; set; }
-        public virtual float? BeltsDiscount { get; set; }
+        public virtual decimal? BeltsDiscount { get; set; }
         public virtual string External_Id { get; set; }
         public virtual string Customer_Type { get; set; }
         public virtual string Tripletex_Id { get; set; }
@@ -2172,8 +2172,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ProductionOrderItem_Id { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float? In_Production { get; set; }
-        public virtual float? Produced { get; set; }
+        public virtual decimal? In_Production { get; set; }
+        public virtual decimal? Produced { get; set; }
         public virtual string Status { get; set; }
         public virtual DateTime? Date_On { get; set; }
         public virtual int? User_Id { get; set; }
@@ -2200,14 +2200,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int ProductId { get; set; }
         public virtual int OrderItemId { get; set; }
         public virtual string BatchNumber { get; set; }
-        public virtual float ReceivedQty { get; set; }
+        public virtual decimal ReceivedQty { get; set; }
         public virtual DateTime ReceivedOn { get; set; }
         public virtual int CustmerOrderMaterialId { get; set; }
         public virtual int CustomerOrderId { get; set; }
         public virtual DateTime? ExpiryDate { get; set; }
-        public virtual float? CostPrice { get; set; }
-        public virtual float? CostPriceNOK { get; set; }
-        public virtual float? UnitQty { get; set; }
+        public virtual decimal? CostPrice { get; set; }
+        public virtual decimal? CostPriceNOK { get; set; }
+        public virtual decimal? UnitQty { get; set; }
     }
 
     /// <summary>
@@ -2227,15 +2227,15 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string InvoiceDate { get; set; }
         public virtual int? ProjectId { get; set; }
         public virtual int? SupplierId { get; set; }
-        public virtual double? Amount { get; set; }
-        public virtual double? AmountExcludingVat { get; set; }
+        public virtual decimal? Amount { get; set; }
+        public virtual decimal? AmountExcludingVat { get; set; }
         public virtual int? OrderId { get; set; }
         public virtual string InvoiceFrom { get; set; }
         public virtual string VoucherNo { get; set; }
         public virtual string SupplierName { get; set; }
         public virtual bool? IsDeleted { get; set; }
         public virtual int? ClarificationStatus { get; set; }
-        public virtual double? AmountExVatFromERP { get; set; }
+        public virtual decimal? AmountExVatFromERP { get; set; }
         public virtual bool? IsCreditNote { get; set; }
     }
 
@@ -2339,8 +2339,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float? Quantity { get; set; }
-        public virtual float? Remaining_Qty { get; set; }
+        public virtual decimal? Quantity { get; set; }
+        public virtual decimal? Remaining_Qty { get; set; }
         public virtual string Comments { get; set; }
         public virtual DateTime? Started_On { get; set; }
     }
@@ -2359,15 +2359,15 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int OrderItemId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
-        public virtual float ReceivedQty { get; set; }
-        public virtual float? AdjustedQty { get; set; }
+        public virtual decimal ReceivedQty { get; set; }
+        public virtual decimal? AdjustedQty { get; set; }
         public virtual DateTime ReceivedOn { get; set; }
-        public virtual float? UnitQty { get; set; }
+        public virtual decimal? UnitQty { get; set; }
         public virtual DateTime? ExpiryDate { get; set; }
-        public virtual float? CostPrice { get; set; }
-        public virtual float? CostPriceNOK { get; set; }
+        public virtual decimal? CostPrice { get; set; }
+        public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? SupplierId { get; set; }
-        public virtual float? UsedQty { get; set; }
+        public virtual decimal? UsedQty { get; set; }
         public virtual string UsageInfo { get; set; }
         public virtual bool? IsFromProductionOrder { get; set; }
     }
@@ -2385,13 +2385,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductId { get; set; }
         public virtual string Product_Text { get; set; }
         public virtual int UserId { get; set; }
-        public virtual float Qty { get; set; }
+        public virtual decimal Qty { get; set; }
         public virtual DateTime? DateUsed { get; set; }
         public virtual int? Invoice_Id { get; set; }
-        public virtual float? Price { get; set; }
+        public virtual decimal? Price { get; set; }
         public virtual int? Invoice_Item_Id { get; set; }
         public virtual int? Supplier_Id { get; set; }
-        public virtual float? Cost { get; set; }
+        public virtual decimal? Cost { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? ProductGroupId { get; set; }
         public virtual decimal? Discount { get; set; }
@@ -2493,16 +2493,16 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int SupplierId { get; set; }
         public virtual string ArticleNumber { get; set; }
         public virtual string ArticleName { get; set; }
-        public virtual float? SupplierPrice { get; set; }
-        public virtual float? SupplierDiscount { get; set; }
-        public virtual float? Discounted { get; set; }
-        public virtual float? ShipmentAddon { get; set; }
-        public virtual float? Other { get; set; }
+        public virtual decimal? SupplierPrice { get; set; }
+        public virtual decimal? SupplierDiscount { get; set; }
+        public virtual decimal? Discounted { get; set; }
+        public virtual decimal? ShipmentAddon { get; set; }
+        public virtual decimal? Other { get; set; }
         public virtual int? CurrencyId { get; set; }
-        public virtual float? RealCost { get; set; }
-        public virtual float? RealCostNOK { get; set; }
+        public virtual decimal? RealCost { get; set; }
+        public virtual decimal? RealCostNOK { get; set; }
         public virtual bool IsMain { get; set; }
-        public virtual float? LeadTime { get; set; }
+        public virtual decimal? LeadTime { get; set; }
         public virtual int? UnitId { get; set; }
         public virtual string AlternativeProductNumber_1 { get; set; }
         public virtual string AlternativeProductNumber_2 { get; set; }
@@ -2607,14 +2607,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
-        public virtual float Qty { get; set; }
+        public virtual decimal Qty { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual int? OrderItemId { get; set; }
         public virtual int? FromLocation { get; set; }
         public virtual string LocationName { get; set; }
         public virtual string FromLocationName { get; set; }
-        public virtual float? CostPrice { get; set; }
-        public virtual float? CostPriceNOK { get; set; }
+        public virtual decimal? CostPrice { get; set; }
+        public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? CurrencyId { get; set; }
     }
 
@@ -2704,14 +2704,14 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
-        public virtual float Qty { get; set; }
+        public virtual decimal Qty { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual int? OrderItemId { get; set; }
         public virtual int? FromLocation { get; set; }
         public virtual string LocationName { get; set; }
         public virtual string FromLocationName { get; set; }
-        public virtual float? CostPrice { get; set; }
-        public virtual float? CostPriceNOK { get; set; }
+        public virtual decimal? CostPrice { get; set; }
+        public virtual decimal? CostPriceNOK { get; set; }
         public virtual int? OcOrderId { get; set; }
         public virtual int? SbOrderId { get; set; }
     }
@@ -2818,7 +2818,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ReturnProduction_Id { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float? Qty { get; set; }
+        public virtual decimal? Qty { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? WarehouseId { get; set; }
         public virtual int? LocationId { get; set; }
@@ -2840,13 +2840,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int WarehouseId { get; set; }
         public virtual int LocationId { get; set; }
         public virtual string BatchNumber { get; set; }
-        public virtual float Qty { get; set; }
+        public virtual decimal Qty { get; set; }
         public virtual DateTime Date { get; set; }
         public virtual int? OrderItemId { get; set; }
         public virtual int? FromLocation { get; set; }
         public virtual string LocationName { get; set; }
         public virtual string FromLocationName { get; set; }
-        public virtual float? CostPrice { get; set; }
+        public virtual decimal? CostPrice { get; set; }
     }
 
     /// <summary>
@@ -2918,8 +2918,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ProductGroupId { get; set; }
         public virtual int SupplierId { get; set; }
-        public virtual float? Shipment { get; set; }
-        public virtual float? Other { get; set; }
+        public virtual decimal? Shipment { get; set; }
+        public virtual decimal? Other { get; set; }
     }
 
     /// <summary>
@@ -3009,7 +3009,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int OrderMaterialId { get; set; }
         public virtual int ReceivedOrderId { get; set; }
-        public virtual float QtyPicked { get; set; }
+        public virtual decimal QtyPicked { get; set; }
         public virtual DateTime? DateOn { get; set; }
     }
 
@@ -3026,15 +3026,15 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int SupplierId { get; set; }
         public virtual string WayOfUpdate { get; set; }
         public virtual DateTime PriceValidFrom { get; set; }
-        public virtual float? SupplierPrice { get; set; }
-        public virtual float? Discounted { get; set; }
-        public virtual float? RealCost { get; set; }
-        public virtual float? RealCostNOK { get; set; }
-        public virtual float? CostPrice { get; set; }
-        public virtual float? GrosMargin { get; set; }
-        public virtual float? SalePrice { get; set; }
+        public virtual decimal? SupplierPrice { get; set; }
+        public virtual decimal? Discounted { get; set; }
+        public virtual decimal? RealCost { get; set; }
+        public virtual decimal? RealCostNOK { get; set; }
+        public virtual decimal? CostPrice { get; set; }
+        public virtual decimal? GrosMargin { get; set; }
+        public virtual decimal? SalePrice { get; set; }
         public virtual bool? IsUpdated { get; set; }
-        public virtual float? SalesPriceIncVat { get; set; }
+        public virtual decimal? SalesPriceIncVat { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
     }
@@ -3084,11 +3084,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ChecklistId { get; set; }
         public virtual int DrainProductId { get; set; }
-        public virtual float DrainQty { get; set; }
-        public virtual float DrainPrice { get; set; }
+        public virtual decimal DrainQty { get; set; }
+        public virtual decimal DrainPrice { get; set; }
         public virtual int FillProductId { get; set; }
-        public virtual float FillQty { get; set; }
-        public virtual float FillPrice { get; set; }
+        public virtual decimal FillQty { get; set; }
+        public virtual decimal FillPrice { get; set; }
         public virtual DateTime DateOn { get; set; }
         public virtual string TimeAt { get; set; }
         public virtual int UserId { get; set; }
@@ -3124,10 +3124,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int PackageId { get; set; }
         public virtual int ProductId { get; set; }
         public virtual int SupplierId { get; set; }
-        public virtual float? Qty { get; set; }
+        public virtual decimal? Qty { get; set; }
         public virtual string Comments { get; set; }
-        public virtual float? UnitCost { get; set; }
-        public virtual float? SalesPrice { get; set; }
+        public virtual decimal? UnitCost { get; set; }
+        public virtual decimal? SalesPrice { get; set; }
         public virtual bool? IsCopyWin { get; set; }
         public virtual string Operation_Type { get; set; }
     }
@@ -3179,11 +3179,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int DrainFillId { get; set; }
         public virtual int DrainProductId { get; set; }
-        public virtual float DrainQty { get; set; }
-        public virtual float DrainPrice { get; set; }
+        public virtual decimal? DrainQty { get; set; }
+        public virtual decimal? DrainPrice { get; set; }
         public virtual int FillProductId { get; set; }
-        public virtual float FillQty { get; set; }
-        public virtual float FillPrice { get; set; }
+        public virtual decimal? FillQty { get; set; }
+        public virtual decimal? FillPrice { get; set; }
         public virtual DateTime DateOn { get; set; }
         public virtual string TimeAt { get; set; }
         public virtual int UserId { get; set; }
@@ -3225,7 +3225,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Serial_Number { get; set; }
         public virtual int? Checklist_Id { get; set; }
         public virtual int? Refrigerant_Id { get; set; }
-        public virtual float? Refrigerant_Volume { get; set; }
+        public virtual decimal? Refrigerant_Volume { get; set; }
         public virtual string Cooling_Performance { get; set; }
         public virtual string Heat_Performance { get; set; }
         public virtual string Unit_Placement { get; set; }
@@ -3239,10 +3239,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual int? Customer_Id { get; set; }
         public virtual int? Building_Id { get; set; }
-        public virtual float? Hours_Per_Visit { get; set; }
-        public virtual float? GWP { get; set; }
-        public virtual float? CO2 { get; set; }
-        public virtual float? Leak_Check { get; set; }
+        public virtual decimal? Hours_Per_Visit { get; set; }
+        public virtual decimal? GWP { get; set; }
+        public virtual decimal? CO2 { get; set; }
+        public virtual decimal? Leak_Check { get; set; }
         public virtual int? ServiceInterval { get; set; }
         public virtual int? LeakInterval { get; set; }
         public virtual bool? IsServiceAgreement { get; set; }
@@ -3258,13 +3258,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? UpdatedBy { get; set; }
         public virtual bool AvailableForRental { get; set; }
         public virtual DateTime? FollowUp { get; set; }
-        public virtual float? HourMeter { get; set; }
+        public virtual decimal? HourMeter { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string SensorId { get; set; }
-        public virtual double? MaxTemperature { get; set; }
-        public virtual double? MinTemperature { get; set; }
-        public virtual double? MaxBattery { get; set; }
-        public virtual double? MinBattery { get; set; }
+        public virtual decimal? MaxTemperature { get; set; }
+        public virtual decimal? MinTemperature { get; set; }
+        public virtual decimal? MaxBattery { get; set; }
+        public virtual decimal? MinBattery { get; set; }
         public virtual bool? CreateDeviationForTemperature { get; set; }
         public virtual bool? CreateDeviationForBattery { get; set; }
         public virtual int? Pnr { get; set; }
@@ -3320,7 +3320,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderCustomerName { get; set; }
         public virtual string CreatedByInitial { get; set; }
         public virtual string ModifiedByInitial { get; set; }
-        public virtual float? CustomerSupplyDiscountRate { get; set; }
+        public virtual decimal? CustomerSupplyDiscountRate { get; set; }
         public virtual int? EHFSentCount { get; set; }
         public virtual DateTime? EHFSentOn { get; set; }
         public virtual int? EHFSentBy { get; set; }
@@ -3506,7 +3506,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Group_Id { get; set; }
         public virtual int CustomerPriority_Id { get; set; }
-        public virtual float Discount { get; set; }
+        public virtual decimal Discount { get; set; }
     }
 
     /// <summary>
@@ -3520,8 +3520,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int OrderId { get; set; }
         public virtual DateTime? Date { get; set; }
-        public virtual float? Cost { get; set; }
-        public virtual float? Sale { get; set; }
+        public virtual decimal? Cost { get; set; }
+        public virtual decimal? Sale { get; set; }
         public virtual string Comment { get; set; }
     }
 
@@ -3552,7 +3552,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Group_Id { get; set; }
         public virtual int Supplier_Id { get; set; }
-        public virtual float Gross_Margin { get; set; }
+        public virtual decimal Gross_Margin { get; set; }
     }
 
     /// <summary>
@@ -3616,8 +3616,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual DateTime? Start_Date { get; set; }
         public virtual DateTime? End_Date { get; set; }
-        public virtual float? Amount { get; set; }
-        public virtual float? Break_Hr { get; set; }
+        public virtual decimal? Amount { get; set; }
+        public virtual decimal? Break_Hr { get; set; }
         public virtual string Location { get; set; }
         public virtual DateTime? Created_At { get; set; }
         public virtual DateTime? Updated_At { get; set; }
@@ -3627,7 +3627,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ExternalSystem_Id { get; set; }
         public virtual int? AbsenceType_Id { get; set; }
         public virtual int? Invoice_Id { get; set; }
-        public virtual float? To_Invoice { get; set; }
+        public virtual decimal? To_Invoice { get; set; }
         public virtual int? Updated_By { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual int? InvoiceSetBy { get; set; }
@@ -4021,30 +4021,30 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EndAt { get; set; }
         public virtual bool? Ask_Customer_During_Invoice { get; set; }
         public virtual bool? IsHourlyBased { get; set; }
-        public virtual float? HourCostPrice { get; set; }
-        public virtual float? HourSalePrice { get; set; }
+        public virtual decimal? HourCostPrice { get; set; }
+        public virtual decimal? HourSalePrice { get; set; }
         public virtual bool? IsMainOrder { get; set; }
         public virtual string PowerOfficeId { get; set; }
         public virtual decimal? Hours_Earning_Percentage { get; set; }
-        public virtual double? Hours_Discount { get; set; }
-        public virtual double? Products_Discount { get; set; }
-        public virtual double? HoursEstimation { get; set; }
+        public virtual decimal? Hours_Discount { get; set; }
+        public virtual decimal? Products_Discount { get; set; }
+        public virtual decimal? HoursEstimation { get; set; }
         public virtual bool NotifyWhenHoursReach { get; set; }
         public virtual decimal? HoursNotifyPercentage { get; set; }
-        public virtual double? SumEstimation { get; set; }
+        public virtual decimal? SumEstimation { get; set; }
         public virtual decimal? SumNotifyPercentage { get; set; }
         public virtual bool NotifyWhenSumReach { get; set; }
         public virtual string Internal_Comments { get; set; }
-        public virtual float? RoundTrip_Km { get; set; }
+        public virtual decimal? RoundTrip_Km { get; set; }
         public virtual int InvoiceTo { get; set; }
         public virtual int DeliveryAddress { get; set; }
-        public virtual float? ExpectedCost { get; set; }
-        public virtual float? ExpectedSale { get; set; }
-        public virtual float? ExpectedEarning { get; set; }
+        public virtual decimal? ExpectedCost { get; set; }
+        public virtual decimal? ExpectedSale { get; set; }
+        public virtual decimal? ExpectedEarning { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual int? ProjectAddressId { get; set; }
-        public virtual float? BalanceCost { get; set; }
-        public virtual float? BalanceSale { get; set; }
+        public virtual decimal? BalanceCost { get; set; }
+        public virtual decimal? BalanceSale { get; set; }
         public virtual string BalanceComment { get; set; }
         public virtual string StandardOrderText { get; set; }
         public virtual string StandardDeliveryTerms { get; set; }
@@ -4428,7 +4428,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Number { get; set; }
         public virtual int? LocationId { get; set; }
         public virtual int? CategoryId { get; set; }
-        public virtual double? EstCost { get; set; }
+        public virtual decimal? EstCost { get; set; }
         public virtual DateTime? Deadline { get; set; }
         public virtual int? Severity { get; set; }
         public virtual int? Status { get; set; }
@@ -4540,7 +4540,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductId { get; set; }
         public virtual string Product_Text { get; set; }
         public virtual int UserId { get; set; }
-        public virtual float Qty { get; set; }
+        public virtual decimal Qty { get; set; }
         public virtual DateTime? DateUsed { get; set; }
         public virtual int? Invoice_Id { get; set; }
         public virtual decimal? Price { get; set; }
@@ -4600,10 +4600,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Date { get; set; }
         public virtual string Transaction_Type { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float Weight { get; set; }
-        public virtual float Qty_Change { get; set; }
-        public virtual float Stock_Before { get; set; }
-        public virtual float Stock_After { get; set; }
+        public virtual decimal Weight { get; set; }
+        public virtual decimal Qty_Change { get; set; }
+        public virtual decimal Stock_Before { get; set; }
+        public virtual decimal Stock_After { get; set; }
         public virtual int? Transaction_Ref_Id { get; set; }
     }
 
@@ -4699,11 +4699,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string Number { get; set; }
         public virtual string Name { get; set; }
-        public virtual float? SalesPrice { get; set; }
+        public virtual decimal? SalesPrice { get; set; }
         public virtual string Description { get; set; }
         public virtual string Comment { get; set; }
         public virtual int? ProductTax_Id { get; set; }
-        public virtual float? CostPrice { get; set; }
+        public virtual decimal? CostPrice { get; set; }
         public virtual int? Group_Id { get; set; }
         public virtual int? UnitId { get; set; }
         public virtual int? TypeId { get; set; }
@@ -4711,7 +4711,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Package_Qty { get; set; }
         public virtual string Barcode { get; set; }
         public virtual bool? IsActive { get; set; }
-        public virtual float? Discount { get; set; }
+        public virtual decimal? Discount { get; set; }
         public virtual bool Is_Rate { get; set; }
         public virtual decimal? Tax { get; set; }
         public virtual bool? IsDatasheetIncluded { get; set; }
@@ -4728,38 +4728,38 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CertificateRequired { get; set; }
         public virtual string HS { get; set; }
         public virtual string COO { get; set; }
-        public virtual float? GrosMargin { get; set; }
+        public virtual decimal? GrosMargin { get; set; }
         public virtual DateTime? PriceValidFrom { get; set; }
         public virtual int? VATId { get; set; }
         public virtual int? SalesAccountId { get; set; }
-        public virtual float? Available { get; set; }
-        public virtual float? MinStock { get; set; }
-        public virtual float? OrderQty { get; set; }
-        public virtual float? Length { get; set; }
-        public virtual float? Width { get; set; }
-        public virtual float? Thickness { get; set; }
-        public virtual float? Weight { get; set; }
-        public virtual float? Radius { get; set; }
-        public virtual float? Area { get; set; }
-        public virtual float? MinLength { get; set; }
-        public virtual float? MinWidth { get; set; }
-        public virtual float? MinThickness { get; set; }
-        public virtual float? MaxLength { get; set; }
-        public virtual float? MaxWidth { get; set; }
-        public virtual float? MaxThickness { get; set; }
+        public virtual decimal? Available { get; set; }
+        public virtual decimal? MinStock { get; set; }
+        public virtual decimal? OrderQty { get; set; }
+        public virtual decimal? Length { get; set; }
+        public virtual decimal? Width { get; set; }
+        public virtual decimal? Thickness { get; set; }
+        public virtual decimal? Weight { get; set; }
+        public virtual decimal? Radius { get; set; }
+        public virtual decimal? Area { get; set; }
+        public virtual decimal? MinLength { get; set; }
+        public virtual decimal? MinWidth { get; set; }
+        public virtual decimal? MinThickness { get; set; }
+        public virtual decimal? MaxLength { get; set; }
+        public virtual decimal? MaxWidth { get; set; }
+        public virtual decimal? MaxThickness { get; set; }
         public virtual bool IsPackage { get; set; }
         public virtual string Image { get; set; }
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual bool BatchRequired { get; set; }
         public virtual bool? OpenStructure { get; set; }
-        public virtual float? BasePrice { get; set; }
+        public virtual decimal? BasePrice { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedAt { get; set; }
         public virtual int? UpdatedBy { get; set; }
-        public virtual float? SalesPriceIncVat { get; set; }
-        public virtual float? LeadTime { get; set; }
+        public virtual decimal? SalesPriceIncVat { get; set; }
+        public virtual decimal? LeadTime { get; set; }
         public virtual string Type { get; set; }
         public virtual decimal? InsuranceRate { get; set; }
         public virtual int UniMicro_Id { get; set; }
@@ -4841,9 +4841,9 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float Price { get; set; }
+        public virtual decimal Price { get; set; }
         public virtual int Quantity { get; set; }
-        public virtual float Discount { get; set; }
+        public virtual decimal Discount { get; set; }
         public virtual DateTime Date_Start { get; set; }
         public virtual DateTime Date_End { get; set; }
         public virtual bool? IsDefault { get; set; }
@@ -4984,10 +4984,10 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual int ProductId { get; set; }
-        public virtual float? CostPrice { get; set; }
-        public virtual float? GrossMargin { get; set; }
-        public virtual float? Vat { get; set; }
-        public virtual float? SalesPrice { get; set; }
+        public virtual decimal? CostPrice { get; set; }
+        public virtual decimal? GrossMargin { get; set; }
+        public virtual decimal? Vat { get; set; }
+        public virtual decimal? SalesPrice { get; set; }
         public virtual DateTime? ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
     }

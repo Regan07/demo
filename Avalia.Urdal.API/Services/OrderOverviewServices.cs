@@ -181,7 +181,7 @@ namespace Avalia.Urdal.API.Services
                 var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
                 var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                double exchangeRate = 1; 
+                decimal exchangeRate = 1; 
                 if (currencyExchangeRateObj != null)
                 {
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
@@ -723,7 +723,7 @@ namespace Avalia.Urdal.API.Services
                 var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
                 var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-                double exchangeRate = 1;
+                decimal exchangeRate = 1;
                 if (currencyExchangeRateObj != null)
                 {
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
@@ -966,7 +966,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId)
         {
-            float filledQty = 0;
+            decimal filledQty = 0;
             if (orderProduct.DrainFillType == null || orderProduct.DrainFillType == 0)
             {
                 orderProduct.DrainFillType = Constants.DRAINFILL_TYPE_RETURN;
@@ -1382,7 +1382,7 @@ namespace Avalia.Urdal.API.Services
                                                         decimal totalPerDay = 0;
                                                         foreach (var item in rentalType)
                                                         {
-                                                            float qty = item.Qty ?? 0;
+                                                            decimal qty = item.Qty ?? 0;
                                                             decimal price = item.PriceExVat ?? 0;
                                                             totalPerDay = totalPerDay + ((decimal)qty * price);
                                                         }
@@ -1393,7 +1393,7 @@ namespace Avalia.Urdal.API.Services
                                                         decimal totalPerDay = 0;
                                                         foreach (var item in rentalType)
                                                         {
-                                                            float qty = item.Qty ?? 0;
+                                                            decimal qty = item.Qty ?? 0;
                                                             decimal price = item.PriceExVat ?? 0;
                                                             totalPerDay = totalPerDay + ((decimal)qty * price);
                                                         }
@@ -1409,7 +1409,7 @@ namespace Avalia.Urdal.API.Services
                                                     decimal totalPerDay = 0;
                                                     foreach (var item in rentalType)
                                                     {
-                                                        float qty = item.Qty ?? 0;
+                                                        decimal qty = item.Qty ?? 0;
                                                         decimal price = item.PriceExVat ?? 0;
                                                         totalPerDay = totalPerDay + ((decimal)qty * price);
                                                     }
@@ -2149,29 +2149,29 @@ namespace Avalia.Urdal.API.Services
                     orderProduct.UserId = userId;
                     foreach (XmlNode node in parentNode.ChildNodes)
                     {
-                        float value = 0;
+                        decimal value = 0;
                         switch (node.Name)
                         {
                             case "cbc:InvoicedQuantity":
-                                if (float.TryParse(node.InnerText, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                                if (decimal.TryParse(node.InnerText, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
                                 {
                                     orderProduct.Qty = value;
                                 }
-                                else if (float.TryParse(node.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+                                else if (decimal.TryParse(node.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
                                 {
                                     orderProduct.Qty = value;
                                 }
                                 break;
                             case "cbc:LineExtensionAmount":
-                                if (float.TryParse(node.InnerText, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
+                                if (decimal.TryParse(node.InnerText, NumberStyles.Any, CultureInfo.InvariantCulture, out value))
                                 {
-                                    float price = (float)Math.Round(value / orderProduct.Qty, 2, MidpointRounding.AwayFromZero);
+                                    decimal price = (decimal)Math.Round(value / orderProduct.Qty, 2, MidpointRounding.AwayFromZero);
                                     orderProduct.Cost = price;
                                     orderProduct.Price = price;
                                 }
-                                else if (float.TryParse(node.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+                                else if (decimal.TryParse(node.InnerText, NumberStyles.Float, CultureInfo.InvariantCulture, out value))
                                 {
-                                    float price = (float)Math.Round(value / orderProduct.Qty, 2, MidpointRounding.AwayFromZero);
+                                    decimal price = (decimal)Math.Round(value / orderProduct.Qty, 2, MidpointRounding.AwayFromZero);
                                     orderProduct.Cost = price;
                                     orderProduct.Price = price;
                                 }
@@ -2249,7 +2249,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             if (orderObj.StartDate != null && orderObj.EndDate != null)
                             {
-                                orderProduct.Qty = (float)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
+                                orderProduct.Qty = (decimal)((orderObj.EndDate.Value.Date - orderObj.StartDate.Value.Date).TotalDays + 1);
 
                                 orderProduct.ProductNumber = productObj.Number;
                                 orderProduct.Product_Text = $"({orderObj.StartDate.Value.ToString("dd.MM")}-{orderObj.EndDate.Value.ToString("dd.MM")}) {productObj.Name}";
@@ -2260,7 +2260,7 @@ namespace Avalia.Urdal.API.Services
                                 var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
                                 if (customerObj != null && customerObj.IsPrivateCustomer == true)
                                 {
-                                    orderProduct.Price = productObj.SalesPrice + ((productObj.SalesPrice * (float)productObj.InsuranceRate) / 100);
+                                    orderProduct.Price = productObj.SalesPrice + (((productObj.SalesPrice ?? 0) * productObj.InsuranceRate) / 100);
                                 }
                             }
                         }
@@ -2320,7 +2320,7 @@ namespace Avalia.Urdal.API.Services
             var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
             var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
             var currencyExchangeRateObj = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
-            double exchangeRate = 1;
+            decimal exchangeRate = 1;
             if (currencyExchangeRateObj != null)
             {
                 exchangeRate = currencyExchangeRateObj.ExchangeRate;
@@ -2477,10 +2477,10 @@ namespace Avalia.Urdal.API.Services
                         if (stockObj != null && productObj != null)
                         {
                             //down adjust using FIFO
-                            float qtyToAdjust = (float)order.Qty * -1;
+                            decimal qtyToAdjust = (order.Qty ?? 0) * -1;
                             await downAdjustStocksAccordingToFIFO(productObj, order, qtyToAdjust);
 
-                            stockObj.OnStock = stockObj.OnStock - (float)receivedQty;
+                            stockObj.OnStock = stockObj.OnStock - receivedQty;
                             await _stockRepository.Update(stockObj, new Dictionary<string, object>());
 
                             // Adjust Product Available Qty
@@ -2497,13 +2497,13 @@ namespace Avalia.Urdal.API.Services
                             // await _orderOverviewRepository.Update(order);
                         }
 
-                        await AddProductStockHistory(order, (float)receivedQty * -1, allProducts.ToList());//multiply the qty with -1 to show in minus in history, only for DIGITOOL
+                        await AddProductStockHistory(order, receivedQty * -1, allProducts.ToList());//multiply the qty with -1 to show in minus in history, only for DIGITOOL
                     }
                 }
             }
         }
 
-        private async Task downAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, float qtyToAdjust)
+        private async Task downAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, decimal qtyToAdjust)
         {
             WarehouseReceivedOrder getExistingItem = null;
 
@@ -2550,8 +2550,8 @@ namespace Avalia.Urdal.API.Services
                 stockPickTrack.ReceivedOrderId = getExistingItem.Id;
                 stockPickTrack.DateOn = DateTime.Now;
 
-                float adjustedQty = getExistingItem.AdjustedQty ?? 0;
-                float qtyAfterAdjustment = getExistingItem.ReceivedQty + adjustedQty + qtyToAdjust;
+                decimal adjustedQty = getExistingItem.AdjustedQty ?? 0;
+                decimal qtyAfterAdjustment = getExistingItem.ReceivedQty + adjustedQty + qtyToAdjust;
                 if (qtyAfterAdjustment >= 0)
                 {
                     getExistingItem.AdjustedQty = adjustedQty + qtyToAdjust;
@@ -2564,7 +2564,7 @@ namespace Avalia.Urdal.API.Services
                 else
                 {
                     //calculate qty picked
-                    float qtyPicked = getExistingItem.ReceivedQty + adjustedQty;
+                    decimal qtyPicked = getExistingItem.ReceivedQty + adjustedQty;
 
                     getExistingItem.AdjustedQty = getExistingItem.ReceivedQty * -1;
                     await _receivedOrderRepository.Update(getExistingItem);
@@ -2588,7 +2588,7 @@ namespace Avalia.Urdal.API.Services
                     var recOrderObj = await _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
                     if (recOrderObj != null)
                     {
-                        float adjustedQty = recOrderObj.AdjustedQty ?? 0;
+                        decimal adjustedQty = recOrderObj.AdjustedQty ?? 0;
                         recOrderObj.AdjustedQty = adjustedQty - trackedItem.QtyPicked;
                         await _receivedOrderRepository.Update(recOrderObj);
                     }
@@ -2633,7 +2633,7 @@ namespace Avalia.Urdal.API.Services
                                     throw ex;
                                 }
 
-                                stockObj.OnStock = stockObj.OnStock + (float)receivedQty;
+                                stockObj.OnStock = stockObj.OnStock + receivedQty;
                                 await _stockRepository.Update(stockObj, new Dictionary<string, object>());
 
                                 // Adjust Product Available Qty
@@ -2646,7 +2646,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
 
-                            await AddProductStockHistory(order, (float)receivedQty, allProducts.ToList());
+                            await AddProductStockHistory(order, receivedQty, allProducts.ToList());
                         }
                     }
                     ////adjust stocks on deletion
@@ -2664,7 +2664,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task AddProductStockHistory(OrderOverview order, float receivedQty, List<Product> allProducts)
+        private async Task AddProductStockHistory(OrderOverview order, decimal receivedQty, List<Product> allProducts)
         {
             ProductStockHistory stock = new ProductStockHistory();
             stock.OrderId = order.Order_Id;

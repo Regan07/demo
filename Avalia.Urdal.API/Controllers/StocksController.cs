@@ -345,7 +345,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (getListOnCustomerOrder != null && getListOnCustomerOrder.Count() > 0)
                         {
                             var onCustomerQty = getListOnCustomerOrder.Sum(x => x.Qty ?? 0);
-                            productInStock.On_Stock = productInStock.On_Stock - (float)onCustomerQty;
+                            productInStock.On_Stock = productInStock.On_Stock - onCustomerQty;
                         }
 
                         productInStockModel.Add(productInStock);
@@ -459,7 +459,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     warehouseStocks = new List<Stock>();
                 }
-                float On_Stock = warehouseStocks.Sum(x => x.OnStock);
+                decimal On_Stock = warehouseStocks.Sum(x => x.OnStock);
 
                 if (defaultWarehouse != null && defaultWarehouse.WarehouseId > 0)
                 {
@@ -473,7 +473,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (getCustomerOrderInStock != null && getCustomerOrderInStock.Count() > 0)
                 {
                     var onCustomerOrderQty = getCustomerOrderInStock.Sum(x => x.Qty ?? 0);
-                    On_Stock = On_Stock - (float)onCustomerOrderQty;
+                    On_Stock = On_Stock - onCustomerOrderQty;
                 }
                 stockModel.On_Stock = On_Stock;
                 productInStockModels.Add(stockModel);
@@ -645,22 +645,22 @@ namespace Avalia.Urdal.API.Controllers
             {
                 PackageProduct packageProduct = new PackageProduct();
                 var stockObjs = getStockData.Where(x => x.ProductId == getAllSupplierProducts[i].Id);
-                float availableStockCount = stockObjs.Sum(x => x.OnStock);
-                float onOrderQty = getOnOrderedStockValuesPerProduct(getAllSupplierProducts[i].Id, allOrderItems);
-                float minStock = 0;
+                decimal availableStockCount = stockObjs.Sum(x => x.OnStock);
+                decimal onOrderQty = getOnOrderedStockValuesPerProduct(getAllSupplierProducts[i].Id, allOrderItems);
+                decimal minStock = 0;
                 var unitObj = productUnitMatices.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && x.IsSupplier == true);
                 if (unitObj != null)
                 {
-                    float qty = (float)(unitObj.Qty != null ? unitObj.Qty : 0);
-                    float minqty = (float)(unitObj.MinQty != null ? unitObj.MinQty : 0);
+                    decimal qty = unitObj.Qty ?? 0;
+                    decimal minqty = unitObj.MinQty ?? 0;
                     minStock = (qty * minqty);
                 }
                 var onCustomerOrderQty = getOnCustomerStockValuePerProduct(getAllSupplierProducts[i].Id, orderMaterials);
-                float finalStockValue = availableStockCount;
+                decimal finalStockValue = availableStockCount;
                 if (onCustomerOrderQty != 0 || onOrderQty != 0)
                 {
-                    availableStockCount = availableStockCount - (float)onCustomerOrderQty;
-                    finalStockValue = (finalStockValue + onOrderQty) - (float)onCustomerOrderQty;
+                    availableStockCount = availableStockCount - onCustomerOrderQty;
+                    finalStockValue = (finalStockValue + onOrderQty) - onCustomerOrderQty;
                 }
                 if (minStock != 0 && finalStockValue <= minStock)
                 {
@@ -758,26 +758,26 @@ namespace Avalia.Urdal.API.Controllers
             {
                 PackageProductWithSupplierName packageProduct = new PackageProductWithSupplierName();
                 var stockObjs = getStockData.Where(x => x.ProductId == getAllSupplierProducts[i].Id);
-                float availableStockCount = stockObjs.Sum(x => x.OnStock);
-                float onOrderQty = getOnOrderedStockValuesPerProduct(getAllSupplierProducts[i].Id, allOrderItems);
-                float minStock = 0;
+                decimal availableStockCount = stockObjs.Sum(x => x.OnStock);
+                decimal onOrderQty = getOnOrderedStockValuesPerProduct(getAllSupplierProducts[i].Id, allOrderItems);
+                decimal minStock = 0;
                 var unitObj = productUnitMatices.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && x.IsSupplier == true);
                 if (unitObj != null)
                 {
-                    float qty = (float)(unitObj.Qty != null ? unitObj.Qty : 0);
-                    float minqty = (float)(unitObj.MinQty != null ? unitObj.MinQty : 0);
-                    minStock = (qty * minqty);
+                    decimal qty = unitObj.Qty ?? 0;
+                    decimal minqty = unitObj.MinQty ?? 0;
+                    minStock = qty * minqty;
                 }
                 var onCustomerOrderQty = getOnCustomerStockValuePerProduct(getAllSupplierProducts[i].Id, orderMaterials);
-                float finalStockValue = availableStockCount;
+                decimal finalStockValue = availableStockCount;
                 if (onCustomerOrderQty != 0 || onOrderQty != 0)
                 {
-                    availableStockCount = availableStockCount - (float)onCustomerOrderQty;
-                    finalStockValue = (finalStockValue + onOrderQty) - (float)onCustomerOrderQty;
+                    availableStockCount = availableStockCount - onCustomerOrderQty;
+                    finalStockValue = (finalStockValue + onOrderQty) - onCustomerOrderQty;
                 }
                 if (minStock != 0 && finalStockValue < minStock)
                 {
-                    packageProduct.OnCustomerOrder = (float)onCustomerOrderQty;
+                    packageProduct.OnCustomerOrder = onCustomerOrderQty;
                     packageProduct.Product = getAllSupplierProducts[i];
                     packageProduct.Product.Available = availableStockCount;
 
@@ -823,7 +823,7 @@ namespace Avalia.Urdal.API.Controllers
             return onCustomerOrder;
         }
 
-        private float getOnOrderedStockValuesPerProduct(int productId, IEnumerable<WarehouseOrderItem> warehouseOrderItems)
+        private decimal getOnOrderedStockValuesPerProduct(int productId, IEnumerable<WarehouseOrderItem> warehouseOrderItems)
         {
             var currentProductItems = warehouseOrderItems.Where(x => x.ProductId == productId).ToList();
             if (currentProductItems != null && currentProductItems.Count > 0)
