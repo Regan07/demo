@@ -697,7 +697,7 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"E{row}"].Value = "lokasjoner";
                 worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
                 row++;
-                float totalInventory = (float)Math.Round(inventory.TotalInventory, 2, MidpointRounding.AwayFromZero);
+                decimal totalInventory = Math.Round(inventory.TotalInventory, 2, MidpointRounding.AwayFromZero);
                 var totalInventoryValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(totalInventory, 2, MidpointRounding.AwayFromZero));
                 worksheet.Cells[$"B{row}"].Value = totalInventoryValue;
                 worksheet.Cells[$"B{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
@@ -739,17 +739,17 @@ namespace Avalia.Urdal.API.Services
                 row++;
                 worksheet.Cells[$"A{row}"].Value = item.ProductGroupName;
 
-                float costPrice = (float)Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
+                decimal costPrice = Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
                 var costPriceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPrice, 2, MidpointRounding.AwayFromZero));
                 worksheet.Cells[$"B{row}"].Value = costPriceValue;
                 worksheet.Cells[$"B{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                float inventoryTotal = (float)Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
+                decimal inventoryTotal = Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
                 var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2, MidpointRounding.AwayFromZero));
                 worksheet.Cells[$"C{row}"].Value = inventoryTotalValue;
                 worksheet.Cells[$"C{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                float inventoryDifference = (float)Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
+                decimal inventoryDifference = Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
                 var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
                 worksheet.Cells[$"D{row}"].Value = inventoryDifferenceValue;
                 worksheet.Cells[$"D{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
@@ -791,17 +791,17 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"F{row}"].Value = item.Location;
                 worksheet.Cells[$"G{row}"].Value = item.Available;
 
-                float costPrice = (float)Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
+                decimal costPrice = Math.Round(item.CostPrice, 2, MidpointRounding.AwayFromZero);
                 var costPriceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(costPrice, 2, MidpointRounding.AwayFromZero));
                 worksheet.Cells[$"H{row}"].Value = costPriceValue;
                 worksheet.Cells[$"H{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                float inventoryTotal = (float)Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
+                decimal inventoryTotal = Math.Round(item.TotalInventory, 2, MidpointRounding.AwayFromZero);
                 var inventoryTotalValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryTotal, 2, MidpointRounding.AwayFromZero));
                 worksheet.Cells[$"I{row}"].Value = inventoryTotalValue;
                 worksheet.Cells[$"I{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
 
-                float inventoryDifference = (float)Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
+                decimal inventoryDifference = Math.Round(item.Difference, 2, MidpointRounding.AwayFromZero);
                 var inventoryDifferenceValue = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(inventoryDifference, 2, MidpointRounding.AwayFromZero));
                 worksheet.Cells[$"J{row}"].Value = inventoryDifferenceValue;
                 worksheet.Cells[$"J{row}"].Style.HorizontalAlignment = ExcelHorizontalAlignment.Right;
