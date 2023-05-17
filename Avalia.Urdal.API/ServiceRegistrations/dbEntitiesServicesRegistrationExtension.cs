@@ -25,6 +25,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
+            
+            services.AddScoped<IDBRepository<BoligmappaConfiguration>, DBRepository<BoligmappaConfiguration>>();
+            services.AddScoped<IPDOData<BoligmappaConfiguration>, PDOData<BoligmappaConfiguration>>();
 
             services.AddScoped<IDBRepository<VismaBusinessApiConfiguration>, DBRepository<VismaBusinessApiConfiguration>>();
             services.AddScoped<IPDOData<VismaBusinessApiConfiguration>, PDOData<VismaBusinessApiConfiguration>>();
@@ -220,6 +223,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<EquipmentChecklist>, DBRepository<EquipmentChecklist>>();
             services.AddScoped<IPDOData<EquipmentChecklist>, PDOData<EquipmentChecklist>>();
+
+            services.AddScoped<IDBRepository<OfferChecklist>, DBRepository<OfferChecklist>>();
+            services.AddScoped<IPDOData<OfferChecklist>, PDOData<OfferChecklist>>();
 
             services.AddScoped<IDBRepository<CommonChecklist>, DBRepository<CommonChecklist>>();
             services.AddScoped<IPDOData<CommonChecklist>, PDOData<CommonChecklist>>();
@@ -504,6 +510,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<CustomerEearningAndDiscount>, DBRepository<CustomerEearningAndDiscount>>();
             services.AddScoped<IPDOData<CustomerEearningAndDiscount>, PDOData<CustomerEearningAndDiscount>>();
+
+            services.AddScoped<IDBRepository<ProjectEarningAndDiscount>, DBRepository<ProjectEarningAndDiscount>>();
+            services.AddScoped<IPDOData<ProjectEarningAndDiscount>, PDOData<ProjectEarningAndDiscount>>();
 
             services.AddScoped<IDBRepository<OrderEearningAndDiscount>, DBRepository<OrderEearningAndDiscount>>();
             services.AddScoped<IPDOData<OrderEearningAndDiscount>, PDOData<OrderEearningAndDiscount>>();

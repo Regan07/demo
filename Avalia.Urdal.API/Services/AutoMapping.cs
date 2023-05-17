@@ -60,6 +60,8 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Product, ProductSearchModel>();
             CreateMap<ProductSearchModel, Product>();
             CreateMap<ProjectsBudgetDashboardOverviewModel, BudgetViewModel>();
+            CreateMap<OrderChecklist, AllModuleChecklistCommonModule>();
+            CreateMap<OfferChecklist, AllModuleChecklistCommonModule>();
         }
     }
 }

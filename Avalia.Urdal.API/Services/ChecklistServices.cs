@@ -27,6 +27,7 @@ namespace Avalia.Urdal.API.Services
         string[] SurveyComponentValueKeys = new string[] { "question", "answer", "date", "signature", "comments" };
 
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<OfferChecklist> _offerChecklistRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
@@ -112,6 +113,26 @@ namespace Avalia.Urdal.API.Services
                         copied = true;
                         break;
                     case 4:
+                        var allOfferChecklists = await _offerChecklistRepository.GetAll();
+                        var offerChecklistsForCopy = allOfferChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                        foreach (var offerChecklist in offerChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(offerChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                offerChecklist.Id = 0;
+                                offerChecklist.Checklist_Id = newChecklistObj._id;
+                                offerChecklist.Status = null;
+                                offerChecklist.Created_On = DateTime.Now;
+                                offerChecklist.Created_By = UserId;
+                                offerChecklist.Updated_On = DateTime.Now;
+                                offerChecklist.Updated_By = UserId;
+                                await _offerChecklistRepository.Add(offerChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                    case 15:
                         var allInternalEquipmentChecklists = await _internalEquipmentChecklistRepository.GetAll();
                         var internalEquipmentChecklistsForCopy = allInternalEquipmentChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
                         foreach (var internalEquipmentChecklist in internalEquipmentChecklistsForCopy)

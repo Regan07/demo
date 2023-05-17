@@ -64,5 +64,41 @@ namespace Avalia.Urdal.API.Models
 
         public bool UpdateOrderOverview { get; set; }
     }
+    public class OfferChecklistViewModel : OrderEquipmentChecklist
+    {
+        public string Offer_SharePoint_Id { get; set; }
+        public int Offer_Id { get; set; }
+        public string Offer_Name { get; set; }
+        public int? Offer_Number { get; set; }
+
+    }
+    public class AllModulesChecklists : OfferChecklistViewModel
+    {
+
+    }
+
+    public class AllModuleChecklistCommonModule
+    {
+        public int Id { get; set; }
+        public int Order_Id { get; set; }
+        public int Offer_Id { get; set; }
+        public string Checklist_Id { get; set; }
+        public string Name { get; set; }
+        public string Form_Id { get; set; }
+        public DateTime? Updated_On { get; set; }
+        public int? Updated_By { get; set; }
+        public int? Status { get; set; }
+        public string SharePoint_Id { get; set; }
+        public bool? IncludeFillAndDrain { get; set; }
+        public int? Checklist_Template_Id { get; set; }
+        public bool? NameEdited { get; set; }
+        public string AzureSharePath { get; set; }
+        public bool? Is_Approved { get; set; }
+        public int? Created_By { get; set; }
+        public DateTime? Created_On { get; set; }
+        public bool? HasOpenDeviation { get; set; }
+        public decimal? ChecklistProgressPercentage { get; set; }
+        public int? DeviationId { get; set; }
+    }
 
 }

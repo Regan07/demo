@@ -523,7 +523,7 @@ namespace Avalia.Urdal.API.Services
                 roundingAccountLine.creditTaxCode = 0;
                 roundingAccountLine.debitTaxCode = 0;
 
-                if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
+                if (roundValue > 0)
                 {
                     roundingAccountLine.voucherType = configModel.InvoiceVoucherType ?? 0;
                     roundingAccountLine.text = configModel.InvoiceVoucherName;
@@ -532,7 +532,7 @@ namespace Avalia.Urdal.API.Services
                     roundingAccountLine.creditTaxCode = 0;
 
                 }
-                else if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+                else if (roundValue < 0)
                 {
                     roundingAccountLine.voucherType = configModel.CreditNoteVoucherType ?? 0;
                     roundingAccountLine.text = configModel.CreditNoteVoucherName;

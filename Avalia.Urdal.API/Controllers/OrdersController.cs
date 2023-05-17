@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderHistory> _orderHistoriesRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
+        private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
@@ -96,6 +97,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
+            IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<ProductionOrder> productionOrderRepository,
@@ -135,6 +137,7 @@ namespace Avalia.Urdal.API.Controllers
             _smtpMailboxServices = smtpMailboxServices;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _orderEarningAndDiscountRepository = orderEarningAndDiscountRepository;
+            _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _documentManagementServices = documentManagementServices;
             _invoicesRepository = invoicesRepository;
             _orderOverviewRepository = orderOverviewRepository;
@@ -708,8 +711,8 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
-            // clone the earnings and discounts from customer
-            cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+            // clone the earnings and discounts from project
+            cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
 
             //do auto add products
             if (buildingObj == null && building_id != 0)
@@ -834,11 +837,11 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-        private async void cloneEarningAndDiscountsFromCustomer(int orderId, int customerId)
+        private async void cloneEarningAndDiscountsFromProject(int orderId, int projectId)
         {
-            if (customerId > 0)
+            if (projectId > 0)
             {
-                var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
+                var customerEarningAndDiscounts = await _projectEarningAndDiscountRepository.GetMultiple(x => x.ProjectId == projectId);
                 if (customerEarningAndDiscounts.Count() > 0)
                 {
                     var orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
@@ -1044,8 +1047,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = await _dBRepository.Add(obj);
 
-                    // clone the earnings and discounts from customer
-                    cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                    // clone the earnings and discounts from project
+                    cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
 
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
@@ -1358,8 +1361,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = await _dBRepository.Add(obj);
 
-                    // clone the earnings and discounts from customer
-                    cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                    // clone the earnings and discounts from project
+                    cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
 
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, item);

@@ -55,8 +55,8 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpGet]
-        [Route("get_all_order_equipment_checklists")]
-        public async Task<ActionResult<List<OrderEquipmentChecklist>>> GetAllOrderAndEquipmentChecklists(
+        [Route("get_all_module_checklists")]
+        public async Task<ActionResult<List<AllModulesChecklists>>> GetAllModuleChecklists(
             [FromServices] IDBRepository<Equipment> equipmentRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
@@ -65,27 +65,36 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             [FromServices] IDBRepository<DrainFill> drainFillRepository,
             [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<Offer> offerRepository,
+            [FromServices] IDBRepository<OfferChecklist> offerChecklistsRepository,
             [FromServices] IDBRepository<Product> productsRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IDBRepository<Event> eventRepository,
             [FromServices] IAuthServices authServices,
             [FromServices] IMapper mapper)
         {
-            List<OrderEquipmentChecklist> checklists = new List<OrderEquipmentChecklist>();
+            List<AllModulesChecklists> checklists = new List<AllModulesChecklists>();
             var userId = authServices.GetUserId();
             /*Take all checklist template items*/
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var orderChecklists = await _dBRepository.GetAll();
+            var offerChecklists = await offerChecklistsRepository.GetAll();
+
+            List<AllModuleChecklistCommonModule> allModuleChecklists = new List<AllModuleChecklistCommonModule>();
+            allModuleChecklists.AddRange(mapper.Map<List<AllModuleChecklistCommonModule>>(orderChecklists));
+            allModuleChecklists.AddRange(mapper.Map<List<AllModuleChecklistCommonModule>>(offerChecklists));
+
             var users = await usersRepository.GetAll();
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
             var allProducts = await productsRepository.GetAll();
             var allOrders = await orderRepository.GetAll();
+            var allOffers = await offerRepository.GetAll();
             var allDeviations = await eventRepository.GetAll();
 
-            foreach (var item in orderChecklists)
+            foreach (var item in allModuleChecklists)
             {
-                OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                AllModulesChecklists checklist = new AllModulesChecklists();
                 checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
                 checklist.Checklist_Id = item.Checklist_Id;
                 checklist.Form_Id = item.Form_Id;
@@ -93,6 +102,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Id = item.Id;
                 checklist.Name = item.Name;
                 checklist.Order_Id = item.Order_Id;
+                checklist.Offer_Id = item.Offer_Id;
 
                 var orderObj = allOrders.FirstOrDefault(x => x.Id == item.Order_Id);
                 if (orderObj != null)
@@ -100,6 +110,14 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Order_Number = orderObj.Number;
                     checklist.Order_Name = orderObj.Name;
                     checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
+                }
+
+                var offerObj = allOffers.FirstOrDefault(x => x.Id == item.Offer_Id);
+                if (offerObj != null)
+                {
+                    checklist.Offer_Number = offerObj.Number;
+                    checklist.Offer_Name = offerObj.Name;
+                    checklist.Is_User_Included_In_Order = offerObj.ProjectLead_Id == userId;
                 }
                 checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                 checklist.NameEdited = item.NameEdited;
@@ -151,7 +169,7 @@ namespace Avalia.Urdal.API.Controllers
             var equipments = await equipmentRepository.GetAll();
             foreach (var item in equipmentChecklists)
             {
-                OrderEquipmentChecklist checklist = new OrderEquipmentChecklist();
+                AllModulesChecklists checklist = new AllModulesChecklists();
                 checklist.ChecklistModule = (int)ModuleIdConstants.EQUIPMENT;//equipment
                 checklist.Checklist_Id = item.Checklist_Id;
                 checklist.Form_Id = item.Form_Id;
@@ -180,6 +198,11 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
                     }
 
+                    var offerObj = allOffers.FirstOrDefault(x => x.Id == item.Offer_Id);
+                    if (offerObj != null)
+                    {
+                        checklist.Is_User_Included_In_Order = offerObj.ProjectLead_Id == userId; ;
+                    }
 
                     var modelObj = models.FirstOrDefault(x => x.Id == equipmentObj.Model_Id);
                     if (modelObj != null)
@@ -193,6 +216,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 checklist.Order_Id = item.Order_Id ?? 0;
+                checklist.Offer_Id = item.Offer_Id ?? 0;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
