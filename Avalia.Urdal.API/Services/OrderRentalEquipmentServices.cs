@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Services
                         rentalProduct.RentalId = newObj.Id;
 
                         // Get product price and set it!
-                        var productObj = allProducts.First(x => x.Id == product.ProductId);
+                        var productObj = allProducts.FirstOrDefault(x => x.Id == product.ProductId);
                         if (productObj != null && productObj.SalesPrice != null)
                         {
                             rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
