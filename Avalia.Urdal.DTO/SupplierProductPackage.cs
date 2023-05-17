@@ -14,5 +14,6 @@
         public string CurrencyName { get; set; }
         public float? Discounted { get; set; }
         public string SupplierArticleNumber { get; set; }
+        public bool ProductWorkflow_Is_Generate_Win { get; set; }
     }
 }

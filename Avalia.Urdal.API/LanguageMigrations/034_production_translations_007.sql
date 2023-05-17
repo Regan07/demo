@@ -742,3 +742,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
  BEGIN
  	 INSERT [dbo].[Translation] ([SectionKey], [Key],[En_Value], [No_Value], [Po_Value]) VALUES (N'settings', N'prefixForwin', N'Prefix for WIN', N'Prefix for WIN', N'Prefix for WIN')
  END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'copyWin')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'product', N'copyWin', N'Copy WIN', N'Kopier WIN', N'Copy WIN')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'hasLabelPrintingOnProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'production', N'hasLabelPrintingOnProduct', N'Has label printing on product?', N'Has label printing on product?', N'Has label printing on product?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'akonto')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'production', N'akonto', N'Akonto exc.VAT', N'Akonto u/MVA', N'Akonto exc.VAT')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'production' AND [Key] = 'prodDisplayIn')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value]) VALUES (N'production', N'prodDisplayIn', N'Prod. display in', N'Prod. display in', N'Prod. display in')
+END;

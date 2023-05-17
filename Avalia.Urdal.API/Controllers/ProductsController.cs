@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
+        private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IConfiguration _configuration;
         public ProductsController(IDBRepository<Product> dBRepository,
             IDBRepository<ProductAttachment> productAttachmentRepository,
@@ -55,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
+            IDBRepository<ProductWorkFlow> productWorkflowRepository,
             ISyncForIntegrations syncForIntegrations,
             IConfiguration configuration)
         {
@@ -70,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyListRepository = currencyListRepository;
             _unitMatrixRepository = unitMatrixRepository;
             _syncForIntegrations = syncForIntegrations;
+            _productWorkflowRepository = productWorkflowRepository;
         }
 
         [HttpGet]
@@ -80,12 +83,22 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Product>> Get(int id)
+        public async Task<ActionResult<ProductWithWorkFlow>> Get(int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return obj;
+                var product = JsonConvert.SerializeObject(obj);
+                var productObj = JsonConvert.DeserializeObject<ProductWithWorkFlow>(product);
+                if (productObj.Workflow_Id != null && productObj.Workflow_Id != 0)
+                {
+                    var workFlowObj = await _productWorkflowRepository.GetSingle(x => x.Id == productObj.Workflow_Id);
+                    if (workFlowObj != null)
+                    {
+                        productObj.ProductWorkflow_States = workFlowObj.States;
+                    }
+                }
+                return productObj;
             }
             else
             {
@@ -1026,7 +1039,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 //  pdfText.Append("^XZ");
 
-                var rootPath = Path.Combine(_configuration["FilesStorageLocation"], "pdf_files");
+                var tempPath = CommonHelper.GetTempFolderPath();
+                string rootPath = tempPath + $"pdf_files/";
                 if (!Directory.Exists(rootPath))
                 {
                     Directory.CreateDirectory(rootPath);

@@ -7,6 +7,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
@@ -141,6 +142,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("get_package_products/{id}/{supplierId}")]
         public async Task<ActionResult<List<PackageProduct>>> GetPackageProducts(int id, int supplierId,
             [FromServices] IDBRepository<ProductSupplier> productSuppliers,
+            [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
             [FromServices] IDBRepository<CurrencyList> currencyList)
         {
             List<PackageProduct> listOfProducts = new List<PackageProduct>();
@@ -149,6 +151,7 @@ namespace Avalia.Urdal.API.Controllers
             var products = await _productsManipulation.GetAll();
             var productSuppliersObj = await productSuppliers.GetAll();
             var currencyListsObj = await currencyList.GetAll();
+            var allWorkflows = await productWorkflowRepository.GetAll();
 
             for (int i = 0; i < objs.Count; i++)
             {
@@ -157,7 +160,18 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (getProduct != null)
                 {
-                    product.Product = getProduct;
+                    var productSerialize = JsonConvert.SerializeObject(getProduct);
+                    ProductWithWorkflowWIN productObj = JsonConvert.DeserializeObject<ProductWithWorkflowWIN>(productSerialize);
+
+                    var isGenerateWIN = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+                    if (isGenerateWIN != null && isGenerateWIN.Is_Generate_WIN != null && (bool)isGenerateWIN.Is_Generate_WIN)
+                    {
+                        productObj.ProductWorkflow_Is_Generate_Win = true;
+                    } else
+                    {
+                        productObj.ProductWorkflow_Is_Generate_Win = false;
+                    }
+                    product.Product = productObj;
                     var getSupplier = productSuppliersObj.FirstOrDefault(x => x.ProductId == getProduct.Id && x.SupplierId == supplierId);
                     if (getSupplier != null)
                     {

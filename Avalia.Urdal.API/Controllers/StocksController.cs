@@ -10,6 +10,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -590,6 +591,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet("get_available_products_by_supplier/{supplierId}/{isMainSupplier}")]
         public async Task<ActionResult<List<PackageProduct>>> GetAvailableProducts(int supplierId, int isMainSupplier,
             [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
             [FromServices] IDBRepository<UnitMatrix> unitmatricesRepository,
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
             [FromServices] IDBRepository<CurrencyList> currencyListRepository,
@@ -602,6 +604,7 @@ namespace Avalia.Urdal.API.Controllers
                 getProductSuppliers = getProductSuppliers.Where(x => x.IsMain).ToList();
             }
             var allProducts = await productsRepository.GetAll();
+            var allWorkflows = await productWorkflowRepository.GetAll();
             List<int> allProductIds = new List<int>();
             if (getProductSuppliers != null && getProductSuppliers.Count() > 0)
             {
@@ -643,6 +646,8 @@ namespace Avalia.Urdal.API.Controllers
             List<PackageProduct> getProductWithMinStock = new List<PackageProduct>();
             for (int i = 0; i < getAllSupplierProducts.Count; i++)
             {
+                var productSerialize = JsonConvert.SerializeObject(getAllSupplierProducts[i]);
+                ProductWithWorkflowWIN productObj = JsonConvert.DeserializeObject<ProductWithWorkflowWIN>(productSerialize);
                 PackageProduct packageProduct = new PackageProduct();
                 var stockObjs = getStockData.Where(x => x.ProductId == getAllSupplierProducts[i].Id);
                 float availableStockCount = stockObjs.Sum(x => x.OnStock);
@@ -664,7 +669,16 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (minStock != 0 && finalStockValue <= minStock)
                 {
-                    packageProduct.Product = getAllSupplierProducts[i];
+                    var isGenerateWIN = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+                    if (isGenerateWIN != null && isGenerateWIN.Is_Generate_WIN != null && (bool)isGenerateWIN.Is_Generate_WIN)
+                    {
+                        productObj.ProductWorkflow_Is_Generate_Win = true;
+                    }
+                    else
+                    {
+                        productObj.ProductWorkflow_Is_Generate_Win = false;
+                    }
+                    packageProduct.Product = productObj;
                     packageProduct.Product.Available = availableStockCount;
                     var getSupplier = getProductSuppliers.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id && x.SupplierId == supplierId);
                     if (getSupplier != null)
@@ -688,6 +702,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_available_products_for_low_stock_proposal/")]
         public async Task<ActionResult<List<PackageProductWithSupplierName>>> GetAvailableProducts(
             [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<ProductWorkFlow> productWorkflowRepository,
             [FromServices] IDBRepository<UnitMatrix> unitmatricesRepository,
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepository,
             [FromServices] IDBRepository<CurrencyList> currencyListRepository,
@@ -706,6 +721,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var allProducts = await productsRepository.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
+            var allWorkflows = await productWorkflowRepository.GetAll();
             List<int> allProductIds = new List<int>();
             List<int> totalProductIds = new List<int>();
 
@@ -756,6 +772,8 @@ namespace Avalia.Urdal.API.Controllers
 
             for (int i = 0; i < getAllSupplierProducts.Count; i++)
             {
+                var productSerialize = JsonConvert.SerializeObject(getAllSupplierProducts[i]);
+                ProductWithWorkflowWIN productObj = JsonConvert.DeserializeObject<ProductWithWorkflowWIN>(productSerialize);
                 PackageProductWithSupplierName packageProduct = new PackageProductWithSupplierName();
                 var stockObjs = getStockData.Where(x => x.ProductId == getAllSupplierProducts[i].Id);
                 float availableStockCount = stockObjs.Sum(x => x.OnStock);
@@ -778,7 +796,16 @@ namespace Avalia.Urdal.API.Controllers
                 if (minStock != 0 && finalStockValue < minStock)
                 {
                     packageProduct.OnCustomerOrder = (float)onCustomerOrderQty;
-                    packageProduct.Product = getAllSupplierProducts[i];
+                    var isGenerateWIN = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+                    if (isGenerateWIN != null && isGenerateWIN.Is_Generate_WIN != null && (bool)isGenerateWIN.Is_Generate_WIN)
+                    {
+                        productObj.ProductWorkflow_Is_Generate_Win = true;
+                    }
+                    else
+                    {
+                        productObj.ProductWorkflow_Is_Generate_Win = false;
+                    }
+                    packageProduct.Product = productObj;
                     packageProduct.Product.Available = availableStockCount;
 
                     var getSupplier = getProductSuppliers.FirstOrDefault(x => x.ProductId == getAllSupplierProducts[i].Id);

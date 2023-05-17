@@ -1210,6 +1210,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DefaultCurrency { get; set; }
         public virtual string TenantTemplate { get; set; }
         public virtual int? Equipment_Default_ServiceInterval { get; set; }
+        public virtual bool? HasLabelPrintingOnProduct { get; set; }
     }
 
     /// <summary>
@@ -2847,8 +2848,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float? In_Production { get; set; }
-        public virtual float? Produced { get; set; }
+        public virtual decimal? In_Production { get; set; }
+        public virtual decimal? Produced { get; set; }
         public virtual string Status { get; set; }
         public virtual DateTime? Date_On { get; set; }
         public virtual int? User_Id { get; set; }
@@ -2861,7 +2862,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Is_Defect_Product { get; set; }
         public virtual string Defect_Comments { get; set; }
         public virtual string BatchNumber { get; set; }
-        public virtual double? Sold_Qty { get; set; }
+        public virtual decimal? Sold_Qty { get; set; }
     }
 
     /// <summary>
@@ -2940,8 +2941,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ProductionOrderItem_Id { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float? In_Production { get; set; }
-        public virtual float? Produced { get; set; }
+        public virtual decimal? In_Production { get; set; }
+        public virtual decimal? Produced { get; set; }
         public virtual string Status { get; set; }
         public virtual DateTime? Date_On { get; set; }
         public virtual int? User_Id { get; set; }
@@ -3066,8 +3067,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Order_Id { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float? Quantity { get; set; }
-        public virtual float? Remaining_Qty { get; set; }
+        public virtual decimal? Quantity { get; set; }
+        public virtual decimal? Remaining_Qty { get; set; }
         public virtual string Comments { get; set; }
         public virtual DateTime? Started_On { get; set; }
     }
@@ -3381,6 +3382,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual long? TwentyFour7Id { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
+        public virtual DateTime? PaidOn { get; set; }
+        public virtual int? PaidBy { get; set; }
     }
 
     /// <summary>
@@ -3484,7 +3487,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ReturnProduction_Id { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float? Qty { get; set; }
+        public virtual decimal? Qty { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? WarehouseId { get; set; }
         public virtual int? LocationId { get; set; }
@@ -4774,6 +4777,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AvailableForChecklist { get; set; }
         public virtual int? VatCode { get; set; }
         public virtual int? Operation_Type { get; set; }
+        public virtual int? ProdDisplayWorkColumn { get; set; }
     }
 
     /// <summary>
@@ -4899,10 +4903,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Date { get; set; }
         public virtual string Transaction_Type { get; set; }
         public virtual int Product_Id { get; set; }
-        public virtual float Weight { get; set; }
-        public virtual float Qty_Change { get; set; }
-        public virtual float Stock_Before { get; set; }
-        public virtual float Stock_After { get; set; }
+        public virtual decimal? Weight { get; set; }
+        public virtual decimal? Qty_Change { get; set; }
+        public virtual decimal? Stock_Before { get; set; }
+        public virtual decimal? Stock_After { get; set; }
         public virtual int? Transaction_Ref_Id { get; set; }
     }
 

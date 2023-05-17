@@ -9,10 +9,15 @@ namespace Avalia.Urdal.API.Models
         public ProductSupplier supplier { get; set; }
     }
 
+    public class ProductWithWorkflowWIN : Product
+    {
+        public bool ProductWorkflow_Is_Generate_Win { get; set; }
+    }
+
     public class PackageProduct
     {
         public string SupplierCurrency { get; set; }
-        public Product Product { get; set; }
+        public ProductWithWorkflowWIN Product { get; set; }
         public float SupplierDiscount { get; set; }
         public int SupplierId { get; set; }
         public bool IsMainSupplier { get; set; }

@@ -37,4 +37,9 @@ namespace Avalia.Urdal.API.Models
         public ProductGroup ProductGroup { get; set; }
         public Customer Supplier { get; set; }
     }
+
+    public class ProductWithWorkFlow : Product
+    {
+        public string ProductWorkflow_States { get; set; }
+    }
 }

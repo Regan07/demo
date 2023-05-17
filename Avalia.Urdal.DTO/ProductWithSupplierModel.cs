@@ -15,6 +15,7 @@ namespace Avalia.Urdal.DTO
         public string AlternativeProductNumber_2 { get; set; }
         public bool IsMain { get; set; }
         public int? Group_Id { get; set; }
+        public bool ProductWorkflow_Is_Generate_Win { get; set; }
     }
 
     public class ProductWithSupplierModelFilter

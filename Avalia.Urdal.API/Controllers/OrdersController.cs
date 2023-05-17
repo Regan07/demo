@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -59,6 +60,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderEearningAndDiscount> _orderEarningAndDiscountRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
+        private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
+        private readonly IDBRepository<ProductionProduct> _productionProductRepository;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -95,6 +98,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<ProductionOrder> productionOrderRepository,
+            IDBRepository<ProductionProduct> productionProductRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
@@ -135,6 +140,8 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewRepository = orderOverviewRepository;
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
+            _productionOrderRepository = productionOrderRepository;
+            _productionProductRepository = productionProductRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
             _mapper = mapper;
@@ -1113,6 +1120,55 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return description;
+        }
+
+        [HttpGet]
+        [Route("create_production_order_from_sales/{order_id}")]
+        public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int order_id,
+            [FromServices] IProductionOrderServices productionOrderServices,
+            [FromServices] ISharePointFolderServices sharePointFolderServices)
+        {
+            var orderObj = await _dBRepository.GetById(order_id);
+            if (orderObj == null)
+            {
+                return NotFound();
+            }
+            var orderOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id && x.Product_Id != null && x.Product_Id > 0);
+            //var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
+            //if (customerObj != null)
+            //{
+            //    if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
+            //    {
+            //        customerObj = await _customerRepository.GetById(customerObj.Company_Id ?? 0);
+            //    }
+            //}
+
+            ProductionOrder productionOrder = new ProductionOrder();
+            productionOrder.Number = await productionOrderServices.GetOrderNumber();
+            productionOrder.Status = Constants.ORDER_STATE_DRAFT;
+            productionOrder.Order_Date = orderObj.StartDate;
+            productionOrder.Start_Date = orderObj.StartDate;
+            productionOrder.End_Date = orderObj.EndDate;
+            productionOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+            productionOrder.SaleOrderId = orderObj.Id;
+            //sync to sharepoint
+            productionOrder = await sharePointFolderServices.SyncProductionOrderFolderAsync(productionOrder);
+            var newObj = await _productionOrderRepository.Add(productionOrder);
+            if (orderOverviewList != null)
+            {
+                // create productionproducts from sales order materials                       
+                foreach (var material in orderOverviewList)
+                {
+                    ProductionProduct product = new ProductionProduct();
+                    product.Product_Id = material.Product_Id ?? 0;
+                    product.Order_Id = newObj.Id;
+                    product.Quantity = material.Qty;
+                    product.Remaining_Qty = 0;
+                    await _productionProductRepository.Add(product);
+                }
+            }
+
+            return null;
         }
 
 
