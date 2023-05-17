@@ -15,8 +15,8 @@ namespace Avalia.Urdal.DTO
         public string Comments { get; set; }
         public DateTime? Start_Date { get; set; }
         public DateTime? End_Date { get; set; }
-        public float? Amount { get; set; }
-        public float? Break_Hr { get; set; }
+        public decimal? Amount { get; set; }
+        public decimal? Break_Hr { get; set; }
         public string Location { get; set; }
         public DateTime? Created_At { get; set; }
         public DateTime? Updated_At { get; set; }
@@ -38,7 +38,7 @@ namespace Avalia.Urdal.DTO
         public string EmployeeName { get; set; }
         public string AbsenceTypeName { get; set; }
         public string State_Name { get; set; }
-        public float? To_Invoice { get; set; }
+        public decimal? To_Invoice { get; set; }
         public int? Invoice_Id { get; set; }
         public string CustomerName { get; set; }
         public int? CustomerId { get; set; }

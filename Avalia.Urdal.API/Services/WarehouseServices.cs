@@ -369,7 +369,8 @@ namespace Avalia.Urdal.API.Services
                     // tax column
                     row++;
                     worksheet.Cells[$"{columns[totalColumnStartIndex]}{row}"].Value = "VAT 25%";
-                    var vatValue = sumVal * 0.25; // 25%
+                    decimal percentage = 0.25M;
+                    var vatValue = sumVal * percentage; // 25%
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 1]}{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(vatValue, true);
                     worksheet.Cells[$"{columns[totalColumnStartIndex + 2]}{row}"].Value = defaultCurrency;
 
@@ -657,7 +658,7 @@ namespace Avalia.Urdal.API.Services
                             placeholdersTobeReplaced.Add("{headers}", headerString);
 
                             string contentString = string.Empty;
-                            float grandTotal = 0;
+                            decimal grandTotal = 0;
 
                             foreach (var item in currentOrderItems)
                             {
@@ -679,9 +680,9 @@ namespace Avalia.Urdal.API.Services
                                     }
 
                                     string supplierNumber = string.Empty;
-                                    float discountedPrice = 0;
-                                    float totalQty = 0;
-                                    float totalPrice = 0;
+                                    decimal discountedPrice = 0;
+                                    decimal totalQty = 0;
+                                    decimal totalPrice = 0;
                                     string productCurrencyName = string.Empty;
                                     var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id && x.SupplierId == order.SupplierId);
                                     if (productSupplier == null)
@@ -699,7 +700,7 @@ namespace Avalia.Urdal.API.Services
                                             productCurrencyName = currency.Name;
                                         }
                                         totalQty = (item.Qty * item.UnitQty) ?? 0;
-                                        totalPrice = (float)Math.Round(totalQty * discountedPrice, 2, MidpointRounding.AwayFromZero);
+                                        totalPrice = Math.Round(totalQty * discountedPrice, 2, MidpointRounding.AwayFromZero);
                                         grandTotal = grandTotal + totalPrice;
                                     }
 
@@ -959,7 +960,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    orderItemsModel.DiscountedPrice = item.CostPrice != null ? (float)item.CostPrice : 0;
+                    orderItemsModel.DiscountedPrice = item.CostPrice ?? 0;
                     var productSupplier = allProductSuppliers.FirstOrDefault(x => x.ProductId == product.Id && x.SupplierId == orderObj.SupplierId && x.CurrencyId > 0);
                     if (productSupplier == null)
                     {
@@ -983,11 +984,11 @@ namespace Avalia.Urdal.API.Services
 
                 var totalOrdered = (item.Qty * item.UnitQty) ?? 0;
                 // calculate with discount
-                float discountedPrice = orderItemsModel.DiscountedPrice;
-                float discounted = 0;
+                decimal discountedPrice = orderItemsModel.DiscountedPrice;
+                decimal discounted = 0;
                 if (item.Discount != null && item.Discount > 0)
                 {
-                    float discount = (float)item.Discount;
+                    decimal discount = item.Discount ?? 0;
                     discounted = (discountedPrice - ((discountedPrice * discount) / 100));
                     if (discounted != 0)
                     {
@@ -995,7 +996,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
+                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
 
                 var productObj = allStocks.FirstOrDefault(x => x.ProductId == item.ProductId && x.WarehouseId == orderObj.WarehouseId);
                 if (productObj != null)
@@ -1042,7 +1043,7 @@ namespace Avalia.Urdal.API.Services
                     viewModel.UnitQty = receivedOrder.UnitQty;
                     viewModel.LocationId = receivedOrder.LocationId;
 
-                    viewModel.ReceivedQty = (float)((float)viewModel.ReceivedQty > 0 ? (float)viewModel.ReceivedQty / (viewModel.UnitQty != null ? viewModel.UnitQty : 1) : 0);
+                    viewModel.ReceivedQty = (decimal)(viewModel.ReceivedQty > 0 ? viewModel.ReceivedQty / (viewModel.UnitQty != null ? viewModel.UnitQty : 1) : 0);
                     var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
                     if (locationObj != null)
                     {
@@ -1135,18 +1136,18 @@ namespace Avalia.Urdal.API.Services
                 var totalOrdered = (orderItemsModel.Qty * orderItemsModel.UnitQty) ?? 0;
 
                 // calculate with discount
-                float discountedPrice = orderItemsModel.DiscountedPrice;
-                float discounted = 0;
+                decimal discountedPrice = orderItemsModel.DiscountedPrice;
+                decimal discounted = 0;
                 if (item.Discount != null && item.Discount > 0)
                 {
-                    float discount = (float)item.Discount;
+                    decimal discount = item.Discount ?? 0;
                     discounted = (discountedPrice - ((discountedPrice * discount) / 100));
                     if (discounted != 0)
                     {
                         discountedPrice = discounted;
                     }
                 }
-                orderItemsModel.TotalPrice = (float)Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
+                orderItemsModel.TotalPrice = Math.Round(totalOrdered * discountedPrice, 2, MidpointRounding.AwayFromZero);
 
                 if (productSupplier != null && productSupplier.CurrencyId > 0)
                 {
@@ -1185,7 +1186,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var receivedOrder in receivedOrders)
                 {
                     var viewModel = _mapper.Map<WarehouseReceivedOrderViewModel>(receivedOrder);
-                    viewModel.ReceivedQty = (float)((float)viewModel.ReceivedQty > 0 ? (float)viewModel.ReceivedQty / (viewModel.UnitQty != null ? viewModel.UnitQty : 1) : 0);
+                    viewModel.ReceivedQty = (decimal)(viewModel.ReceivedQty > 0 ? viewModel.ReceivedQty / (viewModel.UnitQty != null ? viewModel.UnitQty : 1) : 0);
                     var locationObj = allLocations.FirstOrDefault(x => x.Id == viewModel.LocationId);
                     if (locationObj != null)
                     {
@@ -1381,7 +1382,7 @@ namespace Avalia.Urdal.API.Services
                             warehouseOrderItem.OrderId = warehouseOrder.Id;
                             warehouseOrderItem.ProductId = (int)item.Product_Id;
                             decimal qty = item.Qty ?? 0;
-                            warehouseOrderItem.Qty = (float)qty;
+                            warehouseOrderItem.Qty = qty;
                             if (item.Unit_Id != null)
                             {
                                 var unitMatrixObj = unitMatrixes.FirstOrDefault(x => x.UnitId != null && x.UnitId == item.Unit_Id && x.ProductId != null && x.ProductId == item.Product_Id);
@@ -1391,8 +1392,8 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                             decimal costPrice = item.Net_Price ?? 0;
-                            warehouseOrderItem.CostPrice = (float)costPrice;
-                            warehouseOrderItem.CostPriceNOK = (float)costPrice;
+                            warehouseOrderItem.CostPrice = costPrice;
+                            warehouseOrderItem.CostPriceNOK = costPrice;
                             warehouseOrderItem.ProductNumber = item.Number;
                             warehouseOrderItem.ProductText = item.Description;
                             warehouseOrderItem.SaleOrderId = saleOrderObj.Id;
@@ -1412,11 +1413,11 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private float? calculateOnStockPerBatchNumber(IEnumerable<WarehouseReceivedOrder> allReceivedOrderItems,
+        private decimal? calculateOnStockPerBatchNumber(IEnumerable<WarehouseReceivedOrder> allReceivedOrderItems,
             string batchNumber,
             int product_id, int warehouse_id, int location_id)
         {
-            float? onStock = 0;
+            decimal? onStock = 0;
             var getBatchNumbers = allReceivedOrderItems.Where(x => !string.IsNullOrEmpty(x.BatchNumber) && x.ProductId == product_id
             && x.BatchNumber == batchNumber
             && x.WarehouseId == warehouse_id && x.LocationId == location_id);

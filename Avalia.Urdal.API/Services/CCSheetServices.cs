@@ -510,7 +510,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
                     row += 1;
-                    float totalSum = 0;
+                    decimal totalSum = 0;
                     if (obj.Stocks != null && obj.Stocks.Count() > 0)
                     {
                         totalSum = obj.Stocks.Sum(x => (x.Counted ?? 0) * (x.SalesPrice ?? 0));
@@ -622,16 +622,16 @@ namespace Avalia.Urdal.API.Services
                 var getProductObj = allProducts.FirstOrDefault(x => x.Id == item.Key.ProductId);
                 if (getProductObj != null)
                 {
-                    float costValue = 0;
-                    float productStock = 0;
+                    decimal costValue = 0;
+                    decimal productStock = 0;
                     foreach (var currentReceivedItem in item)
                     {
-                        float receivedQties = currentReceivedItem.ReceivedQty;
-                        float adjustedQties = currentReceivedItem.AdjustedQty != null ? (float)currentReceivedItem.AdjustedQty : 0;
+                        decimal receivedQties = currentReceivedItem.ReceivedQty;
+                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
                         var stock = receivedQties + adjustedQties;
                         if (stock != 0)
                         {
-                            float costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
+                            decimal costPrice = currentReceivedItem.CostPriceNOK ?? 0; // getProduct.CostPrice ?? 0;//for updating on live //  
                             costValue = costValue + (stock * costPrice);
                             productStock = productStock + stock;
                         }
@@ -648,7 +648,7 @@ namespace Avalia.Urdal.API.Services
                         sheetItem.Created_By = userId;
                         sheetItem.Created_On = DateTime.Now;
 
-                        sheetItem.SalesPrice = (float)Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
+                        sheetItem.SalesPrice = Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
 
                         if (checkProductGroupCondition)
                         {

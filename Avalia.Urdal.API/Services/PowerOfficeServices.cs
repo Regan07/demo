@@ -1182,7 +1182,7 @@ namespace Avalia.Urdal.API.Services
                             }
                             if(vatIds.Count > 0)
                             {
-                                var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == (float)item.Vat && vatIds.Contains(x.Id));
+                                var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == item.Vat && vatIds.Contains(x.Id));
                                 if(taxObj != null && taxObj.VatCode != null)
                                 {
                                     invoiceItem.VatCode = taxObj.VatCode.ToString();

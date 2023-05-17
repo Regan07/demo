@@ -447,7 +447,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_break_hours_of_the_day")]
-        public async Task<ActionResult<float>> GetBreakHours(int userId, DateTime date)
+        public async Task<ActionResult<decimal>> GetBreakHours(int userId, DateTime date)
         {
             var _toatlWorrkingHours = await _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == date.Date);
             var _breakHours = _toatlWorrkingHours.Sum(x => x.Break_Hr);
@@ -480,7 +480,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.Amount == 0)
             {
                 var calculateHours = (Convert.ToDateTime(obj.End_Date) - Convert.ToDateTime(obj.Start_Date));
-                obj.Amount = (float)calculateHours.TotalHours;
+                obj.Amount = (decimal)calculateHours.TotalHours;
                 obj.To_Invoice = obj.Amount;
             }
 
@@ -534,7 +534,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var userId = _authServices.GetUserId();
-                float? oldToInvoice = obj.To_Invoice;
+                decimal? oldToInvoice = obj.To_Invoice;
 
                 var newObj = await _dBRepository.Update(obj, parameters);
 
@@ -555,7 +555,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.Amount == 0)
                 {
                     var calculateHours = (Convert.ToDateTime(newObj.End_Date) - Convert.ToDateTime(newObj.Start_Date));
-                    newObj.Amount = (float)calculateHours.TotalHours;
+                    newObj.Amount = (decimal)calculateHours.TotalHours;
                     newObj.To_Invoice = newObj.Amount;
                 }
                 if (newObj.AbsenceType_Id != null && newObj.AbsenceType_Id > 0)
@@ -676,7 +676,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     obj.Updated_At = DateTime.Now;
                     obj.Updated_By = userId;
-                    float? oldToInvoice = obj.To_Invoice;
+                    decimal? oldToInvoice = obj.To_Invoice;
                     var newObj = await _dBRepository.Update(obj, parameters);
 
                     if (oldToInvoice != newObj.To_Invoice)
@@ -796,7 +796,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var _tmpStartDate = (DateTime)hour.Start_Date;
             var _tmpEndTime = (DateTime)hour.End_Date;
-            float amountPerDay = 0;
+            decimal amountPerDay = 0;
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             var hourEnterStyle = systemConfig != null ? systemConfig.HourEnterStyle : 1;
 
@@ -816,15 +816,15 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var s_date = string.Format("{0: dd-MMM-yyyy}", _tmpStartDate) + ' ' + string.Format("{0: HH:mm}", _tmpStartDate);
                 var e_date = string.Format("{0: dd-MMM-yyyy}", _tmpStartDate) + ' ' + string.Format("{0: HH:mm}", _tmpEndTime);
-                amountPerDay = (float)((Convert.ToDateTime(e_date) - Convert.ToDateTime(s_date)).TotalHours);
+                amountPerDay = (decimal)((Convert.ToDateTime(e_date) - Convert.ToDateTime(s_date)).TotalHours);
             }
             else
             {
-                amountPerDay = (float)hour.Amount;
+                amountPerDay = hour.Amount ?? 0;
             }
 
-            hour.Amount = (float)(amountPerDay * bussines_days);
-            hour.Break_Hr = (float)(hour.Break_Hr * bussines_days);
+            hour.Amount = amountPerDay * bussines_days;
+            hour.Break_Hr = hour.Break_Hr * bussines_days;
 
             hour.To_Invoice = hour.Amount - hour.Break_Hr;
 

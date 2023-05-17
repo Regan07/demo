@@ -304,7 +304,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<ProductionOrderItem>>> SplitAsync(
             [FromServices] IDBRepository<ProductionOrder> productionOrderManipulation,
             [FromServices] IProductionOrderServices productionOrderServices,
-            float split_count,
+            decimal split_count,
             ProductionOrderItem productionOrderItem
             )
         {
@@ -326,7 +326,7 @@ namespace Avalia.Urdal.API.Controllers
                         productionOrderItem.Date_On = productionOrderItem.Date_On.Value.Add(DateTime.Now.TimeOfDay);
                     }
                 }
-                float actualCount = productionOrderItem.In_Production ?? 0;
+                decimal actualCount = productionOrderItem.In_Production ?? 0;
                 productionOrderItem.In_Production = split_count;
                 itemsTobeInserted.Add(productionOrderItem);
 
@@ -346,7 +346,7 @@ namespace Avalia.Urdal.API.Controllers
                     productionOrderItem.Date_On = productionOrderItem.Date_On.Value.Add(DateTime.Now.TimeOfDay);
                 }
 
-                float actualCount = productionOrderItem.In_Production ?? 0;
+                decimal actualCount = productionOrderItem.In_Production ?? 0;
                 productionOrderItem.In_Production = split_count;
                 itemsTobeInserted.Add(productionOrderItem);
 

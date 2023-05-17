@@ -80,9 +80,9 @@ namespace Avalia.Urdal.API.ReportServices
                                 worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(recordWithbatch.OnCustomerOrder ?? 0, 2, MidpointRounding.AwayFromZero));
                                 worksheet.Column(9).Width = 15;
 
-                                double onStock = Math.Round(recordWithbatch.OnStock ?? 0, 2, MidpointRounding.AwayFromZero);
-                                double onOrder = Math.Round(recordWithbatch.OnCustomerOrder ?? 0, 2, MidpointRounding.AwayFromZero);
-                                double available = onStock - onOrder;
+                                decimal onStock = Math.Round(recordWithbatch.OnStock ?? 0, 2, MidpointRounding.AwayFromZero);
+                                decimal onOrder = Math.Round(recordWithbatch.OnCustomerOrder ?? 0, 2, MidpointRounding.AwayFromZero);
+                                decimal available = onStock - onOrder;
                                 //available
                                 worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(available);
                                 worksheet.Column(9).Width = 15;
@@ -117,9 +117,9 @@ namespace Avalia.Urdal.API.ReportServices
                             //on order
                             worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(record.OnCustomerOrder, 2, MidpointRounding.AwayFromZero));
                             worksheet.Column(9).Width = 15;
-                            double onStock = Math.Round(record.OnStock, 2, MidpointRounding.AwayFromZero);
-                            double onOrder = Math.Round(record.OnCustomerOrder, 2, MidpointRounding.AwayFromZero);
-                            double available = onStock - onOrder;
+                            decimal onStock = Math.Round(record.OnStock, 2, MidpointRounding.AwayFromZero);
+                            decimal onOrder = Math.Round(record.OnCustomerOrder, 2, MidpointRounding.AwayFromZero);
+                            decimal available = onStock - onOrder;
                             //available
                             worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(available);
                             worksheet.Column(9).Width = 15;

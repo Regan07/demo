@@ -636,13 +636,13 @@ namespace Avalia.Urdal.API.Controllers
                                 reportOrderProduct.UsedBy = getUser != null ? getUser.Name : string.Empty;
                                 reportOrderProduct.UsedDate = orderProduct.Created_On;
                                 var qty = orderProduct.Qty ?? 0;
-                                reportOrderProduct.UsedQty = (float)qty;
+                                reportOrderProduct.UsedQty = qty;
                                 var cost = orderProduct.Net_Price ?? 0;
-                                reportOrderProduct.Cost = (float)qty * (float)cost;
+                                reportOrderProduct.Cost = qty * cost;
                                 var price = orderProduct.Base_Price ?? 0;
-                                reportOrderProduct.Sale_Price = (float)qty * (float)price;
+                                reportOrderProduct.Sale_Price = qty * price;
                                 var db = orderProduct.DB ?? 0;
-                                reportOrderProduct.Db = (float)db;
+                                reportOrderProduct.Db = db;
 
                                 orderResult.OrderProducts.Add(reportOrderProduct);
                             }
@@ -1314,7 +1314,7 @@ namespace Avalia.Urdal.API.Controllers
             if (item.Id == 0)
             {
                 // Convert the prices into currency exchange rate!!!
-                float activeExchangeRate = 1;
+                decimal activeExchangeRate = 1;
                 var currencies = listOfCurrencies.Where(x => x.CurrencyId == orderObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
                 var currencyExchangeRate = currencyList.Find(x => x.ValidFrom <= DateTime.Today);
@@ -1324,7 +1324,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (nokCurrency != null)
                 {
-                    float nokExchangeRate = 1;
+                    decimal nokExchangeRate = 1;
                     var nokCurrencies = listOfCurrencies.Where(x => x.CurrencyId == nokCurrency.Id);
                     var nokCurrencyList = nokCurrencies.OrderByDescending(x => x.ValidFrom).ToList();
                     var nokExchangeRateObj = nokCurrencyList.Find(x => x.ValidFrom <= DateTime.Today);

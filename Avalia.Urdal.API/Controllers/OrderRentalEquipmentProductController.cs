@@ -82,8 +82,8 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in orderProducts)
                     {
                         item.Qty = newObj.Qty ?? 0;
-                        item.Cost = (float?)newObj.PriceExVat;
-                        item.Price = (float?)newObj.PriceExVat;
+                        item.Cost = newObj.PriceExVat;
+                        item.Price = newObj.PriceExVat;
                         item.Comments = newObj.Comments;
                         await _orderProductRepository.Update(item);
                     }

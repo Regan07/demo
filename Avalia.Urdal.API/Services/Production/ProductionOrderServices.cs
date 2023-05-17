@@ -530,11 +530,11 @@ namespace Avalia.Urdal.API.Services.Production
                         }
 
                         stockAvailability.AvailableQty = stockVal;
-                        float qty = item.Quantity ?? 0;
-                        float packageQty = productItem.Qty ?? 0;
+                        decimal qty = item.Quantity ?? 0;
+                        decimal packageQty = productItem.Qty ?? 0;
 
-                        float producedQty = allProductionItems.Where(x => x.ProductionItemId == item.Id && x.Order_Id == orderId && x.Product_Id == item.Product_Id).Sum(x => x.Produced ?? 0);
-                        float remainingToProduce = qty - producedQty;
+                        decimal producedQty = allProductionItems.Where(x => x.ProductionItemId == item.Id && x.Order_Id == orderId && x.Product_Id == item.Product_Id).Sum(x => x.Produced ?? 0);
+                        decimal remainingToProduce = qty - producedQty;
                         if (remainingToProduce > 0)
                         {
                             var requiredQty = remainingToProduce * packageQty;
@@ -917,9 +917,9 @@ namespace Avalia.Urdal.API.Services.Production
                 {
                     foreach (var currentProductionProduct in groupedByOrder)
                     {
-                        float qty = currentProductionProduct.Quantity ?? 0;
-                        float producedQty = allProductionOrderItems.Where(x => x.ProductionItemId == currentProductionProduct.Id && x.Order_Id == currentProductionProduct.Order_Id && x.Product_Id == currentProductionProduct.Product_Id).Sum(x => x.Produced ?? 0);
-                        float remainingToProduce = qty - producedQty;
+                        decimal qty = currentProductionProduct.Quantity ?? 0;
+                        decimal producedQty = allProductionOrderItems.Where(x => x.ProductionItemId == currentProductionProduct.Id && x.Order_Id == currentProductionProduct.Order_Id && x.Product_Id == currentProductionProduct.Product_Id).Sum(x => x.Produced ?? 0);
+                        decimal remainingToProduce = qty - producedQty;
 
                         var resultPerOrder = resultsPerOrder.FirstOrDefault(x => x.OrderId == productionOrder.Id);
                         if (resultPerOrder == null)
@@ -927,7 +927,7 @@ namespace Avalia.Urdal.API.Services.Production
                             resultPerOrder = new ProductToProduceReportModelPerOrder();
                             resultPerOrder.OrderId = productionOrder.Id;
                             resultPerOrder.OrderNumber = productionOrder.Number;
-                            resultPerOrder.CountInProducts = new Dictionary<int, float>();
+                            resultPerOrder.CountInProducts = new Dictionary<int, decimal>();
                             resultPerOrder.CountInProducts.Add(currentProductionProduct.Product_Id, remainingToProduce);
 
                             resultsPerOrder.Add(resultPerOrder);
@@ -953,10 +953,10 @@ namespace Avalia.Urdal.API.Services.Production
             {
                 ProductToProduceReportModel model = new ProductToProduceReportModel();
                 model.ProductName = item.Number;
-                model.CountInOrders = new Dictionary<string, float>();
+                model.CountInOrders = new Dictionary<string, decimal>();
                 foreach (var resultPerOrder in resultsPerOrder)
                 {
-                    float sumPerOrder = 0;
+                    decimal sumPerOrder = 0;
                     if (resultPerOrder.CountInProducts.ContainsKey(item.Id))
                     {
                         sumPerOrder = resultPerOrder.CountInProducts.Where(x => x.Key == item.Id).Sum(x => x.Value);
@@ -1059,9 +1059,9 @@ namespace Avalia.Urdal.API.Services.Production
                 if (warehouseId != 0) wareHouseObj.Id = warehouseId;
                 if (wareHouseObj.Id > 0)
                 {
-                    float stockPrevoiusQty = 0;
-                    float qtyChange = 0;
-                    float stockAfterQty = 0;
+                    decimal stockPrevoiusQty = 0;
+                    decimal qtyChange = 0;
+                    decimal stockAfterQty = 0;
 
                     if (productObj != null)
                     {
@@ -1118,7 +1118,7 @@ namespace Avalia.Urdal.API.Services.Production
 
                     //add history
                     DateTime date = DateTime.Now;
-                    float weight = productObj.Weight ?? 0;
+                    decimal weight = productObj.Weight ?? 0;
                     ProductionStockHistory history = new ProductionStockHistory();
                     history.Date = date;
                     history.Product_Id = item.Product_Id;

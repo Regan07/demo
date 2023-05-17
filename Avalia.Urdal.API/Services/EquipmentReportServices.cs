@@ -847,8 +847,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             // HourMeter
                             var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                             }
                             model.HourMeter = parsedValue;
@@ -903,8 +903,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             // Refrigerant_Volume
                             var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                             }
                             model.Refrigerant_Volume = parsedValue;

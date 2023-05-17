@@ -123,17 +123,17 @@ namespace Avalia.Urdal.API.Controllers
                     view.Customer_Name = "(none)";
                 }
                 view.Total_Transactions = item.Count();
-                view.Total_Amount = (float?)item.Sum(x => x.Total_Amount);
+                view.Total_Amount = item.Sum(x => x.Total_Amount);
                 var invoicedRecords = item.Where(x => x.Is_Invoiced != null && (bool)x.Is_Invoiced);
                 view.Total_Invoiced = invoicedRecords.Count();
-                view.Total_Invoiced_Amount = (float?)invoicedRecords.Sum(x => x.Total_Amount);
+                view.Total_Invoiced_Amount = invoicedRecords.Sum(x => x.Total_Amount);
                 var yetToInvoiceRecords = item.Where(x => (x.Is_Invoiced == null || !(bool)x.Is_Invoiced)
                                             && (x.Is_Cancelled == null || !(bool)x.Is_Cancelled));
                 view.Total_Yet_To_Invoice = yetToInvoiceRecords.Count();
-                view.Total_Yet_To_Invoice_Amount = (float?)yetToInvoiceRecords.Sum(x => x.Total_Amount);
+                view.Total_Yet_To_Invoice_Amount = yetToInvoiceRecords.Sum(x => x.Total_Amount);
                 var cancelledRecords = item.Where(x => x.Is_Cancelled != null && (bool)x.Is_Cancelled);
                 view.Total_Cancelled = cancelledRecords.Count();
-                view.Total_Cancelled_Amount = (float?)cancelledRecords.Sum(x => x.Total_Amount);
+                view.Total_Cancelled_Amount = cancelledRecords.Sum(x => x.Total_Amount);
                 result.Add(view);
             }
 

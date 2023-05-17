@@ -377,7 +377,7 @@ namespace Avalia.Urdal.API.Controllers
                 model.Status = item.Status;
                 if (model.Status != null && model.Status != 0)
                 {
-                    var orderStatus = orderStatusList.First(x => x.Status == model.Status);
+                    var orderStatus = orderStatusList.FirstOrDefault(x => x.Status == model.Status);
                     if (orderStatus != null) model.Status_Name = orderStatus.Name;
                 }
                 var currentOrderParticipants = new List<int>();
@@ -463,7 +463,7 @@ namespace Avalia.Urdal.API.Controllers
                 model.Status = item.Status;
                 if (model.Status != null && model.Status != 0)
                 {
-                    var orderStatus = orderStatusList.First(x => x.Status == model.Status);
+                    var orderStatus = orderStatusList.FirstOrDefault(x => x.Status == model.Status);
                     if (orderStatus != null) model.Status_Name = orderStatus.Name;
                 }
                 var currentOrderParticipants = new List<int>();

@@ -95,7 +95,7 @@ namespace Avalia.Urdal.API.ReportServices
                 employeeStatus.TotalWorkingDays = totalWorkingDays;
                 employeeStatus.UserId = user.Id;
                 employeeStatus.EmployeeName = user.Name;
-                float normalWorkingHours = _configuration.GetValue<float>("NormalWorkingHours");
+                decimal normalWorkingHours = _configuration.GetValue<decimal>("NormalWorkingHours");
                 employeeStatus.TotalWorkingHours = totalWorkingDays * normalWorkingHours;
 
                 employeeStatus.Hours = new List<EmployeeStatusReportPerEntry>();
@@ -185,9 +185,9 @@ namespace Avalia.Urdal.API.ReportServices
                         employeeStatusReportPerEntry.Name = firstRecord.Description;
                         employeeStatusReportPerEntry.Number = firstRecord.Number;
                         var qty = item.Sum(x => x.Qty ?? 0);
-                        employeeStatusReportPerEntry.Qty = (float)qty;
+                        employeeStatusReportPerEntry.Qty = qty;
                         var toInvoice = item.Sum(x => x.To_Invoice ?? 0);
-                        employeeStatusReportPerEntry.ToInvoice = (float)toInvoice;
+                        employeeStatusReportPerEntry.ToInvoice = toInvoice;
                         employeeStatus.Rates.Add(employeeStatusReportPerEntry);
                     }
                 }
@@ -358,7 +358,8 @@ namespace Avalia.Urdal.API.ReportServices
                     worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(getTotalHours - record.TotalWorkingHours);
                     row++;
                     worksheet.Cells[$"A{row}"].Value = "Diff. I dager";
-                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((getTotalHours - record.TotalWorkingHours) / 7.5);
+                    
+                    worksheet.Cells[$"C{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat((getTotalHours - record.TotalWorkingHours) / (decimal)7.5M);
 
                     //rates
                     {

@@ -227,7 +227,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var order = await _offersRepository.Update(obj, parameters);
-                double previousRate = 0;
+                decimal previousRate = 0;
                 if (currencyId != 0)
                 {
                     var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == currencyId);
@@ -255,7 +255,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task recalculateProductPrices(int offerId, double previousRate, double activeExchangeRate)
+        private async Task recalculateProductPrices(int offerId, decimal previousRate, decimal activeExchangeRate)
         {
             var allOverview = await _offerOrderRepository.GetMultiple(x => x.Offer_Id == offerId);
             if (allOverview != null)
@@ -263,7 +263,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var overview in allOverview)
                 {
                     var orderOverview = CommonHelper.Clone(overview);
-                    orderOverview = _offerOverviewServices.DoAllSummingForOrderOverview(orderOverview, (decimal)previousRate, (decimal)activeExchangeRate);
+                    orderOverview = _offerOverviewServices.DoAllSummingForOrderOverview(orderOverview, previousRate, activeExchangeRate);
                     orderOverview.Modified_By = _authServices.GetUserId();
                     orderOverview.Modified_On = DateTime.Now;
                     await _offerOrderRepository.Update(orderOverview);

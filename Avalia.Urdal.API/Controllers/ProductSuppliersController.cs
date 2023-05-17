@@ -187,14 +187,14 @@ namespace Avalia.Urdal.API.Controllers
                     supplierObj.ArticleName = productObj.Name;
                     supplierObj.ArticleNumber = productObj.Number;
                     supplierObj.CurrencyId = customerObj.CurrencyId;
-                    float costPrice = 0;
+                    decimal costPrice = 0;
                     if (obj.Net_Price != null)
                     {
-                        costPrice = (float)obj.Net_Price;
+                        costPrice = obj.Net_Price ?? 0;
                     }
                     supplierObj.RealCostNOK = costPrice;
 
-                    float exchangeRate = 1;
+                    decimal exchangeRate = 1;
                     if (supplierObj.CurrencyId != null)
                     {
                         var currencyHistories = await currencyRepository.GetMultiple(x => x.CurrencyId == supplierObj.CurrencyId);
@@ -208,7 +208,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (costPrice != 0)
                     {
-                        var actualCost = (float)Math.Round(costPrice / exchangeRate, 2);
+                        var actualCost = Math.Round(costPrice / exchangeRate, 2, MidpointRounding.AwayFromZero);
                         supplierObj.SupplierPrice = actualCost;
                         supplierObj.SupplierDiscount = 0;
                         supplierObj.Discounted = actualCost;

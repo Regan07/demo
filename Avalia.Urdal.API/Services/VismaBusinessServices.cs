@@ -465,7 +465,7 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 if (vatIds.Count > 0)
                                 {
-                                    var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == (float)firstLineWithVat.Vat && vatIds.Contains(x.Id));
+                                    var taxObj = allProductTaxes.FirstOrDefault(x => x.Percentage == firstLineWithVat.Vat && vatIds.Contains(x.Id));
                                     if (taxObj != null && taxObj.VatCode != null)
                                     {
                                         creditVatCode = (int)taxObj.VatCode;

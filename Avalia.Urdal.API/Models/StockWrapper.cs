@@ -8,13 +8,13 @@ namespace Avalia.Urdal.API.Models
         public int ProductId { get; set; }
         public string ProductNumber { get; set; }
         public string Description { get; set; }
-        public float OnStock { get; set; }
-        public float OnOrder { get; set; }
-        public float? SalePrice { get; set; }
-        public float? CostPrice { get; set; }
-        public float? BasePrice { get; set; }
-        public float? OnCustomerOrder { get; set; }
-        public float? Available { get; set; }
+        public decimal OnStock { get; set; }
+        public decimal OnOrder { get; set; }
+        public decimal? SalePrice { get; set; }
+        public decimal? CostPrice { get; set; }
+        public decimal? BasePrice { get; set; }
+        public decimal? OnCustomerOrder { get; set; }
+        public decimal? Available { get; set; }
         public int Total { get; set; }
         public List<int> ListOfWarehouseOrders { get; set; }
         public List<int> ListOfCustomerOrders { get; set; }
@@ -32,10 +32,10 @@ namespace Avalia.Urdal.API.Models
         public string WarehouseName { get; set; }
         public int LocationId { get; set; }
         public string LocationName { get; set; }
-        public float OnStock { get; set; }
-        public float OnOrder { get; set; }
-        public float OnCustomerOrder { get; set; }
-        public float Available { get; set; }
+        public decimal OnStock { get; set; }
+        public decimal OnOrder { get; set; }
+        public decimal OnCustomerOrder { get; set; }
+        public decimal Available { get; set; }
         public List<ReceivedOrderWrapper> ReceivedOrderWithBatches { get; set; }
         public List<int> WarehouseOrderIds { get; set; }
     }
@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Models
 
     public class InventoryResponseModel
     {
-        public float TotalInventory { get; set; }
+        public decimal TotalInventory { get; set; }
         public int TotalWarehouses { get; set; }
         public int TotalLocations { get; set; }
         public List<InventoryRecord> InventoryRecords { get; set; }
@@ -75,10 +75,10 @@ namespace Avalia.Urdal.API.Models
         public string MainSupplierName { get; set; }
         public string Warehouse { get; set; }
         public string Location { get; set; }
-        public float Available { get; set; }
-        public float CostPrice { get; set; }
-        public float TotalInventory { get; set; }
-        public float Difference { get; set; }
+        public decimal Available { get; set; }
+        public decimal CostPrice { get; set; }
+        public decimal TotalInventory { get; set; }
+        public decimal Difference { get; set; }
     }
 
     public class AvailableStockItem
@@ -93,7 +93,7 @@ namespace Avalia.Urdal.API.Models
         public int OrderId { get; set; }
         public string OrderNumber { get; set; }
         public string CustomerName { get; set; }
-        public float Qty { get; set; }
+        public decimal Qty { get; set; }
         public DateTime? OrderDate { get; set; }
         public DateTime? EstimateDeliveryDate { get; set; }
         public string Type { get; set; }
@@ -112,13 +112,13 @@ namespace Avalia.Urdal.API.Models
         public string ProductDescription { get; set; }
         public string ProductGroupName { get; set; }
         public string MainSupplierName { get; set; }
-        public float Available { get; set; }
+        public decimal Available { get; set; }
         public bool StockItem { get; set; }
         public string SalesUnit { get; set; }
         public string OrderUnit { get; set; }
-        public float PackageQty { get; set; }
-        public float MinimumQty { get; set; }
-        public float OrderQty { get; set; }
-        public float MonthsUsage { get; set; }
+        public decimal PackageQty { get; set; }
+        public decimal MinimumQty { get; set; }
+        public decimal OrderQty { get; set; }
+        public decimal MonthsUsage { get; set; }
     }
 }

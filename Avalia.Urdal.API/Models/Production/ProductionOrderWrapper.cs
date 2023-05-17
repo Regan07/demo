@@ -24,8 +24,8 @@ namespace Avalia.Urdal.API.Models.Production
         public int Product_Id { get; set; }
         public string Product_Name { get; set; }
         public bool BatchRequired { get; set; }
-        public float Quantity { get; set; }
-        public float Remaining_Qty { get; set; }
+        public decimal Quantity { get; set; }
+        public decimal Remaining_Qty { get; set; }
         public string States { get; set; }
         public bool Is_Generate_WIN { get; set; }
         public List<ProductionOrderItemViewModel> Items { get; set; }
@@ -53,9 +53,9 @@ namespace Avalia.Urdal.API.Models.Production
         public DateTime? Started_Date { get; set; }
         public int Product_Id { get; set; }
         public string Product_Name { get; set; }
-        public float? Ordered { get; set; }
-        public float? Produced { get; set; }
-        public float? In_Production { get; set; }
+        public decimal? Ordered { get; set; }
+        public decimal? Produced { get; set; }
+        public decimal? In_Production { get; set; }
         public string Status { get; set; }
         public string WIN_Number { get; set; }
     }
@@ -68,8 +68,8 @@ namespace Avalia.Urdal.API.Models.Production
         public string Product_Number { get; set; }
         public string Product_Name { get; set; }
         public DateTime? Date { get; set; }
-        public float? Qty { get; set; }
-        public float? In_Production { get; set; }
+        public decimal? Qty { get; set; }
+        public decimal? In_Production { get; set; }
         public string Status { get; set; }
         public string Status_Text { get; set; }
         public string User { get; set; }
@@ -103,8 +103,8 @@ namespace Avalia.Urdal.API.Models.Production
         public DateTime? Completed_On { get; set; }
         public string Completed_By { get; set; }
         public string WIN_Number { get; set; }
-        public float Qty { get; set; }
-        public float ProducedQty { get; set; }
+        public decimal Qty { get; set; }
+        public decimal ProducedQty { get; set; }
     }
 
     public class ProductionOrderReportPerState
@@ -120,30 +120,30 @@ namespace Avalia.Urdal.API.Models.Production
         public int Product_Id { get; set; }
         public string Product_Number { get; set; }
         public string Product_Name { get; set; }
-        public float? Ordered { get; set; }
-        public float? Produced { get; set; }
-        public float? In_Production { get; set; }
+        public decimal? Ordered { get; set; }
+        public decimal? Produced { get; set; }
+        public decimal? In_Production { get; set; }
 
         //extra info
-        public float? Plan_Weight { get; set; }
+        public decimal? Plan_Weight { get; set; }
 
-        public float? Forging_Weight { get; set; }
+        public decimal? Forging_Weight { get; set; }
 
-        public float? Plan_Measure_1 { get; set; }
+        public decimal? Plan_Measure_1 { get; set; }
 
-        public float? Plan_Measure_2 { get; set; }
+        public decimal? Plan_Measure_2 { get; set; }
 
-        public float? Plan_Measure_3 { get; set; }
+        public decimal? Plan_Measure_3 { get; set; }
 
-        public float? Forging_Measure_1 { get; set; }
+        public decimal? Forging_Measure_1 { get; set; }
 
-        public float? Forging_Measure_2 { get; set; }
+        public decimal? Forging_Measure_2 { get; set; }
 
-        public float? Forging_Measure_3 { get; set; }
+        public decimal? Forging_Measure_3 { get; set; }
 
-        public float? Order_Measure_1 { get; set; }
+        public decimal? Order_Measure_1 { get; set; }
 
-        public float? Order_Measure_2 { get; set; }
+        public decimal? Order_Measure_2 { get; set; }
     }
 
     public class RawMaterialViewForProductionOrderReport
@@ -152,10 +152,10 @@ namespace Avalia.Urdal.API.Models.Production
         public int RawMaterial_Id { get; set; }
         public string RawMaterial_Number { get; set; }
         public string RawMaterial_Name { get; set; }
-        public float? In_Production { get; set; }
-        public float? Produced { get; set; }
+        public decimal? In_Production { get; set; }
+        public decimal? Produced { get; set; }
         public bool Finish { get; set; }
-        public float? Rest { get; set; }
+        public decimal? Rest { get; set; }
         public bool Extradit_Now { get; set; }
         public string Unit { get; set; }
     }

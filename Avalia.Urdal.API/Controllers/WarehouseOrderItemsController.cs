@@ -439,8 +439,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var getOrder = await _orderManipulations.GetById(id);
                 var getItems = await _commonManipulations.GetMultiple(x => x.OrderId == id);
-                float allReceived = 0;
-                float grandTotalCount = 0;
+                decimal allReceived = 0;
+                decimal grandTotalCount = 0;
 
                 foreach (var item in getItems)
                 {
@@ -546,7 +546,7 @@ namespace Avalia.Urdal.API.Controllers
 
             orderItem.ProductId = productId;
             orderItem.OrderId = order.Id;
-            orderItem.Qty = (float)qty;
+            orderItem.Qty = qty;
             var constructIds = new List<int> { orderMaterial.Id };
             orderItem.CustmerOrderMaterialId = JsonConvert.SerializeObject(constructIds);
             orderItem.CustomerOrderId = customerOrderId;

@@ -26,8 +26,8 @@ namespace Avalia.Urdal.API.Models
     {
         public int TotalCustomers { get; set; }
         public int TotalOrders { get; set; }
-        public double TotalHours { get; set; }
-        public double TotalAbsenceHours { get; set; }
+        public decimal TotalHours { get; set; }
+        public decimal TotalAbsenceHours { get; set; }
         public int TotalUnAssignedOrders { get; set; }
         public decimal ThisMonthSale { get; set; }
         public decimal ThisYearSale { get; set; }
@@ -45,8 +45,8 @@ namespace Avalia.Urdal.API.Models
 
     public class OrderDashboardWidgetChartResult
     {
-        public float Hours_To_Approve { get; set; }
-        public float Hours_To_Invoice { get; set; }
+        public decimal Hours_To_Approve { get; set; }
+        public decimal Hours_To_Invoice { get; set; }
         public decimal Orderlines_To_Invoice { get; set; }
         public decimal Orderlines_Invoiced { get; set; }
         public List<DashboardChartResult> Sales_Report { get; set; }
@@ -65,15 +65,15 @@ namespace Avalia.Urdal.API.Models
 
     public class OrderDashboardHoursResult
     {
-        public float Total_Hours { get; set; }
-        public float Total_Break_Hours { get; set; }
+        public decimal Total_Hours { get; set; }
+        public decimal Total_Break_Hours { get; set; }
         public List<OrderDashboardHourAdditionsResult> HourAdditionsResult { get; set; }
     }
     public class OrderDashboardHourAdditionsResult
     {
         public int Addition_Id { get; set; }
         public string Addition_Name { get; set; }
-        public float Addition_Hours { get; set; }
+        public decimal Addition_Hours { get; set; }
 
     }
     public class PcKasseFilterModel

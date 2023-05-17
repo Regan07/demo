@@ -22,8 +22,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime DateRun { get; set; }
         public DateTime FromDate { get; set; }
         public DateTime TillDate { get; set; }
-        public float TotalWorkingDays { get; set; }
-        public float TotalWorkingHours { get; set; }
+        public decimal TotalWorkingDays { get; set; }
+        public decimal TotalWorkingHours { get; set; }
         public List<EmployeeStatusReportPerEntry> Hours { get; set; }
         public List<EmployeeStatusReportPerEntry> NonbillableHours { get; set; }
         public List<EmployeeStatusReportPerEntry> SickLeaves { get; set; }
@@ -43,7 +43,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string Number { get; set; }
         public string Name { get; set; }
-        public float Qty { get; set; }
-        public float ToInvoice { get; set; }
+        public decimal Qty { get; set; }
+        public decimal ToInvoice { get; set; }
     }
 }

@@ -169,7 +169,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_exchange_rate/{id}")]
-        public async Task<ActionResult<float>> GetExchangeRate(int id)
+        public async Task<ActionResult<decimal>> GetExchangeRate(int id)
         {
             if (id != 0)
             {

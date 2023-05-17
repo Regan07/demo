@@ -73,8 +73,8 @@ namespace Avalia.Urdal.API.Services
             var allUsers = await _usersRepository.GetAll();
             var allWorkTypes = await _workTypeRepository.GetAll();
 
-            float totalBalanceCost = 0;
-            float totalBalanceSale = 0;
+            decimal totalBalanceCost = 0;
+            decimal totalBalanceSale = 0;
 
             decimal expectedCost = 0;
             decimal expectedSale = 0;

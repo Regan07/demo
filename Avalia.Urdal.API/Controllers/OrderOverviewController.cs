@@ -344,8 +344,8 @@ namespace Avalia.Urdal.API.Controllers
                         orderProduct.OrderId = rentalEquipment.OrderId;
                         orderProduct.ProductId = rentalProduct.ProductId;
 
-                        orderProduct.Cost = (float?)(rentalProduct.PriceExVat ?? 0);
-                        orderProduct.Price = (float?)(rentalProduct.PriceExVat ?? 0);
+                        orderProduct.Cost = rentalProduct.PriceExVat ?? 0;
+                        orderProduct.Price = rentalProduct.PriceExVat ?? 0;
 
                         orderProduct.ProductNumber = productObj.Number;
                         orderProduct.Product_Text = productObj.Name;
@@ -354,7 +354,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderProduct.EquipmentRentalProductId = rentalProduct.Id;
                         orderProduct.Comments = rentalProduct.Comments;
 
-                        orderProduct.Qty = (float)rentalProduct.Qty;
+                        orderProduct.Qty = rentalProduct.Qty ?? 0;
 
                         orderProduct.DateUsed = DateTime.Now;
 
@@ -450,8 +450,8 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 item.To_Invoice = 0;
                             }
-                            var totalHours = (float)item.Qty + (hourObj.Break_Hr != null ? (float)hourObj.Break_Hr : 0);
-                            if (hourObj.Amount != (float)totalHours)
+                            var totalHours = item.Qty + (hourObj.Break_Hr != null ? (decimal)hourObj.Break_Hr : 0);
+                            if (hourObj.Amount != totalHours)
                             {
                                 hourObj.Amount = totalHours;
 
@@ -462,9 +462,9 @@ namespace Avalia.Urdal.API.Controllers
 
                                 needtoUpdate = true;
                             }
-                            if (hourObj.To_Invoice != (float)item.To_Invoice)
+                            if (hourObj.To_Invoice != item.To_Invoice)
                             {
-                                hourObj.To_Invoice = (float)(item.To_Invoice ?? 0);
+                                hourObj.To_Invoice = item.To_Invoice ?? 0;
                                 needtoUpdate = true;
                             }
                             if (needtoUpdate)
@@ -653,7 +653,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var order = await _ordersRepository.Update(obj, parameters);
-                double previousRate = 0;
+                decimal previousRate = 0;
                 if (currencyId != 0)
                 {
                     var previousRates = await _currencyRepository.GetMultiple(x => x.CurrencyId == currencyId);
@@ -681,7 +681,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task recalculateProductPrices(int orderId, double previousRate, double activeExchangeRate)
+        private async Task recalculateProductPrices(int orderId, decimal previousRate, decimal activeExchangeRate)
         {
             var allOverview = await _dBRepository.GetMultiple(x => x.Order_Id == orderId);
             if (allOverview != null)

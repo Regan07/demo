@@ -81,7 +81,7 @@ namespace Avalia.Urdal.API.HoursReport
                         worksheet.Cells[$"C{row}"].Style.Numberformat.Format = "# ###.00";
                     }
 
-                    float additionVal = 0;
+                    decimal additionVal = 0;
 
                     item.Hours.OrderBy(x => x.Start_Date);
                     foreach (var hour in item.Hours)
@@ -177,7 +177,7 @@ namespace Avalia.Urdal.API.HoursReport
                     projectCell.Style.Font.Color.SetColor(textColFromHex);
 
 
-                    double additionSum = 0;
+                    decimal additionSum = 0;
 
                     row++;
                     excelColumnIndex = 0;

@@ -104,8 +104,8 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
-                        var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * (float)equipmentForRentalObj.ProductInsuranceRate) / 100);
-                        float Vat = productObj.VATId ?? 25;
+                        var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * equipmentForRentalObj.ProductInsuranceRate) / 100);
+                        decimal Vat = productObj.VATId ?? 25;
                         equipmentForRentalObj.PriceInclInsuranceAndVat = priceWithInsurance + ((priceWithInsurance * Vat) / 100);
                     }
                 }

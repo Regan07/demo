@@ -27,11 +27,11 @@ namespace Avalia.Urdal.API.Models
 
     public class CCSheetListModel : CCSheet
     {
-        public double Total { get; set; }
-        public double Difference { get; set; }
+        public decimal Total { get; set; }
+        public decimal Difference { get; set; }
         public string WarehouseName { get; set; }
         public decimal Counted { get; set; }
-        public double Total_Counted { get; set; }
+        public decimal Total_Counted { get; set; }
         public string Type { get; set; }
     }
 
@@ -46,9 +46,9 @@ namespace Avalia.Urdal.API.Models
         public string ProductUnit { get; set; }
         public int LocationId { get; set; }
         public string LocationName { get; set; }
-        public float OnStock { get; set; }
-        public float? Counted { get; set; }
-        public float? SalesPrice { get; set; }
+        public decimal OnStock { get; set; }
+        public decimal? Counted { get; set; }
+        public decimal? SalesPrice { get; set; }
         public string ProductGroupNumber { get; set; }
         public string ProductGroupName { get; set; }
     }

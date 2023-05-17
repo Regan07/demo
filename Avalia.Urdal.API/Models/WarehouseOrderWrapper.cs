@@ -22,13 +22,12 @@ namespace Avalia.Urdal.API.Models
     {
         public int? LocationId { get; set; }
         public string LocationName { get; set; }
-        public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public string SupplierNumber { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
-        public float DiscountedPrice { get; set; }
-        public float TotalPrice { get; set; }
+        public decimal DiscountedPrice { get; set; }
+        public decimal TotalPrice { get; set; }
         public string Currency { get; set; }
         public List<WarehouseItemsReceivedAt> ReceivedLocations { get; set; }
         public List<LocationViewModel> LocationsView { get; set; }
@@ -41,14 +40,14 @@ namespace Avalia.Urdal.API.Models
         public string ProductName { get; set; }
         public string Barcode { get; set; }
         public string UnitName { get; set; }
-        public float DiscountedPrice { get; set; }
-        public float TotalPrice { get; set; }
-        public float? Available { get; set; }
-        public float? MinStock { get; set; }
+        public decimal DiscountedPrice { get; set; }
+        public decimal TotalPrice { get; set; }
+        public decimal? Available { get; set; }
+        public decimal? MinStock { get; set; }
         public int? StockId { get; set; }
         public bool IsBatch { get; set; }
         public string SupplierCurrency { get; set; }
-        public float? SalesPrice { get; set; }
+        public decimal? SalesPrice { get; set; }
         public int SupplierCurrencyId { get; set; }
 
         public int? SaleOrderNumber { get; set; }
@@ -64,7 +63,7 @@ namespace Avalia.Urdal.API.Models
     public class LocationViewModel
     {
         public string Name { get; set; }
-        public float StockQty { get; set; }
+        public decimal StockQty { get; set; }
     }
 
     public class WarehouseOrderItemsModelForPwa : WarehouseOrderItemsModel
@@ -77,21 +76,21 @@ namespace Avalia.Urdal.API.Models
     public class WarehouseReceivedOrderViewModel : WarehouseReceivedOrder
     {
         public string LocationName { get; set; }
-        public float? AvailableStockQty { get; set; }
+        public decimal? AvailableStockQty { get; set; }
     }
     public class WarehouseItemsReceivedAt
     {
         public int LocationId { get; set; }
         public string LocationName { get; set; }
-        public float ReceivedQty { get; set; }
-        public float? UnitQty { get; set; }
+        public decimal ReceivedQty { get; set; }
+        public decimal? UnitQty { get; set; }
     }
 
     public class WarehouseAdjustOrderViewModel : WarehouseAdjustOrder
     {
         public string LocationName { get; set; }
-        public float? AvailableStockQty { get; set; }
-        public float StockQtyPerBatchNumber { get; set; }
+        public decimal? AvailableStockQty { get; set; }
+        public decimal StockQtyPerBatchNumber { get; set; }
     }
 
     public class WarehouseOrderItemSaveModel : WarehouseOrderItem
@@ -107,7 +106,7 @@ namespace Avalia.Urdal.API.Models
         public int FromLocationId { get; set; }
         public int ToLocationId { get; set; }
         public int ProductId { get; set; }
-        public float Qty { get; set; }
+        public decimal Qty { get; set; }
         public bool SetAsDefaultLocation { get; set; }
         public bool FromCCSheet { get; set; }
         public int CCSheetItemId { get; set; }
@@ -116,22 +115,22 @@ namespace Avalia.Urdal.API.Models
     public class ReceivedOrderWrapper
     {
         public string BatchNumber { get; set; }
-        public float? OnStock { get; set; }
-        public float? OnCustomerOrder { get; set; }
+        public decimal? OnStock { get; set; }
+        public decimal? OnCustomerOrder { get; set; }
     }
 
     public class WINWrapper
     {
         public int Id { get; set; }
         public string WINNumber { get; set; }
-        public float? OnStock { get; set; }
+        public decimal? OnStock { get; set; }
         public bool IsDefectProduct { get; set; }
     }
 
     public class ReceivedWinWrapper
     {
         public string WIN_Number { get; set; }
-        public float? OnStock { get; set; }
+        public decimal? OnStock { get; set; }
         public bool Is_Defect_Product { get; set; }
     }
 
@@ -141,12 +140,12 @@ namespace Avalia.Urdal.API.Models
         public int ProductId { get; set; }
         public int LocationId { get; set; }
         public string LocationName { get; set; }
-        public float Qty { get; set; }
+        public decimal Qty { get; set; }
     }
     public class ProductDefaultLocation : WarehouseLocation
     {
         public int OrderItemId { get; set; }
-        public float? OnStock { get; set; }
+        public decimal? OnStock { get; set; }
     }
 
     public class WarehouseOrderItemWithSupplier : WarehouseOrderItemSaveModel

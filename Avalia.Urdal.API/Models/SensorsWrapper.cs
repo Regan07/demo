@@ -16,7 +16,7 @@ namespace Avalia.Urdal.API.Models
 
     public class SensorReadingData
     {
-        public float battery { get; set; }
-        public float temperature { get; set; }
+        public decimal battery { get; set; }
+        public decimal temperature { get; set; }
     }
 }

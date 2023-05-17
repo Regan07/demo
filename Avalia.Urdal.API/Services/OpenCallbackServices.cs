@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Services.Interfaces;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using HtmlAgilityPack;
 using System.Collections.Generic;
@@ -35,7 +36,7 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case 1:
                                 string totalPrice = cells[i].InnerText;
-                                product.Price = RemoveCharactersFromString(totalPrice);
+                                product.Price = removeCharactersFromString(totalPrice);
                                 break;
                         }
                         product.Qty = 1;
@@ -55,11 +56,11 @@ namespace Avalia.Urdal.API.Services
                                     break;
                                 case 1:
                                     string totalQty = cells[i].InnerText;
-                                    product.Qty = RemoveCharactersFromString(totalQty);
+                                    product.Qty = removeCharactersFromString(totalQty);
                                     break;
                                 case 2:
                                     string totalPrice = cells[i].InnerText;
-                                    product.Price = RemoveCharactersFromString(totalPrice);
+                                    product.Price = removeCharactersFromString(totalPrice);
                                     break;
                             }
                         }
@@ -70,12 +71,12 @@ namespace Avalia.Urdal.API.Services
             return products;
         }
 
-        private float RemoveCharactersFromString(string value)
+        private decimal removeCharactersFromString(string value)
         {
             string priceNumberOnly = Regex.Replace(value, "[^0-9.,+-]", "");
             priceNumberOnly = Regex.Replace(priceNumberOnly, "[,]", ".");
             priceNumberOnly = Regex.Replace(priceNumberOnly, "[.-]", "");
-            float formattedPrice = float.Parse(priceNumberOnly);
+            decimal formattedPrice = CommonHelper.ParseStringToDecimal(priceNumberOnly);
             return formattedPrice;
         }
     }

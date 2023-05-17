@@ -256,8 +256,8 @@ namespace Avalia.Urdal.API.Services
 
             workType.Cordel_Id = cordelWorkingHourCategory.Id;
             workType.Name = cordelWorkingHourCategory.Description;
-            workType.Price = (float)cordelWorkingHourCategory.Price;
-            workType.Sale_Price = (float)cordelWorkingHourCategory.Price;
+            workType.Price = cordelWorkingHourCategory.Price;
+            workType.Sale_Price = cordelWorkingHourCategory.Price;
 
             return workType;
         }

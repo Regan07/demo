@@ -121,9 +121,9 @@ namespace Avalia.Urdal.API.Models
         public string name { get; set; }
         public string number { get; set; }
         public string description { get; set; }
-        public float costExcludingVatCurrency { get; set; }
-        public float profitInPercent { get; set; }
-        public float priceExcludingVatCurrency { get; set; }
+        public decimal costExcludingVatCurrency { get; set; }
+        public decimal profitInPercent { get; set; }
+        public decimal priceExcludingVatCurrency { get; set; }
         public bool isStockItem { get; set; }
         public string ean { get; set; }
         public TripletexEntity productUnit { get; set; }
@@ -142,8 +142,8 @@ namespace Avalia.Urdal.API.Models
         public string number { get; set; }
         public string description { get; set; }
         public string ean { get; set; }
-        public float costExcludingVatCurrency { get; set; }
-        public float priceExcludingVatCurrency { get; set; }
+        public decimal costExcludingVatCurrency { get; set; }
+        public decimal priceExcludingVatCurrency { get; set; }
         public bool isStockItem { get; set; }
 
         public TripletexEntity productUnit { get; set; }
@@ -186,17 +186,17 @@ namespace Avalia.Urdal.API.Models
     {
         public string name { get; set; }
         public string number { get; set; }
-        public float percentage { get; set; }
+        public decimal percentage { get; set; }
     }
 
     public class TripletexOrderLineForUpdate : TripletexEntity
     {
         public TripletexEntity product { get; set; }
         public string description { get; set; }
-        public float count { get; set; }
-        public float unitCostCurrency { get; set; }
-        public float unitPriceExcludingVatCurrency { get; set; }
-        public float discount { get; set; }
+        public decimal count { get; set; }
+        public decimal unitCostCurrency { get; set; }
+        public decimal unitPriceExcludingVatCurrency { get; set; }
+        public decimal discount { get; set; }
         // public TripletexEntity vatType { get; set; }
     }
 
@@ -263,11 +263,11 @@ namespace Avalia.Urdal.API.Models
     {
         public TripletexEntity product { get; set; }
         public string description { get; set; }
-        public float count { get; set; }
-        public float unitCostCurrency { get; set; }
-        public float unitPriceExcludingVatCurrency { get; set; }
-        public float amountExcludingVatCurrency { get; set; }
-        public float discount { get; set; }
+        public decimal count { get; set; }
+        public decimal unitCostCurrency { get; set; }
+        public decimal unitPriceExcludingVatCurrency { get; set; }
+        public decimal amountExcludingVatCurrency { get; set; }
+        public decimal discount { get; set; }
         //public TripletexEntity order { get; set; }
         public TripletexEntity vatType { get; set; }
     }

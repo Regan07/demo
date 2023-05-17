@@ -229,19 +229,19 @@ namespace Avalia.Urdal.API.Services
                         unitName = unitObj.Name;
                     }
                     worksheet.Cells[$"D{row}"].Value = unitName;
-                    float salePrice = (float)Math.Round(product.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                    decimal salePrice = Math.Round(product.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
 
                     var salePriceFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(salePrice, 2, MidpointRounding.AwayFromZero));
                     worksheet.Cells[$"E{row}"].Value = salePriceFormat;
 
                     bool netPriceIsSet = false;
-                    float discount = 0;
+                    decimal discount = 0;
                     var discountObj = discountGroups.FirstOrDefault(x => x.Group_Id == product.Group_Id && x.CustomerPriority_Id == customerObj.Priority);
                     if (discountObj != null)
                     {
                         discount = discountObj.Discount;
                     }
-                    float basePrice = (float)Math.Round(product.BasePrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                    decimal basePrice = Math.Round(product.BasePrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     var customerNetPrice = getCustomerNetPrice(product.Id, customerObj.Id, allCustomerPrices.ToList());
                     if (customerNetPrice != null && customerNetPrice.SalesPrice != 0 && customerNetPrice.SalesPrice > product.CostPrice)
                     {
@@ -269,7 +269,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
-                        float salPriceExVat = salePrice * (100 - discount) / 100;
+                        decimal salPriceExVat = salePrice * (100 - discount) / 100;
                         var salPriceExVatFormat = CommonHelper.FormatNumberToNorwegianFormat(Math.Round(salPriceExVat, 2, MidpointRounding.AwayFromZero));
                         worksheet.Cells[$"H{row}"].Value = salPriceExVatFormat;
                     }
@@ -485,8 +485,8 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"R{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
 
                     /* Minstock and Order qty */
-                    float? minStock = 0;
-                    float? orderQty = 0;
+                    decimal? minStock = 0;
+                    decimal? orderQty = 0;
                     var productUnitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == products[i].Id && (x.IsSaleUnit ?? false));
                     if (productUnitMatrixObj != null)
                     {
@@ -898,7 +898,7 @@ namespace Avalia.Urdal.API.Services
                             var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == productSupplier.UnitId);
                             if (unitMatrixObj != null && productSupplier.RealCostNOK != null && unitMatrixObj.Qty != null && unitMatrixObj.Qty != 0)
                             {
-                                existingObj.CostPrice = (float)Math.Round((productSupplier.RealCostNOK ?? 0) / (unitMatrixObj.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
+                                existingObj.CostPrice = Math.Round((productSupplier.RealCostNOK ?? 0) / (unitMatrixObj.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
                             }
                             else
                             {
@@ -906,7 +906,7 @@ namespace Avalia.Urdal.API.Services
                             }
 
 
-                            float? grossMargin = existingObj.GrosMargin;
+                            decimal? grossMargin = existingObj.GrosMargin;
                             if (existingObj.GrosMargin == null || existingObj.GrosMargin == 0)
                             {
                                 var grossMarginObj = await _grossMarginRepository.GetSingle(x => x.Group_Id == existingObj.Group_Id
@@ -930,11 +930,11 @@ namespace Avalia.Urdal.API.Services
                             //round the values
                             if (existingObj.SalesPrice != null)
                             {
-                                existingObj.SalesPrice = (float)Math.Round(existingObj.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                                existingObj.SalesPrice = Math.Round(existingObj.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
                             }
                             if (existingObj.SalesPriceIncVat != null)
                             {
-                                existingObj.SalesPriceIncVat = (float)Math.Round(existingObj.SalesPriceIncVat ?? 0, 2, MidpointRounding.AwayFromZero);
+                                existingObj.SalesPriceIncVat = Math.Round(existingObj.SalesPriceIncVat ?? 0, 2, MidpointRounding.AwayFromZero);
                             }
 
                             if (canDoThePricesUpdateNow)
@@ -1108,12 +1108,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //CostPrice
                             var value = cells[$"J{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.CostPrice = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.CostPrice = parsedValue;
                             }
@@ -1121,12 +1121,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             // GrosMargin
                             var value = cells[$"K{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.GrosMargin = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.GrosMargin = parsedValue;
                             }
@@ -1134,12 +1134,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             // SalesPrice   
                             var value = cells[$"L{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.SalesPrice = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.SalesPrice = parsedValue;
                             }
@@ -1147,12 +1147,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             // Sales Inc VAT   
                             var value = cells[$"M{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.SalesPriceIncVat = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.SalesPriceIncVat = parsedValue;
                             }
@@ -1160,12 +1160,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             // BasePrice   
                             var value = cells[$"N{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.BasePrice = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.BasePrice = parsedValue;
                             }
@@ -1215,12 +1215,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             // Avaliable
                             var value = cells[$"R{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Available = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.Available = parsedValue;
                             }
@@ -1228,12 +1228,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             // MinStock
                             var value = cells[$"S{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.MinStock = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.MinStock = parsedValue;
                             }
@@ -1241,12 +1241,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //OrderQty
                             var value = cells[$"T{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.OrderQty = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.OrderQty = parsedValue;
                             }
@@ -1254,12 +1254,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Length
                             var value = cells[$"U{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Length = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.Length = parsedValue;
                             }
@@ -1267,12 +1267,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Width
                             var value = cells[$"V{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Width = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.Width = parsedValue;
                             }
@@ -1280,12 +1280,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Thickness
                             var value = cells[$"W{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Thickness = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.Thickness = parsedValue;
                             }
@@ -1293,12 +1293,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             // Weight
                             var value = cells[$"X{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Weight = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.Weight = parsedValue;
                             }
@@ -1306,12 +1306,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Radius
                             var value = cells[$"Y{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Radius = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.Radius = parsedValue;
                             }
@@ -1319,12 +1319,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Area
                             var value = cells[$"Z{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Area = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.Area = parsedValue;
                             }
@@ -1332,12 +1332,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //MinLength
                             var value = cells[$"AA{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.MinLength = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.MinLength = parsedValue;
                             }
@@ -1345,12 +1345,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //MinWidth
                             var value = cells[$"AB{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.MinWidth = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.MinWidth = parsedValue;
                             }
@@ -1358,12 +1358,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //MinThickness
                             var value = cells[$"AC{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.MinThickness = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.MinThickness = parsedValue;
                             }
@@ -1371,12 +1371,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //MaxLength
                             var value = cells[$"AD{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.MaxLength = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.MaxLength = parsedValue;
                             }
@@ -1384,12 +1384,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //MaxWidth
                             var value = cells[$"AE{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.MaxWidth = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.MaxWidth = parsedValue;
                             }
@@ -1397,12 +1397,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //MaxThickness
                             var value = cells[$"AF{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.MaxThickness = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 model.MaxThickness = parsedValue;
                             }
@@ -1438,25 +1438,25 @@ namespace Avalia.Urdal.API.Services
                         {
                             //SupplierPrice
                             var value = cells[$"AJ{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                supplier.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
+                                supplier.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
-                                supplier.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
+                                supplier.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                         }
                         {
                             //SupplierDiscount
                             var value = cells[$"AK{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 supplier.SupplierDiscount = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 supplier.SupplierDiscount = parsedValue;
                             }
@@ -1464,12 +1464,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Discounted
                             var value = cells[$"AL{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 supplier.Discounted = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 supplier.Discounted = parsedValue;
                             }
@@ -1477,12 +1477,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //ShipmentAddon
                             var value = cells[$"AM{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 supplier.ShipmentAddon = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 supplier.ShipmentAddon = parsedValue;
                             }
@@ -1490,12 +1490,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Other
                             var value = cells[$"AN{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 supplier.Other = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 supplier.Other = parsedValue;
                             }
@@ -1517,12 +1517,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Supplier.RealCost
                             var value = cells[$"AP{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 supplier.RealCost = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 supplier.RealCost = parsedValue;
                             }
@@ -1530,12 +1530,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Supplier.RealCostNOK
                             var value = cells[$"AQ{row}"].Text;
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 supplier.RealCostNOK = parsedValue;
                             }
-                            else if (float.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
                             {
                                 supplier.RealCostNOK = parsedValue;
                             }
@@ -1762,21 +1762,21 @@ namespace Avalia.Urdal.API.Services
                             {
                                 value = value.Replace(",", ".");
                             }
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                model.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
+                                model.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                         }
                         {
                             //SupplierDiscount
                             var value = cells[$"G{row}"].Text;
-                            float parsedValue = 0;
+                            decimal parsedValue = 0;
                             if (value.Contains(","))
                             {
                                 value = value.Replace(",", ".");
                             }
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.SupplierDiscount = parsedValue;
                             }
@@ -1784,12 +1784,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Discounted
                             var value = cells[$"H{row}"].Text;
-                            float parsedValue = 0;
+                            decimal parsedValue = 0;
                             if (value.Contains(","))
                             {
                                 value = value.Replace(",", ".");
                             }
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Discounted = parsedValue;
                             }
@@ -1797,12 +1797,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //ShipmentAddon
                             var value = cells[$"I{row}"].Text;
-                            float parsedValue = 0;
+                            decimal parsedValue = 0;
                             if (value.Contains(","))
                             {
                                 value = value.Replace(",", ".");
                             }
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.ShipmentAddon = parsedValue;
                             }
@@ -1810,12 +1810,12 @@ namespace Avalia.Urdal.API.Services
                         {
                             //Other
                             var value = cells[$"J{row}"].Text;
-                            float parsedValue = 0;
+                            decimal parsedValue = 0;
                             if (value.Contains(","))
                             {
                                 value = value.Replace(",", ".");
                             }
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Other = parsedValue;
                             }
@@ -1898,10 +1898,10 @@ namespace Avalia.Urdal.API.Services
 
                     if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
                     {
-                        float supplierPrice = productSupplier.SupplierPrice ?? 0;
-                        float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
+                        decimal supplierPrice = productSupplier.SupplierPrice ?? 0;
+                        decimal supplierDiscount = productSupplier.SupplierDiscount ?? 0;
                         var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                        productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2, MidpointRounding.AwayFromZero);
+                        productSupplier.Discounted = Math.Round(calculatedDiscount, 2, MidpointRounding.AwayFromZero);
                     }
 
                     if (supplier.RealCost != null && supplier.RealCost != 0)
@@ -1910,9 +1910,9 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
-                        float discounted = productSupplier.Discounted ?? 0;
-                        float shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                        float other = productSupplier.Other ?? 0;
+                        decimal discounted = productSupplier.Discounted ?? 0;
+                        decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
+                        decimal other = productSupplier.Other ?? 0;
                         var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
                         productSupplier.RealCost = total;
                     }
@@ -1922,14 +1922,14 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
-                        float getExchangeRate = 0;
+                        decimal getExchangeRate = 0;
                         //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
                         //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
                         if (getRealCurrency != null)
                         {
                             getExchangeRate = getRealCurrency.ExchangeRate;
                         }
-                        float realCost = productSupplier.RealCost ?? 0;
+                        decimal realCost = productSupplier.RealCost ?? 0;
                         productSupplier.RealCostNOK = realCost * getExchangeRate;
                     }
                 }
@@ -1939,13 +1939,13 @@ namespace Avalia.Urdal.API.Services
                 productSupplier.SupplierPrice = (supplier.SupplierPrice != null && supplier.SupplierPrice != 0) ? supplier.SupplierPrice : existingSupplier.SupplierPrice;
                 productSupplier.Discounted = (supplier.Discounted != null && supplier.Discounted != 0) ? supplier.Discounted : existingSupplier.Discounted;
 
-                float discounted = productSupplier.Discounted ?? 0;
-                float shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                float other = productSupplier.Other ?? 0;
+                decimal discounted = productSupplier.Discounted ?? 0;
+                decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
+                decimal other = productSupplier.Other ?? 0;
                 var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
                 productSupplier.RealCost = total;
                 // calculate exchange rate
-                float getExchangeRate = 0;
+                decimal getExchangeRate = 0;
                 //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
                 //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
                 if (getRealCurrency != null)
@@ -1979,10 +1979,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
                 {
-                    float supplierPrice = productSupplier.SupplierPrice ?? 0;
-                    float supplierDiscount = productSupplier.SupplierDiscount ?? 0;
+                    decimal supplierPrice = productSupplier.SupplierPrice ?? 0;
+                    decimal supplierDiscount = productSupplier.SupplierDiscount ?? 0;
                     var calculatedDiscount = supplierPrice * (100 - supplierDiscount) / 100;
-                    productSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2, MidpointRounding.AwayFromZero);
+                    productSupplier.Discounted = Math.Round(calculatedDiscount, 2, MidpointRounding.AwayFromZero);
                 }
 
                 if (supplier.RealCost != null && supplier.RealCost != 0)
@@ -1991,9 +1991,9 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    float discounted = productSupplier.Discounted ?? 0;
-                    float shipmentAddon = productSupplier.ShipmentAddon ?? 0;
-                    float other = productSupplier.Other ?? 0;
+                    decimal discounted = productSupplier.Discounted ?? 0;
+                    decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
+                    decimal other = productSupplier.Other ?? 0;
                     var total = discounted * (other + 100) / 100 * (shipmentAddon + 100) / 100;
                     productSupplier.RealCost = total;
                 }
@@ -2003,14 +2003,14 @@ namespace Avalia.Urdal.API.Services
                 }
                 else
                 {
-                    float getExchangeRate = 0;
+                    decimal getExchangeRate = 0;
                     //var getList = currencyHistories.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
                     //var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
                     if (getRealCurrency != null)
                     {
                         getExchangeRate = getRealCurrency.ExchangeRate;
                     }
-                    float realCost = productSupplier.RealCost ?? 0;
+                    decimal realCost = productSupplier.RealCost ?? 0;
                     productSupplier.RealCostNOK = realCost * getExchangeRate;
                 }
             }
@@ -2029,7 +2029,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (item.RealCost != null)
                     {
-                        item.RealCostNOK = (float)item.RealCost * currency.ExchangeRate;
+                        item.RealCostNOK = item.RealCost * currency.ExchangeRate;
                         await _productSupplierRepository.Update(item);
 
                         if (item.IsMain)
@@ -2038,7 +2038,7 @@ namespace Avalia.Urdal.API.Services
                             if (product != null)
                             {
                                 product.CostPrice = item.RealCostNOK;
-                                float salesPrice;
+                                decimal salesPrice;
                                 // calculate the sales_price based on updated gross margin
                                 if (product.GrosMargin > 0)
                                 {
@@ -2051,7 +2051,7 @@ namespace Avalia.Urdal.API.Services
                                 product.SalesPrice = salesPrice;
                                 // calculate the sales_price_including_vat based on updated gross margin
                                 var vatValue = product.VATId;
-                                float salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                                decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
                                 product.SalesPriceIncVat = salesPriceIncVat;
                                 await _productRepository.Update(product);
 
@@ -2118,10 +2118,10 @@ namespace Avalia.Urdal.API.Services
                             {
                                 value = value.Replace(",", ".");
                             }
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
-                                model.SupplierPrice = (float)Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
+                                model.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                             }
                         }
                         {
@@ -2131,8 +2131,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 value = value.Replace(",", ".");
                             }
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.SupplierDiscount = parsedValue;
                             }
@@ -2144,8 +2144,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 value = value.Replace(",", ".");
                             }
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Discounted = parsedValue;
                             }
@@ -2157,8 +2157,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 value = value.Replace(",", ".");
                             }
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.ShipmentAddon = parsedValue;
                             }
@@ -2170,8 +2170,8 @@ namespace Avalia.Urdal.API.Services
                             {
                                 value = value.Replace(",", ".");
                             }
-                            float parsedValue = 0;
-                            if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
                             {
                                 model.Other = parsedValue;
                             }
@@ -2223,7 +2223,7 @@ namespace Avalia.Urdal.API.Services
                         var calculatedDiscount = getSupplier.SupplierPrice * (100 - getSupplier.SupplierDiscount) / 100;
                         if (calculatedDiscount != null)
                         {
-                            getSupplier.Discounted = (float)Math.Round((float)calculatedDiscount, 2, MidpointRounding.AwayFromZero);
+                            getSupplier.Discounted = Math.Round((calculatedDiscount ?? 0), 2, MidpointRounding.AwayFromZero);
                         }
                     }
                     else
@@ -2232,7 +2232,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     // Calculate real cost and real cost NOK
                     getSupplier.RealCost = (getSupplier.Discounted ?? 0) * ((getSupplier.Other ?? 0) + 100) / 100 * ((getSupplier.ShipmentAddon ?? 0) + 100) / 100;
-                    float getExchangeRate = 0;
+                    decimal getExchangeRate = 0;
 
                     var getList = currencies.Where(x => x.CurrencyId == getSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
                     var getRealCurrency = getList.Find(x => x.ValidFrom <= DateTime.Today);
@@ -2352,7 +2352,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         // _logger.LogInfo($"Product {product.Id} Details => \n Old GROSS_MARGIN => {product.GrosMargin}, Old Sales Price => {product.SalesPrice}, Old Sales Price Inc Vat => {product.SalesPriceIncVat}");
                         product.GrosMargin = margin.Gross_Margin;
-                        float salesPrice;
+                        decimal salesPrice;
                         // calculate the sales_price based on updated gross margin
                         if (product.GrosMargin > 0)
                         {
@@ -2365,7 +2365,7 @@ namespace Avalia.Urdal.API.Services
                         product.SalesPrice = salesPrice;
                         // calculate the sales_price_including_vat based on updated gross margin
                         var vatValue = product.VATId;
-                        float salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
+                        decimal salesPriceIncVat = (product.SalesPrice * (vatValue + 100) / 100) ?? 0;
                         product.SalesPriceIncVat = salesPriceIncVat;
                         // _logger.LogInfo($"Updated Product {product.Id} Details => \n New GROSS_MARGIN => {product.GrosMargin}, New Sales Price => {product.SalesPrice}, New Sales Price Inc Vat => {product.SalesPriceIncVat} \n");
                         await _productRepository.Update(product);
