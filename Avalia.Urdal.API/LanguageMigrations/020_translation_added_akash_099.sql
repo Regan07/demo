@@ -1096,3 +1096,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'calen
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'calendar', N'resources', N'Resources', N'Resources', N'Resources', N'Resources')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'adjust')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'adjust', N'Adjust', N'Adjust', N'Adjust', N'Adjust')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'receiveWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'receiveWarning', N'Would you like to add {qty} pcs of {product} to stock?', N'Would you like to add {qty} pcs of {product} to stock?', N'Would you like to add {qty} pcs of {product} to stock?', N'Would you like to add {qty} pcs of {product} to stock?')
+END;
