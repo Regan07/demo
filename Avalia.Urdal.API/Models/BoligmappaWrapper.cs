@@ -48,7 +48,7 @@ namespace Avalia.Urdal.API.Models
 
     public class BoligmappaAddress
     {
-        public int id { get; set; }
+        public int? id { get; set; }
         public int houseNumber { get; set; }
         public string houseSubNumber { get; set; }
         public string streetName { get; set; }

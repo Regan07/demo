@@ -4316,6 +4316,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? PaymentMethod { get; set; }
         public virtual int UniMicro_Id { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
+        public virtual string Boligmappa_Number { get; set; }
     }
 
     /// <summary>

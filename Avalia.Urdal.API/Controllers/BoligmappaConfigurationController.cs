@@ -80,15 +80,15 @@ namespace Avalia.Urdal.API.Controllers
 
             // existingObj = await _boligmappaServices.GetAccessTokenFromRefreshToken(existingObj);
 
-            //var model = new BoligmappaFile();
-            //model.id = 0;
-            //model.title = "sample_file";
-            //model.fileName = "sample_file.pdf";
-            //model.isVisibleInBoligmappa = true;
-            //model.professionType = new BoligmappaRecordBasicInfo() { id =  1 };
-            //model.documentType = new BoligmappaRecordBasicInfo() { id =  0 };
-            //await _boligmappaServices.UploadFile(model, "AQD1773", "C:\\Github\\Rapport_Vareforbruk_01.04.2023-30.04.2023.pdf"); 
+            
             return existingObj;
+        }
+
+        [HttpGet]
+        [Route("read_plants")]
+        public async Task<ActionResult<List<BoligmappaPlant>>> GetPlants()
+        {
+            return await _boligmappaServices.GetPlants();
         }
     }
 }

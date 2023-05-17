@@ -863,6 +863,31 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        [HttpPost]
+        [Route("upload_file_to_boligmappa/{id}")]
+        public async Task<ActionResult<bool>> UploadFileToBoligmappa(
+            [FromServices] IBoligmappaServices boligmappaServices,
+            BoligmappaFile model, string id)
+        {
+            var spFilePath = await _sharePointGraphServices.DownloadFile(id);
+            if (!string.IsNullOrEmpty(spFilePath))
+            {
+
+                var fileObj = new BoligmappaFile();
+                fileObj.id = 0;
+                fileObj.title = "sample_file";
+                fileObj.fileName = "sample_file.pdf";
+                fileObj.isVisibleInBoligmappa = true;
+                fileObj.professionType = new BoligmappaRecordBasicInfo() { id = 1 };
+                fileObj.documentType = new BoligmappaRecordBasicInfo() { id = 0 };
+                var boligmappaFileId = await boligmappaServices.UploadFile(fileObj, "AQD1773", spFilePath);
+
+            }
+
+            return false;
+
+        }
+
 
         #region PrivateMethods
 

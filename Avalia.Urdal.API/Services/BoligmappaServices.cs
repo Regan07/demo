@@ -114,6 +114,23 @@ namespace Avalia.Urdal.API.Services
             return await _boligmappaConfigRepository.Update(model);
         }
 
+        public async Task<List<BoligmappaPlant>> GetPlants()
+        {
+            var result = new List<BoligmappaPlant>();
+            var response = await MakeAPIRequest("GET", $"plants", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaPlant>>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    result = boligmappaResponse.response;
+                }
+            }
+
+            return result;
+        }
+
         public async Task<int> UploadFile(BoligmappaFile model, string boligmappa_number, string filePath)
         {
             var createFileResponse = await MakeAPIRequest("POST", $"plants/{boligmappa_number}/files", model);
@@ -147,7 +164,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            return null;
+            return 0;
         }
 
         private async Task<string> MakeAPIRequest(string method, string url, object formData)
