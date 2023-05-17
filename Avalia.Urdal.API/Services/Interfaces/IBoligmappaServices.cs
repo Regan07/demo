@@ -9,5 +9,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<BoligmappaConfiguration> GetAccessTokenFromCode(BoligmappaConfiguration model, string code);
         Task<BoligmappaConfiguration> GetAccessTokenFromRefreshToken(BoligmappaConfiguration model);
+        Task<int> UploadFile(BoligmappaFile model, string boligmappa_number, string filePath);
     }
 }

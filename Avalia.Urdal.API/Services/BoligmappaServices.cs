@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -26,13 +27,17 @@ namespace Avalia.Urdal.API.Services
             _boligmappaConfigRepository = boligmappaConfigRepository;
         }
 
-        private async Task<BoligmappaConfiguration> getFaikenConfiguration()
+        private async Task<BoligmappaConfiguration> getBoligmappaConfiguration()
         {
             var config = await _boligmappaConfigRepository.GetSingle(x => x.Id != 0);
 
             if (config == null)
             {
                 throw new Exception("Boligmappa Configuration not found");
+            }
+            if (config.ExpiresIn <= DateTime.Now)
+            {
+                config = await GetAccessTokenFromRefreshToken(config);
             }
             return config;
         }
@@ -109,20 +114,50 @@ namespace Avalia.Urdal.API.Services
             return await _boligmappaConfigRepository.Update(model);
         }
 
-        private async Task<string> MakeAPIRequest(string method, string url, object formData, bool returnBodyContent = false)
+        public async Task<int> UploadFile(BoligmappaFile model, string boligmappa_number, string filePath)
+        {
+            var createFileResponse = await MakeAPIRequest("POST", $"plants/{boligmappa_number}/files", model);
+            if (!string.IsNullOrEmpty(createFileResponse))
+            {
+                // Get the response content
+                var createFileObj = JsonConvert.DeserializeObject<BoligmappaResponse<BoligmappaFile>>(createFileResponse);
+                if (createFileObj != null && createFileObj.response != null && !string.IsNullOrEmpty(createFileObj.response.uploadLink))
+                {
+                    using (HttpClient client1 = new HttpClient())
+                    {
+                        MultipartFormDataContent formDataContent = new MultipartFormDataContent();
+                    
+                        // Read the PDF file as bytes
+                        byte[] fileBytes = File.ReadAllBytes(filePath);
+                        ByteArrayContent fileContent = new ByteArrayContent(fileBytes);
+                        formDataContent.Add(fileContent, "file", Path.GetFileName(filePath));
+
+                        // Send the HTTP request with the form data
+                        HttpResponseMessage fileUploadResponse = await client1.PutAsync(createFileObj.response.uploadLink, formDataContent);
+
+                        // Check the response status
+                        if (fileUploadResponse.IsSuccessStatusCode)
+                        {
+
+                            var result = await fileUploadResponse.Content.ReadAsStringAsync();
+
+                            return createFileObj.response.id;
+                        }
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private async Task<string> MakeAPIRequest(string method, string url, object formData)
         {
             try
             {
-                var faikenCofigObj = await getFaikenConfiguration();
-                if (faikenCofigObj.ExpiresIn <= DateTime.Now)
-                {
-                    var accessTokenResult = await GetAccessTokenFromRefreshToken(faikenCofigObj);
-                    faikenCofigObj.AccessToken = accessTokenResult.AccessToken;
-                }
-
-                string accessToken = faikenCofigObj.AccessToken;
+                var boligmappaConfig = await getBoligmappaConfiguration();
+                
                 HttpClient httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{boligmappaConfig.AccessToken}");
                 string baseUrl = _boligmappaAPIConfiguration.ApiUrl;
 
                 HttpResponseMessage response = new HttpResponseMessage();
@@ -150,24 +185,18 @@ namespace Avalia.Urdal.API.Services
                         break;
                 }
 
-                if (returnBodyContent) return await response.Content.ReadAsStringAsync();
-
-                if (response.Headers != null && response.Headers.Contains("Location"))
-                {
-                    var value = response.Headers.FirstOrDefault(x => x.Key == "Location").Value.FirstOrDefault();
-                    if (!string.IsNullOrEmpty(value))
-                    {
-                        return value;
-                    }
+                if (response.IsSuccessStatusCode)
+                { 
+                    return await response.Content.ReadAsStringAsync();
                 }
 
-                var error = await response.Content.ReadAsStringAsync();
-                throw new Exception(error);
             }
             catch (WebException ex)
             {
                 throw new Exception("Fiken error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
+
+            return null;
         }
 
     }
