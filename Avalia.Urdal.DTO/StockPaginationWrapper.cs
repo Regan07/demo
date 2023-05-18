@@ -11,9 +11,9 @@
         public string Description { get; set; }
         //public float OnStock { get; set; }
         //public float OnOrder { get; set; }
-        public float? SalePrice { get; set; }
-        public float? CostPrice { get; set; }
-        public float? BasePrice { get; set; }
+        public decimal? SalePrice { get; set; }
+        public decimal? CostPrice { get; set; }
+        public decimal? BasePrice { get; set; }
         //public float? OnCustomerOrder { get; set; }
         //public float? Available { get; set; }
         //public List<int> ListOfWarehouseOrders { get; set; }
@@ -25,9 +25,9 @@
         public string WarehouseIds { get; set; }
         public string LocationIds { get; set; }
         public int WarehouseId { get; set; }
-        public float OnOrder { get; set; }
-        public float OnStock { get; set; }
-        public float Reserved { get; set; }
+        public decimal OnOrder { get; set; }
+        public decimal OnStock { get; set; }
+        public decimal Reserved { get; set; }
 
         public string SupplierName { get; set; }
         public string SupplierArticleNumber { get; set; }

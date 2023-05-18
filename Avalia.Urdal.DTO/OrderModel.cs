@@ -14,7 +14,7 @@ namespace Avalia.Urdal.DTO
         public string Status { get; set; }
         public int SupplierId { get; set; }
         public string SupplierName { get; set; }
-        public float ReceivedQty { get; set; }
+        public decimal ReceivedQty { get; set; }
         public DateTime OrderDate { get; set; }
         public int Total { get; set; }
     }

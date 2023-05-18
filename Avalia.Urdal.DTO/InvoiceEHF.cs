@@ -16,8 +16,8 @@ namespace Avalia.Urdal.DTO
         public DateTime? Due_Date { get; set; }
         public DateTime? Completed_Date { get; set; }
         public int? Payment_Term { get; set; }
-        public float? Total_Sum { get; set; }
-        public float? Rounding_Value { get; set; }
+        public decimal? Total_Sum { get; set; }
+        public decimal? Rounding_Value { get; set; }
 
         public string CustomerData { get; set; }
         public string CustomerAddressData { get; set; }
@@ -35,7 +35,7 @@ namespace Avalia.Urdal.DTO
     {
         public int InvoiceItem_Id { get; set; }
         public int Product_Id { get; set; }
-        public float? Qty { get; set; }
+        public decimal? Qty { get; set; }
         public decimal? Price { get; set; }
         public decimal? Vat { get; set; }
         public decimal? Sum_Ex_Vat { get; set; }

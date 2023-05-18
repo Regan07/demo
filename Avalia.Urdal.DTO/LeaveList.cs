@@ -11,8 +11,8 @@ namespace Avalia.Urdal.DTO
         public string FullName { get; set; }
         public string AbsenceType { get; set; }
         public int total_days { get; set; }
-        public float? Amount { get; set; }
-        public float? Break_Hr { get; set; }
+        public decimal? Amount { get; set; }
+        public decimal? Break_Hr { get; set; }
 
     }
 }

@@ -11,9 +11,9 @@
         public string ProductUnit { get; set; }
         public int LocationId { get; set; }
         public string LocationName { get; set; }
-        public float OnStock { get; set; }
-        public float? Counted { get; set; }
-        public float? SalesPrice { get; set; }
+        public decimal OnStock { get; set; }
+        public decimal? Counted { get; set; }
+        public decimal? SalesPrice { get; set; }
         public string SupplierArticleNumber { get; set; }
         public string AlternativeProductNumber_1 { get; set; }
         public string AlternativeProductNumber_2 { get; set; }

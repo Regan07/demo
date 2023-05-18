@@ -4,7 +4,7 @@
     {
         public int Id { get; set; }
         public int LocationId { get; set; }
-        public float OnStock { get; set; }
+        public decimal OnStock { get; set; }
         public int ProductId { get; set; }
         public int WarehouseId { get; set; }
         public string Warehouse_Name { get; set; }

@@ -17,10 +17,10 @@ namespace Avalia.Urdal.DTO
         public string ProductHS { get; set; }
         public string ProductCOO { get; set; }
         public string ProductBarcode { get; set; }
-        public float ProductMinQty { get; set; }
+        public decimal ProductMinQty { get; set; }
         public int WarehouseId { get; set; }
         public int LocationId { get; set; }
-        public float OnStock { get; set; }
+        public decimal OnStock { get; set; }
         public string WarehouseName { get; set; }
         public string LocationName { get; set; }
         public string SupplierName { get; set; }
@@ -33,7 +33,7 @@ namespace Avalia.Urdal.DTO
         public DateTime? OrderDate { get; set; }
         public DateTime? DeliveryDate { get; set; }
         public string CustomerName { get; set; }
-        public float PickedQty { get; set; }
+        public decimal PickedQty { get; set; }
     }
 
     public class ProductSupplierOrder
@@ -41,16 +41,16 @@ namespace Avalia.Urdal.DTO
         public string Number { get; set; }
         public int SupplierId { get; set; }
         public string SupplierName { get; set; }
-        public float ReceivedQty { get; set; }
+        public decimal ReceivedQty { get; set; }
         public DateTime? OrderDate { get; set; }
     }
 
     public class ProductByOrder
     {
         public int Id { get; set; }
-        public float OrderedQty { get; set; }
-        public float ReceivedQty { get; set; }
-        public float PickedQty { get; set; }
+        public decimal OrderedQty { get; set; }
+        public decimal ReceivedQty { get; set; }
+        public decimal PickedQty { get; set; }
         public int ProductId { get; set; }
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
@@ -74,27 +74,27 @@ namespace Avalia.Urdal.DTO
         public bool? CertificateRequired { get; set; }
         public string HS { get; set; }
         public string COO { get; set; }
-        public float? CostPrice { get; set; }
-        public float? GrosMargin { get; set; }
-        public float? SalesPrice { get; set; }
+        public decimal? CostPrice { get; set; }
+        public decimal? GrosMargin { get; set; }
+        public decimal? SalesPrice { get; set; }
         public DateTime? PriceValidFrom { get; set; }
         public int? VATId { get; set; }
         public int? SalesAccountId { get; set; }
-        public float? Available { get; set; }
-        public float? MinStock { get; set; }
-        public float? OrderQty { get; set; }
-        public float? Length { get; set; }
-        public float? Width { get; set; }
-        public float? Thickness { get; set; }
-        public float? Weight { get; set; }
-        public float? Radius { get; set; }
-        public float? Area { get; set; }
-        public float? MinLength { get; set; }
-        public float? MinWidth { get; set; }
-        public float? MinThickness { get; set; }
-        public float? MaxLength { get; set; }
-        public float? MaxWidth { get; set; }
-        public float? MaxThickness { get; set; }
+        public decimal? Available { get; set; }
+        public decimal? MinStock { get; set; }
+        public decimal? OrderQty { get; set; }
+        public decimal? Length { get; set; }
+        public decimal? Width { get; set; }
+        public decimal? Thickness { get; set; }
+        public decimal? Weight { get; set; }
+        public decimal? Radius { get; set; }
+        public decimal? Area { get; set; }
+        public decimal? MinLength { get; set; }
+        public decimal? MinWidth { get; set; }
+        public decimal? MinThickness { get; set; }
+        public decimal? MaxLength { get; set; }
+        public decimal? MaxWidth { get; set; }
+        public decimal? MaxThickness { get; set; }
         public bool IsPackage { get; set; }
         public string Image { get; set; }
         public string SharePoint_Link { get; set; }
@@ -104,14 +104,14 @@ namespace Avalia.Urdal.DTO
 
         public string ProductGroupName { get; set; }
         public string ProductGroupNumber { get; set; }
-        public virtual float? SalesPriceIncVat { get; set; }
+        public decimal? SalesPriceIncVat { get; set; }
         public int Total { get; set; }
 
         public string SupplierName { get; set; }
         public string SupplierArticleNumber { get; set; }
         public string AlternativeProductNumber_1 { get; set; }
         public string AlternativeProductNumber_2 { get; set; }
-        public float? SupplierPrice { get; set; }
+        public decimal? SupplierPrice { get; set; }
     }
 
     public class ProductEarningAndDiscount

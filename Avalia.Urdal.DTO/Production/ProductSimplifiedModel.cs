@@ -38,7 +38,7 @@ namespace Avalia.Urdal.DTO
         public int? Unit_Id { get; set; }
         public string Unit_En_Name { get; set; }
         public string Unit_No_Name { get; set; }
-        public float OnStock { get; set; }
+        public decimal OnStock { get; set; }
         public int LocationId { get; set; }
         public string Operation_Type { get; set; }
         public bool Is_Product { get; set; }
@@ -51,7 +51,7 @@ namespace Avalia.Urdal.DTO
         public int? Unit_Id { get; set; }
         public string Unit_En_Name { get; set; }
         public string Unit_No_Name { get; set; }
-        public float On_Stock { get; set; }
+        public decimal On_Stock { get; set; }
         public string Operation_Type { get; set; }
         public int? ProductPackageGroup_Id { get; set; }
     }
@@ -61,11 +61,11 @@ namespace Avalia.Urdal.DTO
         public int Id { get; set; }
         public string Number { get; set; }
         public string Name { get; set; }
-        public float? Sale_Price { get; set; }
-        public float? Cost_Price { get; set; }
-        public float? Length { get; set; }
-        public float? Width { get; set; }
-        public float? Thickness { get; set; }
+        public decimal? Sale_Price { get; set; }
+        public decimal? Cost_Price { get; set; }
+        public decimal? Length { get; set; }
+        public decimal? Width { get; set; }
+        public decimal? Thickness { get; set; }
         public bool? Status { get; set; }
         public string Operation_Type { get; set; }
         public string Supplier_Name { get; set; }

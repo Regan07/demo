@@ -46,7 +46,7 @@ namespace Avalia.Urdal.DTO
         public string OrderCustomerName { get; set; }
         public string CreatedByInitial { get; set; }
         public string ModifiedByInitial { get; set; }
-        public float? CustomerSupplyDiscountRate { get; set; }
+        public decimal? CustomerSupplyDiscountRate { get; set; }
         public int? EHFSentCount { get; set; }
         public DateTime? EHFSentOn { get; set; }
 
