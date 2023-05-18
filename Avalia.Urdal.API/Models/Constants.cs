@@ -284,6 +284,7 @@ namespace Avalia.Urdal.API.Models
         public static int KID_TEMPLATE_DEFAULT = 0;
         public static int KID_TEMPLATE_TRUCKTECH = 1;
         public static int KID_TEMPLATE_DBLIKK = 2;
+        public static int KID_TEMPLATE_TRUCKTECH_NEW = 3;
 
         // background jobs
         public static string BG_JOB_STATUS_NEW = "new";

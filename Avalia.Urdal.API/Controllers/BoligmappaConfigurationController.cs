@@ -78,8 +78,39 @@ namespace Avalia.Urdal.API.Controllers
                 existingObj = await _boligmappaServices.GetAccessTokenFromCode(existingObj, code);
             }
 
-            existingObj = await _boligmappaServices.GetAccessTokenFromRefreshToken(existingObj);
+            // existingObj = await _boligmappaServices.GetAccessTokenFromRefreshToken(existingObj);
+
+            
             return existingObj;
         }
+
+        [HttpGet]
+        [Route("read_plants")]
+        public async Task<ActionResult<List<BoligmappaPlant>>> GetPlants()
+        {
+            return await _boligmappaServices.GetPlants();
+        }
+
+        [HttpGet]
+        [Route("read_chapter_tags")]
+        public async Task<ActionResult<List<BoligmappaChapterTag>>> GetChapterTags()
+        {
+            return await _boligmappaServices.GetChapterTags();
+        }
+
+        [HttpGet]
+        [Route("read_document_types")]
+        public async Task<ActionResult<List<BoligmappaRecordBasicInfo>>> GetDocumentTypes()
+        {
+            return await _boligmappaServices.GetDocumentTypes();
+        }
+
+        [HttpGet]
+        [Route("get_rooms/{boligmappa_number}")]
+        public async Task<ActionResult<List<BoligmappaRoom>>> GetDocumentTypes(string boligmappa_number)
+        {
+            return await _boligmappaServices.GetRooms(boligmappa_number);
+        }
+
     }
 }

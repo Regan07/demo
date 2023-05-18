@@ -863,7 +863,40 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        [HttpPost]
+        [Route("upload_file_to_boligmappa/{order_id}/{file_id}")]
+        public async Task<ActionResult<bool>> UploadFileToBoligmappa(
+            [FromServices] IBoligmappaServices boligmappaServices,
+            [FromServices] IDBRepository<Order> orderRepository,
+            BoligmappaFile model, int order_id, string file_id)
+        {
+            var orderObj = await orderRepository.GetById(order_id);
+            if (orderObj != null)
+            {
+                if (!string.IsNullOrEmpty(orderObj.Boligmappa_Number))
+                {
+                    var spFilePath = await _sharePointGraphServices.DownloadFile(file_id);
+                    if (!string.IsNullOrEmpty(spFilePath))
+                    {
+                        var fileObj = new BoligmappaFile();
+                        fileObj.id = 0;
+                        fileObj.title = Path.GetFileNameWithoutExtension(spFilePath);
+                        fileObj.fileName = Path.GetFileName(spFilePath);
+                        fileObj.isVisibleInBoligmappa = true;
+                        fileObj.professionType = new BoligmappaRecordBasicInfo() { id = 1 };
+                        fileObj.documentType = new BoligmappaRecordBasicInfo() { id = 0 };
+                        var boligmappaFileId = await boligmappaServices.UploadFile(fileObj, orderObj.Boligmappa_Number, spFilePath);
 
+                    }
+                } else
+                {
+                    throw new Exception("Boligmappa property reference not exists on order");
+                }
+            }
+
+            return false;
+
+        }
         #region PrivateMethods
 
         private Dictionary<string, object> PrepareSharePointProperties(SharePointSetting setting, Dictionary<string, string> parameters)
