@@ -97,16 +97,8 @@ namespace Avalia.Urdal.API.Services
 
                 var response = await client.PostAsync(requestUri, content);
                 var result = await response.Content.ReadAsStringAsync();
-                if (response.IsSuccessStatusCode)
-                {
-                    var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
-                    model = await updateTokenValues(model, tokenResponse);
-                }
-                else
-                {
-                    throw new Exception("Boligmappa can't get accesstoken using refresh token...");
-                }
-
+                var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+                model = await updateTokenValues(model, tokenResponse);
             }
             
             return model;
@@ -230,7 +222,11 @@ namespace Avalia.Urdal.API.Services
             try
             {
                 var boligmappaConfig = await getBoligmappaConfiguration();
-                
+                if (string.IsNullOrEmpty(boligmappaConfig.AccessToken))
+                {
+                    throw new Exception("Boligmappa access token is missing...");
+                }
+
                 HttpClient httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{boligmappaConfig.AccessToken}");
                 string baseUrl = _boligmappaAPIConfiguration.ApiUrl;
