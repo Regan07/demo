@@ -1,6 +1,6 @@
 ﻿Alter table [BoligmappaConfiguration]
 Add
-	RefreshToken_ExpiresIn int
+	RefreshToken_ExpiresIn datetime
 
 GO
 
