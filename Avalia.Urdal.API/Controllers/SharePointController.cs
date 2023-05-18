@@ -865,9 +865,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("upload_file_to_boligmappa/{order_id}/{file_id}")]
-        public async Task<ActionResult<bool>> UploadFileToBoligmappa(
+        public async Task<ActionResult<BoligmappaFileUploadHistory>> UploadFileToBoligmappa(
             [FromServices] IBoligmappaServices boligmappaServices,
             [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<BoligmappaFileUploadHistory> boligmappaFileUploadHistoryRepository,
             BoligmappaFile model, int order_id, string file_id)
         {
             var orderObj = await orderRepository.GetById(order_id);
@@ -878,15 +879,23 @@ namespace Avalia.Urdal.API.Controllers
                     var spFilePath = await _sharePointGraphServices.DownloadFile(file_id);
                     if (!string.IsNullOrEmpty(spFilePath))
                     {
-                        var fileObj = new BoligmappaFile();
-                        fileObj.id = 0;
-                        fileObj.title = Path.GetFileNameWithoutExtension(spFilePath);
-                        fileObj.fileName = Path.GetFileName(spFilePath);
-                        fileObj.isVisibleInBoligmappa = true;
-                        fileObj.professionType = new BoligmappaRecordBasicInfo() { id = 1 };
-                        fileObj.documentType = new BoligmappaRecordBasicInfo() { id = 0 };
-                        var boligmappaFileId = await boligmappaServices.UploadFile(fileObj, orderObj.Boligmappa_Number, spFilePath);
+                        model.id = 0;
+                        model.title = Path.GetFileNameWithoutExtension(spFilePath);
+                        model.fileName = Path.GetFileName(spFilePath);
+                        if (model.professionType == null) model.professionType = new BoligmappaRecordBasicInfo() { id = 1};
+                        var boligmappaFileId = await boligmappaServices.UploadFile(model, orderObj.Boligmappa_Number, spFilePath);
+                        if (boligmappaFileId > 0)
+                        {
+                            var history = new BoligmappaFileUploadHistory();
+                            history.OrderId = orderObj.Id;
+                            history.BoligmappaNumber = orderObj.Boligmappa_Number;
+                            history.BoligmappaFileId = boligmappaFileId;
+                            history.FilePath = file_id;
 
+                            history = await boligmappaFileUploadHistoryRepository.Add(history);
+                            
+                            return history;
+                        }
                     }
                 } else
                 {
@@ -894,7 +903,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            return false;
+            return null;
 
         }
         #region PrivateMethods

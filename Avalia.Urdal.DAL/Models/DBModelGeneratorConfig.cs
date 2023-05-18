@@ -3988,6 +3988,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the BoligmappaFileUploadHistory table.
+    /// </summary>
+    [Table("BoligmappaFileUploadHistory", Schema = "dbo")]
+    public partial class BoligmappaFileUploadHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string BoligmappaNumber { get; set; }
+        public virtual int BoligmappaFileId { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual string FilePath { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceItem table.
     /// </summary>
     [Table("InvoiceItem", Schema = "dbo")]

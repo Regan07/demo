@@ -95,7 +95,6 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var item in allModuleChecklists)
             {
                 AllModulesChecklists checklist = new AllModulesChecklists();
-                checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
                 checklist.Checklist_Id = item.Checklist_Id;
                 checklist.Form_Id = item.Form_Id;
                 checklist.Status = item.Status ?? 0;
@@ -103,7 +102,8 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.Name = item.Name;
                 checklist.Order_Id = item.Order_Id;
                 checklist.Offer_Id = item.Offer_Id;
-
+                if (checklist.Order_Id > 0) checklist.ChecklistModule = (int)ModuleIdConstants.ORDER;
+                else if (checklist.Offer_Id > 0) checklist.ChecklistModule = (int)ModuleIdConstants.OFFER;
                 var orderObj = allOrders.FirstOrDefault(x => x.Id == item.Order_Id);
                 if (orderObj != null)
                 {

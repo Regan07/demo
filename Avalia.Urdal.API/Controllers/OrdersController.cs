@@ -1941,10 +1941,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepo,
             [FromServices] IDBRepository<OfferBuilding> offerBuildingRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingRepo,
-            int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images, bool copy_equipments, bool copy_buildings)
+            int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images, bool copy_equipments, bool copy_buildings, bool copy_checklists)
         {
             var nextOrderNumber = await getNumber();
-            var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images);
+            var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images, copy_checklists);
 
             await _syncForIntegrations.On_OrderUpdate(newObj);
 
