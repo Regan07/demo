@@ -2135,6 +2135,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
+        public virtual DateTime? RefreshToken_ExpiresIn { get; set; }
     }
 
     /// <summary>
@@ -3988,6 +3989,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the BoligmappaFileUploadHistory table.
+    /// </summary>
+    [Table("BoligmappaFileUploadHistory", Schema = "dbo")]
+    public partial class BoligmappaFileUploadHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string BoligmappaNumber { get; set; }
+        public virtual int BoligmappaFileId { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual string FilePath { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceItem table.
     /// </summary>
     [Table("InvoiceItem", Schema = "dbo")]
@@ -4317,6 +4333,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual string Boligmappa_Number { get; set; }
+        public virtual string Boligmappa_PropertyName { get; set; }
     }
 
     /// <summary>
