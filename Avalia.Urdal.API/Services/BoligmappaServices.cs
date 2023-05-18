@@ -123,7 +123,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<BoligmappaPlant>> GetPlants()
         {
             var result = new List<BoligmappaPlant>();
-            var response = await MakeAPIRequest("GET", $"plants?pageSize=100", null);
+            var response = await MakeAPIRequest("GET", $"plants?pageSize=1000", null);
             if (!string.IsNullOrEmpty(response))
             {
                 // Get the response content
@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<BoligmappaChapterTag>> GetChapterTags()
         {
             var result = new List<BoligmappaChapterTag>();
-            var response = await MakeAPIRequest("GET", $"types/chapterTags?pageSize=100", null);
+            var response = await MakeAPIRequest("GET", $"types/chapterTags?pageSize=1000", null);
             if (!string.IsNullOrEmpty(response))
             {
                 // Get the response content
@@ -157,11 +157,28 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<BoligmappaRecordBasicInfo>> GetDocumentTypes()
         {
             var result = new List<BoligmappaRecordBasicInfo>();
-            var response = await MakeAPIRequest("GET", $"types/documentTypes?pageSize=100", null);
+            var response = await MakeAPIRequest("GET", $"types/documentTypes?pageSize=1000", null);
             if (!string.IsNullOrEmpty(response))
             {
                 // Get the response content
                 var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaRecordBasicInfo>>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    result = boligmappaResponse.response;
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<BoligmappaRoom>> GetRooms(string boligmappaNumber)
+        {
+            var result = new List<BoligmappaRoom>();
+            var response = await MakeAPIRequest("GET", $"plants/{boligmappaNumber}/rooms?pageSize=1000", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaRoom>>>(response);
                 if (boligmappaResponse != null && boligmappaResponse.response != null)
                 {
                     result = boligmappaResponse.response;

@@ -104,5 +104,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             return await _boligmappaServices.GetDocumentTypes();
         }
+
+        [HttpGet]
+        [Route("get_rooms/{boligmappa_number}")]
+        public async Task<ActionResult<List<BoligmappaRoom>>> GetDocumentTypes(string boligmappa_number)
+        {
+            return await _boligmappaServices.GetRooms(boligmappa_number);
+        }
+
     }
 }
