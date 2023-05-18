@@ -32,9 +32,9 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return createInvoiceKIDNumberForTruckTech(invoiceNumber, systemConfiguration.CustomerNumberForKidNumberGeneration.ToString());
                 }
-                if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_TRUCKTECH_NEW)
+                if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_TRUCKTECH_NEW && systemConfiguration.CustomerNumberForKidNumberGeneration != null)
                 {
-                    return createInvoiceKIDNumberForTruckTechNewTemplate(invoiceNumber, customerAccNo);
+                    return createInvoiceKIDNumberForTruckTechNewTemplate(invoiceNumber, systemConfiguration.CustomerNumberForKidNumberGeneration.ToString());
                 }
                 else if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_DBLIKK)
                 {
