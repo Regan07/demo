@@ -1126,3 +1126,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'docum
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'uploadToBoligmappa', N'Upload to boligmappa', N'Upload to boligmappa', N'Upload to boligmappa', N'Upload to boligmappa')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'chapter')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'chapter', N'Chapter', N'Chapter', N'Chapter', N'Chapter')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'room')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'room', N'Room', N'Room', N'Room', N'Room')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'showInHousingFolder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'showInHousingFolder', N'Show in housing folder', N'Show in housing folder', N'Show in housing folder', N'Show in housing folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'fileAlreadyExists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'fileAlreadyExists', N'File already exists in boligmappa', N'File already exists in boligmappa', N'File already exists in boligmappa', N'File already exists in boligmappa')
+END;

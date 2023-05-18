@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
                                         ILoggerManager logger,
                                         IMapper mapper,
                                         IDBRepository<OrderChecklist> orderChecklistRepository,
+                                        IDBRepository<OfferChecklist> offerChecklistRepository,
                                         IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
                                         IChecklistApiServices checklistApiServices,
@@ -50,6 +51,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
             _mapper = mapper;
             _orderChecklistRepository = orderChecklistRepository;
+            _offerChecklistRepository = offerChecklistRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _checklistApiServices = checklistApiServices;
@@ -152,6 +154,79 @@ namespace Avalia.Urdal.API.Services
                         }
                         copied = true;
                         break;
+                }
+                return copied;
+            });
+        }
+
+        public async Task<bool> CopyChecklistsToAnotherModule(int fromModule, int fromRecordId, int toModule, int toRecordId)
+        {
+            return await Task.Run(async () =>
+            {
+                bool copied = false;
+                var UserId = _authServices.GetUserId();
+
+                // First Take checklist from from module
+                List<AllModuleChecklistCommonModule> checklitsToCopy = new List<AllModuleChecklistCommonModule>();
+                switch (fromModule)
+                {
+                    case (int)ModuleIdConstants.ORDER:
+                        var orderChecklists = await _orderChecklistRepository.GetMultiple(x => x.Order_Id == fromRecordId);
+                        checklitsToCopy = _mapper.Map<List<AllModuleChecklistCommonModule>>(orderChecklists);
+                        break;
+
+                    case (int)ModuleIdConstants.OFFER:
+                        var offerChecklists = await _offerChecklistRepository.GetMultiple(x => x.Offer_Id == fromRecordId);
+                        checklitsToCopy = _mapper.Map<List<AllModuleChecklistCommonModule>>(offerChecklists);
+                        break;
+                }
+
+                // Second copy to to module
+                if (checklitsToCopy != null && checklitsToCopy.Count > 0)
+                {
+                    List<AllModuleChecklistCommonModule> copiedChecklists = new List<AllModuleChecklistCommonModule>();
+                    foreach (var checklist in checklitsToCopy)
+                    {
+                        var newChecklistObj = await _checklistApiServices.CopyChecklist(checklist.Checklist_Id);
+                        if (newChecklistObj != null)
+                        {
+                            checklist.Id = 0;
+                            switch (toModule)
+                            {
+                                case (int)ModuleIdConstants.ORDER:
+                                    checklist.Order_Id = toRecordId;
+                                    checklist.Offer_Id = 0;
+                                    break;
+                                case (int)ModuleIdConstants.OFFER:
+                                    checklist.Order_Id = 0;
+                                    checklist.Offer_Id = toRecordId;
+                                    break;
+                            }
+                            checklist.Checklist_Id = newChecklistObj._id;
+                            checklist.Status = null;
+                            checklist.Created_On = DateTime.Now;
+                            checklist.Created_By = UserId;
+                            checklist.Updated_On = DateTime.Now;
+                            checklist.Updated_By = UserId;
+                            copiedChecklists.Add(checklist);
+                        }
+                    }
+                    if (copiedChecklists != null && copiedChecklists.Count > 0)
+                    {
+                        switch (toModule)
+                        {
+                            case (int)ModuleIdConstants.ORDER:
+                                var orderChecklists = _mapper.Map<List<OrderChecklist>>(copiedChecklists);
+                                await _orderChecklistRepository.AddMultiple(orderChecklists);
+                                copied = true;
+                                break;
+                            case (int)ModuleIdConstants.OFFER:
+                                var offerChecklists = _mapper.Map<List<OfferChecklist>>(copiedChecklists);
+                                await _offerChecklistRepository.AddMultiple(offerChecklists);
+                                copied = true;
+                                break;
+                        }
+                    }
                 }
                 return copied;
             });
