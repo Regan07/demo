@@ -90,5 +90,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             return await _boligmappaServices.GetPlants();
         }
+
+        [HttpGet]
+        [Route("read_chapter_tags")]
+        public async Task<ActionResult<List<BoligmappaChapterTag>>> GetChapterTags()
+        {
+            return await _boligmappaServices.GetChapterTags();
+        }
+
+        [HttpGet]
+        [Route("read_document_types")]
+        public async Task<ActionResult<List<BoligmappaRecordBasicInfo>>> GetDocumentTypes()
+        {
+            return await _boligmappaServices.GetDocumentTypes();
+        }
     }
 }

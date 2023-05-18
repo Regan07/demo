@@ -27,6 +27,12 @@ namespace Avalia.Urdal.API.Services
             _boligmappaConfigRepository = boligmappaConfigRepository;
         }
 
+        // test environment link
+        // https://testbedrift.boligmappa.no/Account/LogOn
+
+        // Documentation link
+        // https://boligmappa.stoplight.io/docs/proff-api/44bc01dcfdf34-get-all-plants
+
         private async Task<BoligmappaConfiguration> getBoligmappaConfiguration()
         {
             var config = await _boligmappaConfigRepository.GetSingle(x => x.Id != 0);
@@ -117,11 +123,45 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<BoligmappaPlant>> GetPlants()
         {
             var result = new List<BoligmappaPlant>();
-            var response = await MakeAPIRequest("GET", $"plants", null);
+            var response = await MakeAPIRequest("GET", $"plants?pageSize=100", null);
             if (!string.IsNullOrEmpty(response))
             {
                 // Get the response content
                 var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaPlant>>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    result = boligmappaResponse.response;
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<BoligmappaChapterTag>> GetChapterTags()
+        {
+            var result = new List<BoligmappaChapterTag>();
+            var response = await MakeAPIRequest("GET", $"types/chapterTags?pageSize=100", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaChapterTag>>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    result = boligmappaResponse.response;
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<BoligmappaRecordBasicInfo>> GetDocumentTypes()
+        {
+            var result = new List<BoligmappaRecordBasicInfo>();
+            var response = await MakeAPIRequest("GET", $"types/documentTypes?pageSize=100", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaRecordBasicInfo>>>(response);
                 if (boligmappaResponse != null && boligmappaResponse.response != null)
                 {
                     result = boligmappaResponse.response;
