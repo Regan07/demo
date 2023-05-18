@@ -212,6 +212,7 @@ namespace Avalia.Urdal.API.Services
                     if (cordelCustomer != null && cordelCustomer.CustomerNumber > 0)
                     {
                         customer.Cordel_Id = cordelCustomer.CustomerNumber;
+                        customer.Custom_Number = cordelCustomer.CustomerNumber;
                     }
                 }
             }

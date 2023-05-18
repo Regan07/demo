@@ -64,11 +64,11 @@ namespace Avalia.Urdal.API.Services
                     cordelCustomer = cordelCustomers.FirstOrDefault();
                 }
             }
-            string firstName = string.Empty;
-            string lastName = string.Empty;
-            CommonHelper.GetFirstAndLastNameFromName(customer.Name, out firstName, out lastName);
-            cordelCustomer.FirstName = firstName;
-            cordelCustomer.SurName = lastName;
+           // string firstName = string.Empty;
+            //string lastName = string.Empty;
+            //CommonHelper.GetFirstAndLastNameFromName(customer.Name, out firstName, out lastName);
+            cordelCustomer.FirstName = string.Empty;
+            cordelCustomer.SurName = customer.Name;//#16086 as Kent said, we need to set only the last name and not set any first name field
             cordelCustomer.Email = customer.Email;
             cordelCustomer.Mobile = customer.Phone;
             cordelCustomer.CustomerNumber = customer.Cordel_Id ?? 0;

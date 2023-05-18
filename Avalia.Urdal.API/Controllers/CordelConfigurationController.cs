@@ -53,5 +53,13 @@ namespace Avalia.Urdal.API.Controllers
             return existingObj;
         }
 
+
+        [HttpGet]
+        [Route("sync_all_worktypes_from_cordel")]
+        public async Task<ActionResult<bool>> SyncAllWorkTypesFromCordel(
+            [FromServices] ICordelServices cordelServices)
+        {
+            return await cordelServices.SyncAllWorkingHourCategories();
+        }
     }
 }
