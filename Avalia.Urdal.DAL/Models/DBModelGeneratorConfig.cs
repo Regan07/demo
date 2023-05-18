@@ -2135,6 +2135,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
+        public virtual int? RefreshToken_ExpiresIn { get; set; }
     }
 
     /// <summary>
@@ -4332,6 +4333,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual string Boligmappa_Number { get; set; }
+        public virtual string Boligmappa_PropertyName { get; set; }
     }
 
     /// <summary>

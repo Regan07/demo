@@ -303,6 +303,54 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = await _azureStorageServices.DownloadFile(current_folder_path, file_name);
             return Path.GetFileName(filePath);
         }
+
+        [HttpPost]
+        [Route("upload_file_to_boligmappa/{order_id}")]
+        public async Task<ActionResult<BoligmappaFileUploadHistory>> UploadFileToBoligmappa(
+            [FromServices] IBoligmappaServices boligmappaServices,
+            [FromServices] IDBRepository<Order> orderRepository,
+            [FromServices] IDBRepository<BoligmappaFileUploadHistory> boligmappaFileUploadHistoryRepository,
+            BoligmappaFile model, int order_id, string current_folder_path, string file_name)
+        {
+            var orderObj = await orderRepository.GetById(order_id);
+            if (orderObj != null)
+            {
+                if (!string.IsNullOrEmpty(orderObj.Boligmappa_Number))
+                {
+                    string filePath = await _azureStorageServices.DownloadFile(current_folder_path, file_name);
+                    if (!string.IsNullOrEmpty(filePath))
+                    {
+                        model.id = 0;
+                        model.title = Path.GetFileNameWithoutExtension(filePath);
+                        model.fileName = Path.GetFileName(filePath);
+                        if (model.chapterTags == null) model.chapterTags = new List<BoligmappaChapterTag>();
+                        if (model.rooms == null) model.rooms = new List<BoligmappaRoom>();
+                        if (model.professionType == null) model.professionType = new BoligmappaRecordBasicInfo() { id = 1 };
+                        var boligmappaFileId = await boligmappaServices.UploadFile(model, orderObj.Boligmappa_Number, filePath);
+                        if (boligmappaFileId > 0)
+                        {
+                            var history = new BoligmappaFileUploadHistory();
+                            history.OrderId = orderObj.Id;
+                            history.BoligmappaNumber = orderObj.Boligmappa_Number;
+                            history.BoligmappaFileId = boligmappaFileId;
+                            history.FilePath = $"{current_folder_path}/{file_name}";
+
+                            history = await boligmappaFileUploadHistoryRepository.Add(history);
+
+                            return history;
+                        }
+                    }
+                }
+                else
+                {
+                    throw new Exception("Boligmappa property reference not exists on order");
+                }
+            }
+
+            return null;
+
+        }
+
         [HttpPost]
         [Route("convert_to_pdf/{id}/{module_id}")]
         public async Task<ActionResult<bool>> ConvertToPdf(

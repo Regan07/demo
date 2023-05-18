@@ -116,6 +116,7 @@ namespace Avalia.Urdal.API.Services
         {
             model.AccessToken = tokenObj.access_token;
             model.RefreshToken = tokenObj.refresh_token;
+            model.RefreshToken_ExpiresIn = DateTime.Now.AddSeconds(tokenObj.refresh_expires_in).AddMinutes(-10); // for safety
             model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety
             return await _boligmappaConfigRepository.Update(model);
         }
@@ -259,9 +260,10 @@ namespace Avalia.Urdal.API.Services
                         break;
                 }
 
+                var responseText = await response.Content.ReadAsStringAsync();
                 if (response.IsSuccessStatusCode)
                 { 
-                    return await response.Content.ReadAsStringAsync();
+                    return responseText;
                 }
 
             }
