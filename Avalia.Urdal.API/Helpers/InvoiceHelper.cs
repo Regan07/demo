@@ -34,7 +34,7 @@ namespace Avalia.Urdal.API.Helpers
                 }
                 if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_TRUCKTECH_NEW)
                 {
-                    return createInvoiceKIDNumberForTruckTech(invoiceNumber, customerAccNo);
+                    return createInvoiceKIDNumberForTruckTechNewTemplate(invoiceNumber, customerAccNo);
                 }
                 else if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_DBLIKK)
                 {
