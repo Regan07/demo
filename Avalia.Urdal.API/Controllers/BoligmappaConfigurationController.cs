@@ -54,6 +54,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj = new BoligmappaConfiguration();
             }
+            if (obj.ExpiresIn <= DateTime.Now)
+            {
+                obj = await GetAccessTokenFromRefreshToken(obj);
+            }
             return obj;
         }
 
