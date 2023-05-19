@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IDBRepository<BoligmappaConfiguration> _boligmappaConfigRepository;
+        private readonly int _fetchRecordsCount = 10000;
         public BoligmappaServices(
             IBoligmappaAPIConfiguration boligmappaAPIConfiguration,
             IDBRepository<BoligmappaConfiguration> boligmappaConfigRepository)
@@ -116,7 +117,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<BoligmappaPlant>> GetPlants()
         {
             var result = new List<BoligmappaPlant>();
-            var response = await MakeAPIRequest("GET", $"plants?pageSize=1000", null);
+            var response = await MakeAPIRequest("GET", $"plants?pageSize={_fetchRecordsCount}", null);
             if (!string.IsNullOrEmpty(response))
             {
                 // Get the response content
@@ -133,7 +134,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<BoligmappaChapterTag>> GetChapterTags()
         {
             var result = new List<BoligmappaChapterTag>();
-            var response = await MakeAPIRequest("GET", $"types/chapterTags?pageSize=1000", null);
+            var response = await MakeAPIRequest("GET", $"types/chapterTags?pageSize={_fetchRecordsCount}", null);
             if (!string.IsNullOrEmpty(response))
             {
                 // Get the response content
@@ -150,7 +151,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<BoligmappaRecordBasicInfo>> GetDocumentTypes()
         {
             var result = new List<BoligmappaRecordBasicInfo>();
-            var response = await MakeAPIRequest("GET", $"types/documentTypes?pageSize=1000", null);
+            var response = await MakeAPIRequest("GET", $"types/documentTypes?pageSize={_fetchRecordsCount}", null);
             if (!string.IsNullOrEmpty(response))
             {
                 // Get the response content
