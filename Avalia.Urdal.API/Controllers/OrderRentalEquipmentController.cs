@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -91,6 +92,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", paginationRequest.descending);
             parameters.Add("@orderid", paginationRequest.OrderId);
+
+            parameters.Add("@rentStartsAt", paginationRequest.RentStartsAt != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentStartsAt) : "1950-01-01 00:00:00");
+            parameters.Add("@rentEndsAt", paginationRequest.RentEndsAt != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentEndsAt) : "9999-01-01 00:00:00");
 
             PaginationResponse<OrderEquipmentRental> todoPaginationResult = new PaginationResponse<OrderEquipmentRental>();
             todoPaginationResult.items = await dBProcedureRepository.PaginateOrderEquipmentRental(parameters);
