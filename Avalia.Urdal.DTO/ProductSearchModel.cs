@@ -9,8 +9,8 @@
         public int? Group_Id { get; set; }
         public string UnitName { get; set; }
         public bool IsActive { get; set; }
-        public float CostPrice { get; set; }
-        public float SalesPrice { get; set; }
+        public decimal CostPrice { get; set; }
+        public decimal SalesPrice { get; set; }
         public bool? OpenStructure { get; set; }
         public string Type { get; set; }
         public bool BatchRequired { get; set; }

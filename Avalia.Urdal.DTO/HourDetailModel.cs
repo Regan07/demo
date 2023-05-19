@@ -14,8 +14,8 @@ namespace Avalia.Urdal.DTO
         public string Comments { get; set; }
         public DateTime? Start_Date { get; set; }
         public DateTime? End_Date { get; set; }
-        public float? Amount { get; set; }
-        public float? Break_Hr { get; set; }
+        public decimal? Amount { get; set; }
+        public decimal? Break_Hr { get; set; }
         public DateTime? Created_At { get; set; }
         public DateTime? Updated_At { get; set; }
         public string Not_Approved_Comment { get; set; }
@@ -24,8 +24,8 @@ namespace Avalia.Urdal.DTO
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
         public string OrderAddress { get; set; }
-        public virtual int Order_CustomerId { get; set; }
-        public virtual int? Order_Status { get; set; }
+        public int Order_CustomerId { get; set; }
+        public int? Order_Status { get; set; }
         public int? ProjectLead_Id { get; set; }
         public string OrderDescription { get; set; }
         public string WorkTypeName { get; set; }
@@ -36,7 +36,7 @@ namespace Avalia.Urdal.DTO
         public string Emp_Role { get; set; }
         public int? AbsenceType_Id { get; set; }
         public string AbsenceTypeName { get; set; }
-        public float? To_Invoice { get; set; }
+        public decimal? To_Invoice { get; set; }
         public int? Invoice_Id { get; set; }
         public string CustomerName { get; set; }
         public int? CustomerId { get; set; }

@@ -50,11 +50,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IEnumerable<Tenant>> Get()
+        public async Task<List<TenantWithMigrationCount>> Get()
         {
+            List<TenantWithMigrationCount> tenants = new List<TenantWithMigrationCount>();
             makeSureSuperAdmin();
             var result = await _dBRepository.GetAll();
-            return result.OrderBy(x => x.Name);
+            result = result.OrderBy(x => x.Name);
+            foreach (var item in result)
+            {
+                TenantWithMigrationCount tenant = _mapper.Map<TenantWithMigrationCount>(item);
+                DBRepository<DAL.Models.SchemaVersion> migrationRepository = new DBRepository<DAL.Models.SchemaVersion>(_configuration, item.DBName);
+                tenant.MigrationCount = await migrationRepository.GetTotalCount();
+                tenants.Add(tenant);
+            }
+            return tenants;
         }
 
         [HttpGet("{id}")]

@@ -17,7 +17,7 @@ namespace Avalia.Urdal.DTO
 
         public int? Visits_Qty_Year { get; set; }
 
-        public float? Hours_Per_Visit { get; set; }
+        public decimal? Hours_Per_Visit { get; set; }
         public string Customer_Name { get; set; }
         public string Customer_Phone { get; set; }
         public int? CustomerId { get; set; }

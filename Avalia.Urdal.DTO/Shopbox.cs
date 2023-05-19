@@ -12,13 +12,13 @@ namespace Avalia.Urdal.DTO
         public int Uid { get; set; }
         public int? Type { get; set; }
         public string Type_Text { get; set; }
-        public float? Total_Amount { get; set; }
+        public decimal? Total_Amount { get; set; }
         public int? Client { get; set; }
-        public float? Discount { get; set; }
+        public decimal? Discount { get; set; }
         public string Customer { get; set; }
         public int? Order_Id { get; set; }
         public double? Creation_Time { get; set; }
-        public float? Total_No_Discount { get; set; }
+        public decimal? Total_No_Discount { get; set; }
         public bool? Is_Invoiced { get; set; }
         public int? Invoice_Id { get; set; }
         public DateTime? Order_Date { get; set; }
