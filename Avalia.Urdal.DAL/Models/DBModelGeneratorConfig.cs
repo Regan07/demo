@@ -4352,6 +4352,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Value { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsRecurring { get; set; }
+        public virtual string TranslationKey { get; set; }
     }
 
     /// <summary>

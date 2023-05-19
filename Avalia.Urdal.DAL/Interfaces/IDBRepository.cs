@@ -8,6 +8,7 @@ namespace Avalia.Urdal.DAL.Interfaces
     {
         Task<T> Add(T obj);
         Task<List<T>> AddMultiple(List<T> objs);
+        Task<int> GetTotalCount();
         Task<bool> Delete(T obj);
         Task<bool> DeleteMultiple(Func<T, bool> condition);
         Task<T> GetSingle(Func<T, bool> condition);

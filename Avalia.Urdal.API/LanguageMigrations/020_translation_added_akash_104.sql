@@ -1146,3 +1146,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bolig
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'fileAlreadyExists', N'File already exists in boligmappa', N'File already exists in boligmappa', N'File already exists in boligmappa', N'File already exists in boligmappa')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalType' AND [Key] = 'recurringPayment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalType', N'recurringPayment', N'Recurring payment', N'Recurring payment', N'Recurring payment', N'Recurring payment')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalType' AND [Key] = 'preparation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalType', N'preparation', N'Preparation', N'Preparation', N'Preparation', N'Preparation')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalType' AND [Key] = 'shipping')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalType', N'shipping', N'Shipping', N'Shipping', N'Shipping', N'Shipping')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalType' AND [Key] = 'others')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalType', N'others', N'Others', N'Others', N'Others', N'Others')
+END;
