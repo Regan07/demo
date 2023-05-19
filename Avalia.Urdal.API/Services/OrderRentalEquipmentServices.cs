@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductsRepository;
         private readonly IDBRepository<Product> _productsRepository;
+        private readonly IDBRepository<Order> _ordersRepository;
 
         public OrderRentalEquipmentServices(
             IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
@@ -24,7 +25,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentsRepository,
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
-            IDBRepository<Product> productsRepository)
+            IDBRepository<Product> productsRepository,
+            IDBRepository<Order> ordersRepository)
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _rentalEquipmentsRepository = rentalEquipmentsRepository;
@@ -32,6 +34,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentsRepository = equipmentsRepository;
             _equipmentProductsRepository = equipmentProductsRepository;
             _productsRepository = productsRepository;
+            _ordersRepository = ordersRepository;
         }
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
@@ -46,13 +49,27 @@ namespace Avalia.Urdal.API.Services
                 await _orderEquipmentsRepository.Add(orderEquipment);
             }
 
-            var equipmentObj = await _equipmentsRepository.GetSingle(x => x.Id == obj.EquipmentId);
+            var equipmentObj = await _equipmentsRepository.GetById(obj.EquipmentId);
             if (equipmentObj != null)
             {
                 obj.Number = equipmentObj.Number;
                 obj.SerialNumber = equipmentObj.Serial_Number;
                 obj.Model = equipmentObj.Model_Id;
                 obj.Barcode = equipmentObj.Barcode;
+
+                var orderObj = await _ordersRepository.GetById(obj.OrderId);
+                if(orderObj != null)
+                {
+                    if(orderObj.StartDate != null)
+                    {
+                        obj.RentStart = orderObj.StartDate;
+                    }
+                    if(orderObj.EndDate != null)
+                    {
+                        obj.RentEnd = orderObj.EndDate;
+                    }
+                }
+
                 var newObj = await _rentalEquipmentsRepository.Add(obj);
 
                 // Get products!

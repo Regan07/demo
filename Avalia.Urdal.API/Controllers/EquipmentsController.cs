@@ -865,7 +865,18 @@ namespace Avalia.Urdal.API.Controllers
             var orderStatusList = await orderStatusListRepository.GetAll();
             var rentalOrderType = await orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
-            var orderRentalEquipment = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null && x.RentEnd != null &&
+            var allOrderRentalEquipments = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null);
+            if(allOrderRentalEquipments != null)
+            {
+                foreach (var item in allOrderRentalEquipments)
+                {
+                    if(item.RentEnd == null)
+                    {
+                        item.RentEnd = DateTime.Now.Date;//need to set this date to today's date so that it gets visible on the calendar
+                    }
+                }
+            }
+            var orderRentalEquipment = allOrderRentalEquipments.Where(x => x.RentStart != null && x.RentEnd != null &&
                                                                 ((x.RentStart >= filter.Start && x.RentStart <= filter.End) ||
                                                                     (x.RentEnd >= filter.Start && x.RentEnd <= filter.End) ||
                                                                     (filter.Start >= x.RentStart && filter.Start <= x.RentEnd) ||
