@@ -86,14 +86,14 @@ namespace Avalia.Urdal.API.Controllers
                         var completedTasks = new List<ToDo>();
                         if (completedTaskStatus != null)
                         {
-                            completedTasks = allTasks.Where(x => x.TaskStatusId == completedTaskStatus.Id).ToList();
+                            completedTasks = allTasks.Where(x => x.TaskStatusId != null && x.TaskStatusId == completedTaskStatus.Id).ToList();
                         }
 
                         if (completedTasks.Count > 0 && completedTasks.Count == allTasks.Count)
                         {
                             circle.Color = "#33ab2f";
                         }
-                        else if (allTasks.Any(x => x.DueDate < DateTime.Now && x.TaskStatusId != completedTaskStatus.Id))
+                        else if (allTasks.Any(x => x.DueDate != null && x.DueDate < DateTime.Now && (x.TaskStatusId != null && x.TaskStatusId != completedTaskStatus.Id)))
                         {
                             circle.Color = "#f84848";
                         }
