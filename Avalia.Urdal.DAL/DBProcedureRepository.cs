@@ -986,6 +986,15 @@ namespace Avalia.Urdal.DAL
                 return list.ToList();
             }
         }
+        public async Task<List<PackageProductWinNumberModel>> GetPackageProductWinNumbers(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<PackageProductWinNumberModel>("P_GetPackageWinNumbersFromProduct", parameters, commandType: CommandType.StoredProcedure);
+                return result.ToList();
+            }
+        }
         #endregion
     }
 }

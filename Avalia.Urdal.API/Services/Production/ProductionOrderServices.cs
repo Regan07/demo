@@ -41,7 +41,7 @@ namespace Avalia.Urdal.API.Services.Production
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrdersManipulations;
         private readonly IDBRepository<ProductStockHistory> _productStockHistoryManipulations;
         private readonly IDBRepository<ProductWarehouseLocation> _productDefaultWarehouseLocationManipulations;
-        //private readonly IDBRepository<Checklist> _checklistManipulations;
+        private readonly IDBRepository<ProductionOrderChecklist> _checklistManipulations;
         private readonly IConfiguration _configuration;
 
         public ProductionOrderServices(IDBRepository<ProductionOrder> orderManipulations,
@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Services.Production
             IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations,
             IDBRepository<ProductStockHistory> productStockHistoryManipulations,
             IDBRepository<ProductWarehouseLocation> productDefaultWarehouseLocationManipulations,
-            //IDBRepository<Checklist> checklistManipulations,
+            IDBRepository<ProductionOrderChecklist> checklistManipulations,
             IConfiguration configuration)
         {
             _orderManipulations = orderManipulations;
@@ -96,15 +96,14 @@ namespace Avalia.Urdal.API.Services.Production
             _configuration = configuration;
             _receivedOrdersManipulations = receivedOrdersManipulations;
             _productStockHistoryManipulations = productStockHistoryManipulations;
-            //_checklistManipulations = checklistManipulations;
+            _checklistManipulations = checklistManipulations;
             _workFlowStatesManipulations = workFlowStatesManipulations;
             _productDefaultWarehouseLocationManipulations = productDefaultWarehouseLocationManipulations;
         }
 
         public async Task<ProductionOrderView> GetProductionOrderView(int id)
         {
-
-            //var allChecklists = await _checklistManipulations.GetMultiple(x => x.ProductionOrder_Id == id);
+            var allChecklists = await _checklistManipulations.GetMultiple(x => x.ProductionOrder_Id == id);
             ProductionOrderView productionOrderView = new ProductionOrderView();
             var orderObj = await _orderManipulations.GetSingle(x => x.Id == id);
             if (orderObj != null)
@@ -218,7 +217,7 @@ namespace Avalia.Urdal.API.Services.Production
                                     productionOrderItemViewModel.Status_Text = workFlowState.Name;
                                 }
 
-                                //productionOrderItemViewModel.ChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id);
+                                productionOrderItemViewModel.ChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id);
 
                                 var currentProductReturnProduction = allReturnProduction.Where(x => x.Product_Production_Id == productionOrderItem.Id && x.Status != null && x.Status.Equals(productionOrderItem.Status));
                                 if (currentProductReturnProduction != null && currentProductReturnProduction.Count() > 0)
@@ -1165,6 +1164,7 @@ namespace Avalia.Urdal.API.Services.Production
             if (productObj != null)
             {
                 stock.CostPrice = productObj.CostPrice;
+                stock.CostPriceNOK = productObj.CostPrice;
             }
             await _productStockHistoryManipulations.Add(stock);
         }

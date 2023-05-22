@@ -723,6 +723,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ProductionStockHistory>, DBRepository<ProductionStockHistory>>();
             services.AddScoped<IPDOData<ProductionStockHistory>, PDOData<ProductionStockHistory>>();
+
+            services.AddScoped<IDBRepository<ProductionOrderChecklist>, DBRepository<ProductionOrderChecklist>>();
+            services.AddScoped<IPDOData<ProductionOrderChecklist>, PDOData<ProductionOrderChecklist>>();
         }
     }
 }

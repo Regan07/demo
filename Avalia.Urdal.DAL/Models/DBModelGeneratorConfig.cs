@@ -1345,6 +1345,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual string Description { get; set; }
         public virtual string Checklist_Template_Ids { get; set; }
+        public virtual bool IsFirstStep { get; set; }
+        public virtual bool IsLastStep { get; set; }
+        public virtual int? Position { get; set; }
     }
 
     /// <summary>
@@ -3445,6 +3448,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual DateTime? PaidOn { get; set; }
         public virtual int? PaidBy { get; set; }
+        public virtual bool IsPaid { get; set; }
     }
 
     /// <summary>
@@ -4454,6 +4458,35 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FirstReminderRecepients { get; set; }
         public virtual string PastDueDateReminderRecepients { get; set; }
         public virtual string FirstReminderTime { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProductionOrderChecklist table.
+    /// </summary>
+    [Table("ProductionOrderChecklist", Schema = "dbo")]
+    public partial class ProductionOrderChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual int Checklist_Template_Id { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual int Product_Id { get; set; }
+        public virtual int ProductionOrder_Id { get; set; }
+        public virtual int ProductionOrderItemId { get; set; }
+        public virtual int? ProductionOrderItemStatus { get; set; }
+        public virtual int? Module { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string PdfTemplatePath { get; set; }
+        public virtual string TemplateOriginalName { get; set; }
+        public virtual int Status { get; set; }
+        public virtual string ChecklistHeader { get; set; }
+        public virtual string ChecklistFooter { get; set; }
+        public virtual DateTime Created_On { get; set; }
+        public virtual int Created_By { get; set; }
+        public virtual DateTime Updated_On { get; set; }
+        public virtual int Updated_By { get; set; }
     }
 
     /// <summary>
