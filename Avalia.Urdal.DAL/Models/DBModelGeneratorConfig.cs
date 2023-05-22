@@ -754,6 +754,34 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the Appointment table.
+    /// </summary>
+    [Table("Appointment", Schema = "dbo")]
+    public partial class Appointment
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual string Name { get; set; }
+        public virtual int? Type { get; set; }
+        public virtual string Responsible { get; set; }
+        public virtual DateTime? ContactMadeOn { get; set; }
+        public virtual string MobileNumber { get; set; }
+        public virtual string Email { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? StartAt { get; set; }
+        public virtual DateTime? EndAt { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int? NotificationType { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the EquipmentProduct table.
     /// </summary>
     [Table("EquipmentProduct", Schema = "dbo")]
