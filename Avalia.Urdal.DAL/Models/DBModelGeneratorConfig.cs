@@ -2831,6 +2831,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Link { get; set; }
         public virtual string SharePoint_Id { get; set; }
         public virtual int? SaleOrderId { get; set; }
+        public virtual string WorkOrderTypes { get; set; }
     }
 
     /// <summary>
@@ -2946,7 +2947,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Product_Id { get; set; }
         public virtual decimal? In_Production { get; set; }
         public virtual decimal? Produced { get; set; }
-        public virtual string Status { get; set; }
+        public virtual int? Status { get; set; }
         public virtual DateTime? Date_On { get; set; }
         public virtual int? User_Id { get; set; }
         public virtual string Comments { get; set; }
@@ -3039,7 +3040,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Product_Id { get; set; }
         public virtual decimal? In_Production { get; set; }
         public virtual decimal? Produced { get; set; }
-        public virtual string Status { get; set; }
+        public virtual int? Status { get; set; }
         public virtual DateTime? Date_On { get; set; }
         public virtual int? User_Id { get; set; }
         public virtual DateTime? Created_On { get; set; }

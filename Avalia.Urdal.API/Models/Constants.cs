@@ -307,12 +307,6 @@ namespace Avalia.Urdal.API.Models
         public const string STANDARD_FOOTER = "standard_footer";
         public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
                                                                         "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ"};
-
-        //Production Order states
-        public static string PRODUCTION_ORDER_STATE_PLAN = "1";
-        public static string PRODUCTION_ORDER_STATE_PRESS = "2";
-        public static string PRODUCTION_ORDER_STATE_PACK = "3";
-
         //Return Production sections
         public static string RETURN_PRODUCTION_SECTION_TAKE = "take";
         public static string RETURN_PRODUCTION_SECTION_RETURN = "return";

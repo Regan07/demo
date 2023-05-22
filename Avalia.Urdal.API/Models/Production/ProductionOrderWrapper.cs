@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Models.Production
         public DateTime? Date { get; set; }
         public decimal? Qty { get; set; }
         public decimal? In_Production { get; set; }
-        public string Status { get; set; }
+        public int Status { get; set; }
         public string Status_Text { get; set; }
         public string User { get; set; }
         public string WIN_Number { get; set; }
