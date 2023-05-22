@@ -62,6 +62,9 @@ namespace Avalia.Urdal.API.Services
             CreateMap<ProjectsBudgetDashboardOverviewModel, BudgetViewModel>();
             CreateMap<OrderChecklist, AllModuleChecklistCommonModule>();
             CreateMap<OfferChecklist, AllModuleChecklistCommonModule>();
+            CreateMap<AllModuleChecklistCommonModule, OrderChecklist>();
+            CreateMap<AllModuleChecklistCommonModule, OfferChecklist>();
+            CreateMap<Tenant, TenantWithMigrationCount>();
         }
     }
 }

@@ -1464,3 +1464,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'restSale', N'Rest sale', N'Rest sale', N'Rest sale', N'Rest sale')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'withChecklists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'withChecklists', N'With checklists', N'With checklists', N'With checklists', N'With checklists')
+END;

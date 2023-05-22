@@ -54,6 +54,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj = new BoligmappaConfiguration();
             }
+            if (!string.IsNullOrEmpty(obj.RefreshToken) && obj.ExpiresIn <= DateTime.Now)
+            {
+                obj = await _boligmappaServices.GetAccessTokenFromRefreshToken(obj);
+            }
             return obj;
         }
 
@@ -61,7 +65,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<BoligmappaConfiguration>> Post(BoligmappaConfiguration obj, string code)
         {
-            // code = "nudqfbqMIbx3zz4dGtq9QSbZkhrJznma";
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (existingObj == null)
             {
@@ -77,9 +80,37 @@ namespace Avalia.Urdal.API.Controllers
             {
                 existingObj = await _boligmappaServices.GetAccessTokenFromCode(existingObj, code);
             }
-
-            existingObj = await _boligmappaServices.GetAccessTokenFromRefreshToken(existingObj);
+            
             return existingObj;
         }
+
+        [HttpGet]
+        [Route("read_plants")]
+        public async Task<ActionResult<List<BoligmappaPlant>>> GetPlants()
+        {
+            return await _boligmappaServices.GetPlants();
+        }
+
+        [HttpGet]
+        [Route("read_chapter_tags")]
+        public async Task<ActionResult<List<BoligmappaChapterTag>>> GetChapterTags()
+        {
+            return await _boligmappaServices.GetChapterTags();
+        }
+
+        [HttpGet]
+        [Route("read_document_types")]
+        public async Task<ActionResult<List<BoligmappaRecordBasicInfo>>> GetDocumentTypes()
+        {
+            return await _boligmappaServices.GetDocumentTypes();
+        }
+
+        [HttpGet]
+        [Route("get_rooms/{boligmappa_number}")]
+        public async Task<ActionResult<List<BoligmappaRoom>>> GetDocumentTypes(string boligmappa_number)
+        {
+            return await _boligmappaServices.GetRooms(boligmappa_number);
+        }
+
     }
 }

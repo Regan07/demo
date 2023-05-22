@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -18,6 +19,7 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IBoligmappaAPIConfiguration _boligmappaAPIConfiguration;
         private readonly IDBRepository<BoligmappaConfiguration> _boligmappaConfigRepository;
+        private readonly int _fetchRecordsCount = 10000;
         public BoligmappaServices(
             IBoligmappaAPIConfiguration boligmappaAPIConfiguration,
             IDBRepository<BoligmappaConfiguration> boligmappaConfigRepository)
@@ -26,13 +28,23 @@ namespace Avalia.Urdal.API.Services
             _boligmappaConfigRepository = boligmappaConfigRepository;
         }
 
-        private async Task<BoligmappaConfiguration> getFaikenConfiguration()
+        // test environment link
+        // https://testbedrift.boligmappa.no/Account/LogOn
+
+        // Documentation link
+        // https://boligmappa.stoplight.io/docs/proff-api/44bc01dcfdf34-get-all-plants
+
+        private async Task<BoligmappaConfiguration> getBoligmappaConfiguration()
         {
             var config = await _boligmappaConfigRepository.GetSingle(x => x.Id != 0);
 
             if (config == null)
             {
                 throw new Exception("Boligmappa Configuration not found");
+            }
+            if (config.ExpiresIn <= DateTime.Now)
+            {
+                config = await GetAccessTokenFromRefreshToken(config);
             }
             return config;
         }
@@ -86,16 +98,8 @@ namespace Avalia.Urdal.API.Services
 
                 var response = await client.PostAsync(requestUri, content);
                 var result = await response.Content.ReadAsStringAsync();
-                if (response.IsSuccessStatusCode)
-                {
-                    var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
-                    model = await updateTokenValues(model, tokenResponse);
-                }
-                else
-                {
-                    throw new Exception("Boligmappa can't get accesstoken using refresh token...");
-                }
-
+                var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+                model = await updateTokenValues(model, tokenResponse);
             }
             
             return model;
@@ -105,24 +109,127 @@ namespace Avalia.Urdal.API.Services
         {
             model.AccessToken = tokenObj.access_token;
             model.RefreshToken = tokenObj.refresh_token;
+            model.RefreshToken_ExpiresIn = DateTime.Now.AddSeconds(tokenObj.refresh_expires_in).AddMinutes(-10); // for safety
             model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety
             return await _boligmappaConfigRepository.Update(model);
         }
 
-        private async Task<string> MakeAPIRequest(string method, string url, object formData, bool returnBodyContent = false)
+        public async Task<List<BoligmappaPlant>> GetPlants()
+        {
+            var result = new List<BoligmappaPlant>();
+            var response = await MakeAPIRequest("GET", $"plants?pageSize={_fetchRecordsCount}", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaPlant>>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    result = boligmappaResponse.response;
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<BoligmappaChapterTag>> GetChapterTags()
+        {
+            var result = new List<BoligmappaChapterTag>();
+            var response = await MakeAPIRequest("GET", $"types/chapterTags?pageSize={_fetchRecordsCount}", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaChapterTag>>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    result = boligmappaResponse.response;
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<BoligmappaRecordBasicInfo>> GetDocumentTypes()
+        {
+            var result = new List<BoligmappaRecordBasicInfo>();
+            var response = await MakeAPIRequest("GET", $"types/documentTypes?pageSize={_fetchRecordsCount}", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaRecordBasicInfo>>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    result = boligmappaResponse.response;
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<BoligmappaRoom>> GetRooms(string boligmappaNumber)
+        {
+            var result = new List<BoligmappaRoom>();
+            var response = await MakeAPIRequest("GET", $"plants/{boligmappaNumber}/rooms?pageSize=1000", null);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaRoom>>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    result = boligmappaResponse.response;
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<int> UploadFile(BoligmappaFile model, string boligmappa_number, string filePath)
+        {
+            var createFileResponse = await MakeAPIRequest("POST", $"plants/{boligmappa_number}/files", model);
+            if (!string.IsNullOrEmpty(createFileResponse))
+            {
+                // Get the response content
+                var createFileObj = JsonConvert.DeserializeObject<BoligmappaResponse<BoligmappaFile>>(createFileResponse);
+                if (createFileObj != null && createFileObj.response != null && !string.IsNullOrEmpty(createFileObj.response.uploadLink))
+                {
+                    using (HttpClient client1 = new HttpClient())
+                    {
+                        MultipartFormDataContent formDataContent = new MultipartFormDataContent();
+                    
+                        // Read the PDF file as bytes
+                        byte[] fileBytes = File.ReadAllBytes(filePath);
+                        ByteArrayContent fileContent = new ByteArrayContent(fileBytes);
+                        formDataContent.Add(fileContent, "file", Path.GetFileName(filePath));
+
+                        // Send the HTTP request with the form data
+                        HttpResponseMessage fileUploadResponse = await client1.PutAsync(createFileObj.response.uploadLink, formDataContent);
+
+                        // Check the response status
+                        if (fileUploadResponse.IsSuccessStatusCode)
+                        {
+
+                            var result = await fileUploadResponse.Content.ReadAsStringAsync();
+
+                            return createFileObj.response.id;
+                        }
+                    }
+                }
+            }
+
+            return 0;
+        }
+
+        private async Task<string> MakeAPIRequest(string method, string url, object formData)
         {
             try
             {
-                var faikenCofigObj = await getFaikenConfiguration();
-                if (faikenCofigObj.ExpiresIn <= DateTime.Now)
+                var boligmappaConfig = await getBoligmappaConfiguration();
+                if (string.IsNullOrEmpty(boligmappaConfig.AccessToken))
                 {
-                    var accessTokenResult = await GetAccessTokenFromRefreshToken(faikenCofigObj);
-                    faikenCofigObj.AccessToken = accessTokenResult.AccessToken;
+                    throw new Exception("Boligmappa access token is missing...");
                 }
 
-                string accessToken = faikenCofigObj.AccessToken;
                 HttpClient httpClient = new HttpClient();
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accessToken}");
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{boligmappaConfig.AccessToken}");
                 string baseUrl = _boligmappaAPIConfiguration.ApiUrl;
 
                 HttpResponseMessage response = new HttpResponseMessage();
@@ -150,24 +257,19 @@ namespace Avalia.Urdal.API.Services
                         break;
                 }
 
-                if (returnBodyContent) return await response.Content.ReadAsStringAsync();
-
-                if (response.Headers != null && response.Headers.Contains("Location"))
-                {
-                    var value = response.Headers.FirstOrDefault(x => x.Key == "Location").Value.FirstOrDefault();
-                    if (!string.IsNullOrEmpty(value))
-                    {
-                        return value;
-                    }
+                var responseText = await response.Content.ReadAsStringAsync();
+                if (response.IsSuccessStatusCode)
+                { 
+                    return responseText;
                 }
 
-                var error = await response.Content.ReadAsStringAsync();
-                throw new Exception(error);
             }
             catch (WebException ex)
             {
                 throw new Exception("Fiken error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
+
+            return null;
         }
 
     }

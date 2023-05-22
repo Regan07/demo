@@ -524,6 +524,36 @@ namespace Avalia.Urdal.API.Services
             return invoiceItem;
         }
 
+        public void makeSureInvoicelineCalculationIsCorrect(InvoiceItem invoiceItem)
+        {
+            var qty = invoiceItem.Qty ?? 0;
+            var salePrice = invoiceItem.Base_Price ?? 0;
+            var discount = invoiceItem.Discount ?? 0;
+
+            var sumExVat = qty * salePrice * (1 - discount / 100);
+            sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+            var difference = Math.Abs(sumExVat - (invoiceItem.Sum_Ex_Vat ?? 0));
+            if (difference > 0.05M)
+            {
+                throw new Exception($"Mismatch found in sum excluding vat at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}, Difference={difference} !");
+            }
+
+            decimal vat = invoiceItem.Vat ?? 0;
+            if (vat != 0)
+            {
+                vat = vat / 100;
+            }
+
+            var sumIncVat = sumExVat * (1 + vat);
+            sumIncVat = Math.Round(sumIncVat, 2, MidpointRounding.AwayFromZero);
+            var totalDifference = Math.Abs(sumIncVat - (invoiceItem.Price ?? 0));
+            if (totalDifference > 0.05M)
+            {
+                throw new Exception($"Mismatch found in total sum at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}, Difference={totalDifference} !");
+            }
+        }
+
+
         public async Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds)
         {
             InvoiceAndInvoiceItems result = new InvoiceAndInvoiceItems();
@@ -1249,35 +1279,6 @@ namespace Avalia.Urdal.API.Services
             }
             kidNumberObject.KidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
             return kidNumberObject;
-        }
-
-        public void makeSureInvoicelineCalculationIsCorrect(InvoiceItem invoiceItem)
-        {
-            var qty = invoiceItem.Qty ?? 0;
-            var salePrice = invoiceItem.Base_Price ?? 0;
-            var discount = invoiceItem.Discount ?? 0;
-
-            var sumExVat = qty * salePrice * (1 - discount / 100);
-            sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
-            var difference = Math.Abs(sumExVat - (invoiceItem.Sum_Ex_Vat ?? 0));
-            if (difference > 0.05M)
-            {
-                throw new Exception($"Mismatch found in sum excluding vat at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}, Difference={difference} !");
-            }
-
-            decimal vat = invoiceItem.Vat ?? 0;
-            if (vat != 0)
-            {
-                vat = vat / 100;
-            }
-
-            var sumIncVat = sumExVat * (1 + vat);
-            sumIncVat = Math.Round(sumIncVat, 2, MidpointRounding.AwayFromZero);
-            var totalDifference = Math.Abs(sumIncVat - (invoiceItem.Price ?? 0));
-            if (totalDifference > 0.05M)
-            {
-                throw new Exception($"Mismatch found in total sum at row '{invoiceItem.Description}' with invoice qty {invoiceItem.Qty}, Difference={totalDifference} !");
-            }
         }
 
         public async Task ReleaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)

@@ -312,6 +312,54 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_unrelated_rental_equipments/{order_id}")]
+        public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedRentalEquipments(
+            [FromServices] IDBRepository<Order> _orderRepository,
+            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepo,
+            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
+            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
+            int order_id, bool show_all = false)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            var orderObj = await _orderRepository.GetById(order_id);
+            if (orderObj != null)
+            {
+                var models = await equipmentModelRepo.GetAll();
+                var fabricates = await equipmentFabricateRepo.GetAll();
+                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => x.AvailableForRental);
+                if (!show_all)
+                {
+                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                }
+                var relatedObjs = await orderRentalEquipmentsRepo.GetMultiple(x => x.OrderId == order_id);
+                if (relatedObjs != null && relatedObjs.Count() > 0)
+                {
+                    var relatedIds = relatedObjs.Select(x => x.EquipmentId);
+                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
+                }
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
+                }
+
+            }
+
+            return equipmentsResult;
+        }
+
+        [HttpGet]
         [Route("get_unrelated_offer_equipments/{offer_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedOfferEquipments(
             [FromServices] IDBRepository<Offer> _offerRepository,
@@ -817,7 +865,18 @@ namespace Avalia.Urdal.API.Controllers
             var orderStatusList = await orderStatusListRepository.GetAll();
             var rentalOrderType = await orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
-            var orderRentalEquipment = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null && x.RentEnd != null &&
+            var allOrderRentalEquipments = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null);
+            if(allOrderRentalEquipments != null)
+            {
+                foreach (var item in allOrderRentalEquipments)
+                {
+                    if(item.RentEnd == null)
+                    {
+                        item.RentEnd = DateTime.Now.Date;//need to set this date to today's date so that it gets visible on the calendar
+                    }
+                }
+            }
+            var orderRentalEquipment = allOrderRentalEquipments.Where(x => x.RentStart != null && x.RentEnd != null &&
                                                                 ((x.RentStart >= filter.Start && x.RentStart <= filter.End) ||
                                                                     (x.RentEnd >= filter.Start && x.RentEnd <= filter.End) ||
                                                                     (filter.Start >= x.RentStart && filter.Start <= x.RentEnd) ||

@@ -13,14 +13,15 @@ namespace Avalia.Urdal.API.Models
         public string access_token { get; set; }
         public string token_type { get; set; }
         public int expires_in { get; set; }
+        public int refresh_expires_in { get; set; }
         public string refresh_token { get; set; }
         public string scope { get; set; }
     }
 
-    public class BoligmappaListResponse<T>
+    public class BoligmappaResponse<T>
     {
         public bool success { get; set; }
-        public List<T> response { get; set; }
+        public T response { get; set; }
     }
 
     public class BoligmappaPlant
@@ -48,11 +49,62 @@ namespace Avalia.Urdal.API.Models
 
     public class BoligmappaAddress
     {
-        // public object id { get; set; }
+        public int? id { get; set; }
         public int houseNumber { get; set; }
         public string houseSubNumber { get; set; }
         public string streetName { get; set; }
         public string postalCode { get; set; }
         public string postalPlace { get; set; }
+    }
+
+     public class BoligmappaChapterTag
+    {
+        public int id { get; set; }
+        public string tagName { get; set; }
+        public string tagDescription { get; set; }
+    }
+    public class BoligmappaRoomResponseModel
+    {
+        public int id { get; set; }
+        public string title { get; set; }
+        public string description { get; set; }
+    }
+
+    public class BoligmappaRecordBasicInfo
+    {
+        public int id { get; set; }
+        public string name { get; set; }
+    }
+
+    
+
+    public class BoligmappaFile
+    {
+        public int id { get; set; }
+        public string fileName { get; set; }
+        public string title { get; set; }
+        public string description { get; set; }
+        public string orderNumber { get; set; }
+        public bool isVisibleInBoligmappa { get; set; }
+        public string uploadLink { get; set; }
+        public string downloadLink { get; set; }
+        public List<BoligmappaChapterTag> chapterTags { get; set; }
+        public BoligmappaRecordBasicInfo professionType { get; set; }
+        public BoligmappaRecordBasicInfo documentType { get; set; }
+        public List<BoligmappaRoom> rooms { get; set; }
+    }
+
+    public class BoligmappaRoom
+    {
+        public int id { get; set; }
+        public string title { get; set; }
+        public BoligmappaRoomType roomType { get; set; }
+        public string description { get; set; }
+    }
+
+    public class BoligmappaRoomType
+    {
+        public int id { get; set; }
+        public string type { get; set; }
     }
 }

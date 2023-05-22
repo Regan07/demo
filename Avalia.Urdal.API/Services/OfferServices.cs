@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferImage> _offerImagesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly ICurrencyServices _currencyServices;
+        private readonly IChecklistServices _checklistServices;
 
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -69,7 +70,8 @@ namespace Avalia.Urdal.API.Services
             IConfiguration configuration,
             IDBRepository<CurrencyList> currencyListRepository,
             ICurrencyServices currencyServices,
-            IWebHostEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment,
+            IChecklistServices checklistServices)
         {
             _mapper = mapper;
             _offersRepository = offersRepository;
@@ -98,9 +100,10 @@ namespace Avalia.Urdal.API.Services
 
             _authServices = authServices;
             _configuration = configuration;
+            _checklistServices = checklistServices;
         }
 
-        public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages)
+        public async Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages, bool copyChecklists)
         {
             var offerObj = await _offersRepository.GetById(offerId);
             if (offerObj == null)
@@ -322,6 +325,12 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            // Copy checklist offer to order
+            if (copyChecklists)
+            {
+                bool copied = await _checklistServices.CopyChecklistsToAnotherModule((int)ModuleIdConstants.OFFER, offerObj.Id, (int)ModuleIdConstants.ORDER, order.Id);
+            }
+
             //update orderid in offer
             offerObj.ChildOrderId = order.Id;
             await _offersRepository.Update(offerObj);
@@ -329,7 +338,7 @@ namespace Avalia.Urdal.API.Services
             return order;
         }
 
-        public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages)
+        public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages, bool copyChecklists)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             if (orderObj == null)
@@ -443,6 +452,12 @@ namespace Avalia.Urdal.API.Services
                     orderOverview = await _offerOverviewRepository.Add(orderOverview);
                 }
 
+            }
+
+            // Copy checklist offer to order
+            if (copyChecklists)
+            {
+                bool copied = await _checklistServices.CopyChecklistsToAnotherModule((int)ModuleIdConstants.ORDER, orderObj.Id, (int)ModuleIdConstants.OFFER, offer.Id);
             }
 
             //update orderid in offer

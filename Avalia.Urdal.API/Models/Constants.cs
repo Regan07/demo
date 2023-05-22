@@ -177,7 +177,8 @@ namespace Avalia.Urdal.API.Models
                                                             "vitali@avalia.no",
                                                             "timothy@avalia.no",
                                                             "sumaiya@processdrive.com",
-                                                            "rosy@processdrive.com"
+                                                            "rosy@processdrive.com",
+                                                            "komathi@processdrive.com"
                                                 };
 
         public static int INVALID_TOKEN_STATUS_CODE = 410;
@@ -283,6 +284,7 @@ namespace Avalia.Urdal.API.Models
         public static int KID_TEMPLATE_DEFAULT = 0;
         public static int KID_TEMPLATE_TRUCKTECH = 1;
         public static int KID_TEMPLATE_DBLIKK = 2;
+        public static int KID_TEMPLATE_TRUCKTECH_NEW = 3;
 
         // background jobs
         public static string BG_JOB_STATUS_NEW = "new";

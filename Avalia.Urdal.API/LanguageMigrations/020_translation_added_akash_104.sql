@@ -1106,3 +1106,63 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'impor
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'import', N'importEquipments', N'Import equipments', N'Import equipments', N'Import equipments', N'Import equipments')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'adjust')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'adjust', N'Adjust', N'Adjust', N'Adjust', N'Adjust')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'receiveWarning')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'receiveWarning', N'Would you like to add {qty} pcs of {product} to stock?', N'Would you like to add {qty} pcs of {product} to stock?', N'Would you like to add {qty} pcs of {product} to stock?', N'Would you like to add {qty} pcs of {product} to stock?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'integration' AND [Key] = 'boligmappaProperty')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'integration', N'boligmappaProperty', N'Boligmappa property/building', N'Boligmappa property/building', N'Boligmappa property/building', N'Boligmappa property/building')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'uploadToBoligmappa')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'uploadToBoligmappa', N'Upload to boligmappa', N'Upload to boligmappa', N'Upload to boligmappa', N'Upload to boligmappa')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'chapter')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'chapter', N'Chapter', N'Chapter', N'Chapter', N'Chapter')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'room')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'room', N'Room', N'Room', N'Room', N'Room')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'showInHousingFolder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'showInHousingFolder', N'Show in housing folder', N'Show in housing folder', N'Show in housing folder', N'Show in housing folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'fileAlreadyExists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'fileAlreadyExists', N'File already exists in boligmappa', N'File already exists in boligmappa', N'File already exists in boligmappa', N'File already exists in boligmappa')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalType' AND [Key] = 'recurringPayment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalType', N'recurringPayment', N'Recurring payment', N'Recurring payment', N'Recurring payment', N'Recurring payment')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalType' AND [Key] = 'preparation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalType', N'preparation', N'Preparation', N'Preparation', N'Preparation', N'Preparation')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalType' AND [Key] = 'shipping')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalType', N'shipping', N'Shipping', N'Shipping', N'Shipping', N'Shipping')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rentalType' AND [Key] = 'others')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalType', N'others', N'Others', N'Others', N'Others', N'Others')
+END;

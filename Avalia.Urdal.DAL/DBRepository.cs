@@ -69,6 +69,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> GetTotalCount()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.CountAsync<T>();
+            }
+        }
+
         public async Task<bool> Delete(T obj)
         {
             using (var _con = new SqlConnection(_connString))

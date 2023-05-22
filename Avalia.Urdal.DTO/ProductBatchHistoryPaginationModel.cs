@@ -11,7 +11,7 @@ namespace Avalia.Urdal.DTO
         public int ProductId { get; set; }
         public int WarehouseId { get; set; }
         public int LocationId { get; set; }
-        public float Qty { get; set; }
+        public decimal Qty { get; set; }
         public string BatchNumber { get; set; }
         public DateTime Date { get; set; }
         public string LocationName { get; set; }
@@ -21,7 +21,7 @@ namespace Avalia.Urdal.DTO
         public string FromLocationName { get; set; }
         public string WarehouseOrder_Type { get; set; }
         public string CustomerName { get; set; }
-        public float ProductCostPrice { get; set; }
+        public decimal ProductCostPrice { get; set; }
 
         public int Total { get; set; }
     }
