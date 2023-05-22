@@ -17,6 +17,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? PackingListId { get; set; }
         public float Product_OnStock { get; set; }
         public float? Product_Reserved { get; set; }
+        public decimal? Product_Akonto { get; set; }
         public DateTime? PackedOn { get; set; }
 
         public int? CopiedToOrderNumber { get; set; }

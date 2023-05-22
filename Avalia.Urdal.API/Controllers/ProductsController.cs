@@ -620,7 +620,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [HttpGet]
+        [HttpPost]
         [Route("search_rawmaterials")]
         public ActionResult<List<ProductSimplifiedModel>> SearchRawmaterials([FromServices] IProductionProcedureRepository productionProcedure, string search_term, bool only_active = true)
         {
