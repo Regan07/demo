@@ -1413,6 +1413,38 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<string> GetTypeOfOrderOrProduct(string value)
+        {
+            if (!string.IsNullOrEmpty(value))
+            {
+                var getWarehouseOrders = await _warehouseOrderManipulations.GetAll();
+                var getProducts = await _productRepository.GetAll();
+                var warehouseSupplierOrder = getWarehouseOrders.FirstOrDefault(x => x.Number == value && x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                if (warehouseSupplierOrder != null)
+                {
+                    return $"supplier_orders/{warehouseSupplierOrder.Id}";
+                }
+
+                var warehouseTransferOrder = getWarehouseOrders.FirstOrDefault(x => x.Number == value && x.Type == Constants.ORDER_TYPE_TRANSFER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
+                if (warehouseTransferOrder != null)
+                {
+                    return $"transfer_orders/{warehouseTransferOrder.Id}";
+                }
+
+                var warehouseAdjustmentOrder = getWarehouseOrders.FirstOrDefault(x => x.Number == value && x.Type == Constants.ORDER_TYPE_ADJUSTMENT && (x.Status != Constants.ORDER_STATE_RECEIVED));
+                if (warehouseAdjustmentOrder != null)
+                {
+                    return $"adjustment_orders/{warehouseAdjustmentOrder.Id}";
+                }
+                var isProduct = getProducts.FirstOrDefault(x => x.Barcode == value || x.Number == value);
+                if (isProduct != null)
+                {
+                    return "product_view";
+                }
+            }
+            return null;
+        }
+
         private decimal? calculateOnStockPerBatchNumber(IEnumerable<WarehouseReceivedOrder> allReceivedOrderItems,
             string batchNumber,
             int product_id, int warehouse_id, int location_id)
