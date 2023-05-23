@@ -995,6 +995,16 @@ namespace Avalia.Urdal.DAL
                 return result.ToList();
             }
         }
+
+        public async Task<List<ProductionWorkList>> P_PaginateProductionWorkList(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<ProductionWorkList>("P_PaginateProductionWorkList", parameters, commandType: CommandType.StoredProcedure);
+                return result.ToList();
+            }
+        }
         #endregion
     }
 }

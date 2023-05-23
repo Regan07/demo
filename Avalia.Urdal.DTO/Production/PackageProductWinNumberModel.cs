@@ -13,4 +13,17 @@ namespace Avalia.Urdal.DTO.Production
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
     }
+
+    public class ProductionWorkList
+    {
+        public int Id { get; set; }
+        public string CustomerName { get; set; }
+        public string Mobile { get; set; }
+        public string OrderTypeName { get; set; }
+        public DateTime? OrderEndDate { get; set; }
+        public string OrderStatusName { get; set; }
+        public string WorkOrderColumnsTypes { get; set; }
+        public DateTime? AppointmentDate { get; set; }
+        public int Total { get; set; }
+    }
 }
