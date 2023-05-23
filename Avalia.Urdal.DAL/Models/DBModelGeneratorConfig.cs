@@ -1686,6 +1686,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? SaleAccountId { get; set; }
         public virtual int? VatCode { get; set; }
         public virtual string WIN_Number { get; set; }
+        public virtual int? ProductionOrderId { get; set; }
+        public virtual int? ProductionProductId { get; set; }
     }
 
     /// <summary>
@@ -1791,6 +1793,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentRentalProductId { get; set; }
         public virtual int? ExpenseItemId { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual int? ProductionOrderId { get; set; }
+        public virtual int? ProductionProductId { get; set; }
     }
 
     /// <summary>
