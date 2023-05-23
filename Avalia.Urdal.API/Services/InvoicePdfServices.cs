@@ -458,8 +458,6 @@ namespace Avalia.Urdal.API.Services
 
         public InvoiceTotalValues CalculateTotalValues(List<InvoiceItem> invoiceItems)
         {
-            _logger.LogInfo(JsonConvert.SerializeObject(invoiceItems));
-
             InvoiceTotalValues totalValues = new InvoiceTotalValues();
             decimal calculateMVA = 0;
             foreach (var invoiceItem in invoiceItems)

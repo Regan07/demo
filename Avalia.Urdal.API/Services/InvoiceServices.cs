@@ -581,6 +581,11 @@ namespace Avalia.Urdal.API.Services
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
             var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
 
+            if(orderOverviews == null || orderOverviews.Count == 0)
+            {
+                throw new Exception("No items found to create invoice.");
+            }
+
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
 
             foreach (var item in orderOverviews)
