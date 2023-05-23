@@ -1395,7 +1395,7 @@ namespace Avalia.Urdal.API.Services
                                                         {
                                                             decimal qty = item.Qty ?? 0;
                                                             decimal price = item.PriceExVat ?? 0;
-                                                            totalPerDay = totalPerDay + ((decimal)qty * price);
+                                                            totalPerDay =    + ((decimal)qty * price);
                                                         }
                                                         equipment.PerDay = Math.Round(totalPerDay / 31, 2, MidpointRounding.AwayFromZero);
                                                     }
