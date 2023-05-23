@@ -3674,6 +3674,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Group_Id { get; set; }
         public virtual int CustomerPriority_Id { get; set; }
         public virtual decimal Discount { get; set; }
+        public virtual decimal? Earning_Percentage { get; set; }
     }
 
     /// <summary>
