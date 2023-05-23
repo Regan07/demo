@@ -32,6 +32,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<ProductPriceHistory> _productPriceHistoryRepository;
         private readonly IDBRepository<CustomerNetPrice> _customerNetPricesRepository;
+        private readonly IDBRepository<WorkflowState> _workflowStatesRepository;
+        private readonly IDBRepository<ProductWorkFlow> _productWorkflowStatesRepository;
+        private readonly IDBRepository<WorkOrderColumn> _workOrderColumnsRepository;
         private readonly IAuthServices _authServices;
         private readonly IProductPriceHistoryServices _productPriceServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -44,6 +47,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CurrencyList> currencyNamesRepository,
             IDBRepository<GrossMargin> grossMarginRepository,
             IDBRepository<SalesAccount> saleAccountRepository,
+            IDBRepository<WorkflowState> workflowStatesRepository,
+            IDBRepository<ProductWorkFlow> productWorkflowStatesRepository,
+            IDBRepository<WorkOrderColumn> workOrderColumnsRepository,
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
             IDBRepository<User> usersRepository,
@@ -64,6 +70,9 @@ namespace Avalia.Urdal.API.Services
             _currencyNamesRepository = currencyNamesRepository;
             _grossMarginRepository = grossMarginRepository;
             _saleAccountRepository = saleAccountRepository;
+            _workflowStatesRepository = workflowStatesRepository;
+            _productWorkflowStatesRepository = productWorkflowStatesRepository;
+            _workOrderColumnsRepository = workOrderColumnsRepository;
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
             _usersRepository = usersRepository;
@@ -297,6 +306,9 @@ namespace Avalia.Urdal.API.Services
             var allUnits = await _productUnitRepository.GetAll();
             var allCustomers = await _customersRepository.GetAll();
             var allSaleAccounts = await _saleAccountRepository.GetAll();
+            var allOperationTypes = await _workflowStatesRepository.GetAll();
+            var allProductWorkFlows = await _productWorkflowStatesRepository.GetAll();
+            var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "products_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -427,6 +439,20 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"BA{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"BB{row}"].Value = "Alternative Product Number 2";
                 worksheet.Cells[$"BB{row}"].Style.Font.Bold = true;
+
+                // Newly added from Production
+                worksheet.Cells[$"BC{row}"].Value = nameof(Product.Operation_Type);
+                worksheet.Cells[$"BC{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"BD{row}"].Value = nameof(Product.Workflow_Id);
+                worksheet.Cells[$"BD{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"BE{row}"].Value = "Prod. display in";
+                worksheet.Cells[$"BE{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"BF{row}"].Value = nameof(Product.WIN_Prefix);
+                worksheet.Cells[$"BF{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"BG{row}"].Value = "Akonto exc.VAT";
+                worksheet.Cells[$"BG{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"BH{row}"].Value = nameof(Product.AvailableForChecklist);
+                worksheet.Cells[$"BH{row}"].Style.Font.Bold = true;
 
                 // store product meta data 
                 for (int i = 0; i < products.Count; i++)
@@ -571,8 +597,46 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"AX{row}"].Value = products[i].IsActive.ToString();
                     worksheet.Cells[$"AY{row}"].Value = products[i].Barcode?.ToString();
                     worksheet.Cells[$"AZ{row}"].Value = products[i].OpenStructure.ToString();
+
+                    // Newly added for Production
+                    string operationTypeName = string.Empty;
+                    if (products[i].Operation_Type != 0)
+                    {
+                        var operationType = allOperationTypes.FirstOrDefault(x => x.Id == products[i].Operation_Type);
+                        if (operationType != null)
+                        {
+                            operationTypeName = operationType.Name.ToString();
+                        }
+                    }
+                    worksheet.Cells[$"BC{row}"].Value = operationTypeName;
+
+                    string workFlowName = string.Empty;
+                    if (products[i].Workflow_Id != 0)
+                    {
+                        var workflowObj = allOperationTypes.FirstOrDefault(x => x.Id == products[i].Workflow_Id);
+                        if (workflowObj != null)
+                        {
+                            workFlowName  = workflowObj.Name.ToString();
+                        }
+                    }
+                    worksheet.Cells[$"BD{row}"].Value = workFlowName;
+
+                    string prodDisplayColumn = string.Empty;
+                    if (products[i].ProdDisplayWorkColumn != 0)
+                    {
+                        var workOrderColumns = allWorkOrderColumns.FirstOrDefault(x => x.Id == products[i].ProdDisplayWorkColumn);
+                        if (workOrderColumns != null)
+                        {
+                            prodDisplayColumn  = workOrderColumns.Name.ToString();
+                        }
+                    }
+                    worksheet.Cells[$"BE{row}"].Value = prodDisplayColumn;
+
+                    worksheet.Cells[$"BF{row}"].Value = products[i].WIN_Prefix?.ToString();
+                    worksheet.Cells[$"BG{row}"].Value = products[i].AkontoValue?.ToString();
+                    worksheet.Cells[$"BH{row}"].Value = products[i].AvailableForChecklist?.ToString();
                 }
-                for (int i = 1; i <= 54; i++)
+                for (int i = 1; i <= 60; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
@@ -1025,6 +1089,10 @@ namespace Avalia.Urdal.API.Services
             var allUnits = await _productUnitRepository.GetAll();
             var allCustomers = await _customersRepository.GetAll();
             var allSaleAccounts = await _saleAccountRepository.GetAll();
+
+            var allOperationTypes = await _workflowStatesRepository.GetAll();
+            var allProductWorkFlows = await _productWorkflowStatesRepository.GetAll();
+            var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
 
             List<ProductWithSupplier> productWithSuppliers = new List<ProductWithSupplier>();
             FileInfo file = new FileInfo(filePath);
@@ -1676,6 +1744,76 @@ namespace Avalia.Urdal.API.Services
                             else if (int.TryParse(value, out parsedIntValue))
                             {
                                 model.OpenStructure = parsedIntValue == 1;
+                            }
+                        }
+
+                        // Newly added from Production
+                        {
+                            //OperationType
+                            var value = cells[$"BC{row}"].Text;
+                            if (!string.IsNullOrEmpty(value))
+                            {
+                                var operationTypeObj = allOperationTypes.FirstOrDefault(x => x.Name == value.Trim());
+                                if (operationTypeObj != null)
+                                {
+                                    model.Operation_Type = operationTypeObj.Id;
+                                }
+                            }
+                        }
+                        {
+                            //ProductWorkflowId
+                            var value = cells[$"BD{row}"].Text;
+                            if (!string.IsNullOrEmpty(value))
+                            {
+                                var productWorkFlow = allProductWorkFlows.FirstOrDefault(x => x.Name == value.Trim());
+                                if (productWorkFlow != null)
+                                {
+                                    model.Workflow_Id = productWorkFlow.Id;
+                                }
+                            }
+                        }
+                        {
+                            //Prod. Display in
+                            var value = cells[$"BE{row}"].Text;
+                            if (!string.IsNullOrEmpty(value))
+                            {
+                                var workOrderColumn = allWorkOrderColumns.FirstOrDefault(x => x.Name == value.Trim());
+                                if (workOrderColumn != null)
+                                {
+                                    model.ProdDisplayWorkColumn = workOrderColumn.Id;
+                                }
+                            }
+                        }
+                        {
+                            // WIN_Prefix
+                            var value = cells[$"BF{row}"].Text;
+                            model.WIN_Prefix = value;
+                        }
+                        {
+                            //Akonto exc.VAT
+                            var value = cells[$"BG{row}"].Text;
+                            decimal parsedValue = 0;
+                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
+                            {
+                                model.AkontoValue = parsedValue;
+                            }
+                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
+                            {
+                                model.AkontoValue = parsedValue;
+                            }
+                        }
+                        {
+                            //AvailableForChecklist
+                            var value = cells[$"BH{row}"].Text;
+                            bool parsedValue = false;
+                            int parsedIntValue = 0;
+                            if (bool.TryParse(value, out parsedValue))
+                            {
+                                model.AvailableForChecklist = parsedValue;
+                            }
+                            else if (int.TryParse(value, out parsedIntValue))
+                            {
+                                model.AvailableForChecklist = parsedIntValue == 1;
                             }
                         }
 

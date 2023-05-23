@@ -9,6 +9,7 @@
         public int? Group_Id { get; set; }
         public string UnitName { get; set; }
         public bool IsActive { get; set; }
+        public bool IsPackage { get; set; }
         public decimal CostPrice { get; set; }
         public decimal SalesPrice { get; set; }
         public bool? OpenStructure { get; set; }

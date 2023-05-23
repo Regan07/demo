@@ -362,6 +362,30 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("register_payments")]
+        public async Task<ActionResult<bool>> RegisterPayments(List<int> ids, DateTime? paidOn)
+        {
+            for (int i = 0; i < ids.Count; i++)
+            {
+                var invoiceObj = await _dBRepository.GetById(ids[i]);
+                if (invoiceObj != null)
+                {
+                    invoiceObj.PaidOn = paidOn;
+                    if (paidOn != null)
+                    {
+                        invoiceObj.IsPaid = true;
+                    } else
+                    {
+                        invoiceObj.IsPaid = false;
+                    }
+                    invoiceObj.PaidBy = _authServices.GetUserId();
+                    await _dBRepository.Update(invoiceObj);
+                }
+            }
+            return true;
+        }
+
+        [HttpPost]
         [Route("export_for_uni")]
         public async Task<ActionResult<string>> ExportForUni(MultipleIntIds ids)
         {

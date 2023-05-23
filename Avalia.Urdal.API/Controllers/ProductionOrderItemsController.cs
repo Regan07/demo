@@ -49,10 +49,13 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = productionOrderManipulations.GetSingle(x => x.Id == id);
             var workflowList = await workflowManipulations.GetAll();
 
+            var lastState = workflowList.FirstOrDefault(x => x.IsLastStep);
+            if (lastState == null) lastState = new WorkflowState();
+
             //if the order is in compelete status, then show only the items in packed status
             if (orderObj != null && orderObj.Status.Equals(Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED))
             {
-                orderItems = orderItems.Where(x => x.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PACK)).ToList();
+                orderItems = orderItems.Where(x => x.Status.Equals(lastState.Id)).ToList();
             }
             foreach (var item in orderItems)
             {
@@ -70,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
                     viewModel.Product_Name = productObj.Name;
                     viewModel.Product_Number = productObj.Number;
                 }
-                if (!string.IsNullOrEmpty(item.Status))
+                if (item.Status != 0)
                 {
                     var stateObj = workflowList.FirstOrDefault(x => x.Id == Convert.ToInt32(item.Status));
                     if (stateObj != null)
@@ -221,13 +224,16 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IProductionOrderServices productionOrderServices,
             [FromServices] IDBRepository<ProductionOrderItemHistory> productionHistory,
             [FromServices] IDBRepository<ProductionProduct> productionProductRepo,
+            [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
             ProductionOrderItem obj)
         {
             if (obj.Id == 0)
             {
+                var firstState = await workflowStateRepo.GetSingle(x => x.IsFirstStep);
+
                 obj = await _commonManipulations.Add(obj);
                 var planningHistory = await productionHistory.GetSingle(x => x.ProductionOrderItem_Id == obj.Id
-                            && x.Product_Id == obj.Product_Id && x.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PLAN));
+                            && x.Product_Id == obj.Product_Id && firstState != null && x.Status == firstState.Id);
                 if (planningHistory == null)
                 {
                     var planningHistoryObj = new ProductionOrderItemHistory();
@@ -235,7 +241,7 @@ namespace Avalia.Urdal.API.Controllers
                     planningHistoryObj.Date_On = obj.Date_On;
                     planningHistoryObj.ProductionOrderItem_Id = obj.Id;
                     planningHistoryObj.Product_Id = obj.Product_Id;
-                    planningHistoryObj.Status = Constants.PRODUCTION_ORDER_STATE_PLAN;
+                    planningHistoryObj.Status = firstState != null ? firstState.Id : 0;
                     planningHistoryObj.User_Id = obj.User_Id;
                     planningHistoryObj.WIN_Number = obj.WIN_Number;
                     planningHistoryObj.WarehouseId = obj.WarehouseId;
@@ -273,12 +279,16 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_production")]
         public async Task<ActionResult<ProductionOrderItem>> UpdateProductionAsync(
              [FromServices] IProductionOrderServices productionOrderServices,
-            ProductionOrderItem obj, string new_status, int? warehouseId, int? locationId,
+             [FromServices] IDBRepository<WorkflowState> workflowStateRepo,
+            ProductionOrderItem obj, int new_status, int? warehouseId, int? locationId,
             string batchNumber)
         {
+            var lastWorkState = await workflowStateRepo.GetSingle(x => x.IsLastStep);
+            if (lastWorkState == null) lastWorkState = new WorkflowState();
+
             await productionOrderServices.UpdateOrderItemsAndAdjustStock(obj.Order_Id, new List<ProductionOrderItem> { obj }, warehouseId ?? 0, locationId ?? 0, batchNumber);
 
-            if (obj != null && obj.Status != null && !obj.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PACK))
+            if (obj != null && obj.Status != null && !obj.Status.Equals(lastWorkState.Id))
             {
                 //update status now
                 obj.Status = new_status;
@@ -290,7 +300,7 @@ namespace Avalia.Urdal.API.Controllers
                 //add history
                 await productionOrderServices.AddOrderItemHistory(obj, true);
             }
-            else if (obj != null && obj.Status != null && obj.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PACK))
+            else if (obj != null && obj.Status != null && obj.Status.Equals(lastWorkState.Id))
             {
                 obj.In_Production = obj.Produced;
                 obj = await _commonManipulations.Update(obj, new Dictionary<string, object>());

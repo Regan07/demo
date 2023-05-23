@@ -41,7 +41,7 @@ namespace Avalia.Urdal.API.Services.Production
         private readonly IDBRepository<WarehouseReceivedOrder> _receivedOrdersManipulations;
         private readonly IDBRepository<ProductStockHistory> _productStockHistoryManipulations;
         private readonly IDBRepository<ProductWarehouseLocation> _productDefaultWarehouseLocationManipulations;
-        //private readonly IDBRepository<Checklist> _checklistManipulations;
+        private readonly IDBRepository<ProductionOrderChecklist> _checklistManipulations;
         private readonly IConfiguration _configuration;
 
         public ProductionOrderServices(IDBRepository<ProductionOrder> orderManipulations,
@@ -69,7 +69,7 @@ namespace Avalia.Urdal.API.Services.Production
             IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations,
             IDBRepository<ProductStockHistory> productStockHistoryManipulations,
             IDBRepository<ProductWarehouseLocation> productDefaultWarehouseLocationManipulations,
-            //IDBRepository<Checklist> checklistManipulations,
+            IDBRepository<ProductionOrderChecklist> checklistManipulations,
             IConfiguration configuration)
         {
             _orderManipulations = orderManipulations;
@@ -96,15 +96,14 @@ namespace Avalia.Urdal.API.Services.Production
             _configuration = configuration;
             _receivedOrdersManipulations = receivedOrdersManipulations;
             _productStockHistoryManipulations = productStockHistoryManipulations;
-            //_checklistManipulations = checklistManipulations;
+            _checklistManipulations = checklistManipulations;
             _workFlowStatesManipulations = workFlowStatesManipulations;
             _productDefaultWarehouseLocationManipulations = productDefaultWarehouseLocationManipulations;
         }
 
         public async Task<ProductionOrderView> GetProductionOrderView(int id)
         {
-
-            //var allChecklists = await _checklistManipulations.GetMultiple(x => x.ProductionOrder_Id == id);
+            var allChecklists = await _checklistManipulations.GetMultiple(x => x.ProductionOrder_Id == id);
             ProductionOrderView productionOrderView = new ProductionOrderView();
             var orderObj = await _orderManipulations.GetSingle(x => x.Id == id);
             if (orderObj != null)
@@ -218,7 +217,7 @@ namespace Avalia.Urdal.API.Services.Production
                                     productionOrderItemViewModel.Status_Text = workFlowState.Name;
                                 }
 
-                                //productionOrderItemViewModel.ChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id);
+                                productionOrderItemViewModel.ChecklistCount = allChecklists.Count(x => x.ProductionOrderItemId == productionOrderItem.Id);
 
                                 var currentProductReturnProduction = allReturnProduction.Where(x => x.Product_Production_Id == productionOrderItem.Id && x.Status != null && x.Status.Equals(productionOrderItem.Status));
                                 if (currentProductReturnProduction != null && currentProductReturnProduction.Count() > 0)
@@ -298,12 +297,17 @@ namespace Avalia.Urdal.API.Services.Production
             var allUsers = await _userManipulations.GetAll();
             var allWorkflowStates = await _workflowStateManipulations.GetAll();
 
+            var firstState = allWorkflowStates.FirstOrDefault(x => x.IsFirstStep);
+            if (firstState == null) firstState = new WorkflowState();
+            var lastState = allWorkflowStates.FirstOrDefault(x => x.IsLastStep);
+            if (lastState == null) lastState = new WorkflowState();
+
             foreach (var item in allProductionProducts)
             {
                 var orderObj = allOrders.FirstOrDefault(x => x.Id == item.Order_Id);
                 if (orderObj != null)
                 {
-                    var currentProductProductionItems = allProductionItems.Where(x => x.Status != null && !x.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PLAN) && !x.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PACK) &&
+                    var currentProductProductionItems = allProductionItems.Where(x => x.Status != null && !x.Status.Equals(firstState.Id) && !x.Status.Equals(lastState.Id) &&
                     x.Product_Id == item.Product_Id && x.Order_Id == item.Order_Id).ToList();
 
                     if (currentProductProductionItems != null && currentProductProductionItems.Count > 0)
@@ -313,9 +317,9 @@ namespace Avalia.Urdal.API.Services.Production
                             ProductionOrderViewByInProduction productionOrderViewByProduct = new ProductionOrderViewByInProduction();
                             productionOrderViewByProduct.Order_Id = orderObj.Id;
                             productionOrderViewByProduct.Order_Number = orderObj.Number;
-                            productionOrderViewByProduct.Status = productionItem.Status;
+                            productionOrderViewByProduct.Status = productionItem.Status ?? 0;
                             var getStatus = allWorkflowStates.FirstOrDefault(x => x.Id == Convert.ToInt32(productionItem.Status));
-                            productionOrderViewByProduct.Status = orderObj.Status;
+                            //productionOrderViewByProduct.Status = orderObj.Status;
                             if (getStatus != null)
                             {
                                 productionOrderViewByProduct.Status_Text = getStatus.Name;
@@ -354,13 +358,19 @@ namespace Avalia.Urdal.API.Services.Production
             ProductionOrderReport productionOrderReport = new ProductionOrderReport();
             var orderObj = await _orderManipulations.GetSingle(x => x.Id == filter.Order_Id);
             var getAllStates = await _workflowStateManipulations.GetAll();
+
+            var firstState = getAllStates.FirstOrDefault(x => x.IsFirstStep);
+            if (firstState == null) firstState = new WorkflowState();
+            var lastState = getAllStates.FirstOrDefault(x => x.IsLastStep);
+            if (lastState == null) lastState = new WorkflowState();
+
             if (orderObj != null)
             {
                 productionOrderReport.Order = orderObj;
                 //productionOrderReport.Tools = _toolsManipulations.GetAll();
 
                 var allProducts = await _productManipulations.GetMultiple(x => !x.Number.StartsWith("99"));//27.05.2019 custom condition applied on request by Vitali
-                var allProductionItems = await _orderItemsManipulations.GetMultiple(x => x.Order_Id == orderObj.Id && x.Status != null && !x.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PLAN) && !x.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PACK));
+                var allProductionItems = await _orderItemsManipulations.GetMultiple(x => x.Order_Id == orderObj.Id && x.Status != null && !x.Status.Equals(firstState.Id) && !x.Status.Equals(lastState.Id));
                 var allPackageItems = await _packageItemsManipulations.GetAll();
                 var allUnitTypes = await _productUnitTypeManipulations.GetAll();
 
@@ -386,9 +396,9 @@ namespace Avalia.Urdal.API.Services.Production
                     if (productObj != null)
                     {
                         ProductionOrderReportPerState productionOrderReportPerState = new ProductionOrderReportPerState();
-                        if (!string.IsNullOrEmpty(item.Key.Status))
+                        if (item.Key.Status != 0)
                         {
-                            var getWorkflowState = getAllStates.FirstOrDefault(x => x.Id == Convert.ToInt32(item.Key.Status));
+                            var getWorkflowState = getAllStates.FirstOrDefault(x => x.Id == item.Key.Status);
                             productionOrderReportPerState.State = getWorkflowState != null ? getWorkflowState.Name : "";
                         }
                         productionOrderReportPerState.Started_Date = item.FirstOrDefault().Date_On;
@@ -700,6 +710,12 @@ namespace Avalia.Urdal.API.Services.Production
             var allPackageItems = await _packageItemsManipulations.GetAll();
             var allStocks = await _stockManipulations.GetAll();
             var allWareHouseLocations = await _wareHouseLocationManipulations.GetAll();
+            var allWorkflowStates = await _workflowStateManipulations.GetAll();
+
+            var firstState = allWorkflowStates.FirstOrDefault(x => x.IsFirstStep);
+            if (firstState == null) firstState = new WorkflowState();
+            var lastState = allWorkflowStates.FirstOrDefault(x => x.IsLastStep);
+            if (lastState == null) lastState = new WorkflowState();
 
             bool productionCompleted = true;
 
@@ -721,9 +737,9 @@ namespace Avalia.Urdal.API.Services.Production
 
                     item.Order_Id = orderId;
                     //this is a new item
-                    if (!string.IsNullOrEmpty(item.Status))
+                    if (item.Status != 0)
                     {
-                        if (!item.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PLAN))
+                        if (!item.Status.Equals(firstState.Id))
                         {
                             //05.03.20 - as said by Vitali : no need of adjusting stock here as it will be done from take out.
                             // AdjustStock(item, allProducts, allWareHouse, allPackageItems, allStocks, allWareHouseLocations);
@@ -731,7 +747,7 @@ namespace Avalia.Urdal.API.Services.Production
                             productionCompleted = false;
                         }
 
-                        if (item.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PACK))
+                        if (item.Status.Equals(lastState.Id))
                         {
                             item.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED;
                             item.WarehouseId = warehouseId;
@@ -762,7 +778,7 @@ namespace Avalia.Urdal.API.Services.Production
                     // AdjustStock(item, allProducts, allWareHouse, allPackageItems, allStocks, allWareHouseLocations);
                     productionCompleted = false;
 
-                    if (item.Status.Equals(Constants.PRODUCTION_ORDER_STATE_PACK))
+                    if (item.Status.Equals(lastState.Id))
                     {
                         item.Production_State = Constants.PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED;
                         item.WarehouseId = warehouseId;
@@ -1165,6 +1181,7 @@ namespace Avalia.Urdal.API.Services.Production
             if (productObj != null)
             {
                 stock.CostPrice = productObj.CostPrice;
+                stock.CostPriceNOK = productObj.CostPrice;
             }
             await _productStockHistoryManipulations.Add(stock);
         }

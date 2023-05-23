@@ -254,7 +254,7 @@ namespace Avalia.Urdal.API.Controllers
                     // warehouse received order
 
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
-                    if (productObj != null)
+                    if (productObj != null) 
                     {
                         if (type == Constants.RETURN_PRODUCTION_SECTION_TAKE_ID)
                         {
@@ -495,6 +495,7 @@ namespace Avalia.Urdal.API.Controllers
             if (productObj != null)
             {
                 stock.CostPrice = productObj.CostPrice;
+                stock.CostPriceNOK = productObj.CostPrice;
             }
             await _productStockHistoryManipulations.Add(stock);
         }
