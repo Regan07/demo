@@ -8,12 +8,14 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ProductionDAL;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Production;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using Shark.PdfConvert;
 using System;
@@ -332,6 +334,85 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             return listOfWIN;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<ProductionWorkList>>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ProductionPaginationRequest paginationRequest, bool fromPwa)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+
+            DynamicParameters parameters = new DynamicParameters();
+            string responsible = string.Empty;
+            if (paginationRequest.AssignedToId != null && paginationRequest.AssignedToId.Count > 0)
+            {
+                responsible = string.Join(",", paginationRequest.AssignedToId);
+            }
+
+
+            string type = string.Empty;
+            if (paginationRequest.TypeId != null && paginationRequest.TypeId.Count > 0)
+            {
+                type = JsonConvert.SerializeObject(paginationRequest.TypeId);
+            }
+            parameters.Add("@typeIds", type);
+
+            parameters.Add("@assignedToIds", responsible);
+            parameters.Add("@search", searchTerm);
+
+            string status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            {
+                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+            }
+            parameters.Add("@status", status);
+
+            PaginationResponse<ProductionWorkList> orderPaginationResult = new PaginationResponse<ProductionWorkList>();
+
+            if (length <= 0)
+            {
+                length = Int32.MaxValue;
+            }
+
+            if (length == 0)
+            {
+                length = 1; // for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+            orderPaginationResult.items = await dBProcedureRepository.P_PaginateProductionWorkList(parameters);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+
+            return orderPaginationResult;
         }
 
         private string GeneratePdfReport(string content, string fileName)
