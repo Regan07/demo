@@ -16,7 +16,7 @@
         public string Type { get; set; }
         public bool BatchRequired { get; set; }
         public bool? Equipment { get; set; }
-        public string EarningGroups { get; set; }
+        public int? EarningGroupId { get; set; }
         public string SupplierArticleNumber { get; set; }
         public string SupplierArticleName { get; set; }
         public string AlternativeProductNumber_1 { get; set; }

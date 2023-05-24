@@ -75,7 +75,7 @@ namespace Avalia.Urdal.API.Services
                 var offerObj = await _ordersRepository.GetById(offerId);
                 var item = await _orderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
                 var orderOverviews = item.ToList();
-                
+
                 // Get currency exchange rate & apply the calculation!
                 var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == offerObj.InvoiceCurrencyId);
                 var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
@@ -466,7 +466,7 @@ namespace Avalia.Urdal.API.Services
             {
 
                 var productObj = await _productsRepository.GetSingle(x => x.Id == orderProduct.ProductId);
-                if (productObj != null)
+                if (productObj != null && productObj.EarningGroupId != null && productObj.EarningGroupId != 0)
                 {
                     if (productObj.SetNoDiscountAndEarning != null && (bool)productObj.SetNoDiscountAndEarning)//#18080
                     {
@@ -487,22 +487,15 @@ namespace Avalia.Urdal.API.Services
                         || earningWithoutGroupSelected != null
                         || discountWithoutGroupSelected != null)
                     {
-                        var productEarnGroups = string.IsNullOrEmpty(productObj.EarningGroups) ? new List<int>() : JsonConvert.DeserializeObject<List<int>>(productObj.EarningGroups);
-
-
                         var orderEarnPercentages = orderEarningAndDiscounts.Where(x => x.EarningOrDiscountType == Constants.EARNING);
                         bool isOfferEarningSet = false;
                         try
                         {
-
-                            if (productEarnGroups.Count > 0)
+                            var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains((int)productObj.EarningGroupId));
+                            if (earningPercentageObj != null)
                             {
-                                var earningPercentageObj = orderEarnPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                if (earningPercentageObj != null)
-                                {
-                                    orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
-                                    isOfferEarningSet = true;
-                                }
+                                orderProduct.Earning_Percentage = earningPercentageObj.PercentageValue;
+                                isOfferEarningSet = true;
                             }
                         }
                         catch
@@ -519,14 +512,11 @@ namespace Avalia.Urdal.API.Services
                         bool isOfferDiscountSet = false;
                         try
                         {
-                            if (productEarnGroups.Count > 0)
+                            var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => JsonConvert.DeserializeObject<List<int>>(x.GroupIds).Contains((int)productObj.EarningGroupId));
+                            if (discountPercentageObj != null)
                             {
-                                var discountPercentageObj = orderDiscountPercentages.FirstOrDefault(x => productEarnGroups.Intersect(JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).Count() > 0);
-                                if (discountPercentageObj != null)
-                                {
-                                    orderProduct.Discount = discountPercentageObj.PercentageValue;
-                                    isOfferDiscountSet = true;
-                                }
+                                orderProduct.Discount = discountPercentageObj.PercentageValue;
+                                isOfferDiscountSet = true;
                             }
                         }
                         catch

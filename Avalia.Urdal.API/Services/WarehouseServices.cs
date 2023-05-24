@@ -1436,10 +1436,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     return $"adjustment_orders/{warehouseAdjustmentOrder.Id}";
                 }
-                var isProduct = getProducts.FirstOrDefault(x => x.Barcode == value || x.Number == value);
-                if (isProduct != null)
+                var productObj = getProducts.FirstOrDefault(x => x.Barcode == value || x.Number == value);
+                if (productObj != null)
                 {
-                    return "product_view";
+                    return $"warehouse/products/advanced_form/{productObj.Id}";
                 }
             }
             return null;

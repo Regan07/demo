@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly ICurrencyServices _currencyServices;
+        private readonly ILoggerManager _logger;
 
         public InvoicePdfServices(
             IDBRepository<Invoice> invoiceRepository,
@@ -58,7 +59,8 @@ namespace Avalia.Urdal.API.Services
             IAuthServices authServices,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
-            ICurrencyServices currencyServices
+            ICurrencyServices currencyServices,
+            ILoggerManager logger
            )
         {
             _authServices = authServices;
@@ -78,6 +80,7 @@ namespace Avalia.Urdal.API.Services
             _orderEquipmentRepository = orderEquipmentRepository;
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
+            _logger = logger;
         }
         #region INVOICE_HTML_GENERATION_LOGIC
         public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems)
