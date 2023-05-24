@@ -151,6 +151,46 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("bulk_save")]
+        public async Task<ActionResult<bool>> BulkSave([FromBody] List<DiscountGroup> objs)
+        {
+            var existingObjs = await _commonManipulations.GetAll();
+            var isUpdated = false;
+            if (objs != null && objs.Count >0)
+            {
+                foreach(var obj in objs)
+                {
+                    if (obj.Id == 0)
+                    {
+                        if (existingObjs.Any(x => x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
+                        {
+                            // No update - throw new Exception("This combination of group and customer already exists!");
+                        } else
+                        {
+                            var newObj = await _commonManipulations.Add(obj);
+                        }
+                    }
+                    else
+                    {
+                        if (existingObjs.Any(x => x.Id != obj.Id && x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
+                        {
+                            // No update - throw new Exception("This combination of group and customer already exists!");
+                        } else
+                        {
+                            var existingObj = await _commonManipulations.GetById(obj.Id);
+                            if (existingObj != null)
+                            {
+                                var newObj = await _commonManipulations.Update(obj);
+                            }
+                        }
+                    }
+                }
+                isUpdated = true;
+            }
+            return isUpdated;
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<DiscountGroup>> Put(int id, DiscountGroup obj)
         {
