@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<OfferHistory> _offerHistoriesRepository;
@@ -55,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
         public OfferController(IDBRepository<Offer> offerRepository,
             IAuthServices authServices, IErrorTrackerService errorTrackerService,
             IModuleFolderServices sharePointFolderServices,
+            IWebHostEnvironment hostingEnvironment,
             IOfferServices offerServices,
             IOfferOrderOverviewService offerOrderOverviewService,
             IDBProcedureRepository dBProcedureRepository,
@@ -89,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
             _mapper = mapper;
+            _hostingEnvironment = hostingEnvironment;
 
             userId = _authServices.GetUserId();
         }
@@ -651,7 +654,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string webUrl = _configuration["WebUrl"];
 
-                var mailBodyFilePath = Path.Combine(_configuration["FilesStorageLocation"], "MailTemplates", "OfferMailBody.txt");
+                var mailBodyFilePath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates", "OfferMailBody.txt");
                 var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
                 bodyContent = bodyContent.Replace("{{customer_name}}", customerName);
                 var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -761,7 +764,7 @@ namespace Avalia.Urdal.API.Controllers
                     commonSetting = new CommonSetting();
                 }
                 /*Adding Terms content header part*/
-                var headerTemplatepath = $"{_configuration["FilesStorageLocation"]}HeaderTemplates/orderHeader.txt";
+                var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
                 string headerString = string.Empty;
                 if (System.IO.File.Exists(headerTemplatepath))
                 {
@@ -930,7 +933,7 @@ namespace Avalia.Urdal.API.Controllers
             string filePath = tempDir + fileName;
 
 
-            var footerTemplateFile = $"{_configuration["FilesStorageLocation"]}OfferTemplates/OfferPdfFooterPageInfo.txt";
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OfferTemplates/OfferPdfFooterPageInfo.txt";
             var footerHtml = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
