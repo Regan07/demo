@@ -654,6 +654,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<DiscountGroup>, DBRepository<DiscountGroup>>();
             services.AddScoped<IPDOData<DiscountGroup>, PDOData<DiscountGroup>>();
 
+            services.AddScoped<IDBRepository<HourWorktypeDiscountEarning>, DBRepository<HourWorktypeDiscountEarning>>();
+            services.AddScoped<IPDOData<HourWorktypeDiscountEarning>, PDOData<HourWorktypeDiscountEarning>>();
+
             services.AddScoped<IDBRepository<GrossMargin>, DBRepository<GrossMargin>>();
             services.AddScoped<IPDOData<GrossMargin>, PDOData<GrossMargin>>();
 

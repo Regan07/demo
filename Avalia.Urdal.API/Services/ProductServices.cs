@@ -246,9 +246,9 @@ namespace Avalia.Urdal.API.Services
                     bool netPriceIsSet = false;
                     decimal discount = 0;
                     var discountObj = discountGroups.FirstOrDefault(x => x.Group_Id == product.Group_Id && x.CustomerPriority_Id == customerObj.Priority);
-                    if (discountObj != null)
+                    if (discountObj != null && discountObj.Discount != null && discountObj.Discount >= 0)
                     {
-                        discount = discountObj.Discount;
+                        discount = discountObj.Discount ?? 0;
                     }
                     decimal basePrice = Math.Round(product.BasePrice ?? 0, 2, MidpointRounding.AwayFromZero);
                     var customerNetPrice = getCustomerNetPrice(product.Id, customerObj.Id, allCustomerPrices.ToList());

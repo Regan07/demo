@@ -213,6 +213,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HourWorktypeDiscountEarning table.
+    /// </summary>
+    [Table("HourWorktypeDiscountEarning", Schema = "dbo")]
+    public partial class HourWorktypeDiscountEarning
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Worktype_Id { get; set; }
+        public virtual int CustomerPriority_Id { get; set; }
+        public virtual decimal? Discount { get; set; }
+        public virtual decimal? Earning_Percentage { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Refrigerant table.
     /// </summary>
     [Table("Refrigerant", Schema = "dbo")]
@@ -3677,7 +3692,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int Group_Id { get; set; }
         public virtual int CustomerPriority_Id { get; set; }
-        public virtual decimal Discount { get; set; }
+        public virtual decimal? Discount { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
     }
 
