@@ -31,8 +31,9 @@ namespace Avalia.Urdal.API.Services
             }
             if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
             {
+                
                 string systemName = _configuration["SystemName"];
-                string templateFile = $"{_configuration["FilesStorageLocation"]}MailTemplates/PasswordSet.txt";
+                string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
                 string body;
                 //Read License template file 
                 using (var sr = new StreamReader(templateFile))
