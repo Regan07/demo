@@ -2457,7 +2457,7 @@ namespace Avalia.Urdal.API.Services
                     getProduct = await _productRepository.Update(getProduct);
 
                     //need to update the price history
-                    await HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct, null);
+                    await HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, getProduct, Constants.PRODUCT_PRICE_IMPORT_BY_IMPORT);
                 }
 
                 var allRecords = allProductSuppliers.Where(x => x.IsMain && x.ProductId == obj.ProductId);
