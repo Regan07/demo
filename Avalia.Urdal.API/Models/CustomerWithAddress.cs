@@ -13,4 +13,14 @@ namespace Avalia.Urdal.API.Models
     {
         public int UniMicroAddresID { get; set; }
     }
+
+    public class ProdcutHourDiscountEarningCommonModel
+    {
+        public int Id { get; set; }
+        public int Group_Id { get; set; }
+        public int Worktype_Id { get; set; }
+        public int CustomerPriority_Id { get; set; }
+        public decimal? Discount { get; set; }
+        public decimal? Earning_Percentage { get; set; }
+    }
 }

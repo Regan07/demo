@@ -1,5 +1,7 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -153,7 +155,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_save")]
-        public async Task<ActionResult<bool>> BulkSave([FromBody] List<DiscountGroup> objs)
+        public async Task<ActionResult<bool>> BulkSave([FromBody] List<DiscountGroup> objs,
+            [FromServices] ICustomerService customerServices,
+            [FromServices] IMapper mapper)
         {
             var existingObjs = await _commonManipulations.GetAll();
             var isUpdated = false;
@@ -187,6 +191,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 isUpdated = true;
+
+                // Update customer earning and discount of matching group
+                var listOfGroups = mapper.Map<List<ProdcutHourDiscountEarningCommonModel>>(objs);
+                await customerServices.UpdateDiscountAndEarning(listOfGroups, Constants.PRODUCT);
             }
             return isUpdated;
         }
