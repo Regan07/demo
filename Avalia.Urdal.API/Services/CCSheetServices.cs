@@ -340,6 +340,7 @@ namespace Avalia.Urdal.API.Services
                             if (productObj != null)
                             {
                                 item.CostPrice = productObj.CostPrice;
+                                item.SalesPrice = productObj.SalesPrice;
                             }
                             item.Created_By = userId;
                             item.Created_On = DateTime.Now;
@@ -390,6 +391,7 @@ namespace Avalia.Urdal.API.Services
                 if (productObj != null)
                 {
                     item.CostPrice = productObj.CostPrice;
+                    item.SalesPrice = productObj.SalesPrice;
                 }
 
                 item.Created_On = DateTime.Now;
@@ -649,6 +651,7 @@ namespace Avalia.Urdal.API.Services
                         sheetItem.Created_On = DateTime.Now;
 
                         sheetItem.CostPrice = Math.Round(costValue / (productStock == 0 ? 1 : productStock), 2, MidpointRounding.AwayFromZero);
+                        sheetItem.SalesPrice = getProductObj.SalesPrice;
 
                         if (checkProductGroupCondition)
                         {

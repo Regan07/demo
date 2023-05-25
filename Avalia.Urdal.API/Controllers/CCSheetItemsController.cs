@@ -148,6 +148,7 @@ namespace Avalia.Urdal.API.Controllers
             if (productObj != null)
             {
                 obj.CostPrice = productObj.CostPrice ?? 0;
+                obj.SalesPrice = productObj.SalesPrice ?? 0;
             }
 
             obj.Created_By = authServices.GetUserId();

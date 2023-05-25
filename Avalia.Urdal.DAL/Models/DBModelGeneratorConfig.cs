@@ -1152,6 +1152,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Updated_On { get; set; }
         public virtual DateTime? Created_On { get; set; }
+        public virtual decimal? SalesPrice { get; set; }
     }
 
     /// <summary>
