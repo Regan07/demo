@@ -26,5 +26,6 @@ namespace Avalia.Urdal.DTO.Production
         public DateTime? AppointmentDate { get; set; }
         public int SaleOrderId { get; set; }
         public int Total { get; set; }
+        public string Comments { get; set; }
     }
 }
