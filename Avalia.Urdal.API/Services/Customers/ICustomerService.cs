@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -11,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Customers
         Task ImportCustomers(string filePath);
         Task CreateMainAddressAndFacilityAddress(Customer customer);
         Task<int> GetNextCustomerNumber();
+        Task UpdateDiscountAndEarning(List<ProdcutHourDiscountEarningCommonModel> listOfItems, string moduleType);
     }
 }

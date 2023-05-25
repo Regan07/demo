@@ -45,7 +45,7 @@ BEGIN
 		IIF(@status = '', 0, o.Status) AS StatusFilter,
 		(select TOP(1) * FROM SplitString(@assignedToIds, ',') Intersect (Select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ','))) AS ParticipantCount,
 		IIF(@assignedToIds = '', 0, o.Responsible_Id) AS ResponsibleFilter
-		FROM [Urdal].[dbo].[ProductionOrder] AS po
+		FROM [dbo].[ProductionOrder] AS po
 		LEFT JOIN [Order] AS o ON o.Id = po.SaleOrderId
 		LEFT JOIN [Customer] AS c ON c.Id = o.CustomerId
 		LEFT JOIN [Contact] AS ct ON ct.Id = c.Contact_Id
