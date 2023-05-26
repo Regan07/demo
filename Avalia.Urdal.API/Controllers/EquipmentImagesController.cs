@@ -22,6 +22,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
+
 namespace Avalia.Urdal.API.Controllers
 {
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -35,6 +36,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IConfiguration _configuration;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+
         private int userId = 0;
         public EquipmentImagesController(
                 IDBProcedureRepository dBProcedureRepository,
@@ -337,6 +339,70 @@ namespace Avalia.Urdal.API.Controllers
                         _result = true;
                     }
                     scaleImage = null;
+                }
+
+                return _result;
+
+            }
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at RotateImage ", ErrorPriority.Severe);
+                throw;
+            }
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("converttobase64")]
+        public async Task<ActionResult<string>> ConvertToBase64(BaseModel request)
+        {
+            try
+            {
+                string base64content = "";
+                var ordImage = await _equipmentImageRepository.GetById(request.id);
+                if (ordImage != null)
+                {
+                    var rootDirectory = _configuration["FilesStorageLocation"];
+                    var targetPath = Path.Join(rootDirectory, ordImage.File_Path);
+                    base64content = await CommonHelper.ConvertFileToBase64(targetPath);
+                    var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(ordImage.File_Path));
+                    base64content = $"data:{mimeType};base64,{base64content}";
+                }
+
+                return base64content;
+            }
+            catch (Exception ex)
+            {
+                _errorTrackerService.LogError(ex, this.GetType().Name + " at RotateImage ", ErrorPriority.Severe);
+                throw;
+            }
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("saveeditedimage")]
+        public async Task<ActionResult<bool>> SaveEditedImage(EquipmentEditImageModel equipmentEditImage)
+        {
+            try
+            {
+                bool _result = false;
+                var ordImage = await _equipmentImageRepository.GetById(equipmentEditImage.id);
+                if (ordImage != null)
+                {
+                    var rootDirectory = _configuration["FilesStorageLocation"];
+                    var targetPath = Path.Join(rootDirectory, ordImage.File_Path);
+                    byte[] bytes = System.IO.File.ReadAllBytes(targetPath);
+
+                    string base64string = equipmentEditImage.base64content;
+                    string base64 = base64string.Substring(base64string.IndexOf(',') + 1);
+                    byte[] data = Convert.FromBase64String(base64);
+                    Image image;
+
+                    using (MemoryStream ms = new MemoryStream(data))
+                    {
+                        image = Image.FromStream(ms);
+                        image.Save(targetPath);
+                    }
+
+                    image = null;
                 }
 
                 return _result;
