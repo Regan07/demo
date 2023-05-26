@@ -17,5 +17,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SendMailToSuppliersOnBulkSupplierOrderCreation(List<WarehouseOrder> orders, List<WarehouseOrderItem> warehouseOrderItems);
         string GenerateXlsx(List<WarehouseOrderPaginationModel> orders);
         Task<bool> CreateSupplierOrderFromSaleOrder(int saleOrderId);
+        Task<string> GetTypeOfOrderOrProduct(string value);
     }
 }

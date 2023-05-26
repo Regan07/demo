@@ -201,4 +201,11 @@ namespace Avalia.Urdal.API.Models
         public bool GetOnlyMismatching { get; set; }
     }
 
+    public class ProductionPaginationRequest : PaginationRequest
+    {
+        public List<int> AssignedToId { get; set; }
+        public List<int> TypeId { get; set; }
+        public List<int> Status { get; set; }
+    }
+
 }

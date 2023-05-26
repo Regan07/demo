@@ -348,5 +348,47 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("convertimagetobase64")]
+        public async Task<ActionResult<string>> ConvertToBase64(BaseModel request)
+        {
+            string base64content = "";
+            var offerImage = await _offerImageRepository.GetById(request.id);
+            if (offerImage != null)
+            {
+                var rootDirectory = _configuration["FilesStorageLocation"];
+                var targetPath = Path.Join(rootDirectory, offerImage.File_Path);
+                base64content = await CommonHelper.ConvertFileToBase64(targetPath);
+                var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(offerImage.File_Path));
+                base64content = $"data:{mimeType};base64,{base64content}";
+            }
+            return base64content;
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("saveeditedimage")]
+        public async Task<ActionResult<bool>> SaveEditedImage(EditImageModel offerEditImage)
+        {
+            bool _result = false;
+            var offerImage = await _offerImageRepository.GetById(offerEditImage.id);
+            if (offerImage != null)
+            {
+                var rootDirectory = _configuration["FilesStorageLocation"];
+                var targetPath = Path.Join(rootDirectory, offerImage.File_Path);
+
+                string base64string = offerEditImage.base64content;
+                string base64 = base64string.Substring(base64string.IndexOf(',') + 1);
+                byte[] data = Convert.FromBase64String(base64);
+                Image image;
+
+                using (MemoryStream ms = new MemoryStream(data))
+                {
+                    image = Image.FromStream(ms);
+                    image.Save(targetPath);
+                }
+            }
+            return _result;
+        }
+
     }
 }

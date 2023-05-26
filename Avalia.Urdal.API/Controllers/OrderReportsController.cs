@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         public OrderReportsController(IDBRepository<Order> ordersRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<Customer> customersRepository,
@@ -59,7 +60,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             IDBProcedureRepository dBProcedureRepository,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IWebHostEnvironment hostingEnvironment)
         {
             _ordersRepository = ordersRepository;
             _usersRepository = usersRepository;
@@ -77,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderRentalEquipmentsRepository = orderRentalEquipmentsRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
+            _hostingEnvironment = hostingEnvironment;
         }
 
         [HttpGet]
@@ -256,7 +259,7 @@ namespace Avalia.Urdal.API.Controllers
                 generalSetting = new CommonSetting();
             }
 
-            var footerTemplateFile = $"{_configuration["FilesStorageLocation"]}OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/ConfirmationReportFooterTemplate.txt";
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
@@ -278,7 +281,7 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{organization_number}}", generalSetting.OrganizationNumber);
 
             /*Adding Terms content header part*/
-            var headerTemplatepath = $"{_configuration["FilesStorageLocation"]}HeaderTemplates/orderHeader.txt";
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
             {
@@ -419,7 +422,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             /*Adding Terms content header part*/
-            var headerTemplatepath = $"{_configuration["FilesStorageLocation"]}HeaderTemplates/orderHeader.txt";
+            var headerTemplatepath = _hostingEnvironment.WebRootPath + "/HeaderTemplates/orderHeader.txt";
             string headerString = string.Empty;
             if (System.IO.File.Exists(headerTemplatepath))
             {
@@ -446,7 +449,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
             string invoiceTemplateFooterFileName = "PerformaInvoiceFooterTemplate.txt";
-            var footerTemplateFile = $"{_configuration["FilesStorageLocation"]}OrderPDFTemplates/{invoiceTemplateFooterFileName}";
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
             var footerText = string.Empty;
             //Read License template file 
             using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))

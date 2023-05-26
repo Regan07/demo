@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
@@ -288,6 +289,29 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("production_workflow_checklists/{statusId}")]
+        public async Task<ActionResult<List<CheckList>>> GetWorkflowChecklistTemplatesAsync(int statusId,
+            [FromServices] IDBRepository<WorkflowState> workflowStateRepo)
+        {
+            if (statusId != 0)
+            {
+                var alWorkflowStates = await workflowStateRepo.GetById(statusId);
+                if (alWorkflowStates != null)
+                {
+                    var templateIds = new List<int>();
+                    if (alWorkflowStates.Checklist_Template_Ids != null)
+                    {
+                        templateIds = JsonConvert.DeserializeObject<List<int>>(alWorkflowStates.Checklist_Template_Ids);
+                    }
+                    var allTemplates = await _dBRepository.GetAll();
+                    return allTemplates.Where(x => x.Status == Constants.CHECKLIST_STATUS_COMPLETED && templateIds.Contains(x.Id)).ToList();
+                }
+                else return new List<CheckList>();
+            }
+            else return new List<CheckList>();
         }
 
         [HttpPost]

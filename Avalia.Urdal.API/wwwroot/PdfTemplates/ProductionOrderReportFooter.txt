@@ -1,0 +1,21 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Bootstrap Example</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+   .mt-5 {
+     margin-top: 5%;
+   }
+  </style>
+</head>
+<body>
+<table style="width: 100%;">
+	<tr>
+    	<td width="20%"><b>Kontrollert av formann :</b></td>
+        <td width="80%"><hr class="mt-5"/></td>
+    </tr>
+</table>
+</body>
+</html>

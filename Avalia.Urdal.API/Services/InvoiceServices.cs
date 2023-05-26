@@ -43,6 +43,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -72,6 +73,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Project> projectsRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<OrderHistory> orderHistoryRepository,
+            IDBRepository<Translation> translationRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -106,6 +108,7 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewServices = orderOverviewServices;
             _systemConfigurationRepository = systemConfigurationRepository;
             _invoicePdfServices = invoicePdfServices;
+            _translationRepository = translationRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
@@ -577,6 +580,11 @@ namespace Avalia.Urdal.API.Services
             var invoice = await constructNewInvoiceObj(orderObj);
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
             var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
+
+            if(orderOverviews == null || orderOverviews.Count == 0)
+            {
+                throw new Exception("No items found to create invoice.");
+            }
 
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
 
@@ -1385,6 +1393,7 @@ namespace Avalia.Urdal.API.Services
         {
             Invoice invoice = new Invoice();
             var order = await _orderRepository.GetById(order_id);
+            var getAkontoTranslation = await _translationRepository.GetSingle(x => x.Key == "akonto" && x.SectionKey == "invoice");
             if (order == null)
             {
                 return invoice;
@@ -1474,17 +1483,37 @@ namespace Avalia.Urdal.API.Services
 
             invoice = await _invoiceRepository.Add(invoice);
 
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            decimal salesPriceForAkonto = 0;
+            if (systemConfig != null && systemConfig.HasAkontoCalculation != null && (bool)systemConfig.HasAkontoCalculation)
+            {
+                var orderLinesFromOrder = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id && x.Product_Id != 0);
+                var productIds = orderLinesFromOrder.Select(x => x.Product_Id).ToList();
+                var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+
+                for (int i = 0; i < orderLinesFromOrder.Count(); i++)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == orderLinesFromOrder.ElementAt(i).Product_Id);
+                    if (productObj != null && productObj.AkontoValue != 0)
+                    {
+                        salesPriceForAkonto += orderLinesFromOrder.ElementAt(i).Qty * productObj.AkontoValue ?? 0;
+                    }
+                }
+            }
+
             //add default akonto invoice row
             InvoiceItem invoiceItem = new InvoiceItem();
             invoiceItem.Is_Akonto = true;
             invoiceItem.Invoice_Id = invoice.Id;
             invoiceItem.Order_Index = 0;
-            invoiceItem.Description = "Akonto";
+            invoiceItem.Description = getAkontoTranslation != null ? getAkontoTranslation.No_Value : "Akonto";
             invoiceItem.Qty = 1;
             invoiceItem.Entered_Qty = 1;
             invoiceItem.Cost = 0;
             invoiceItem.Net_Price = 0;
+            invoiceItem.Base_Price = Math.Round(salesPriceForAkonto, 2, MidpointRounding.AwayFromZero);
             invoiceItem.Vat = 25;
+            var vatVal = invoiceItem.Vat ?? 0;
             var defaultUnitObj = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             if (defaultUnitObj != null)
             {
@@ -1496,6 +1525,22 @@ namespace Avalia.Urdal.API.Services
                 invoiceItem.ProductUnitName = unitObj.Name;
             }
 
+            if (systemConfig != null && systemConfig.HasAkontoCalculation != null && (bool)systemConfig.HasAkontoCalculation)
+            {
+                var sumEXVatVal = invoiceItem.Qty * invoiceItem.Base_Price;
+                invoiceItem.Sum_Ex_Vat = sumEXVatVal;
+                invoiceItem.Price = sumEXVatVal * (1 + (vatVal / 100));
+                invoiceItem.DB = sumEXVatVal - invoiceItem.Cost;
+                invoiceItem.DG = (invoiceItem.DB * 100) / sumEXVatVal;
+
+                var sumExtVatVal = invoiceItem.Sum_Ex_Vat ?? 0;
+                decimal totalSum = sumExtVatVal;
+                decimal mva = (sumExtVatVal * vatVal / 100);
+
+                decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+                invoice.Grand_Total = grandTotal;
+                invoice = await _invoiceRepository.Update(invoice);
+            }
             await _invoiceItemRepository.Add(invoiceItem);
 
             //add history
