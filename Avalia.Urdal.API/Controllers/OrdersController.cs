@@ -711,8 +711,15 @@ namespace Avalia.Urdal.API.Controllers
 
             var newObj = await _dBRepository.Add(obj);
 
-            // clone the earnings and discounts from project
-            cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+            if (newObj.Project_Id > 0)
+            {
+                // clone the earnings and discounts from project
+                cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+            }
+            else if (newObj.CustomerId > 0)
+            {
+                cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+            }
 
             //do auto add products
             if (buildingObj == null && building_id != 0)
@@ -857,6 +864,23 @@ namespace Avalia.Urdal.API.Controllers
                         });
                     }
 
+                    await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
+                }
+            }
+        }
+
+        private async void cloneEarningAndDiscountsFromCustomer(int orderId, int customerId)
+        {
+            if (customerId > 0)
+            {
+                var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
+                if (customerEarningAndDiscounts.Count() > 0)
+                {
+                    var orderEarningAndDiscounts =  _mapper.Map<List<OrderEearningAndDiscount>>(customerEarningAndDiscounts);
+                    foreach (var item in orderEarningAndDiscounts)
+                    {
+                        item.OrderId = orderId;
+                    }
                     await _orderEarningAndDiscountRepository.AddMultiple(orderEarningAndDiscounts);
                 }
             }
@@ -1047,8 +1071,15 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = await _dBRepository.Add(obj);
 
-                    // clone the earnings and discounts from project
-                    cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                    if (newObj.Project_Id > 0)
+                    {
+                        // clone the earnings and discounts from project
+                        cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                    }
+                    else if (newObj.CustomerId > 0)
+                    {
+                        cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                    }
 
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
@@ -1395,8 +1426,15 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = await _dBRepository.Add(obj);
 
-                    // clone the earnings and discounts from project
-                    cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                    
+                    if (newObj.Project_Id > 0)
+                    {
+                        // clone the earnings and discounts from project
+                        cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                    } else if (newObj.CustomerId > 0)
+                    {
+                        cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                    }
 
                     //do auto add products
                     await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, item);

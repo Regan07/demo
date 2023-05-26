@@ -67,6 +67,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Tenant, TenantWithMigrationCount>();
             CreateMap<DiscountGroup, ProdcutHourDiscountEarningCommonModel>();
             CreateMap<HourWorktypeDiscountEarning, ProdcutHourDiscountEarningCommonModel>();
+            CreateMap<CustomerEearningAndDiscount, OrderEearningAndDiscount>();
         }
     }
 }

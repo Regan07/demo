@@ -4375,6 +4375,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual string Boligmappa_Number { get; set; }
         public virtual string Boligmappa_PropertyName { get; set; }
+        public virtual string AdminComments { get; set; }
     }
 
     /// <summary>
