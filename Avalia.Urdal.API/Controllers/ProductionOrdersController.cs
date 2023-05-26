@@ -17,6 +17,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
@@ -171,6 +173,16 @@ namespace Avalia.Urdal.API.Controllers
         public ActionResult<List<ProductSimplifiedModel>> GetProductsInvolvedInOrder([FromServices] IProductionProcedureRepository dapperHelper, int id)
         {
             return dapperHelper.GetProductsInvolvedInProductionOrder(id);
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+           [FromServices] ITenantProvider tenantProvider,
+           [FromServices] IPDOData<ProductionOrder> pDOData, PDOQuery query)//, Query query
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
         }
 
         [HttpGet]
