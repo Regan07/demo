@@ -1510,8 +1510,10 @@ namespace Avalia.Urdal.API.Services
             invoiceItem.Qty = 1;
             invoiceItem.Entered_Qty = 1;
             invoiceItem.Cost = 0;
-            invoiceItem.Net_Price = Math.Round(salesPriceForAkonto, 2, MidpointRounding.AwayFromZero);
+            invoiceItem.Net_Price = 0;
+            invoiceItem.Base_Price = Math.Round(salesPriceForAkonto, 2, MidpointRounding.AwayFromZero);
             invoiceItem.Vat = 25;
+            var vatVal = invoiceItem.Vat ?? 0;
             var defaultUnitObj = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             if (defaultUnitObj != null)
             {
@@ -1523,6 +1525,22 @@ namespace Avalia.Urdal.API.Services
                 invoiceItem.ProductUnitName = unitObj.Name;
             }
 
+            if (systemConfig != null && systemConfig.HasAkontoCalculation != null && (bool)systemConfig.HasAkontoCalculation)
+            {
+                var sumEXVatVal = invoiceItem.Qty * invoiceItem.Base_Price;
+                invoiceItem.Sum_Ex_Vat = sumEXVatVal;
+                invoiceItem.Price = sumEXVatVal * (1 + (vatVal / 100));
+                invoiceItem.DB = sumEXVatVal - invoiceItem.Cost;
+                invoiceItem.DG = (invoiceItem.DB * 100) / sumEXVatVal;
+
+                var sumExtVatVal = invoiceItem.Sum_Ex_Vat ?? 0;
+                decimal totalSum = sumExtVatVal;
+                decimal mva = (sumExtVatVal * vatVal / 100);
+
+                decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+                invoice.Grand_Total = grandTotal;
+                invoice = await _invoiceRepository.Update(invoice);
+            }
             await _invoiceItemRepository.Add(invoiceItem);
 
             //add history
