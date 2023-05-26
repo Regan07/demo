@@ -1147,11 +1147,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string BatchNumber { get; set; }
         public virtual decimal OnStock { get; set; }
         public virtual decimal? Counted { get; set; }
-        public virtual decimal? SalesPrice { get; set; }
+        public virtual decimal? CostPrice { get; set; }
         public virtual int? Updated_By { get; set; }
         public virtual int? Created_By { get; set; }
         public virtual DateTime? Updated_On { get; set; }
         public virtual DateTime? Created_On { get; set; }
+        public virtual decimal? SalesPrice { get; set; }
     }
 
     /// <summary>

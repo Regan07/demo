@@ -1,0 +1,1 @@
+EXEC sp_RENAME 'CCSheetItem.SalesPrice' , 'CostPrice', 'COLUMN'
