@@ -45,7 +45,7 @@ BEGIN
 		WHERE 
 		(@orderId = 0 OR OrderRentalEquipment.OrderId = @orderId)
 		AND ((RentStart >= CONVERT(DATETIME, @rentstart_from, 102) AND RentStart <= CONVERT(DATETIME, @rentstart_till, 102))) -- Rent start from-till filter
-		AND ((RentEnd >= CONVERT(DATETIME, @rentend_from, 102) AND RentEnd <= CONVERT(DATETIME, @rentend_till, 102))) -- Rent end from-till filter
+		AND ((IIF(RentEnd is null, GETDATE(), RentEnd) >= CONVERT(DATETIME, @rentend_from, 102) AND IIF(RentEnd is null, GETDATE(), RentEnd) <= CONVERT(DATETIME, @rentend_till, 102))) -- Rent end from-till filter
 		)
 
 		SELECT 
