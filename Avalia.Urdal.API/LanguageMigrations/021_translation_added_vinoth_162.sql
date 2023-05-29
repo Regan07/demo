@@ -1530,3 +1530,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layou
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'rental', N'Rental', N'Rental', N'Rental', N'Rental')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'task' AND [Key] = 'forEmployee')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'task', N'forEmployee', N'Task for employee', N'Task for employee', N'Task for employee', N'Task for employee')
+END;
