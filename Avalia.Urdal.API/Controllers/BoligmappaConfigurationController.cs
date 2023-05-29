@@ -112,5 +112,33 @@ namespace Avalia.Urdal.API.Controllers
             return await _boligmappaServices.GetRooms(boligmappa_number);
         }
 
+        [HttpGet]
+        [Route("search_street")]
+        public async Task<ActionResult<List<BoligmappaStreet>>> SearchStreetsByName(string streetName)
+        {
+            var result = await _boligmappaServices.SearchStreetsByName(streetName);
+
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_addresses_by_street")]
+        public async Task<ActionResult<List<BoligmappaStreet>>> GetAddressesByStreet(string streetId)
+        {
+            var result = await _boligmappaServices.GetAddressesByStreetId(streetId);
+
+            return result;
+        }
+
+
+        [HttpGet]
+        [Route("get_properties_by_address")]
+        public async Task<ActionResult<List<BoligmappaProperty>>> GetPropertiesByAddress(string addressId)
+        {
+            var result = await _boligmappaServices.GetPropertiesByAddressId(addressId);
+
+            return result;
+        }
+
     }
 }
