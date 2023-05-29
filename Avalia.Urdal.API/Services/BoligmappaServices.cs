@@ -239,9 +239,9 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        public async Task<List<BoligmappaStreet>> GetAddressesByStreetId(string streetId)
+        public async Task<List<BoligmappaAddress>> GetAddressesByStreetId(string streetId)
         {
-            var result = new List<BoligmappaStreet>();
+            var result = new List<BoligmappaAddress>();
 
             if (!string.IsNullOrEmpty(streetId))
             {
@@ -249,7 +249,7 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(response))
                 {
                     // Get the response content
-                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaStreet>>>(response);
+                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaAddress>>>(response);
                     if (boligmappaResponse != null && boligmappaResponse.response != null)
                     {
                         result = boligmappaResponse.response;
@@ -266,7 +266,7 @@ namespace Avalia.Urdal.API.Services
 
             if (!string.IsNullOrEmpty(addressId))
             {
-                var response = await MakeAPIRequest("GET", $"addresses/{addressId}/properties?pagesize={_fetchRecordsCount}", null);
+                var response = await MakeAPIRequest("GET", $"addresses/{addressId}/properties?owners=true&pagesize={_fetchRecordsCount}", null);
                 if (!string.IsNullOrEmpty(response))
                 {
                     // Get the response content
@@ -279,6 +279,24 @@ namespace Avalia.Urdal.API.Services
             }
 
             return result;
+        }
+
+        public async Task<BoligmappaProperty> CreatePlant(string boligmappaNumber)
+        {
+            var model = new BoligmappaPlant();
+            model.boligmappaNumber = boligmappaNumber;
+            var response = await MakeAPIRequest("POST", $"plants", model);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<BoligmappaProperty>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    return boligmappaResponse.response;
+                }
+            }
+
+            return null;
         }
 
 
@@ -326,6 +344,10 @@ namespace Avalia.Urdal.API.Services
                 if (response.IsSuccessStatusCode)
                 { 
                     return responseText;
+                } else
+                {
+                    var error = JsonConvert.DeserializeObject<BoligmappaErrorResponse>(responseText);
+                    throw new Exception(error.code);
                 }
 
             }

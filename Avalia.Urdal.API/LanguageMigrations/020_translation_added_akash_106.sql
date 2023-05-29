@@ -1166,3 +1166,53 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'renta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rentalType', N'others', N'Others', N'Others', N'Others', N'Others')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'searchProperty')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'searchProperty', N'Search property', N'Search property', N'Search property', N'Search property')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'street')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'street', N'Street', N'Street', N'Street', N'Street')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'address')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'address', N'Address', N'Address', N'Address', N'Address')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'housingDirectoryNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'housingDirectoryNumber', N'Housing directory number', N'Housing directory number', N'Housing directory number', N'Housing directory number')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'usageUnit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'usageUnit', N'Usage unit', N'Usage unit', N'Usage unit', N'Usage unit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'licenceHolder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'licenceHolder', N'Licence holder', N'Licence holder', N'Licence holder', N'Licence holder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'connect')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'connect', N'Connect', N'Connect', N'Connect', N'Connect')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'connect')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'connect', N'Connect', N'Connect', N'Connect', N'Connect')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'connectedSuccessfully')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'connectedSuccessfully', N'Connected successfully', N'Connected successfully', N'Connected successfully', N'Connected successfully')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'boligmappa' AND [Key] = 'connectionFailed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'connectionFailed', N'Connection failed', N'Connection failed', N'Connection failed', N'Connection failed')
+END;

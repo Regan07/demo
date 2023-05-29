@@ -122,8 +122,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_addresses_by_street")]
-        public async Task<ActionResult<List<BoligmappaStreet>>> GetAddressesByStreet(string streetId)
+        [Route("get_addresses/{streetId}")]
+        public async Task<ActionResult<List<BoligmappaAddress>>> GetAddressesByStreet(string streetId)
         {
             var result = await _boligmappaServices.GetAddressesByStreetId(streetId);
 
@@ -132,10 +132,19 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpGet]
-        [Route("get_properties_by_address")]
+        [Route("get_properties/{addressId}")]
         public async Task<ActionResult<List<BoligmappaProperty>>> GetPropertiesByAddress(string addressId)
         {
             var result = await _boligmappaServices.GetPropertiesByAddressId(addressId);
+
+            return result;
+        }
+
+        [HttpGet]
+        [Route("create_plant/{boligmappa_number}")]
+        public async Task<ActionResult<BoligmappaProperty>> CreatePlant(string boligmappa_number)
+        {
+            var result = await _boligmappaServices.CreatePlant(boligmappa_number);
 
             return result;
         }

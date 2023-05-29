@@ -16,7 +16,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<int> UploadFile(BoligmappaFile model, string boligmappa_number, string filePath);
 
         Task<List<BoligmappaStreet>> SearchStreetsByName(string streetName);
-        Task<List<BoligmappaStreet>> GetAddressesByStreetId(string streetId);
+        Task<List<BoligmappaAddress>> GetAddressesByStreetId(string streetId);
         Task<List<BoligmappaProperty>> GetPropertiesByAddressId(string addressId);
+        Task<BoligmappaProperty> CreatePlant(string boligmappaNumber);
     }
 }

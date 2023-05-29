@@ -18,10 +18,22 @@ namespace Avalia.Urdal.API.Models
         public string scope { get; set; }
     }
 
+    public class BoligmappaErrorResponse
+    {
+        public bool success { get; set; }
+        public string code { get; set; }
+    }
+
+
     public class BoligmappaResponse<T>
     {
         public bool success { get; set; }
         public T response { get; set; }
+    }
+
+    public class BoligmappaPlantCreateModel 
+    {
+        public string boligmappaNumber { get; set; }
     }
 
     public class BoligmappaPlant
