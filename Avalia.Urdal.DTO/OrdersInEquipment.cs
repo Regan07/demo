@@ -53,7 +53,9 @@ namespace Avalia.Urdal.DTO
     public class OrderEquipmentRentalPaginationRequest : PaginationRequestIntegration
     {
         public int OrderId { get; set; }
-        public DateTime? RentStartsAt { get; set; }
-        public DateTime? RentEndsAt { get; set; }
+        public DateTime? RentStart_From {get; set; }
+        public DateTime? RentStart_Till {get; set; }
+        public DateTime? RentEnd_From {get; set; }
+        public DateTime? RentEnd_Till {get; set; }
     }
 }
