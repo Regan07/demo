@@ -93,8 +93,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", paginationRequest.descending);
             parameters.Add("@orderid", paginationRequest.OrderId);
 
-            parameters.Add("@rentStartsAt", paginationRequest.RentStartsAt != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentStartsAt) : "1950-01-01 00:00:00");
-            parameters.Add("@rentEndsAt", paginationRequest.RentEndsAt != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentEndsAt) : "9999-01-01 00:00:00");
+            parameters.Add("@rentstart_from", paginationRequest.RentStart_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentStart_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@rentstart_till", paginationRequest.RentStart_Till != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentStart_Till) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            parameters.Add("@rentend_from", paginationRequest.RentEnd_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentEnd_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@rentend_till", paginationRequest.RentEnd_Till != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.RentEnd_Till) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
             PaginationResponse<OrderEquipmentRental> todoPaginationResult = new PaginationResponse<OrderEquipmentRental>();
             todoPaginationResult.items = await dBProcedureRepository.PaginateOrderEquipmentRental(parameters);
