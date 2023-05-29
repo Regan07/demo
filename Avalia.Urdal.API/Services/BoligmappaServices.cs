@@ -168,7 +168,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<BoligmappaRoom>> GetRooms(string boligmappaNumber)
         {
             var result = new List<BoligmappaRoom>();
-            var response = await MakeAPIRequest("GET", $"plants/{boligmappaNumber}/rooms?pageSize=1000", null);
+            var response = await MakeAPIRequest("GET", $"plants/{boligmappaNumber}/rooms?pageSize={_fetchRecordsCount}", null);
             if (!string.IsNullOrEmpty(response))
             {
                 // Get the response content
@@ -218,6 +218,110 @@ namespace Avalia.Urdal.API.Services
             return 0;
         }
 
+        public async Task<List<BoligmappaStreet>> SearchStreetsByName(string streetName)
+        {
+            var result = new List<BoligmappaStreet>();
+
+            if (!string.IsNullOrEmpty(streetName))
+            {
+                var response = await MakeAPIRequest("GET", $"search/streets?q={streetName}&pageSize={_fetchRecordsCount}", null);
+                if (!string.IsNullOrEmpty(response))
+                {
+                    // Get the response content
+                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaStreet>>>(response);
+                    if (boligmappaResponse != null && boligmappaResponse.response != null)
+                    {
+                        result = boligmappaResponse.response;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<BoligmappaAddress>> GetAddressesByStreetId(string streetId)
+        {
+            var result = new List<BoligmappaAddress>();
+
+            if (!string.IsNullOrEmpty(streetId))
+            {
+                var response = await MakeAPIRequest("GET", $"streets/{streetId}/addresses?pagesize={_fetchRecordsCount}", null);
+                if (!string.IsNullOrEmpty(response))
+                {
+                    // Get the response content
+                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaAddress>>>(response);
+                    if (boligmappaResponse != null && boligmappaResponse.response != null)
+                    {
+                        result = boligmappaResponse.response;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<BoligmappaAddress>> GetAddressesByCadastre(BoligmappaCadastre model)
+        {
+            var result = new List<BoligmappaAddress>();
+            var cadastreString = $"{model.knr}-{model.gnr}-{model.bnr}-{model.fnr}-{model.snr}";
+            if (!string.IsNullOrEmpty(cadastreString))
+            {
+                var response = await MakeAPIRequest("GET", $"cadastres/{cadastreString}/addresses?pagesize={_fetchRecordsCount}", null);
+                if (!string.IsNullOrEmpty(response))
+                {
+                    // Get the response content
+                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaAddress>>>(response);
+                    if (boligmappaResponse != null && boligmappaResponse.response != null)
+                    {
+                        result = boligmappaResponse.response;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<List<BoligmappaProperty>> GetPropertiesByAddressId(string addressId)
+        {
+            var result = new List<BoligmappaProperty>();
+
+            if (!string.IsNullOrEmpty(addressId))
+            {
+                var response = await MakeAPIRequest("GET", $"addresses/{addressId}/properties?owners=true&pagesize={_fetchRecordsCount}", null);
+                if (!string.IsNullOrEmpty(response))
+                {
+                    // Get the response content
+                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaProperty>>>(response);
+                    if (boligmappaResponse != null && boligmappaResponse.response != null)
+                    {
+                        result = boligmappaResponse.response;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        public async Task<BoligmappaProperty> CreatePlant(string boligmappaNumber)
+        {
+            var model = new BoligmappaPlant();
+            model.boligmappaNumber = boligmappaNumber;
+            var response = await MakeAPIRequest("POST", $"plants", model);
+            if (!string.IsNullOrEmpty(response))
+            {
+                // Get the response content
+                var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<BoligmappaProperty>>(response);
+                if (boligmappaResponse != null && boligmappaResponse.response != null)
+                {
+                    return boligmappaResponse.response;
+                }
+            }
+
+            return null;
+        }
+
+
+
         private async Task<string> MakeAPIRequest(string method, string url, object formData)
         {
             try
@@ -261,6 +365,10 @@ namespace Avalia.Urdal.API.Services
                 if (response.IsSuccessStatusCode)
                 { 
                     return responseText;
+                } else
+                {
+                    var error = JsonConvert.DeserializeObject<BoligmappaErrorResponse>(responseText);
+                    throw new Exception(error.code);
                 }
 
             }
