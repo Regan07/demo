@@ -260,6 +260,27 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
+        public async Task<List<BoligmappaAddress>> GetAddressesByCadastre(BoligmappaCadastre model)
+        {
+            var result = new List<BoligmappaAddress>();
+            var cadastreString = $"{model.knr}-{model.gnr}-{model.bnr}-{model.fnr}-{model.snr}";
+            if (!string.IsNullOrEmpty(cadastreString))
+            {
+                var response = await MakeAPIRequest("GET", $"cadastres/{cadastreString}/addresses?pagesize={_fetchRecordsCount}", null);
+                if (!string.IsNullOrEmpty(response))
+                {
+                    // Get the response content
+                    var boligmappaResponse = JsonConvert.DeserializeObject<BoligmappaResponse<List<BoligmappaAddress>>>(response);
+                    if (boligmappaResponse != null && boligmappaResponse.response != null)
+                    {
+                        result = boligmappaResponse.response;
+                    }
+                }
+            }
+
+            return result;
+        }
+
         public async Task<List<BoligmappaProperty>> GetPropertiesByAddressId(string addressId)
         {
             var result = new List<BoligmappaProperty>();
