@@ -34,12 +34,7 @@ namespace Avalia.Urdal.API.Models
         public BoligmappaBuilding building { get; set; }
     }
 
-    public class BoligmappaProperty
-    {
-        public string unitNumber { get; set; }
-        // public object share { get; set; }
-        public BoligmappaAddress address { get; set; }
-    }
+    
 
     public class BoligmappaBuilding
     {
@@ -47,15 +42,7 @@ namespace Avalia.Urdal.API.Models
         public List<BoligmappaAddress> addresses { get; set; }
     }
 
-    public class BoligmappaAddress
-    {
-        public int? id { get; set; }
-        public int houseNumber { get; set; }
-        public string houseSubNumber { get; set; }
-        public string streetName { get; set; }
-        public string postalCode { get; set; }
-        public string postalPlace { get; set; }
-    }
+    
 
      public class BoligmappaChapterTag
     {
@@ -106,5 +93,70 @@ namespace Avalia.Urdal.API.Models
     {
         public int id { get; set; }
         public string type { get; set; }
+    }
+
+    public class BoligmappaStreet
+    {
+        public string id { get; set; }
+        public int streetNumber { get; set; }
+        public string streetName { get; set; }
+        public string postalCode { get; set; }
+        public string postalPlace { get; set; }
+        public int municipalityNumber { get; set; }
+        public string municipalityName { get; set; }
+    }
+
+    public class BoligmappaAddress
+    {
+        public string id { get; set; }
+        public int houseNumber { get; set; }
+        public string houseSubNumber { get; set; }
+        public string streetName { get; set; }
+        public string postalCode { get; set; }
+        public string postalPlace { get; set; }
+    }
+
+    public class BoligmappaProperty
+    {
+        public string propertyType { get; set; }
+        public string unitNumber { get; set; }
+        public int? mainBuildingNumber { get; set; }
+        public string boligmappaNumber { get; set; }
+        public BoligmappaAddress address { get; set; }
+        public BoligmappaCadastre cadastre { get; set; }
+        public BoligmappaShare share { get; set; }
+        public BoligmappaPropertyFacts propertyFacts { get; set; }
+        public List<BoligmappaPropertyOwner> propertyOwners { get; set; }
+    }
+
+    public class BoligmappaCadastre
+    {
+        public string id { get; set; }
+        public int knr { get; set; }
+        public int gnr { get; set; }
+        public int bnr { get; set; }
+        public int fnr { get; set; }
+        public int snr { get; set; }
+    }
+
+    public class BoligmappaPropertyFacts
+    {
+        public int usableArea { get; set; }
+        public int numberOfBathrooms { get; set; }
+        public int numberOfWCs { get; set; }
+        public int numberOfRooms { get; set; }
+    }
+
+    public class BoligmappaPropertyOwner
+    {
+        public string id { get; set; }
+        public string firstName { get; set; }
+        public string lastName { get; set; }
+    }
+    public class BoligmappaShare
+    {
+        public string id { get; set; }
+        public int organizationNumber { get; set; }
+        public int shareNumber { get; set; }
     }
 }
