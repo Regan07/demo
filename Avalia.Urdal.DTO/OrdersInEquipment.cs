@@ -30,6 +30,7 @@ namespace Avalia.Urdal.DTO
     {
         public int Id { get; set; }
         public int OrderId { get; set; }
+        public int OrderNumber { get; set; }
         public int EquipmentId { get; set; }
         public string Number { get; set; }
         public string SerialNumber { get; set; }
@@ -51,6 +52,10 @@ namespace Avalia.Urdal.DTO
 
     public class OrderEquipmentRentalPaginationRequest : PaginationRequestIntegration
     {
-        public string OrderId { get; set; }
+        public int OrderId { get; set; }
+        public DateTime? RentStart_From {get; set; }
+        public DateTime? RentStart_Till {get; set; }
+        public DateTime? RentEnd_From {get; set; }
+        public DateTime? RentEnd_Till {get; set; }
     }
 }

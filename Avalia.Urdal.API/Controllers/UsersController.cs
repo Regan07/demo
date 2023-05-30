@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IMapper _mapper;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IDBRepository<Permission> _permissionsRepository;
@@ -49,12 +50,14 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             ISmtpConfiguration smtpConfiguration,
             IConfiguration configuration,
+            IWebHostEnvironment hostingEnvironment,
             IMapper mapper,
             IModuleFolderServices sharePointFolderServices,
             IDBRepository<Permission> permissionsRepository
             )
         {
             _commonManipulations = commonManipulations;
+            _hostingEnvironment = hostingEnvironment;
             _authServices = authServices;
             _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
@@ -472,7 +475,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
             {
-                string templateFile = $"{_configuration["FilesStorageLocation"]}MailTemplates/PasswordSet.txt";
+                string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
                 string body;
                 //Read License template file 
                 using (var sr = new StreamReader(templateFile))

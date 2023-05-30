@@ -9,13 +9,14 @@
         public int? Group_Id { get; set; }
         public string UnitName { get; set; }
         public bool IsActive { get; set; }
+        public bool IsPackage { get; set; }
         public decimal CostPrice { get; set; }
         public decimal SalesPrice { get; set; }
         public bool? OpenStructure { get; set; }
         public string Type { get; set; }
         public bool BatchRequired { get; set; }
         public bool? Equipment { get; set; }
-        public string EarningGroups { get; set; }
+        public int? EarningGroupId { get; set; }
         public string SupplierArticleNumber { get; set; }
         public string SupplierArticleName { get; set; }
         public string AlternativeProductNumber_1 { get; set; }

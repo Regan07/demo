@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Production;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -283,6 +284,18 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return true;
+        }
+
+        [HttpGet]
+        [Route("get_productpackage_winnumbers/{package_id}")]
+        public async Task<ActionResult<List<PackageProductWinNumberModel>>> GetPackageProductWinNumberModelsAsync(
+           [FromServices] IDBProcedureRepository dbProcedureRepository,
+           int package_id)
+        {
+            DynamicParameters dynamicParameters = new DynamicParameters();
+            dynamicParameters.Add("@package_id", package_id);
+            var results = await dbProcedureRepository.GetPackageProductWinNumbers(dynamicParameters);
+            return results;
         }
 
         [HttpGet]

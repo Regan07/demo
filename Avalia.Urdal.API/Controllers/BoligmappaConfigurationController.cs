@@ -54,6 +54,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj = new BoligmappaConfiguration();
             }
+            if (!string.IsNullOrEmpty(obj.RefreshToken) && obj.ExpiresIn <= DateTime.Now)
+            {
+                obj = await _boligmappaServices.GetAccessTokenFromRefreshToken(obj);
+            }
             return obj;
         }
 
@@ -61,7 +65,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<BoligmappaConfiguration>> Post(BoligmappaConfiguration obj, string code)
         {
-            // code = "nudqfbqMIbx3zz4dGtq9QSbZkhrJznma";
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (existingObj == null)
             {
@@ -77,9 +80,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 existingObj = await _boligmappaServices.GetAccessTokenFromCode(existingObj, code);
             }
-
-            // existingObj = await _boligmappaServices.GetAccessTokenFromRefreshToken(existingObj);
-
             
             return existingObj;
         }
@@ -110,6 +110,43 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<BoligmappaRoom>>> GetDocumentTypes(string boligmappa_number)
         {
             return await _boligmappaServices.GetRooms(boligmappa_number);
+        }
+
+        [HttpGet]
+        [Route("search_street")]
+        public async Task<ActionResult<List<BoligmappaStreet>>> SearchStreetsByName(string streetName)
+        {
+            var result = await _boligmappaServices.SearchStreetsByName(streetName);
+
+            return result;
+        }
+
+        [HttpGet]
+        [Route("get_addresses/{streetId}")]
+        public async Task<ActionResult<List<BoligmappaAddress>>> GetAddressesByStreet(string streetId)
+        {
+            var result = await _boligmappaServices.GetAddressesByStreetId(streetId);
+
+            return result;
+        }
+
+
+        [HttpGet]
+        [Route("get_properties/{addressId}")]
+        public async Task<ActionResult<List<BoligmappaProperty>>> GetPropertiesByAddress(string addressId)
+        {
+            var result = await _boligmappaServices.GetPropertiesByAddressId(addressId);
+
+            return result;
+        }
+
+        [HttpGet]
+        [Route("create_plant/{boligmappa_number}")]
+        public async Task<ActionResult<BoligmappaProperty>> CreatePlant(string boligmappa_number)
+        {
+            var result = await _boligmappaServices.CreatePlant(boligmappa_number);
+
+            return result;
         }
 
     }

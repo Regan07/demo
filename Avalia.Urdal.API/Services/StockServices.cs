@@ -2165,7 +2165,7 @@ namespace Avalia.Urdal.API.Services
             {
                 whsIdToSyncWithSb = warehouseObj.Id;
             }
-            var warehouseObjForOC = await _warehouseManipulations.GetSingle(x => x.SyncToShopbox != null && (bool)x.SyncToOpencart);
+            var warehouseObjForOC = await _warehouseManipulations.GetSingle(x => x.SyncToOpencart != null && (bool)x.SyncToOpencart);
             if (warehouseObjForOC != null)
             {
                 whsIdToSyncWithOc = warehouseObjForOC.Id;
@@ -2219,7 +2219,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     whsIdToSyncWithSb = warehouseObj.Id;
                 }
-                var warehouseObjForOC = await _warehouseManipulations.GetSingle(x => x.SyncToShopbox != null && (bool)x.SyncToOpencart);
+                var warehouseObjForOC = await _warehouseManipulations.GetSingle(x => x.SyncToOpencart != null && (bool)x.SyncToOpencart);
                 if (warehouseObjForOC != null)
                 {
                     whsIdToSyncWithOc = warehouseObjForOC.Id;
@@ -2275,7 +2275,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     whsIdToSyncWithSb = warehouseObj.Id;
                 }
-                var warehouseObjForOC = await _warehouseManipulations.GetSingle(x => x.SyncToShopbox != null && (bool)x.SyncToOpencart);
+                var warehouseObjForOC = await _warehouseManipulations.GetSingle(x => x.SyncToOpencart != null && (bool)x.SyncToOpencart);
                 if (warehouseObjForOC != null)
                 {
                     whsIdToSyncWithOc = warehouseObjForOC.Id;

@@ -38,11 +38,11 @@ namespace Avalia.Urdal.DAL
             _connString = string.Format(connString, dbName);
         }
 
-        public DBRepository()
-        {
-            string connString = "Server=DESKTOP-B9TCMDF\\SQLEXPRESS;initial catalog=Urdal;integrated security=true;MultipleActiveResultSets=True;";
-            _connString = string.Format(connString);
-        }
+        //public DBRepository()
+        //{
+        //    string connString = "Server=DESKTOP-B9TCMDF\\SQLEXPRESS;initial catalog=Urdal;integrated security=true;MultipleActiveResultSets=True;";
+        //    _connString = string.Format(connString);
+        //}
 
         public async Task<T> Add(T obj)
         {

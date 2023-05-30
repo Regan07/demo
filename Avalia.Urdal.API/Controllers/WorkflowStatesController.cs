@@ -58,6 +58,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<WorkflowState>> Post(WorkflowState obj)
         {
             var newObj = await _commonManipulations.Add(obj);
+            await UpdateFirstAndLastListItem(newObj);
             return newObj;
         }
 
@@ -68,6 +69,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
+                await UpdateFirstAndLastListItem(newObj);
                 return newObj;
             }
             else
@@ -101,6 +103,36 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        private async Task UpdateFirstAndLastListItem(WorkflowState obj)
+        {
+            if (obj.IsFirstStep)
+            {
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsFirstStep);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsFirstStep).ToLower(), false);
+                        await _commonManipulations.Update(item, param);
+                    }
+                }
+            }
+            if (obj.IsLastStep)
+            {
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsLastStep);
+                foreach (var item in allRecords)
+                {
+                    if (item.Id != obj.Id)
+                    {
+                        var param = new Dictionary<string, object>();
+                        param.Add(nameof(item.IsLastStep).ToLower(), false);
+                        await _commonManipulations.Update(item, param);
+                    }
+                }
             }
         }
     }

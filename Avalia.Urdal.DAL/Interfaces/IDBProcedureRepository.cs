@@ -112,6 +112,8 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         #region Production
         Task<List<string>> SearchForWINNumber(DynamicParameters parameters);
+        Task<List<PackageProductWinNumberModel>> GetPackageProductWinNumbers(DynamicParameters parameters);
+        Task<List<ProductionWorkList>> P_PaginateProductionWorkList(DynamicParameters parameters);
         #endregion
     }
 }
