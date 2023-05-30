@@ -1531,7 +1531,11 @@ namespace Avalia.Urdal.API.Services
                 invoiceItem.Sum_Ex_Vat = sumEXVatVal;
                 invoiceItem.Price = sumEXVatVal * (1 + (vatVal / 100));
                 invoiceItem.DB = sumEXVatVal - invoiceItem.Cost;
-                invoiceItem.DG = (invoiceItem.DB * 100) / sumEXVatVal;
+                invoiceItem.DG = 0;
+                if (sumEXVatVal > 0)
+                {
+                    invoiceItem.DG = (invoiceItem.DB * 100) / sumEXVatVal;
+                }
 
                 var sumExtVatVal = invoiceItem.Sum_Ex_Vat ?? 0;
                 decimal totalSum = sumExtVatVal;
