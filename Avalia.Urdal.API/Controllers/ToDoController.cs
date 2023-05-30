@@ -144,7 +144,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<ToDo>> Post(ToDo obj,
-            [FromServices] IDBRepository<Order> _ordersRepository)
+            [FromServices] IDBRepository<Order> _ordersRepository,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices)
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
@@ -185,13 +186,18 @@ namespace Avalia.Urdal.API.Controllers
             if (assignedUser != null && !string.IsNullOrEmpty(assignedUser.Email))
             {
                 var createdUser = users.FirstOrDefault(x => x.Id == obj.CreatedBy);
+                MailContentGetModel mailContentGetModel = new MailContentGetModel();
+                mailContentGetModel.RecordId = obj.Id;
+                mailContentGetModel.Action = "task_created_new";
+                mailContentGetModel.Module = (int)ModuleIdConstants.TASK;
+                var subject = await defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
+                var body = await defaultMailContentServices.GetBodyContent(mailContentGetModel);
+                //var subject = "New Task Assigned";
 
-                var subject = "New Task Assigned";
-
-                string webUrl = _configuration["WebUrl"];
-                string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
-                string body = $"Hi {assignedUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; You have been assigned for new task <a href='{taskUrl}'>{obj.Title}</a>";
-                body += createdUser != null ? $" by {createdUser.Name}." : ".";
+                //string webUrl = _configuration["WebUrl"];
+                //string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
+                //string body = $"Hi {assignedUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; You have been assigned for new task <a href='{taskUrl}'>{obj.Title}</a>";
+                //body += createdUser != null ? $" by {createdUser.Name}." : ".";
 
                 MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { assignedUser.Email }, null, null, subject, body, null);
             }
@@ -199,7 +205,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ToDo>> Put(int id, ToDo obj)
+        public async Task<ActionResult<ToDo>> Put(int id, ToDo obj,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices)
         {
             var _exitData = await _toDoList.GetById(id);
             if (_exitData != null)
@@ -212,7 +219,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj.AssignedDate = DateTime.Now;
                 }
 
-
+                var newObj = new ToDo();
+                var isUpdated = false;
                 if (obj.TaskStatusId != null && obj.TaskStatusId > 0)
                 {
                     var sendClosedNotification = _exitData.TaskStatusId == null || _exitData.TaskStatusId == 0
@@ -224,29 +232,35 @@ namespace Avalia.Urdal.API.Controllers
                         if (taskStatusObj != null && taskStatusObj.IsClosed == true)
                         {
                             obj.CompleteDate = DateTime.Now;
-
+                            newObj = await _toDoList.Update(obj);
+                            isUpdated = true;
                             // send mail to task author
                             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                             var users = await _userRepo.GetMultiple(x => x.Id == obj.CreatedBy || x.Id == obj.UpdatedBy);
                             var createdByUser = users.FirstOrDefault(x => x.Id == obj.CreatedBy);
                             if (createdByUser != null && !string.IsNullOrEmpty(createdByUser.Email))
                             {
-                                var updatedByUser = users.FirstOrDefault(x => x.Id == obj.UpdatedBy);
-                                var subject = $"Task {obj.Title} status updated";
+                                MailContentGetModel mailContentGetModel = new MailContentGetModel();
+                                mailContentGetModel.RecordId = obj.Id;
+                                mailContentGetModel.Action = "task_status_closed";
+                                mailContentGetModel.Module = (int)ModuleIdConstants.TASK;
+                                var subject = await defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
+                                var body = await defaultMailContentServices.GetBodyContent(mailContentGetModel);
+                                //var updatedByUser = users.FirstOrDefault(x => x.Id == obj.UpdatedBy);
+                                //var subject = $"Task {obj.Title} status updated";
 
-                                string webUrl = _configuration["WebUrl"];
-                                string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
-                                string body = $"Hi {createdByUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; Task <a href='{taskUrl}'>{obj.Title}</a>, status changed to {taskStatusObj.Name}";
-                                body += updatedByUser != null ? $" by {updatedByUser.Name}." : ".";
+                                //string webUrl = _configuration["WebUrl"];
+                                //string taskUrl = $"{webUrl}tasks/actions/{obj.Id}";
+                                //string body = $"Hi {createdByUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; Task <a href='{taskUrl}'>{obj.Title}</a>, status changed to {taskStatusObj.Name}";
+                                //body += updatedByUser != null ? $" by {updatedByUser.Name}." : ".";
 
                                 MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
                             }
                         }
                     }
                 }
-
                 string oldTitle = obj.Title;
-                var newObj = await _toDoList.Update(obj);
+                if (!isUpdated) newObj = await _toDoList.Update(obj);
                 if (obj.AssignedTo != 0 && obj.AssignedTo != _exitData.AssignedTo)
                 {
                     //add notification
