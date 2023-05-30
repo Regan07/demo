@@ -1,3 +1,14 @@
 ﻿[
-{"title":"Navn","name":"Name"}
+{"title":"Navn","name":"Title"},
+{"title":"Tildelt til","name":"AssignedTo"},
+{"title":"Task link","name":"TaskUrl"},
+{"title":"Created by","name":"CreatedBy"},
+{"title":"Updated by","name":"UpdatedBy"},
+{"title":"Status","name":"TaskStatus"},
+{"title":"Due date","name":"DueDate"},
+{"title":"Description","name":"Description"},
+{"title":"Order name","name":"Project", "isOrder": true },
+{"title":"Project name","name":"Project", "isProject": true },
+{"title":"Customer name","name":"Customer"},
+{"title":"Equipment name","name":"Equipment"}
 ]
