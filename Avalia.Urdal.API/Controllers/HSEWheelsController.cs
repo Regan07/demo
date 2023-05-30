@@ -83,21 +83,22 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         DateTime? beforeDueDate = circle.DueDate != null ? circle.DueDate.Value.AddMonths(-1) : null;
                         var allTasks = listOfTasks.Where(x => x.HSECircleId == circle.Id).ToList();
+                        if (allTasks == null) allTasks = new List<ToDo>();
                         var completedTasks = new List<ToDo>();
                         if (completedTaskStatus != null)
                         {
-                            completedTasks = allTasks.Where(x => x.TaskStatusId == completedTaskStatus.Id).ToList();
+                            completedTasks = allTasks.Where(x => x.TaskStatusId != null && x.TaskStatusId == completedTaskStatus.Id).ToList();
                         }
 
                         if (completedTasks.Count > 0 && completedTasks.Count == allTasks.Count)
                         {
                             circle.Color = "#33ab2f";
                         }
-                        else if (allTasks.Any(x => x.DueDate < DateTime.Now && x.TaskStatusId != completedTaskStatus.Id))
+                        else if (completedTaskStatus != null && allTasks.Any(x => x.DueDate != null && x.DueDate < DateTime.Now && (x.TaskStatusId != null && x.TaskStatusId != completedTaskStatus.Id)))
                         {
                             circle.Color = "#f84848";
                         }
-                        else if (beforeDueDate != null && allTasks.Any(x => DateTime.Now >= beforeDueDate && x.TaskStatusId != completedTaskStatus.Id))
+                        else if (completedTaskStatus != null && beforeDueDate != null && allTasks.Any(x => DateTime.Now >= beforeDueDate && x.TaskStatusId != completedTaskStatus.Id))
                         {
                             circle.Color = "#c6ca2d";
                         }
