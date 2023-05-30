@@ -1216,3 +1216,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bolig
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'connectionFailed', N'Connection failed', N'Connection failed', N'Connection failed', N'Connection failed')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'updateCustomTile')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'updateCustomTile', N'Update custom tile', N'Update custom tile', N'Update custom tile', N'Update custom tile')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'createCustomTile')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'createCustomTile', N'Create custom tile', N'Create custom tile', N'Create custom tile', N'Create custom tile')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'contactPhone')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'contactPhone', N'Contact phone', N'Contact phone', N'Contact phone', N'Contact phone')
+END;
