@@ -131,6 +131,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICurrencyServices, CurrencyServices>();
 
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
+
+            services.AddScoped<IWebhookServices, WebhookServices>();
         }
     }
 }

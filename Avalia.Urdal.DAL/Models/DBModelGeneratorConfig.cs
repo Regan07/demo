@@ -3876,6 +3876,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the SmtpConfiguration table.
+    /// </summary>
+    [Table("SmtpConfigurationSetting", Schema = "dbo")]
+    public partial class SmtpConfigurationSetting
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool? UseDefaultConfiguration { get; set; }
+        public virtual string ApiKey { get; set; }
+        public virtual int? WebhookId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderPriceRequest table.
     /// </summary>
     [Table("OrderPriceRequest", Schema = "dbo")]
