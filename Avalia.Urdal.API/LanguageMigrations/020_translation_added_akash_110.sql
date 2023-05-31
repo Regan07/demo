@@ -1236,3 +1236,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'excludedFromInvoiceOnly', N'Excluded from invoice only', N'Excluded from invoice only', N'Excluded from invoice only', N'Excluded from invoice only')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customTiles' AND [Key] = 'showInPWA')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customTiles', N'showInPWA', N'Show in PWA', N'Show in PWA', N'Show in PWA', N'Show in PWA')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customTiles' AND [Key] = 'showInMainMenu')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customTiles', N'showInMainMenu', N'Show in mainmenu', N'Show in mainmenu', N'Show in mainmenu', N'Show in mainmenu')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customTiles' AND [Key] = 'showInsideHseSubMenu')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customTiles', N'showInsideHseSubMenu', N'Show inside HSE menu', N'Show inside HSE menu', N'Show inside HSE menu', N'Show inside HSE menu')
+END;

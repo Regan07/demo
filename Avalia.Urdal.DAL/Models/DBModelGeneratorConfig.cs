@@ -3657,6 +3657,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Icon { get; set; }
         public virtual string ModuleId { get; set; }
         public virtual int? Order_No { get; set; }
+        public virtual bool? ShowInPWA { get; set; }
+        public virtual bool? ShowInMainMenu { get; set; }
+        public virtual bool? ShowInsideHseSubMenu { get; set; }
     }
 
     /// <summary>

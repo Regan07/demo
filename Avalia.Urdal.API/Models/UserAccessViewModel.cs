@@ -1,7 +1,8 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 
 
-namespace Avalia.Urdal.DTO.UserAccess
+namespace Avalia.Urdal.API.Models
 {
     public class UserAccessList
     {
@@ -67,6 +68,7 @@ namespace Avalia.Urdal.DTO.UserAccess
         public List<UserMenus> main_menus { get; set; }
         public List<UserMenus> settings_menus { get; set; }
         public List<UserMenus> mobile_web_app_menus { get; set; }
+        public List<Module> custom_tiles { get; set; }
     }
     public class UserMobileAppMenusResponse
     {
