@@ -53,6 +53,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<EventStatusList>, DBRepository<EventStatusList>>();
             services.AddScoped<IPDOData<EventStatusList>, PDOData<EventStatusList>>();
 
+            services.AddScoped<IDBRepository<EventType>, DBRepository<EventType>>();
+            services.AddScoped<IPDOData<EventType>, PDOData<EventType>>();
+
             services.AddScoped<IDBRepository<OfferImage>, DBRepository<OfferImage>>();
             services.AddScoped<IPDOData<OfferImage>, PDOData<OfferImage>>();
 

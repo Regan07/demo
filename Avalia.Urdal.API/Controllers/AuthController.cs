@@ -305,7 +305,7 @@ namespace Avalia.Urdal.API.Controllers
                     IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                     IDBRepository<SharePointSetting> sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
 
-                    if (originalDomain == customerDomain)
+                    if (originalDomain.ToLower() == customerDomain.ToLower())
                     {
 
                         //check for same site if only the 
