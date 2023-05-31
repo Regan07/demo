@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Production;
@@ -59,8 +60,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Appointment>> Post(Appointment obj)
+        public async Task<ActionResult<Appointment>> Post(Appointment obj, [FromServices] IAuthServices authServices)
         {
+            if (obj != null)
+            {
+                obj.CreatedOn = DateTime.Now;
+                obj.CreatedBy = authServices.GetUserId();
+                obj.UpdatedOn = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
+            }
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
@@ -143,11 +151,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Appointment>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Appointment>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] IAuthServices authServices)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                obj.UpdatedOn = DateTime.Now;
+                obj.UpdatedBy = authServices.GetUserId();
                 var newObj = await _commonManipulations.Update(obj, parameters);
                 return newObj;
             }
