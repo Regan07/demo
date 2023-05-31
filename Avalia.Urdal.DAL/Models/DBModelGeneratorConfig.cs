@@ -213,21 +213,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the HourWorktypeDiscountEarning table.
-    /// </summary>
-    [Table("HourWorktypeDiscountEarning", Schema = "dbo")]
-    public partial class HourWorktypeDiscountEarning
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int Worktype_Id { get; set; }
-        public virtual int CustomerPriority_Id { get; set; }
-        public virtual decimal? Discount { get; set; }
-        public virtual decimal? Earning_Percentage { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the Refrigerant table.
     /// </summary>
     [Table("Refrigerant", Schema = "dbo")]
@@ -794,6 +779,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
+        public virtual string Reminder { get; set; }
     }
 
     /// <summary>
@@ -1429,6 +1415,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual bool? IsBillable { get; set; }
         public virtual int? Type { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HourWorktypeDiscountEarning table.
+    /// </summary>
+    [Table("HourWorktypeDiscountEarning", Schema = "dbo")]
+    public partial class HourWorktypeDiscountEarning
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Worktype_Id { get; set; }
+        public virtual int CustomerPriority_Id { get; set; }
+        public virtual decimal? Discount { get; set; }
+        public virtual decimal? Earning_Percentage { get; set; }
     }
 
     /// <summary>

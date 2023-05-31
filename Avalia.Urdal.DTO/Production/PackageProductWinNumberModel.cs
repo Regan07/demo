@@ -33,4 +33,30 @@ namespace Avalia.Urdal.DTO.Production
         public int OrderProjectLeadId { get; set; }
         public string OrderStatus { get; set; }
     }
+
+    public class AppointmentModel
+    {
+        public int Id { get; set; }
+        public string OrderId { get; set; }
+        public string Name { get; set; }
+        public int Type { get; set; }
+        public int Status { get; set; }
+        public string Responsible { get; set; }
+        public DateTime? ContactMadeOn { get; set; }
+        public string MobileNumber { get; set; }
+        public string Email { get; set; }
+        public DateTime? StartDate { get; set; }
+        public DateTime? StartAt { get; set; }
+        public DateTime? EndAt { get; set; }
+        public string Description { get; set; }
+        public int NotificationType { get; set; }
+        public string Reminder { get; set; }
+
+        public string CustomerName { get; set; }
+        public string TypeName { get; set; }
+        public string TypeShortName { get; set; }
+        public string StatusName { get; set; }
+        public string StatusShortName { get; set; }
+        public int Total { get; set; }
+    }
 }

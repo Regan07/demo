@@ -1138,6 +1138,9 @@ namespace Avalia.Urdal.API.Services
                 case (int)ModuleIdConstants.WAREHOUSE_ORDER:
                     moduleName = nameof(WarehouseOrder);
                     break;
+                case (int)ModuleIdConstants.APPOINTMENT:
+                    moduleName = nameof(Appointment);
+                    break;
             }
             string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
             if (File.Exists(filePath))

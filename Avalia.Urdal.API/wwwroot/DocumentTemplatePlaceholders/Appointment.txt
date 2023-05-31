@@ -1,0 +1,11 @@
+﻿[
+  { "title": "", "name": "CustomerName" },
+  { "title": "Number", "name": "Number" },
+  { "title": "Start date", "name": "StartDate" },
+  { "title": "Start at", "name": "StartAt" },
+  { "title": "End at", "name": "EndAt" },
+  { "title": "Duration", "name": "Duration" },
+  { "title": "Status", "name": "Status" },
+  { "title": "Description", "name": "Description" },
+  { "title": "Appointment type", "name": "AppointmentType" }
+]
