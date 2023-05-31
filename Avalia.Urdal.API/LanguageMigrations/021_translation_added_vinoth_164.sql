@@ -1540,3 +1540,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'task'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'task', N'closed', N'Closed', N'Closed', N'Closed', N'Closed')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'customerReferenceNr')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'customerReferenceNr', N'Customer referencenr', N'Kundens referansenr', N'Customer referencenr', N'Customer referencenr')
+END;
