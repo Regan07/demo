@@ -4192,6 +4192,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Action { get; set; }
         public virtual string Content { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
+        public virtual string Subject { get; set; }
     }
 
     /// <summary>

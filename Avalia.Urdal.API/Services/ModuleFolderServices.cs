@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ChemicalList> _chemicalListRepo;
         private readonly IDBRepository<Expertise> _expertiseRepo;
         private readonly IDBRepository<ToDo> _todoRepo;
+        private readonly IDBRepository<ToDoStatusType> _todoStatusRepo;
         private readonly IDBRepository<User> _usersRepo;
         private readonly IDBRepository<Offer> _offersRepo;
         private readonly IDBRepository<Project> _projectsRepo;
@@ -70,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Offer> offersRepo,
             IDBRepository<Project> projectsRepo,
             IDBRepository<ToDo> todoRepo,
+            IDBRepository<ToDoStatusType> todoStatusRepo,
             IDBRepository<Event> eventsRepo,
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
@@ -104,6 +106,7 @@ namespace Avalia.Urdal.API.Services
             _projectsRepo = projectsRepo;
             _eventsRepo = eventsRepo;
             _todoRepo = todoRepo;
+            _todoStatusRepo = todoStatusRepo;
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
             _tenantsRepository = tenantsRepository;
@@ -577,7 +580,83 @@ namespace Avalia.Urdal.API.Services
                 case (int)ModuleIdConstants.TASK: //Task
                     {
                         var obj = await _todoRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+
+                            // AssignedTo
+                            string assignedToName = string.Empty;
+                            if (obj.AssignedTo != null && obj.AssignedTo > 0)
+                            {
+                                var assignedToObj = allUsers.FirstOrDefault(x => x.Id == obj.AssignedTo);
+                                if (assignedToObj != null)
+                                {
+                                    assignedToName = assignedToObj.Name;
+                                }
+                            }
+                            moduleFieldValues["AssignedTo"] = assignedToName;
+
+                            // Task url
+                            string webUrl = _configuration["WebUrl"];
+                            moduleFieldValues["TaskUrl"] = $"{webUrl}tasks/actions/{obj.Id}";
+
+                            //Created by
+                            string createdByName = string.Empty;
+                            if (obj.CreatedBy != null && obj.CreatedBy > 0)
+                            {
+                                var createdByObj = allUsers.FirstOrDefault(x => x.Id == obj.CreatedBy);
+                                if (createdByObj != null)
+                                {
+                                    createdByName = createdByObj.Name;
+                                }
+                            }
+                            moduleFieldValues["CreatedBy"] = createdByName;
+
+                            //Updated by
+                            string updatedByName = string.Empty;
+                            if (obj.UpdatedBy != null && obj.UpdatedBy > 0)
+                            {
+                                var updatedByObj = allUsers.FirstOrDefault(x => x.Id == obj.UpdatedBy);
+                                if (updatedByObj != null)
+                                {
+                                    updatedByName = updatedByObj.Name;
+                                }
+                            }
+                            moduleFieldValues["UpdatedBy"] = updatedByName;
+
+                            // Task status
+                            if (obj.TaskStatusId > 0)
+                            {
+                                var statusText = "";
+                                var statusObj = await _todoStatusRepo.GetSingle(x => x.Id == obj.TaskStatusId);
+                                if (statusObj != null)
+                                {
+                                    statusText = statusObj.Name;
+                                }
+                                moduleFieldValues["TaskStatus"] = statusText;
+                            }
+
+                            // Customer
+                            if (obj.CustomerId != null && obj.CustomerId > 0)
+                            {
+                                var customerObj = await _customerRepository.GetById(obj.CustomerId ?? 0);
+                                moduleFieldValues["Customer"] = customerObj != null ? customerObj.Name : string.Empty;
+                            }
+
+                            // Equipment
+                            if (obj.EquipmentId != null && obj.EquipmentId > 0)
+                            {
+                                var equipmentObj = await _equipmentRepo.GetById(obj.CustomerId ?? 0);
+                                moduleFieldValues["Equipment"] = equipmentObj != null ? equipmentObj.Machine : string.Empty;
+                            }
+
+                            // Order
+                            if (obj.ProjectId != null && obj.ProjectId > 0)
+                            {
+                                var orderObj = await _ordersRepository.GetById(obj.ProjectId ?? 0);
+                                moduleFieldValues["Project"] = orderObj != null ? $"{orderObj.Number}-{orderObj.Name}" : string.Empty;
+                            }
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.PRODUCT: //Product
