@@ -68,36 +68,24 @@ namespace Avalia.Urdal.API.Controllers
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@order_id", order_id);
+            parameters.Add("@entry_type", filter.ProductHourFilter);
+            parameters.Add("@invoicedstatus", filter.InvoicedFilter);
+            parameters.Add("@exceluded_from_invoice_only", filter.ExcludedFromInvoiceOnly == true ? 1 : 0);
             if (filter.EnabledColumns == null || filter.EnabledColumns.Count() == 0) filter.EnabledColumns = new List<string>();
             parameters.Add("@enabledColumns", JsonConvert.SerializeObject(filter.EnabledColumns));
-            var _list = await dBProcedureRepository.GetOrderOverviewView(parameters);
-            if (_list != null)
+            parameters.Add("@invoicedate_from", filter.InvoiceDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.InvoiceDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@invoicedate_till", filter.InvoiceDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.InvoiceDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+            
+            var productGroupIds = string.Empty;
+            if (filter.ProductGroups != null && filter.ProductGroups.Count > 0)
             {
-                if (filter != null)
-                {
-                    if (filter.InvoicedFilter == 1)//Invoiced
-                    {
-                        _list = _list.Where(x => x.Invoiced != null).ToList();
-                    }
-                    if (filter.InvoicedFilter == 2)//Not Invoiced
-                    {
-                        _list = _list.Where(x => x.Invoiced == null).ToList();
-                    }
-                    if (filter.ProductHourFilter == 1)
-                    {
-                        _list = _list.Where(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
-                    }
-                    if (filter.ProductHourFilter == 2)
-                    {
-                        _list = _list.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
-                    }
-                    if (filter.ProductGroups != null && filter.ProductGroups.Count > 0)
-                    {
-                        _list = _list.Where(x => x.ProductGroupId != null && filter.ProductGroups.Contains((int)x.ProductGroupId));
-                    }
-                }
+                productGroupIds = JsonConvert.SerializeObject(filter.ProductGroups);
             }
-            return _list;//ALL
+            parameters.Add("@productgroup_ids", productGroupIds);
+            
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
+
+            return list;
         }
 
         [HttpPost]

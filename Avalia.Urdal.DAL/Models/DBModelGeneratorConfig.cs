@@ -2721,6 +2721,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the EventType table.
+    /// </summary>
+    [Table("EventType", Schema = "dbo")]
+    public partial class EventType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsDeviaton { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CustomerIndustry table.
     /// </summary>
     [Table("CustomerIndustry", Schema = "dbo")]
