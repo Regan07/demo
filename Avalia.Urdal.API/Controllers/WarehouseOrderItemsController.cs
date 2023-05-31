@@ -79,12 +79,17 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<WarehouseOrderItem>>> GetByOrder(
             [FromServices] IDBRepository<Product> productsRepo,
             [FromServices] IDBRepository<ProductUnit> productUnitsRepo,
+            [FromServices] IDBRepository<ProductWorkFlow> productWorkFlowRepo,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfirRepo,
             int id)//Order Id
         {
             List<WarehouseOrderItem> orderItemsModels = new List<WarehouseOrderItem>();
             var orderItems = await _commonManipulations.GetMultiple(x => x.OrderId == id);
             var orderObj = await _orderManipulations.GetById(id);
             var units = await productUnitsRepo.GetAll();
+            var allWorkflows = await productWorkFlowRepo.GetAll();
+            var systemConfig = await systemConfirRepo.GetSingle(x => x.Id != 0);
+
             List<int> orderItemIds = new List<int>();
             if (orderObj != null && orderItems != null && orderItems.Count() > 0)
             {
@@ -141,7 +146,16 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         orderItemsModel.UnitName = "";
                     }
-                    orderItemsModel.IsBatch = product.BatchRequired;
+
+                    var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == product.Workflow_Id);
+                    if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
+                    {
+                        orderItemsModel.IsBatch = product.BatchRequired || (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN));
+                    }
+                    else
+                    {
+                        orderItemsModel.IsBatch = product.BatchRequired;
+                    }
                     orderItemsModel.Barcode = product.Barcode;
                 }
 
@@ -280,13 +294,18 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_products_with_locations/{order_id}")]
         public async Task<ActionResult<List<ProductWithLocations>>> GetProductWithLocations(int order_id,
             [FromServices] IDBRepository<Product> productsRepo,
-            [FromServices] IDBRepository<WarehouseLocation> locationsRepo)
+            [FromServices] IDBRepository<WarehouseLocation> locationsRepo,
+            [FromServices] IDBRepository<ProductWorkFlow> productWorkFlowRepo,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfirRepo)
         {
             List<ProductWithLocations> result = new List<ProductWithLocations>();
             var allProducts = await productsRepo.GetAll();
             var allLocations = await locationsRepo.GetAll();
             var orderItems = await _commonManipulations.GetMultiple(x => x.OrderId == order_id);
             var orderObj = await _orderManipulations.GetById(order_id);
+            var allWorkflows = await productWorkFlowRepo.GetAll();
+            var systemConfig = await systemConfirRepo.GetSingle(x => x.Id != 0);
+
             List<int> orderItemIds = new List<int>();
             if (orderObj != null && orderItems != null && orderItems.Count() > 0)
             {
@@ -306,8 +325,16 @@ namespace Avalia.Urdal.API.Controllers
                     productWithLocations.ProductId = productObj.Id;
                     productWithLocations.ProductName = productObj.Name;
                     productWithLocations.ProductNumber = productObj.Number;
-                    productWithLocations.IsBatch = productObj.BatchRequired;
 
+                    var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+                    if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
+                    {
+                        productWithLocations.IsBatch = productObj.BatchRequired || (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN));
+                    }
+                    else
+                    {
+                        productWithLocations.IsBatch = productObj.BatchRequired;
+                    }
 
                     productWithLocations.Locations = new List<ReceivedQtyByLocation>();
                     foreach (var order in receivedOrders)
