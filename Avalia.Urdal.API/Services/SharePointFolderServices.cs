@@ -597,7 +597,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ProductionOrder> SyncProductionOrderFolderAsync(ProductionOrder obj)
         {
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            if (obj != null && string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = string.Empty;
                 if (!string.IsNullOrEmpty(obj.Number))
