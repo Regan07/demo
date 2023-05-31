@@ -9,6 +9,7 @@
 //     Connection String:      `Server=DESKTOP-B9TCMDF\SQLEXPRESS;initial catalog=Urdal;integrated security=true;`
 //     Include Views:          `True`
 
+
 namespace Avalia.Urdal.DAL.Models
 {
     using System;
@@ -1274,8 +1275,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MobileNumber { get; set; }
         public virtual string Email { get; set; }
         public virtual DateTime? StartDate { get; set; }
-        public virtual DateTime? StartAt { get; set; }
-        public virtual DateTime? EndAt { get; set; }
+        public virtual string StartAt { get; set; }
+        public virtual string EndAt { get; set; }
         public virtual int? Status { get; set; }
         public virtual string Description { get; set; }
         public virtual int? NotificationType { get; set; }
@@ -1809,6 +1810,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? AdjustedOn { get; set; }
         public virtual decimal? CostPrice { get; set; }
         public virtual decimal? CostPriceNOK { get; set; }
+        public virtual bool? Is_WIN { get; set; }
     }
 
     /// <summary>
@@ -5186,6 +5188,5 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ValidFrom { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
     }
-
 }
 
