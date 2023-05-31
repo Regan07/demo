@@ -1877,6 +1877,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? AdjustedOn { get; set; }
         public virtual decimal? CostPrice { get; set; }
         public virtual decimal? CostPriceNOK { get; set; }
+        public virtual bool? Is_WIN { get; set; }
     }
 
     /// <summary>
