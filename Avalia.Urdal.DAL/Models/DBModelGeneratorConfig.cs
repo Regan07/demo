@@ -1274,8 +1274,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string MobileNumber { get; set; }
         public virtual string Email { get; set; }
         public virtual DateTime? StartDate { get; set; }
-        public virtual DateTime? StartAt { get; set; }
-        public virtual DateTime? EndAt { get; set; }
+        public virtual string StartAt { get; set; }
+        public virtual string EndAt { get; set; }
         public virtual int? Status { get; set; }
         public virtual string Description { get; set; }
         public virtual int? NotificationType { get; set; }
