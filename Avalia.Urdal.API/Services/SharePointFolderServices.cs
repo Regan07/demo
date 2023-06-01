@@ -595,31 +595,6 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<ProductionOrder> SyncProductionOrderFolderAsync(ProductionOrder obj)
-        {
-            if (obj != null && string.IsNullOrEmpty(obj.SharePoint_Id))
-            {
-                string name = string.Empty;
-                if (!string.IsNullOrEmpty(obj.Number))
-                {
-                    name = obj.Number;
-                }
-                if (obj.Order_Date != null)
-                {
-                    name = $"{name} - {obj.Order_Date.Value.ToString("dd.MM.yyyy")}";
-                }
-                var baseFolderObj = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProductionFolder);
-                var moduleFolderId = baseFolderObj.Id;
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
-                {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
-                }
-            }
-            return obj;
-        }
-
         public async Task<Offer> SyncOfferFolder(Offer obj)
         {
             // Following logic added, to prevent issues while folder is deleted form sharepoint
@@ -714,6 +689,37 @@ namespace Avalia.Urdal.API.Services
             {
                 string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj);
                 var moduleFolderId = await getCustomerBaseFolder();
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+            return obj;
+        }
+
+        public async Task<ProductionOrder> SyncProductionOrderFolderAsync(ProductionOrder obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var productionFolderId = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (productionFolderId == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
+
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = ModuleFolderNamingHelper.GetProductionFolderName(obj);
+                var moduleFolderId = await getProductionBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)
                 {
@@ -1048,6 +1054,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             var moduleFolderId = setting.Customer_Base_Folder_Id;
+            return moduleFolderId;
+        }
+
+        private async Task<string> getProductionBaseFolder()
+        {
+            var setting = await getSharepointSetting();
+
+            if (string.IsNullOrEmpty(setting.Production_Base_Folder_Id))
+            {
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.ProductionFolder);
+                if (sPFolder != null)
+                {
+                    setting.Production_Base_Folder_Id = sPFolder.Id;
+                    await _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.Production_Base_Folder_Id;
             return moduleFolderId;
         }
 
