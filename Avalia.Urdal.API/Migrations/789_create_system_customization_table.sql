@@ -20,4 +20,4 @@ CREATE TABLE [dbo].[SystemCustomization](
 ) ON [PRIMARY]
 GO
 
-INSERT [dbo].[SystemCustomization] ([Key], [Value]) VALUES ('orderdashboard_chartbars', '[{"key":"expectedCost","isactive":false,"order":4}]')
+INSERT [dbo].[SystemCustomization] ([Key], [Value]) VALUES ('orderdashboard_chartbars', '[{"key":"expectedSale","isactive":true,"order":1},{"key":"actualSale","isactive":true,"order":2},{"key":"restSale","isactive":true,"order":3},{"key":"expectedCost","isactive":true,"order":4},{"key":"actualCost","isactive":true,"order":5},{"key":"actualCostFromERPCalculatedSum","isactive":true,"order":6},{"key":"actualCostOnlySupplierInvAndHours","isactive":true,"order":7},{"key":"expectedEarning","isactive":true,"order":8},{"key":"actualEarning","isactive":true,"order":9},{"key":"actualEarningFromAllSupplierInvoiceAndHours","isactive":true,"order":10}]')
