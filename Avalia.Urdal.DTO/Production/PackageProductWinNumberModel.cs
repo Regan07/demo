@@ -49,7 +49,7 @@ namespace Avalia.Urdal.DTO.Production
         public DateTime? StartAt { get; set; }
         public DateTime? EndAt { get; set; }
         public string Description { get; set; }
-        public int NotificationType { get; set; }
+        public string NotificationType { get; set; }
         public string Reminder { get; set; }
 
         public string CustomerName { get; set; }

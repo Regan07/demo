@@ -44,6 +44,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
+        private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
 
@@ -75,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Currency> currencyRepository,
             IDBRepository<SalesAccount> salesAccountsRepository,
+            IDBRepository<ProductWorkFlow> productWorkflowRepository,
             ILoggerManager logger,
             IAuthServices authServices)
         {
@@ -83,6 +85,7 @@ namespace Avalia.Urdal.API.Services
             _customersRepository = customersRepository;
             _orderProductsRepository = orderProductsRepository;
             _systemConfigRepository = systemConfigRepository;
+            _productWorkflowRepository = productWorkflowRepository;
             _productsRepository = productsRepository;
             _usersRepository = usersRepository;
             _workTypesRepository = workTypesRepository;
@@ -2272,6 +2275,8 @@ namespace Avalia.Urdal.API.Services
         public async Task CalculateTotalStockOfProduct(List<OrderOverview> orders)
         {
             var allProducts = await _productsRepository.GetAll();
+            var allWorkflows = await _productWorkflowRepository.GetAll();
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             foreach (var order in orders)
             {
                 if (order.Product_Id != null && order.Product_Id != 0)
@@ -2299,7 +2304,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             //down adjust using FIFO
                             decimal qtyToAdjust = (order.Qty ?? 0) * -1;
-                            await downAdjustStocksAccordingToFIFO(productObj, order, qtyToAdjust);
+                            await downAdjustStocksAccordingToFIFO(productObj, order, qtyToAdjust, allWorkflows.ToList(), systemConfig);
 
                             stockObj.OnStock = stockObj.OnStock - receivedQty;
                             await _stockRepository.Update(stockObj, new Dictionary<string, object>());
@@ -2324,11 +2329,19 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task downAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, decimal qtyToAdjust)
+        private async Task downAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, decimal qtyToAdjust,
+             List<ProductWorkFlow> allWorkflows, SystemConfiguration systemConfig)
         {
             WarehouseReceivedOrder getExistingItem = null;
-
+            var getWorkFlow = allWorkflows.Find(x => x.Id == productObj.Workflow_Id);
             if (productObj != null && productObj.BatchRequired)
+            {
+                var getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
+                                                            && x.LocationId == item.LocationId && x.BatchNumber != null
+                                                            && x.BatchNumber == item.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+                getExistingItem = getExistingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+            }
+            else if (systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN)))
             {
                 var getExistingItemAsync = await _receivedOrderRepository.GetMultiple(x => x.WarehouseId == item.WarehouseId && x.ProductId == item.Product_Id
                                                             && x.LocationId == item.LocationId && x.BatchNumber != null
@@ -2394,7 +2407,7 @@ namespace Avalia.Urdal.API.Services
                     stockPickTrack.QtyPicked = qtyPicked * -1;
                     await _orderMaterialStockPickTrackRepository.Add(stockPickTrack);
 
-                    await downAdjustStocksAccordingToFIFO(productObj, item, qtyAfterAdjustment);
+                    await downAdjustStocksAccordingToFIFO(productObj, item, qtyAfterAdjustment, allWorkflows, systemConfig);
                 }
             }
         }
