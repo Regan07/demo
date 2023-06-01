@@ -834,7 +834,13 @@ namespace Avalia.Urdal.API.Controllers
                 equipments = equipments.Where(x => !string.IsNullOrEmpty(x.Title) && x.Title.ToLower().Contains(filter.Search.ToLower()));
             }
 
-            equipments = equipments.OrderBy(x => x.Id).ToList();
+            if (filter.SortDescending == true)
+            {
+                equipments = equipments.OrderByDescending(x => x.Id).ToList();
+            } else
+            {
+                equipments = equipments.OrderBy(x => x.Id).ToList();
+            }
 
             result.Equipments = equipments;
             result.RentalOrders = orders;
