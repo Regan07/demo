@@ -43,6 +43,20 @@ namespace Avalia.Urdal.API.Helpers
             return name;
         }
 
+        public static string GetProductionFolderName(ProductionOrder obj)
+        {
+            string name = string.Empty;
+            if (!string.IsNullOrEmpty(obj.Number))
+            {
+                name = obj.Number;
+            }
+            if (obj.Order_Date != null)
+            {
+                name = $"{name} - {obj.Order_Date.Value.ToString("dd.MM.yyyy")}";
+            }
+            return name;
+        }
+
         public static string GetEmployeeFolderName(User obj)
         {
             string name = CommonHelper.getSafeNameForSharepoint(obj.Name).Replace(" ", "_") + "_" + obj.Id.ToString();
