@@ -1251,3 +1251,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'custo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customTiles', N'showInsideHseSubMenu', N'Show inside HSE menu', N'Show inside HSE menu', N'Show inside HSE menu', N'Show inside HSE menu')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboardWidget' AND [Key] = 'manageChartBars')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboardWidget', N'manageChartBars', N'Manage chart bars', N'Manage chart bars', N'Manage chart bars', N'Manage chart bars')
+END;
