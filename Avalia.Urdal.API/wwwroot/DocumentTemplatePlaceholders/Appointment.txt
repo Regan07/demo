@@ -1,5 +1,5 @@
 ﻿[
-  { "title": "", "name": "CustomerName" },
+  { "title": "CustomerName", "name": "CustomerName" },
   { "title": "Number", "name": "Number" },
   { "title": "Start date", "name": "StartDate" },
   { "title": "Start at", "name": "StartAt" },
