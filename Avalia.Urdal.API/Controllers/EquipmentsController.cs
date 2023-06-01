@@ -815,10 +815,23 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<RentalCalendarView>>  GetRentalCalendarView(EquipmentResourceViewFilter filter)
         {
             var result = new RentalCalendarView();
-            
+
+            var allRentalEquipments = await _dBRepository.GetMultiple(x => x.AvailableForRental == true);
+            //apply main filter here
+            if (filter.EquipmentCategoryId > 0)
+            {
+                allRentalEquipments = allRentalEquipments.Where(x => x.CategoryId == filter.EquipmentCategoryId);
+            }
+
+            if (filter.EquipmentTypeId > 0)
+            {
+                allRentalEquipments = allRentalEquipments.Where(x => x.Type_Id == filter.EquipmentTypeId);
+            }
+
+
             var orders = await getRentalOrders(filter);
 
-            var equipments = await getEquipmentsForRental(filter);
+            var equipments = await getEquipmentsForRental(allRentalEquipments);
 
             if (filter.AvailableOnly == true)
             {
@@ -848,26 +861,16 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private async Task<IEnumerable<EquipmentViewForRental>> getEquipmentsForRental(EquipmentResourceViewFilter filterObj)
+        private async Task<IEnumerable<EquipmentViewForRental>> getEquipmentsForRental(IEnumerable<Equipment> rentalEquipments)
         {
-            var allRentalEquipments = await _dBRepository.GetMultiple(x => x.AvailableForRental == true);
             var allEquipmentProducts = await _equipmentProductRepository.GetAll();
             var allProducts = await _productRepository.GetAll();
 
             var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
             var allEquipmentModels = await _equipmentModelRepository.GetAll();
-            //apply main filter here
-            if (filterObj.EquipmentCategoryId > 0)
-            {
-                allRentalEquipments = allRentalEquipments.Where(x => x.CategoryId == filterObj.EquipmentCategoryId);
-            }
-
-            if (filterObj.EquipmentTypeId > 0)
-            {
-                allRentalEquipments = allRentalEquipments.Where(x => x.Type_Id == filterObj.EquipmentTypeId);
-            }
+            
             var result = new List<EquipmentViewForRental>();
-            foreach (var equipment in allRentalEquipments)
+            foreach (var equipment in rentalEquipments)
             {
                 var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
                 var equipmentProductObj = allEquipmentProducts.FirstOrDefault(x => x.Equipment_Id == equipment.Id);
