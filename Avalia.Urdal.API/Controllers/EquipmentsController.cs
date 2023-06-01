@@ -892,6 +892,34 @@ namespace Avalia.Urdal.API.Controllers
                     equipmentForRentalObj.Model_Name = modelObj.Name;
                 }
 
+                // construct title
+                var firstSection = string.Empty;
+                if (equipmentForRentalObj.Pnr != null && equipmentForRentalObj.Pnr > 0)
+                {
+                    firstSection = equipmentForRentalObj.Pnr.ToString();
+                } else if (!string.IsNullOrEmpty(equipmentForRentalObj.Number))
+                {
+                    firstSection = equipmentForRentalObj.Number;
+                } else if (!string.IsNullOrEmpty(equipmentForRentalObj.Serial_Number))
+                {
+                    firstSection = equipmentForRentalObj.Serial_Number;      
+                }
+
+                var secondSection = string.Empty;
+                if (!string.IsNullOrEmpty(equipmentForRentalObj.Fabricate_Name))
+                {
+                    secondSection = equipmentForRentalObj.Fabricate_Name;
+                }
+                else if (!string.IsNullOrEmpty(equipmentForRentalObj.Machine))
+                {
+                    secondSection = equipmentForRentalObj.Machine;
+                }
+
+                var titleItems = new List<string>() { firstSection, secondSection, equipmentForRentalObj.Model_Name }.FindAll(x => !string.IsNullOrEmpty(x));
+
+
+                equipmentForRentalObj.Title = string.Join(',', titleItems);
+
                 result.Add(equipmentForRentalObj);
             }
             return result;
