@@ -87,4 +87,10 @@ namespace Avalia.Urdal.API.Models
         public string ResponsibleName { get; set; }
         public string ProjectLeaderName { get; set; }
     }
+
+    public class RentalCalendarView
+    {
+        public IEnumerable<OrderWithRentalEquipments> RentalOrders { get; set; }
+        public IEnumerable<EquipmentViewForRental> Equipments { get; set; }
+    }
 }

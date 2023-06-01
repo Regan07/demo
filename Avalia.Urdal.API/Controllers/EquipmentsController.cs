@@ -36,6 +36,15 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IDBRepository<EquipmentFabricate> _equipmentFabricateRepository;
         private readonly IDBRepository<EquipmentModel> _equipmentModelRepository;
+        
+        private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
+        private readonly IDBRepository<OrderType> _orderTypeListRepository;
+        private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
+        private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentsRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<EquipmentProduct> _equipmentProductRepository;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -44,7 +53,15 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
-            IDBRepository<EquipmentModel> equipmentModelRepository
+            IDBRepository<EquipmentModel> equipmentModelRepository,
+            IDBRepository<Order> orderRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
+            IDBRepository<OrderType> orderTypeListRepository,
+            IDBRepository<OrderEquipment> orderEquipmentsRepository,
+            IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
+            IDBRepository<Customer> customersRepository,
+            IDBRepository<Product> productRepository,
+            IDBRepository<EquipmentProduct> equipmentProductRepository
             )
         {
             _authServices = authServices;
@@ -55,6 +72,15 @@ namespace Avalia.Urdal.API.Controllers
             _dBProcedureRepository = dBProcedureRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentModelRepository = equipmentModelRepository;
+
+            _orderRepository = orderRepository;
+            _orderStatusListRepository = orderStatusListRepository;
+            _orderTypeListRepository = orderTypeListRepository;
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _orderRentalEquipmentsRepository = orderRentalEquipmentsRepository;
+            _customersRepository = customersRepository;
+            _productRepository = productRepository;
+            _equipmentProductRepository = equipmentProductRepository;
         }
 
         [HttpGet]
@@ -62,70 +88,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await _dBRepository.GetAll();
             return result.OrderBy(x => x.Number).ToList();
-        }
-
-        [HttpPost]
-        [Route("get_equipments_for_rental")]
-        public async Task<IEnumerable<EquipmentViewForRental>> GetEquipmentsForRental(
-            [FromServices] IDBRepository<Product> productRepository,
-            [FromServices] IDBRepository<EquipmentProduct> equipmentProductRepository,
-            EquipmentResourceViewFilter filterObj)
-        {
-            var allRentalEquipments = await _dBRepository.GetMultiple(x => x.AvailableForRental == true);
-            var allEquipmentProducts = await equipmentProductRepository.GetAll();
-            var allProducts = await productRepository.GetAll();
-
-            var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
-            var allEquipmentModels = await _equipmentModelRepository.GetAll();
-            //apply main filter here
-            if (filterObj.EquipmentCategoryId > 0)
-            {
-                allRentalEquipments = allRentalEquipments.Where(x => x.CategoryId == filterObj.EquipmentCategoryId);
-            }
-
-            if (filterObj.EquipmentTypeId > 0)
-            {
-                allRentalEquipments = allRentalEquipments.Where(x => x.Type_Id == filterObj.EquipmentTypeId);
-            }
-            var result = new List<EquipmentViewForRental>();
-            foreach (var equipment in allRentalEquipments)
-            {
-                var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
-                var equipmentProductObj = allEquipmentProducts.FirstOrDefault(x => x.Equipment_Id == equipment.Id);
-                if (equipmentProductObj != null)
-                {
-                    var productObj = allProducts.FirstOrDefault(x => x.Id == equipmentProductObj.ProductId);
-                    if (productObj != null)
-                    {
-                        equipmentForRentalObj.ProductSalePrice = productObj.SalesPrice ?? 0;
-                        if (equipmentProductObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
-                        {
-                            equipmentForRentalObj.ProductSalePrice = equipmentForRentalObj.ProductSalePrice / 31;
-                        }
-                        equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
-
-                        var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * equipmentForRentalObj.ProductInsuranceRate) / 100);
-                        decimal Vat = productObj.VATId ?? 25;
-                        equipmentForRentalObj.PriceInclInsuranceAndVat = priceWithInsurance + ((priceWithInsurance * Vat) / 100);
-                    }
-                }
-
-                // Set Fabricate name
-                var fabricateObj = allEquipmentFabricates.FirstOrDefault(x => x.Id == equipmentForRentalObj.Fabricate_Id);
-                if (fabricateObj != null)
-                {
-                    equipmentForRentalObj.Fabricate_Name = fabricateObj.Name;
-                }
-                // Set Model name
-                var modelObj = allEquipmentModels.FirstOrDefault(x => x.Id == equipmentForRentalObj.Model_Id);
-                if (modelObj != null)
-                {
-                    equipmentForRentalObj.Model_Name = modelObj.Name;
-                }
-
-                result.Add(equipmentForRentalObj);
-            }
-            return result;
         }
 
         [HttpGet("{id}")]
@@ -849,23 +811,84 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("get_resource_view")]
-        public async Task<IEnumerable<OrderWithRentalEquipments>> GetView(
-            [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Order> orderRepository,
-            [FromServices] IDBRepository<OrderStatusList> orderStatusListRepository,
-            [FromServices] IDBRepository<OrderType> orderTypeListRepository,
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
-            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
-            [FromServices] IDBRepository<Customer> customersRepository,
-            EquipmentResourceViewFilter filter)
+        [Route("get_rental_calendar_view")]
+        public async Task<ActionResult<RentalCalendarView>>  GetRentalCalendarView(EquipmentResourceViewFilter filter)
         {
-            var allOrders = await orderRepository.GetAll();
+            var result = new RentalCalendarView();
+            
+            result.RentalOrders = await getRentalOrders(filter);
+            result.Equipments = await getEquipmentsForRental(filter);
+
+            return result;
+        }
+
+        private async Task<IEnumerable<EquipmentViewForRental>> getEquipmentsForRental(EquipmentResourceViewFilter filterObj)
+        {
+            var allRentalEquipments = await _dBRepository.GetMultiple(x => x.AvailableForRental == true);
+            var allEquipmentProducts = await _equipmentProductRepository.GetAll();
+            var allProducts = await _productRepository.GetAll();
+
+            var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
+            var allEquipmentModels = await _equipmentModelRepository.GetAll();
+            //apply main filter here
+            if (filterObj.EquipmentCategoryId > 0)
+            {
+                allRentalEquipments = allRentalEquipments.Where(x => x.CategoryId == filterObj.EquipmentCategoryId);
+            }
+
+            if (filterObj.EquipmentTypeId > 0)
+            {
+                allRentalEquipments = allRentalEquipments.Where(x => x.Type_Id == filterObj.EquipmentTypeId);
+            }
+            var result = new List<EquipmentViewForRental>();
+            foreach (var equipment in allRentalEquipments)
+            {
+                var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
+                var equipmentProductObj = allEquipmentProducts.FirstOrDefault(x => x.Equipment_Id == equipment.Id);
+                if (equipmentProductObj != null)
+                {
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == equipmentProductObj.ProductId);
+                    if (productObj != null)
+                    {
+                        equipmentForRentalObj.ProductSalePrice = productObj.SalesPrice ?? 0;
+                        if (equipmentProductObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                        {
+                            equipmentForRentalObj.ProductSalePrice = equipmentForRentalObj.ProductSalePrice / 31;
+                        }
+                        equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
+
+                        var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * equipmentForRentalObj.ProductInsuranceRate) / 100);
+                        decimal Vat = productObj.VATId ?? 25;
+                        equipmentForRentalObj.PriceInclInsuranceAndVat = priceWithInsurance + ((priceWithInsurance * Vat) / 100);
+                    }
+                }
+
+                // Set Fabricate name
+                var fabricateObj = allEquipmentFabricates.FirstOrDefault(x => x.Id == equipmentForRentalObj.Fabricate_Id);
+                if (fabricateObj != null)
+                {
+                    equipmentForRentalObj.Fabricate_Name = fabricateObj.Name;
+                }
+                // Set Model name
+                var modelObj = allEquipmentModels.FirstOrDefault(x => x.Id == equipmentForRentalObj.Model_Id);
+                if (modelObj != null)
+                {
+                    equipmentForRentalObj.Model_Name = modelObj.Name;
+                }
+
+                result.Add(equipmentForRentalObj);
+            }
+            return result;
+        }
+
+        private async Task<IEnumerable<OrderWithRentalEquipments>> getRentalOrders(EquipmentResourceViewFilter filter)
+        {
+            var allOrders = await _orderRepository.GetAll();
             var allEquipments = await _dBRepository.GetAll();
-            var orderStatusList = await orderStatusListRepository.GetAll();
-            var rentalOrderType = await orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
+            var orderStatusList = await _orderStatusListRepository.GetAll();
+            var rentalOrderType = await _orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
-            var allOrderRentalEquipments = await orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null);
+            var allOrderRentalEquipments = await _orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null);
             if(allOrderRentalEquipments != null)
             {
                 foreach (var item in allOrderRentalEquipments)
@@ -906,9 +929,9 @@ namespace Avalia.Urdal.API.Controllers
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
             if (orderRentalEquipment.Count() > 0)
             {
-                var userId = authServices.GetUserId();
-                var allOrderEquipmetns = await orderEquipmentsRepository.GetAll();
-                var allCustomers = await customersRepository.GetAll();
+                var userId = _authServices.GetUserId();
+                var allOrderEquipmetns = await _orderEquipmentsRepository.GetAll();
+                var allCustomers = await _customersRepository.GetAll();
                 result = JsonConvert.DeserializeObject<List<OrderWithRentalEquipments>>(JsonConvert.SerializeObject(orderRentalEquipment));
 
 
