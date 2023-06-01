@@ -62,6 +62,7 @@ namespace Avalia.Urdal.API.Models
     {
         public DateTime Start { get; set; }
         public DateTime End { get; set; }
+        public string Search { get; set; }
         public List<int> Equipments { get; set; }
         public int EquipmentCategoryId { get; set; }
         public int EquipmentTypeId { get; set; }
