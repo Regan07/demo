@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Helpers
             }
             if (obj.Order_Date != null)
             {
-                name = $"{name} - {obj.Order_Date.Value.ToString("dd.MM.yyyy")}";
+                name = $"{name}_{obj.Order_Date.Value.ToString("dd.MM.yyyy")}";
             }
             return name;
         }
