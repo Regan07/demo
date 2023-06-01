@@ -811,13 +811,26 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("get_rental_calendar_view")]
+        [Route("get_equipment_rental_calendar_view")]
         public async Task<ActionResult<RentalCalendarView>>  GetRentalCalendarView(EquipmentResourceViewFilter filter)
         {
             var result = new RentalCalendarView();
             
-            result.RentalOrders = await getRentalOrders(filter);
-            result.Equipments = await getEquipmentsForRental(filter);
+            var orders = await getRentalOrders(filter);
+
+            var equipments = await getEquipmentsForRental(filter);
+
+            if (filter.AvailableOnly == true)
+            {
+                var equipmentIds = result.RentalOrders.Select(x => x.EquipmentId).ToList();
+                if (equipmentIds.Count() > 0)
+                {
+                    equipments = equipments.Where(x => !equipmentIds.Contains(x.Id));
+                }
+            }
+
+            result.Equipments = equipments;
+            result.RentalOrders = orders;
 
             return result;
         }
@@ -855,6 +868,9 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             equipmentForRentalObj.ProductSalePrice = equipmentForRentalObj.ProductSalePrice / 31;
                         }
+
+                        equipmentForRentalObj.ProductSalePrice_Month = equipmentForRentalObj.ProductSalePrice * 31;
+
                         equipmentForRentalObj.ProductInsuranceRate = productObj.InsuranceRate ?? 0;
 
                         var priceWithInsurance = equipmentForRentalObj.ProductSalePrice + ((equipmentForRentalObj.ProductSalePrice * equipmentForRentalObj.ProductInsuranceRate) / 100);
