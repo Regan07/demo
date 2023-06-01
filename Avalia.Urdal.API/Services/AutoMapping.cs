@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -68,6 +69,8 @@ namespace Avalia.Urdal.API.Services
             CreateMap<DiscountGroup, ProdcutHourDiscountEarningCommonModel>();
             CreateMap<HourWorktypeDiscountEarning, ProdcutHourDiscountEarningCommonModel>();
             CreateMap<CustomerEearningAndDiscount, OrderEearningAndDiscount>();
+            CreateMap<Appointment, AppointmentViewModel>();
+
         }
     }
 }
