@@ -17,6 +17,12 @@ namespace Avalia.Urdal.API.Models
         public string DistrictSearch { get; set; }
     }
 
+    public class CalendarView
+    {
+        public List<ResourcePlanningViewModel> OrdersView { get; set; }
+        public List<Appointment> AppointmentsView { get; set; }
+    }
+
     public class ResourcePlanningViewModel : ResourcePlanning
     {
         public string Comments { get; set; }

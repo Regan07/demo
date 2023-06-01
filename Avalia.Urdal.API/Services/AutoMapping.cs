@@ -69,8 +69,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<DiscountGroup, ProdcutHourDiscountEarningCommonModel>();
             CreateMap<HourWorktypeDiscountEarning, ProdcutHourDiscountEarningCommonModel>();
             CreateMap<CustomerEearningAndDiscount, OrderEearningAndDiscount>();
-            CreateMap<Appointment, AppointmentViewModel>();
-
+            CreateMap<DAL.Models.Appointment, AppointmentViewModel>();
         }
     }
 }

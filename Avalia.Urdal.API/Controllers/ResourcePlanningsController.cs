@@ -51,10 +51,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_view")]
-        public async Task<ActionResult<List<ResourcePlanningViewModel>>> GetView(
+        public async Task<ActionResult<CalendarView>> GetView(
             [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<Appointment> appointmentRepository,
             ResourcePlanningFilter filter)
         {
+            CalendarView calendarView = new CalendarView();
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             var allOrderTypes = await _orderTypesRepository.GetAll();
             var allOrderStatus = await _orderStatusRepository.GetAll();
@@ -90,6 +92,8 @@ namespace Avalia.Urdal.API.Controllers
             var allPlans = await _dBRepository.GetAll();
             var allUsers = await usersRepository.GetAll();
             var allPlannedDates = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
+
+            var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
 
             List<Order> selectedOrders = new List<Order>();
 
@@ -187,7 +191,9 @@ namespace Avalia.Urdal.API.Controllers
 
             }
 
-            return resourcePlanningViewModels;
+            calendarView.OrdersView = resourcePlanningViewModels;
+            calendarView.AppointmentsView = allAppointments.ToList();
+            return calendarView;
         }
 
         [HttpPost]

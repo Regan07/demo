@@ -1,0 +1,48 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Calendar
+{
+    public class CalendarServices : ICalendarServices
+    {
+        private readonly ISmsServices _smsServices;
+        private readonly IDefaultMailContentServices _defaultMailContentServices;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        public CalendarServices(ISmsServices smsServices,
+            IDefaultMailContentServices defaultMailContentServices,
+            ISmtpMailboxServices smtpMailboxServices)
+        {
+            _smsServices = smsServices;
+            _defaultMailContentServices = defaultMailContentServices;
+            _smtpMailboxServices = smtpMailboxServices;
+        }
+
+        public async Task<bool> EmailForAppointment(Appointment appointment, string action)
+        {
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+            MailContentGetModel mailContentGetModel = new MailContentGetModel();
+            mailContentGetModel.RecordId = appointment.Id;
+            mailContentGetModel.Action = action;
+            mailContentGetModel.Module = (int)ModuleIdConstants.APPOINTMENT;
+            var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
+            var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { appointment.Email }, null, null, subject, body, null);
+            return true;
+        }
+
+        public async Task<bool> SmsForAppointment(Appointment appointment, string action)
+        {
+            var smsList = new List<SmsSendModel>();
+            var smsModel = new SmsSendModel();
+            smsModel.To = appointment.MobileNumber;
+            smsModel.SmsContent = await _defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = action, Module = (int)ModuleIdConstants.APPOINTMENT, RecordId = appointment.Id });
+            smsList.Add(smsModel);
+            await _smsServices.SendMessage(smsList);
+            return true;
+        }
+    }
+}
