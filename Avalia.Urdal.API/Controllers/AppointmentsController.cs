@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -15,6 +16,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using AutoMapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -25,9 +27,11 @@ namespace Avalia.Urdal.API.Controllers
     public class AppointmentsController : Controller
     {
         private readonly IDBRepository<Appointment> _commonManipulations;
-        public AppointmentsController(IDBRepository<Appointment> commonManipulations)
+        private readonly IDBRepository<Order> _ordersRepository;
+        public AppointmentsController(IDBRepository<Appointment> commonManipulations, IDBRepository<Order> ordersRepository)
         {
             _commonManipulations = commonManipulations;
+            _ordersRepository = ordersRepository;
         }
 
         [HttpGet]
@@ -38,12 +42,23 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Appointment>> Get(int id)
+        public async Task<ActionResult<AppointmentViewModel>> Get(int id, [FromServices] IMapper mapper)
         {
+            var appointmentModel = new AppointmentViewModel();
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            //obj.orderNumber = orderObj.Result.Number;
+            //obj.orderName = orderObj.Result.Name;
+            //var orderObj = obj.OrderId
             if (obj != null)
             {
-                return obj;
+                appointmentModel = mapper.Map<AppointmentViewModel>(obj);
+                if (obj.OrderId != null)
+                {
+                    var orderObj = await _ordersRepository.GetById((int)obj.OrderId);
+                    appointmentModel.OrderNumber = orderObj.Number;
+                    appointmentModel.OrderName = orderObj.Name;
+                }
+                return appointmentModel;
             }
             else
             {

@@ -130,21 +130,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the ToDoList table.
-    /// </summary>
-    [Table("ToDoList", Schema = "dbo")]
-    public partial class ToDoList
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Title { get; set; }
-        public virtual string Color { get; set; }
-        public virtual bool? IsDefault { get; set; }
-        public virtual int? Position { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the RentalType table.
     /// </summary>
     [Table("RentalType", Schema = "dbo")]
@@ -255,6 +240,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string GroupIds { get; set; }
         public virtual decimal? PercentageValue { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the SystemCustomization table.
+    /// </summary>
+    [Table("SystemCustomization", Schema = "dbo")]
+    public partial class SystemCustomization
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Key { get; set; }
+        public virtual string Value { get; set; }
+    }
+
 
     /// <summary>
     /// A class which represents the ToDo table.
@@ -815,19 +814,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string Title { get; set; }
         public virtual int? ModuleId { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the UserImage table.
-    /// </summary>
-    [Table("UserImage", Schema = "dbo")]
-    public partial class UserImage
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int UserId { get; set; }
-        public virtual string FilePath { get; set; }
     }
 
     /// <summary>
@@ -2943,22 +2929,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the ChemicalListAttachment table.
-    /// </summary>
-    [Table("ChemicalListAttachment", Schema = "dbo")]
-    public partial class ChemicalListAttachment
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int ChemicalListId { get; set; }
-        public virtual string FileOriginalName { get; set; }
-        public virtual string FileGuid { get; set; }
-        public virtual string SharePoint_Link { get; set; }
-        public virtual string SharePoint_Id { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the CustomerShipment table.
     /// </summary>
     [Table("CustomerShipment", Schema = "dbo")]
@@ -3032,22 +3002,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual int? SalesAccountId { get; set; }
         public virtual int? VatId { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the ExpertiseAttachment table.
-    /// </summary>
-    [Table("ExpertiseAttachment", Schema = "dbo")]
-    public partial class ExpertiseAttachment
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int ExpertiseId { get; set; }
-        public virtual string FileOriginalName { get; set; }
-        public virtual string FileGuid { get; set; }
-        public virtual string SharePoint_Link { get; set; }
-        public virtual string SharePoint_Id { get; set; }
     }
 
     /// <summary>
@@ -3960,20 +3914,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the InvoiceAttachment table.
-    /// </summary>
-    [Table("InvoiceAttachment", Schema = "dbo")]
-    public partial class InvoiceAttachment
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int Invoice_Id { get; set; }
-        public virtual string Receipt_Picture_Path { get; set; }
-        public virtual string Receipt_Picture_Name { get; set; }
     }
 
     /// <summary>
