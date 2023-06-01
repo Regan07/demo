@@ -123,6 +123,11 @@ namespace Avalia.Urdal.API.Services.Production
                         {
                             productionOrderView.SaleOrderCustomerName = customerObj.Name;
                         }
+                        productionOrderView.SaleOrderSharepointId = saleOrderObj.SharePoint_Id;
+                        productionOrderView.SaleOrderResponsibleId = saleOrderObj.Responsible_Id;
+                        productionOrderView.SaleOrderParticipants = saleOrderObj.Participant;
+                        productionOrderView.SaleOrderProjectLeadId = saleOrderObj.ProjectLead_Id;
+                        productionOrderView.SaleOrderStatus = saleOrderObj.Status;
                     }
                 }
 
