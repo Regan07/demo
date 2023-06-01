@@ -822,7 +822,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (filter.AvailableOnly == true)
             {
-                var equipmentIds = result.RentalOrders.Select(x => x.EquipmentId).ToList();
+                var equipmentIds = orders.Select(x => x.EquipmentId).ToList();
                 if (equipmentIds.Count() > 0)
                 {
                     equipments = equipments.Where(x => !equipmentIds.Contains(x.Id));
@@ -937,10 +937,10 @@ namespace Avalia.Urdal.API.Controllers
                 orderRentalEquipment = orderRentalEquipment.Where(x => equipmentTypes(allEquipments, equipmentTypeId).Contains(x.EquipmentId));
             }
 
-            if (filter.AvailableOnly)
+            /*if (filter.AvailableOnly)
             {
                 orderRentalEquipment = orderRentalEquipment.Where(x => !(x.RentEnd == null || x.RentEnd.Value.Date >= DateTime.Now.Date));
-            }
+            }*/
 
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
             if (orderRentalEquipment.Count() > 0)
