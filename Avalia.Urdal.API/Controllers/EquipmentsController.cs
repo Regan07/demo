@@ -918,7 +918,7 @@ namespace Avalia.Urdal.API.Controllers
                 var titleItems = new List<string>() { firstSection, secondSection, equipmentForRentalObj.Model_Name }.FindAll(x => !string.IsNullOrEmpty(x));
 
 
-                equipmentForRentalObj.Title = string.Join(' - ', titleItems);
+                equipmentForRentalObj.Title = string.Join(" - ", titleItems.ToArray());
 
                 result.Add(equipmentForRentalObj);
             }
