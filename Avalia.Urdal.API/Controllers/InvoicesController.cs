@@ -511,7 +511,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share/{invoice_id}")]
         public async Task<ActionResult<InvoiceCompleteActionResult>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
-            [FromServices] IDBRepository<InvoiceAttachment> invoiceAttachmentRepository,
             ShareAttachment share, int invoice_id, bool is_reminder = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();

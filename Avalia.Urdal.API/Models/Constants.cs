@@ -334,5 +334,9 @@ namespace Avalia.Urdal.API.Models
         public const string STOCK_TRANSACTION_TYPE_TAKEN = "taken";
         public const string STOCK_TRANSACTION_TYPE_UNI_IMPORT = "uni_import";
         public const string STOCK_TRANSACTION_TYPE_CYCLE_COUNT = "cycle_count";
+
+
+        // system customization constants
+        public const string SYSTEM_CUSTOMIZATION_ORDERDASHBOARD_CHARTBARS = "orderdashboard_chartbars";
     }
 }
