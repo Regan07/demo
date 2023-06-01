@@ -829,7 +829,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
 
-            var orders = await getRentalOrders(filter);
+            var orders = await getRentalOrders(filter, allRentalEquipments);
 
             var equipments = await getEquipmentsForRental(allRentalEquipments);
 
@@ -917,10 +917,9 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private async Task<IEnumerable<OrderWithRentalEquipments>> getRentalOrders(EquipmentResourceViewFilter filter)
+        private async Task<IEnumerable<OrderWithRentalEquipments>> getRentalOrders(EquipmentResourceViewFilter filter, IEnumerable<Equipment> allEquipments)
         {
             var allOrders = await _orderRepository.GetAll();
-            var allEquipments = await _dBRepository.GetAll();
             var orderStatusList = await _orderStatusListRepository.GetAll();
             var rentalOrderType = await _orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
@@ -942,20 +941,8 @@ namespace Avalia.Urdal.API.Controllers
                                                                     (filter.End >= x.RentStart && filter.End <= x.RentEnd))
                                                                 );
 
-            //apply main filter here
-            int equipmentCategoryId = 0;
-            if (filter.EquipmentCategoryId > 0)
-            {
-                equipmentCategoryId = filter.EquipmentCategoryId;
-                orderRentalEquipment = orderRentalEquipment.Where(x => equipmentCategories(allEquipments, equipmentCategoryId).Contains(x.EquipmentId));
-            }
-
-            int equipmentTypeId = 0;
-            if (filter.EquipmentTypeId > 0)
-            {
-                equipmentTypeId = filter.EquipmentTypeId;
-                orderRentalEquipment = orderRentalEquipment.Where(x => equipmentTypes(allEquipments, equipmentTypeId).Contains(x.EquipmentId));
-            }
+            var equipmentIds = allEquipments.Select(x => x.Id).ToList();
+            orderRentalEquipment = orderRentalEquipment.Where(x => equipmentIds.Contains(x.EquipmentId));
 
             /*if (filter.AvailableOnly)
             {
@@ -999,27 +986,6 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return rentalEquipmentsOnOrder;
-        }
-
-        private List<int> equipmentCategories(IEnumerable<Equipment> equipments, int equipmentCategoryId)
-        {
-            List<int> equipmentIds = new List<int>();
-            var equipmentObj = equipments.Where(x => x.CategoryId == equipmentCategoryId).Select(x => x.Id);
-            if (equipmentObj != null) {
-                equipmentIds = equipmentObj.ToList();
-            }
-            return equipmentIds;
-        }
-
-        private List<int> equipmentTypes(IEnumerable<Equipment> equipments, int equipmentTypeId)
-        {
-            List<int> equipmentIds = new List<int>();
-            var equipmentObj = equipments.Where(x => x.Type_Id == equipmentTypeId).Select(x => x.Id);
-            if (equipmentObj != null)
-            {
-                equipmentIds = equipmentObj.ToList();
-            }
-            return equipmentIds;
         }
 
         private bool checkUserIncludedInOrder(Order order, int userId)
