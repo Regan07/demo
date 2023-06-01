@@ -3420,7 +3420,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CreateDeviationForTemperature { get; set; }
         public virtual bool? CreateDeviationForBattery { get; set; }
         public virtual int? Pnr { get; set; }
-    }
+        public virtual string CustomerReferenceNumber { get; set; }
+}
 
     /// <summary>
     /// A class which represents the ReturnProduction table.
