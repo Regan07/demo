@@ -879,41 +879,17 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                // Set Fabricate name
-                var fabricateObj = allEquipmentFabricates.FirstOrDefault(x => x.Id == equipmentForRentalObj.Fabricate_Id);
-                if (fabricateObj != null)
-                {
-                    equipmentForRentalObj.Fabricate_Name = fabricateObj.Name;
-                }
-                // Set Model name
-                var modelObj = allEquipmentModels.FirstOrDefault(x => x.Id == equipmentForRentalObj.Model_Id);
-                if (modelObj != null)
-                {
-                    equipmentForRentalObj.Model_Name = modelObj.Name;
-                }
+                equipmentForRentalObj.Fabricate_Name = equipmentForRentalObj.Fabricate_Id != null && equipmentForRentalObj.Fabricate_Id > 0 ? allEquipmentFabricates.FirstOrDefault(x => x.Id == equipmentForRentalObj.Fabricate_Id)?.Name : string.Empty;
+
+                equipmentForRentalObj.Model_Name = equipmentForRentalObj.Model_Id != null && equipmentForRentalObj.Model_Id > 0 ? allEquipmentModels.FirstOrDefault(x => x.Id == equipmentForRentalObj.Model_Id)?.Name : string.Empty;
 
                 // construct title
-                var firstSection = string.Empty;
-                if (equipmentForRentalObj.Pnr != null && equipmentForRentalObj.Pnr > 0)
-                {
-                    firstSection = equipmentForRentalObj.Pnr.ToString();
-                } else if (!string.IsNullOrEmpty(equipmentForRentalObj.Number))
-                {
-                    firstSection = equipmentForRentalObj.Number;
-                } else if (!string.IsNullOrEmpty(equipmentForRentalObj.Serial_Number))
-                {
-                    firstSection = equipmentForRentalObj.Serial_Number;      
-                }
+                var firstSection = (equipmentForRentalObj.Pnr != null && equipmentForRentalObj.Pnr > 0) ? equipmentForRentalObj.Pnr.ToString() : 
+                                            (!string.IsNullOrEmpty(equipmentForRentalObj.Number) ? equipmentForRentalObj.Number : 
+                                                (!string.IsNullOrEmpty(equipmentForRentalObj.Serial_Number) ? equipmentForRentalObj.Serial_Number : string.Empty));
 
-                var secondSection = string.Empty;
-                if (!string.IsNullOrEmpty(equipmentForRentalObj.Fabricate_Name))
-                {
-                    secondSection = equipmentForRentalObj.Fabricate_Name;
-                }
-                else if (!string.IsNullOrEmpty(equipmentForRentalObj.Machine))
-                {
-                    secondSection = equipmentForRentalObj.Machine;
-                }
+                var secondSection = !string.IsNullOrEmpty(equipmentForRentalObj.Fabricate_Name) ? equipmentForRentalObj.Fabricate_Name :
+                                            (!string.IsNullOrEmpty(equipmentForRentalObj.Machine) ? equipmentForRentalObj.Machine : string.Empty);
 
                 var titleItems = new List<string>() { firstSection, secondSection, equipmentForRentalObj.Model_Name }.FindAll(x => !string.IsNullOrEmpty(x));
 
