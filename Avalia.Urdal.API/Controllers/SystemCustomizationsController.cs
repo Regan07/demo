@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
 
-                if (key == Constants.SYSTEM_CUSTOMIZATION_ORDERDASHBOARD_CHARTBARS)
+                if (obj.Key == Constants.SYSTEM_CUSTOMIZATION_ORDERDASHBOARD_CHARTBARS)
                 {
                     var result = JsonConvert.DeserializeObject<List<SystemCustomizationChartBar>>(obj.Value);
                     return Ok(result);
@@ -45,10 +45,36 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPut("{key}")]
-        public async Task<ActionResult<SystemCustomization>> Put(SystemCustomization obj, string key)
+        public async Task<ActionResult> Put(SystemCustomization obj, string key)
         {
-            var allAccounts = await _commonManipulations.GetAll();
-            return await _commonManipulations.Add(obj);
+            var oldObj = await _commonManipulations.GetSingle(x => x.Key == key);
+            if (oldObj != null)
+            {
+                if (oldObj.Key == Constants.SYSTEM_CUSTOMIZATION_ORDERDASHBOARD_CHARTBARS)
+                {
+                    var oldBarCustomizations = JsonConvert.DeserializeObject<List<SystemCustomizationChartBar>>(oldObj.Value);
+                    var newBarsCustomizations = JsonConvert.DeserializeObject<List<SystemCustomizationChartBar>>(obj.Value);
+
+                    foreach(var bar in oldBarCustomizations)
+                    {
+                        var newBarObj = newBarsCustomizations.Find(x => x.key == bar.key);
+                        if (newBarObj != null)
+                        {
+                            bar.isactive = newBarObj.isactive;
+                            bar.order = newBarObj.order;
+                        }
+                    }
+
+                    oldObj.Value = JsonConvert.SerializeObject(oldBarCustomizations);
+
+                    oldObj = await _commonManipulations.Update(oldObj);
+                    var result = JsonConvert.DeserializeObject<List<SystemCustomizationChartBar>>(obj.Value);
+                    return Ok(result);
+                }
+
+            }
+
+            return NotFound();
         }
     }
 }
