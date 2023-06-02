@@ -105,7 +105,16 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.Number = productObj.Number;
                         orderOverview.Description = productObj.Name;
 
-                        productTax = productObj.Tax ?? 0;
+                        if (string.IsNullOrEmpty(orderProduct.Product_Text))
+                        {
+                            orderOverview.Description = productObj.Name;
+                        }
+                        else
+                        {
+                            orderOverview.Description = orderProduct.Product_Text;
+                        }
+
+                        // productTax = productObj.Tax ?? 0;
 
                         var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
                         if (unitObj != null)
@@ -113,12 +122,9 @@ namespace Avalia.Urdal.API.Services
                             orderOverview.Unit_Id = unitObj.Id;
                         }
 
-                        var taxObj = await _productTaxRepository.GetById(productObj.ProductTax_Id ?? 0);
-                        if (taxObj != null)
-                        {
-                            orderOverview.Vat = (decimal)taxObj.Percentage;
-                        }
-                        else
+                        orderOverview.Vat = productObj.VATId;
+
+                        if (orderOverview.Vat == null)
                         {
                             orderOverview.Vat = 25;
                         }
