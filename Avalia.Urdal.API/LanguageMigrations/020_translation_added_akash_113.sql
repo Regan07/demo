@@ -1266,3 +1266,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'notExcludedFromInvoice', N'Not excluded from invoice', N'Not excluded from invoice', N'Not excluded from invoice', N'Not excluded from invoice')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'drainfill' AND [Key] = 'drainProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'drainfill', N'drainProduct', N'Drain product', N'Drain product', N'Drain product', N'Drain product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'drainfill' AND [Key] = 'fillProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'drainfill', N'fillProduct', N'Fill product', N'Fill product', N'Fill product', N'Fill product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'drainfill' AND [Key] = 'drainFillType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'drainfill', N'drainFillType', N'Drain/Fill type', N'Drain/Fill type', N'Drain/Fill type', N'Drain/Fill type')
+END;
