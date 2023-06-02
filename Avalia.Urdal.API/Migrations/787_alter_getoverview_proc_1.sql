@@ -91,6 +91,7 @@ BEGIN
     OrderOverview.VatCode,
     OrderOverview.WIN_Number,--last field in orderoverview
     Invoice.Number AS Invoiced,
+    Invoice.Invoice_Date AS InvoiceDate,
     CreatedUser.Initial AS CreatedByInitial,
     ModifiedUser.Initial AS ModifiedByInitial,
     ProductUnit.Name UnitName,
@@ -151,8 +152,7 @@ BEGIN
 	AND (@invoicedstatus = 0 OR (@invoicedstatus = 1 AND Invoice.Number is not null) or ((@invoicedstatus = 2 AND Invoice.Number is null))) -- invoiced only, not inoviced only
 	AND (@entry_type = 0 OR (@entry_type = 1 AND (OrderOverview.Entry_Type = 1 OR OrderOverview.Entry_Type = 0) OR (@entry_type = 1 AND OrderOverview.Entry_Type = 2))) -- entry type filter
 	AND (@productgroup_ids = '' OR (OrderOverview.ProductGroupId IN (SELECT value FROM OPENJSON(@productgroup_ids)))) -- product group filter
-	AND ((@invoicedate_from = '1753-01-01 00:00:00' AND @invoicedate_till = '9999-12-31 23:59:59') 
-		OR ((OrderOverview.Modified_On >= CONVERT(DATETIME, @invoicedate_from, 102) AND OrderOverview.Modified_On <= CONVERT(DATETIME, @invoicedate_till, 102)) AND (OrderOverview.Invoice_Id is not null and OrderOverview.Invoice_Id > 0))) -- date filter
+	AND ((@invoicedate_from = '1753-01-01 00:00:00' AND @invoicedate_till = '9999-12-31 23:59:59') OR (Invoice.Invoice_Date >= CONVERT(DATETIME, @invoicedate_from, 102) AND Invoice.Invoice_Date <= CONVERT(DATETIME, @invoicedate_till, 102))) -- date filter
 	ORDER BY OrderOverview.Order_Index asc
 
 
