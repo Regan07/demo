@@ -2,7 +2,7 @@
     -- Add the parameters for the stored procedure here
     @order_id int,
     @enabledColumns varchar(max),
-	@exceluded_from_invoice_only bit,
+	@exceludedfrominvoice int,
 	@invoicedate_from varchar(50),
 	@invoicedate_till varchar(50),
 	@invoicedstatus int,
@@ -148,9 +148,9 @@ BEGIN
     LEFT JOIN SystemConfiguration AS sc ON 1 = 1
     WHERE 
 	OrderOverview.Order_Id = @order_id
-	AND (@exceluded_from_invoice_only = 0 OR (@exceluded_from_invoice_only = 1 AND OrderOverview.Is_Excluded_From_Invoice = 1)) -- excluded from inovice only
 	AND (@invoicedstatus = 0 OR (@invoicedstatus = 1 AND Invoice.Number is not null) or ((@invoicedstatus = 2 AND Invoice.Number is null))) -- invoiced only, not inoviced only
-	AND (@entry_type = 0 OR (@entry_type = 1 AND (OrderOverview.Entry_Type = 1 OR OrderOverview.Entry_Type = 0) OR (@entry_type = 1 AND OrderOverview.Entry_Type = 2))) -- entry type filter
+	AND (@exceludedfrominvoice = 0 OR (@exceludedfrominvoice = 1 AND OrderOverview.Is_Excluded_From_Invoice = 1) or (@exceludedfrominvoice = 2 AND (OrderOverview.Is_Excluded_From_Invoice is null OR OrderOverview.Is_Excluded_From_Invoice = 0))) -- invoiced only, not inoviced only
+	AND (@entry_type = 0 OR (@entry_type = 1 AND (OrderOverview.Entry_Type = 1 OR OrderOverview.Entry_Type = 0)) OR (@entry_type = 2 AND OrderOverview.Entry_Type = 2)) -- entry type filter
 	AND (@productgroup_ids = '' OR (OrderOverview.ProductGroupId IN (SELECT value FROM OPENJSON(@productgroup_ids)))) -- product group filter
 	AND ((@invoicedate_from = '1753-01-01 00:00:00' AND @invoicedate_till = '9999-12-31 23:59:59') OR (Invoice.Invoice_Date >= CONVERT(DATETIME, @invoicedate_from, 102) AND Invoice.Invoice_Date <= CONVERT(DATETIME, @invoicedate_till, 102))) -- date filter
 	ORDER BY OrderOverview.Order_Index asc

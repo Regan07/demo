@@ -1256,3 +1256,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashb
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboardWidget', N'manageChartBars', N'Manage chart bars', N'Manage chart bars', N'Manage chart bars', N'Manage chart bars')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'excludedFromInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'excludedFromInvoice', N'Excluded from invoice', N'Excluded from invoice', N'Excluded from invoice', N'Excluded from invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'notExcludedFromInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'notExcludedFromInvoice', N'Not excluded from invoice', N'Not excluded from invoice', N'Not excluded from invoice', N'Not excluded from invoice')
+END;

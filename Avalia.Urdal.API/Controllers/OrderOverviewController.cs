@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order_id", order_id);
             parameters.Add("@entry_type", filter.ProductHourFilter);
             parameters.Add("@invoicedstatus", filter.InvoicedFilter);
-            parameters.Add("@exceluded_from_invoice_only", filter.ExcludedFromInvoiceOnly == true ? 1 : 0);
+            parameters.Add("@exceludedfrominvoice", filter.ExcludedFromInvoiceFilter);
             if (filter.EnabledColumns == null || filter.EnabledColumns.Count() == 0) filter.EnabledColumns = new List<string>();
             parameters.Add("@enabledColumns", JsonConvert.SerializeObject(filter.EnabledColumns));
             parameters.Add("@invoicedate_from", filter.InvoiceDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.InvoiceDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
