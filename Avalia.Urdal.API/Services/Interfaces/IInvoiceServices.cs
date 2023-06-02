@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -10,7 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines);
         Task<bool> CanCreateInvoice(int order_id);
 
-        Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds);
+        Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds, DateTime invoiceDate);
 
         Task<IEnumerable<Invoice>> GetExistingStandardInvoices(int orderId);
         //Invoice CreateInvoiceFromOrder(int id, bool include_hours_and_products);

@@ -777,7 +777,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("No orderline is found!");
             }
-            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds);
+            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
             var invoiceObj = invoiceAndInvoiceItems.Invoice;
 
             var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems);
