@@ -1,5 +1,6 @@
 using AutoMapper;
 using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -7,8 +8,15 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using OfficeOpenXml;
+using OfficeOpenXml.Drawing;
+using Shark.PdfConvert;
+using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -20,29 +28,36 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class DrainFillsController : ControllerBase
     {
-        private readonly IDBRepository<DrainFill> _dBRepository;
-        private readonly IDBRepository<User> _userRepository;
-        private readonly IDBRepository<Product> _productRepository;
-        private readonly IDBRepository<DrainFillHistory> _drainFillHistoryRepository;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
-        private readonly IDBRepository<User> _usersRepository;
+        private readonly IConfiguration _configuration;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<DrainFill> _dBRepository;
+        private readonly IDBRepository<Product> _productRepository;
+        private readonly IDBRepository<DrainFillHistory> _drainFillHistoryRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         public DrainFillsController(
-            IDBRepository<DrainFill> dBRepository,
-            IDBRepository<DrainFillHistory> drainFillHistoryRepository,
-            IDBRepository<Product> productRepository,
             IDBRepository<User> userRepository,
+            IDBRepository<DrainFill> dBRepository,
+            IDBRepository<Product> productRepository,
+            IDBRepository<DrainFillHistory> drainFillHistoryRepository,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<CommonSetting> commonSettingRepository,
             IMapper mapper,
             IAuthServices authServices,
-            IDBRepository<User> usersRepository)
+            IConfiguration configuration)
         {
             _dBRepository = dBRepository;
-            _productRepository = productRepository;
-            _drainFillHistoryRepository = drainFillHistoryRepository;
             _userRepository = userRepository;
+            _userRepository = userRepository;
+            _productRepository = productRepository;
+            _translationRepository = translationRepository;
+            _commonSettingRepository = commonSettingRepository;
+            _drainFillHistoryRepository = drainFillHistoryRepository;
             _mapper = mapper;
             _authServices = authServices;
-            _usersRepository = usersRepository;
+            _configuration = configuration;
         }
 
         [HttpGet]
@@ -119,7 +134,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             result.DrainFills = new List<DrainFillViewModel>();
-            var users = await _usersRepository.GetAll();
+            var users = await _userRepository.GetAll();
 
             var checklists = await equipmentChecklistsRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             var checklistIds = checklists.Select(x => x.Id).ToList();
@@ -179,7 +194,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var existingObj = await _dBRepository.GetSingle(x => x.ChecklistId == obj.ChecklistId);
             obj.UserId = _authServices.GetUserId();
-            var userObj = await _usersRepository.GetById(obj.UserId);
+            var userObj = await _userRepository.GetById(obj.UserId);
             if (userObj != null)
             {
                 obj.CertificateNumber = userObj.CertificateNumber;
@@ -235,6 +250,106 @@ namespace Avalia.Urdal.API.Controllers
             return await FilterDrainFillsForReport(request);
         }
 
+        [HttpPost]
+        [Route("generate_excel_report")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(DrainFillReportsRequest filter)
+        {
+            var results = await FilterDrainFillsForReport(filter);
+            var lang = _authServices.GetSystemLang();
+
+            return Path.GetFileName(await GenerateReportExcel(results));
+        }
+
+        [HttpPost]
+        [Route("share_report")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            DrainFillReportsShareModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = await FilterDrainFillsForReport(shareReportModel);
+                string xlsxFile = await GenerateReportExcel(results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = await FilterDrainFillsForReport(shareReportModel);
+                string xlsxFile = await GenerateReportExcel(results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} DrainFill rapport";
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+
+        private string GeneratePdf(string content, bool isLandscape, string fileName = null, bool canDecode = true)
+        {
+            isLandscape = true;
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Rapport_DrainFill_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                filePath = Path.Combine(tempDir, fileName);
+            }
+            string htmlContent = string.Empty;
+            if (canDecode)
+            {
+                htmlContent = CommonHelper.Base64Decode(content);
+            }
+            else
+            {
+                htmlContent = content;
+            }
+
+
+            var settings = new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            };
+            if (isLandscape)
+            {
+                settings.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(settings);
+
+            return filePath;
+        }
+
+        private async Task addHistory(DrainFill obj)
+        {
+            DrainFillHistory drainFillHistory = _mapper.Map<DrainFillHistory>(obj);
+            drainFillHistory.DrainFillId = obj.Id;
+            await _drainFillHistoryRepository.Add(drainFillHistory);
+        }
+
         private async Task<List<DrainFillReportsResult>> FilterDrainFillsForReport(DrainFillReportsRequest request)
         {
             var alldrainFills = await _dBRepository.GetMultiple(x => x.DrainProductId > 0 || x.FillProductId > 0);
@@ -280,19 +395,132 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        /*[HttpPost]
-        [Route("generate_xlsx")]
-        public async Task<ActionResult<string>> GenerateXlsxReport(ReportsOfferRequestModel filter)
+        private async Task<string> GenerateReportExcel(List<DrainFillReportsResult> records)
         {
-            var results = await FilterOffersForReport(filter);
-            return Path.GetFileName(_offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
-        }*/
+            string reportName = "Rapport_DrainFill_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
 
-        private async Task addHistory(DrainFill obj)
-        {
-            DrainFillHistory drainFillHistory = _mapper.Map<DrainFillHistory>(obj);
-            drainFillHistory.DrainFillId = obj.Id;
-            await _drainFillHistoryRepository.Add(drainFillHistory);
+            var lang = _authServices.GetSystemLang();
+
+
+            var translations = await _translationRepository.GetAll();
+
+            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    if (System.IO.File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+
+                row++;
+                var columnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.drainfill.drainProduct", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+               
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.checklist.drainedVolume", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.drainfill.fillProduct", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.checklist.refilledVolume", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.drainfill.drainFillType", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.date", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.timer.user", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                var reuseDrainFillType = TranslationHelper.GetTextByTranslationKey("message.checklist.reuse", lang, translations);
+                var retuenDrainFillType = TranslationHelper.GetTextByTranslationKey("message.checklist.return", lang, translations);
+
+                foreach (var item in records)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.DrainProduct_Name;
+
+                    columnIndex = columnIndex + 1;
+                    {
+                        var value = Math.Round(item.DrainQty, 2, MidpointRounding.AwayFromZero);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.FillProduct_Name;
+
+                    columnIndex = columnIndex + 1;
+                    {
+                        var value = Math.Round(item.FillQty, 2, MidpointRounding.AwayFromZero);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.DrainFillType == 1 ? reuseDrainFillType : item.DrainFillType == 2 ? retuenDrainFillType : string.Empty;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Convert.ToDateTime(item.DateOn).ToString("dd.MM.yyyy");
+                    
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.UserName;
+
+                }
+
+                for (int i = 1; i <= columnIndex + 1; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+
+                package.Save();
+            }
+            return filePath;
         }
+
+
     }
 }
