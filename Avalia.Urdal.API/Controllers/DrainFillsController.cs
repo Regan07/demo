@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -20,18 +21,25 @@ namespace Avalia.Urdal.API.Controllers
     public class DrainFillsController : ControllerBase
     {
         private readonly IDBRepository<DrainFill> _dBRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<DrainFillHistory> _drainFillHistoryRepository;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<User> _usersRepository;
-        public DrainFillsController(IDBRepository<DrainFill> dBRepository,
+        public DrainFillsController(
+            IDBRepository<DrainFill> dBRepository,
             IDBRepository<DrainFillHistory> drainFillHistoryRepository,
+            IDBRepository<Product> productRepository,
+            IDBRepository<User> userRepository,
             IMapper mapper,
             IAuthServices authServices,
             IDBRepository<User> usersRepository)
         {
             _dBRepository = dBRepository;
+            _productRepository = productRepository;
             _drainFillHistoryRepository = drainFillHistoryRepository;
+            _userRepository = userRepository;
             _mapper = mapper;
             _authServices = authServices;
             _usersRepository = usersRepository;
@@ -218,6 +226,67 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+
+        [HttpPost]
+        [Route("generate_report")]
+        public async Task<IEnumerable<DrainFillReportsResult>> GetReports(DrainFillReportsRequest request)
+        {
+            return await FilterDrainFillsForReport(request);
+        }
+
+        private async Task<List<DrainFillReportsResult>> FilterDrainFillsForReport(DrainFillReportsRequest request)
+        {
+            var alldrainFills = await _dBRepository.GetMultiple(x => x.DrainProductId > 0 || x.FillProductId > 0);
+            if (request.UserId != null && request.UserId > 0)
+            {
+                alldrainFills = alldrainFills.Where(x => x.UserId == request.UserId);
+            }
+
+            if (request.DrainFillType != null && request.DrainFillType > 0)
+            {
+                alldrainFills = alldrainFills.Where(x => x.DrainFillType == request.DrainFillType);
+            }
+
+            if (request.ProductIds != null && request.ProductIds.Count > 0)
+            {
+                alldrainFills = alldrainFills.Where(x => request.ProductIds.Contains(x.FillProductId) || request.ProductIds.Contains(x.DrainProductId));
+            }
+
+            if (request.FromDate != null)
+            {
+                alldrainFills = alldrainFills.Where(x => x.DateOn >= request.FromDate);
+            }
+
+            if (request.TillDate != null)
+            {
+                alldrainFills = alldrainFills.Where(x => x.DateOn <= request.TillDate);
+            }
+
+            var allUsers = await _userRepository.GetAll();
+            var allGasTypeProducts = await _productRepository.GetMultiple(x => x.Type == Constants.PRODUCT_TYPE_GAS);
+            var result = new List<DrainFillReportsResult>();
+            foreach (var fills in alldrainFills)
+            {
+                var fillViewModel = JsonConvert.DeserializeObject<DrainFillReportsResult>(JsonConvert.SerializeObject(fills));
+
+                fillViewModel.FillProduct_Name = fillViewModel.FillProductId > 0 ? allGasTypeProducts.FirstOrDefault(x => x.Id == fillViewModel.FillProductId)?.Name : string.Empty;
+                fillViewModel.DrainProduct_Name = fillViewModel.DrainProductId > 0 ? allGasTypeProducts.FirstOrDefault(x => x.Id == fillViewModel.DrainProductId)?.Name : string.Empty;
+                fillViewModel.UserName = fillViewModel.UserId > 0 ? allUsers.FirstOrDefault(x => x.Id == fillViewModel.UserId)?.Name : string.Empty;
+
+                result.Add(fillViewModel);
+            }
+
+            return result;
+        }
+
+        /*[HttpPost]
+        [Route("generate_xlsx")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(ReportsOfferRequestModel filter)
+        {
+            var results = await FilterOffersForReport(filter);
+            return Path.GetFileName(_offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+        }*/
 
         private async Task addHistory(DrainFill obj)
         {
