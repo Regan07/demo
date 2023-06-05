@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -21,6 +22,28 @@ namespace Avalia.Urdal.API.Services.Calendar
             _smtpMailboxServices = smtpMailboxServices;
         }
 
+        public async Task SendNotificationOfAppointment(Appointment appointment, string action)
+        {
+            string notificationType = appointment.NotificationType;
+            if (!string.IsNullOrEmpty(notificationType))
+            {
+                var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(notificationType);
+                if (typesToSendNotification != null)
+                {
+                    foreach (var type in typesToSendNotification)
+                    {
+                        if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
+                        {
+                            await EmailForAppointment(appointment, action);
+                        }
+                        if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
+                        {
+                            await SmsForAppointment(appointment, action);
+                        }
+                    }
+                }
+            }
+        }
         public async Task<bool> EmailForAppointment(Appointment appointment, string action)
         {
             var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
