@@ -6,6 +6,5 @@ namespace Avalia.Urdal.API.Models.Production
     {
         public int? OrderNumber { get; set; }
         public string OrderName { get; set; }
-
     }
 }
