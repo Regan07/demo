@@ -206,9 +206,9 @@ namespace Avalia.Urdal.API.Controllers
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@order_id", orderObj.Id);
                 parameters.Add("@enabledColumns", JsonConvert.SerializeObject(new List<string>()));
-                parameters.Add("@exceluded_from_invoice_only", 0);
                 parameters.Add("@invoicedstatus", 0);
                 parameters.Add("@entry_type", 0);
+                parameters.Add("@exceludedfrominvoice", 0);
                 parameters.Add("@productgroup_ids", string.Empty);
                 parameters.Add("@invoicedate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
                 parameters.Add("@invoicedate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));

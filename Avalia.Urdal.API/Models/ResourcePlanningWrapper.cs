@@ -60,6 +60,8 @@ namespace Avalia.Urdal.API.Models
 
     public class EquipmentResourceViewFilter
     {
+        public string Search { get; set; }
+        public bool SortDescending { get; set; }
         public DateTime Start { get; set; }
         public DateTime End { get; set; }
         public List<int> Equipments { get; set; }

@@ -338,14 +338,22 @@ namespace Avalia.Urdal.API.Services
             return orderOverviews;
         }
 
-        private async Task<Invoice> constructNewInvoiceObj(Order order)
+        private async Task<Invoice> constructNewInvoiceObj(Order order, DateTime? invoiceDate = null)
         {
             Invoice invoice = new Invoice();
             invoice.Order_Id = order.Id;
             invoice.OrderCustomer_Id = order.CustomerId;
             invoice.Your_Reference = order.Your_Reference;
             invoice.Type = Constants.INVOICE_TYPE_INVOICE;
-            invoice.Invoice_Date = DateTime.Now;
+            if(invoiceDate != null)
+            {
+                invoice.Invoice_Date = invoiceDate;
+            }
+            else
+            {
+                invoice.Invoice_Date = DateTime.Now;
+            }
+            
             invoice.Status = Constants.INVOICE_STATUS_DRAFT;
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
@@ -437,7 +445,14 @@ namespace Avalia.Urdal.API.Services
 
             int? defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
             invoice.Payment_Term = defaultPaymentTerms;
-            invoice.Due_Date = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
+            if(invoice.Invoice_Date != null)
+            {
+                invoice.Due_Date = invoice.Invoice_Date.Value.AddDays(defaultPaymentTerms ?? 0);
+            }
+            else
+            {
+                invoice.Due_Date = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
+            }
 
             if (order.Contact_Id != null)
             {
@@ -554,7 +569,7 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds)
+        public async Task<InvoiceAndInvoiceItems> ConstructVirtualInvoiceAndInvoiceItems(int order_id, List<int> specificOrderLineIds, DateTime invoiceDate)
         {
             InvoiceAndInvoiceItems result = new InvoiceAndInvoiceItems();
 
@@ -577,7 +592,7 @@ namespace Avalia.Urdal.API.Services
             var allUnits = await _unitsRepository.GetAll();
             var allProducts = await _productRepository.GetAll();
 
-            var invoice = await constructNewInvoiceObj(orderObj);
+            var invoice = await constructNewInvoiceObj(orderObj, invoiceDate);
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
             var orderOverviews = getOrderLinesToInvoice(order_id, allOrderOverviews, specificOrderLineIds);
 
