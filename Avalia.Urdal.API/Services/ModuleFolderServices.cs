@@ -46,6 +46,9 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.Translation> _translationRepo;
         private readonly IDBRepository<Invoice> _invoiceRepository;
         private readonly IDBRepository<Warehouse> _warehouseRepository;
+        private readonly IDBRepository<Appointment> _appointmentRepository;
+        private readonly IDBRepository<CalendarMeetingType> _calendarTypeRepository;
+        private readonly IDBRepository<CalendarMeetingState> _calendarStateRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
 
@@ -80,6 +83,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoiceRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
             IDBRepository<Warehouse> warehouseRepository,
+            IDBRepository<Appointment> appointmentRepository,
+            IDBRepository<CalendarMeetingType> calendarTypeRepository,
+            IDBRepository<CalendarMeetingState> calendarStateRepository,
              IConfiguration configuration,
              IWebHostEnvironment hostingEnvironment
             )
@@ -114,7 +120,10 @@ namespace Avalia.Urdal.API.Services
             _expensesRepository = expenseRepository;
             _invoiceRepository = invoiceRepository;
             _warehouseRepository = warehouseRepository;
-            
+            _appointmentRepository = appointmentRepository;
+            _calendarTypeRepository = calendarTypeRepository;
+            _calendarStateRepository = calendarStateRepository;
+
             _hostingEnvironment = hostingEnvironment;
             _configuration = configuration;
             
@@ -743,6 +752,46 @@ namespace Avalia.Urdal.API.Services
                     {
                         var obj = await _invoiceRepository.GetById(recordId);
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
+                case (int)ModuleIdConstants.APPOINTMENT: //Appointments
+                    {
+                        var obj = await _appointmentRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                            // CustomerName
+                            string customerName = string.Empty;
+                            if (obj.OrderId != null && obj.OrderId > 0)
+                            {
+                                var orderObj = await _ordersRepository.GetSingle(x => x.Id == obj.OrderId);
+                                if (orderObj != null && orderObj.CustomerId != 0)
+                                {
+                                    var customerObj = await _customerRepository.GetSingle(x => x.Id == orderObj.CustomerId);
+                                    if (customerObj != null)
+                                    {
+                                        customerName = customerObj.Name;
+                                        moduleFieldValues["CustomerName"] = customerName;
+                                    }
+                                }
+                            }
+                            // Status
+                            string statusName = string.Empty;
+                            var statusObj = await _calendarStateRepository.GetSingle(x => x.Id == obj.Status);
+                            if (statusObj != null)
+                            {
+                                statusName = statusObj.Name;
+                                moduleFieldValues["Status"] = statusName;
+                            }
+                            // Type
+                            string typeName = string.Empty;
+                            var typeObj = await _calendarTypeRepository.GetSingle(x => x.Id == obj.Type);
+                            if (typeObj != null)
+                            {
+                                typeName = typeObj.Name;
+                                moduleFieldValues["AppointmentType"] = typeName;
+                            }
+                        }
                     }
                     break;
             }
