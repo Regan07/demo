@@ -171,10 +171,8 @@ namespace Avalia.Urdal.API.Controllers
                     IEnumerable<Event> events = new List<Event>();
                     if (requestModel.Ids.Count == 0) events = await _dBRepository.GetAll();
                     else events = await _dBRepository.GetMultiple(x => requestModel.Ids.Contains(x.Id));
-                    var locations = await _eventLocationRepository.GetAll();
-                    var categories = await _eventCategoryRepository.GetAll();
-                    var tempPath = deviationServices.GenerateXlsx(events, categories, locations);
-                    return Path.GetFileName(tempPath);
+                    var xlsxPath = await deviationServices.GenerateXlsx(events);
+                    return Path.GetFileName(xlsxPath);
 
                 }
                 if (requestModel.FileType == "pdf_with_attachment")
@@ -274,27 +272,27 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (filter.Type != 0)
                 {
-                    allEvents = allEvents.Where(x => x.Type == filter.Type).ToList();
+                    allEvents = allEvents.Where(x => x.Type != null && x.Type > 0 && x.Type == filter.Type).ToList();
                 }
                 if (filter.Projectid != 0)
                 {
-                    allEvents = allEvents.Where(x => x.ProjectId == filter.Projectid).ToList();
+                    allEvents = allEvents.Where(x => x.ProjectId != null && x.ProjectId > 0 && x.ProjectId == filter.Projectid).ToList();
                 }
                 if (filter.LocationIds != null && filter.LocationIds.Count > 0)
                 {
-                    allEvents = allEvents.Where(x => (x.LocationId != null && filter.LocationIds.Contains((int)x.LocationId))).ToList();
+                    allEvents = allEvents.Where(x => x.LocationId != null && x.LocationId > 0 && filter.LocationIds.Contains((int)x.LocationId)).ToList();
                 }
                 if (filter.CategoryIds != null && filter.CategoryIds.Count > 0)
                 {
-                    allEvents = allEvents.Where(x => (x.CategoryId != null && filter.CategoryIds.Contains((int)x.CategoryId))).ToList();
+                    allEvents = allEvents.Where(x => x.CategoryId != null && filter.CategoryIds.Contains((int)x.CategoryId)).ToList();
                 }
                 if (filter.Severity != null && filter.Severity.Count > 0)
                 {
-                    allEvents = allEvents.Where(x => (x.Severity != null && filter.Severity.Contains((int)x.Severity))).ToList();
+                    allEvents = allEvents.Where(x => x.Severity != null && filter.Severity.Contains((int)x.Severity)).ToList();
                 }
                 if (filter.ResponsibleIds != null && filter.ResponsibleIds.Count > 0)
                 {
-                    allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible ?? 0))).ToList();
+                    allEvents = allEvents.Where(x => filter.ResponsibleIds.Contains(x.Responsible ?? 0)).ToList();
                 }
                 if (filter.BuildingId != 0)
                 {
