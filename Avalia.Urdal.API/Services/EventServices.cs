@@ -23,12 +23,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EventCategory> _categoriesManipulations;
         private readonly IDBRepository<EventStatusList> _statusManipulations;
         private readonly IDBRepository<EventLocation> _locationManipulations;
+        private readonly IDBRepository<EventType> _eventTypesRepo;
         private readonly IConfiguration _configuration;
 
         public EventServices(IDBRepository<Event> deviationManipulations,
             IDBRepository<EventCategory> categoriesManipulations,
             IDBRepository<EventLocation> locationManipulations,
             IDBRepository<EventStatusList> statusManipulations,
+            IDBRepository<EventType> eventTypesRepo,
             IDocumentManagementServices documentManagementServices,
             IConfiguration configuration)
         {
@@ -36,6 +38,7 @@ namespace Avalia.Urdal.API.Services
             _deviationManipulations = deviationManipulations;
             _categoriesManipulations = categoriesManipulations;
             _statusManipulations = statusManipulations;
+            _eventTypesRepo = eventTypesRepo;
             _locationManipulations = locationManipulations;
             _configuration = configuration;
         }
@@ -130,6 +133,7 @@ namespace Avalia.Urdal.API.Services
             var allStatuses = await _statusManipulations.GetAll();
             var allCategories = await _categoriesManipulations.GetAll();
             var allLocations = await _locationManipulations.GetAll();
+            var allTypes = await _eventTypesRepo.GetAll();
 
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -168,7 +172,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Title;
-                    worksheet.Cells[$"B{row}"].Value = item.Type != null ? item.Type == 1 ? "Deviation" : item.Type == 2 ? "Change Request" : "Hse" : "";
+                    worksheet.Cells[$"B{row}"].Value = item.Type != null && item.Type > 0 ? allTypes.FirstOrDefault(x => x.Id == item.Type)?.Name : string.Empty;
                     worksheet.Cells[$"C{row}"].Value = item.AutoNumber;
                     worksheet.Cells[$"D{row}"].Value = item.LocationId != null && item.LocationId > 0 ? allLocations.FirstOrDefault(x => x.Id == item.LocationId)?.Name : string.Empty;
                     worksheet.Cells[$"E{row}"].Value = item.CategoryId != null && item.CategoryId > 0 ? allCategories.FirstOrDefault(x => x.Id == item.CategoryId)?.Name : string.Empty;
