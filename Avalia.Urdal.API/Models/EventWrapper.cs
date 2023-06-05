@@ -23,8 +23,10 @@ namespace Avalia.Urdal.API.Models
     }
     public class EventViewModel : Event
     {
-        public string Eventlocation_Name { get; set; }
-        public string EventCategory_Name { get; set; }
+        public string Location_Name { get; set; }
+        public string Category_Name { get; set; }
+        public string Status_Name { get; set; }
+        public string Type_Name { get; set; }
         public string Order_Number { get; set; }
 
         public int? OfferNumber { get; set; }

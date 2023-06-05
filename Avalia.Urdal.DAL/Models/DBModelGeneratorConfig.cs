@@ -2696,7 +2696,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
-        public virtual bool? IsDeviaton { get; set; }
+        public virtual bool? IsDeviation { get; set; }
+        public virtual bool IsInternal { get; set; }
     }
 
     /// <summary>
