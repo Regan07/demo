@@ -12,8 +12,8 @@
            ,[Is_Setting_Page]
            ,[TranslationKey])
      VALUES
-           ('Status'
-           ,'Status'
+           ('Type'
+           ,'Type'
            ,1
            ,'/event_types'
            ,null
