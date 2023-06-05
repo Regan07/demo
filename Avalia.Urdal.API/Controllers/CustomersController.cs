@@ -19,6 +19,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using static Avalia.Urdal.API.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -126,6 +127,13 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<int>> GetNextNumber()
         {
             return await _customerServiceRepository.GetNextCustomerNumber();
+        }
+
+        [HttpGet]
+        [Route("get_shopbox_customers")]
+        public async Task<ActionResult<List<ShopboxCustomerViewModel>>> GetShopboxCustomers([FromServices] IShopboxServices shopboxServices)
+        {
+            return await shopboxServices.GetCustomers();
         }
 
         [HttpPost]

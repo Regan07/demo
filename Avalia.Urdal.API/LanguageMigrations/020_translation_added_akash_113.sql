@@ -1216,3 +1216,68 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bolig
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'boligmappa', N'connectionFailed', N'Connection failed', N'Connection failed', N'Connection failed', N'Connection failed')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'updateCustomTile')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'updateCustomTile', N'Update custom tile', N'Update custom tile', N'Update custom tile', N'Update custom tile')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'createCustomTile')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'createCustomTile', N'Create custom tile', N'Create custom tile', N'Create custom tile', N'Create custom tile')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'contactPhone')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'contactPhone', N'Contact phone', N'Contact phone', N'Contact phone', N'Contact phone')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'excludedFromInvoiceOnly')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'excludedFromInvoiceOnly', N'Excluded from invoice only', N'Excluded from invoice only', N'Excluded from invoice only', N'Excluded from invoice only')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customTiles' AND [Key] = 'showInPWA')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customTiles', N'showInPWA', N'Show in PWA', N'Show in PWA', N'Show in PWA', N'Show in PWA')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customTiles' AND [Key] = 'showInMainMenu')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customTiles', N'showInMainMenu', N'Show in mainmenu', N'Show in mainmenu', N'Show in mainmenu', N'Show in mainmenu')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customTiles' AND [Key] = 'showInsideHseSubMenu')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customTiles', N'showInsideHseSubMenu', N'Show inside HSE menu', N'Show inside HSE menu', N'Show inside HSE menu', N'Show inside HSE menu')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboardWidget' AND [Key] = 'manageChartBars')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboardWidget', N'manageChartBars', N'Manage chart bars', N'Manage chart bars', N'Manage chart bars', N'Manage chart bars')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'excludedFromInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'excludedFromInvoice', N'Excluded from invoice', N'Excluded from invoice', N'Excluded from invoice', N'Excluded from invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'notExcludedFromInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'notExcludedFromInvoice', N'Not excluded from invoice', N'Not excluded from invoice', N'Not excluded from invoice', N'Not excluded from invoice')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'drainfill' AND [Key] = 'drainProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'drainfill', N'drainProduct', N'Drain product', N'Drain product', N'Drain product', N'Drain product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'drainfill' AND [Key] = 'fillProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'drainfill', N'fillProduct', N'Fill product', N'Fill product', N'Fill product', N'Fill product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'drainfill' AND [Key] = 'drainFillType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'drainfill', N'drainFillType', N'Drain/Fill type', N'Drain/Fill type', N'Drain/Fill type', N'Drain/Fill type')
+END;

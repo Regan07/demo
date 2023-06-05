@@ -208,4 +208,10 @@ namespace Avalia.Urdal.API.Models
         public List<int> Status { get; set; }
     }
 
+    public class AppointmentPaginationRequest : PaginationRequest
+    {
+        public List<int> OrderIds { get; set; }
+        public List<int> TypeIds { get; set; }
+        public List<int> StatusIds { get; set; }
+    }
 }

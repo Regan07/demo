@@ -32,6 +32,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductSupplier> _productSupplierManipulations;
         private readonly IDBRepository<WarehousePurchaseOrder> _purchaseOrdersManipulations;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
+        private readonly IDBRepository<ProductWorkFlow> _productWorkFlowRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigSettings;
 
         private readonly IDBRepository<Product> _productManipulations;
         private readonly IDBRepository<ProductGroup> _productGroupManipulations;
@@ -72,6 +74,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderProduct> orderProductsRepository,
             IDBRepository<Currency> currencyRepository,
             IDBProcedureRepository dBProcedureRepository,
+            IDBRepository<ProductWorkFlow> productWorkFlowRepository,
+             IDBRepository<SystemConfiguration> systemConfigSettings,
             ISmtpConfiguration smtpConfiguration,
             IMapper mapper,
             ILoggerManager logger,
@@ -108,6 +112,8 @@ namespace Avalia.Urdal.API.Services
             _syncForIntegrations = syncForIntegrations;
 
             _dBProcedureRepository = dBProcedureRepository;
+            _productWorkFlowRepository = productWorkFlowRepository;
+            _systemConfigSettings = systemConfigSettings;
         }
 
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
@@ -1532,6 +1538,8 @@ namespace Avalia.Urdal.API.Services
 
                 var allProducts = await _productManipulations.GetAll();
                 var allWarehouses = await _warehouseManipulations.GetAll();
+                var allWorkflows = await _productWorkFlowRepository.GetAll();
+                var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
 
                 // If product is newly added on the order from PWA
                 if (isNewProduct)
@@ -1542,7 +1550,7 @@ namespace Avalia.Urdal.API.Services
                         if (item.Id == 0 && item.ProductId != 0)
                         {
                             item.OrderId = order.Id;
-                            var newObj = await AddOrUpdateOrderItem(order, item);
+                            var newObj = await AddOrUpdateOrderItem(order, item, allProducts.ToList(), allWorkflows.ToList(), systemConfig);
                             item.Id = newObj.Id;
                         }
                     }
@@ -1554,6 +1562,7 @@ namespace Avalia.Urdal.API.Services
                     allReceived += item.ReceivedQty ?? 0;
 
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                    var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
 
                     //if the qty is in positive add it as a new rec.order record
                     if (item.ReceivedQty != null && item.ReceivedQty > 0)
@@ -1576,11 +1585,27 @@ namespace Avalia.Urdal.API.Services
                             receivedOrder.CostPriceNOK = productObj.CostPrice;
                         }
 
+                        if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
+                        {
+                            if (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN))
+                            {
+                                receivedOrder.Is_WIN = true;
+                            }
+                            else
+                            {
+                                receivedOrder.Is_WIN = false;
+                            }
+                        }
+                        else
+                        {
+                            receivedOrder.Is_WIN = false;
+                        }
+                        
                         await _receivedOrdersManipulations.Add(receivedOrder);
                     }
                     else if (item.ReceivedQty != null && item.ReceivedQty <= 0)//if the qty is down adjusted need to follow FIFO
                     {
-                        await downAdjustStocksAccordingToFIFO(productObj, order, item, item.ReceivedQty ?? 0, null);
+                        await downAdjustStocksAccordingToFIFO(productObj, order, item, allWorkflows.ToList(), systemConfig, item.ReceivedQty ?? 0, null);
                     }
 
                     await UpdateOnStock(order, item, allProducts.ToList());
@@ -1599,13 +1624,22 @@ namespace Avalia.Urdal.API.Services
             return result;
         }
 
-        private async Task downAdjustStocksAccordingToFIFO(Product productObj, WarehouseOrder order, WarehouseOrderItemSaveModel item, decimal qtyToAdjust, WarehouseAdjustOrder pickOrder, bool isFromAdjustOrder = false)
+        private async Task downAdjustStocksAccordingToFIFO(Product productObj, WarehouseOrder order, WarehouseOrderItemSaveModel item,
+            List<ProductWorkFlow> allWorkflows, SystemConfiguration systemConfig,
+            decimal qtyToAdjust, WarehouseAdjustOrder pickOrder, bool isFromAdjustOrder = false)
         {
             WarehouseReceivedOrder getExistingItem = null;
-
+            var getWorkFlow = allWorkflows.Find(x => x.Id == productObj.Workflow_Id);
             if (!isFromAdjustOrder)
             {
                 if (productObj != null && productObj.BatchRequired)
+                {
+                    var existingItemAsync = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == order.WarehouseId && x.ProductId == item.ProductId
+                                                                && x.LocationId == item.AdjustOrder.LocationId && x.BatchNumber != null
+                                                                && x.BatchNumber == item.AdjustOrder.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+                    getExistingItem = existingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+                }
+                else if (systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN)))
                 {
                     var existingItemAsync = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == order.WarehouseId && x.ProductId == item.ProductId
                                                                 && x.LocationId == item.AdjustOrder.LocationId && x.BatchNumber != null
@@ -1622,6 +1656,13 @@ namespace Avalia.Urdal.API.Services
             else if (pickOrder != null)
             {
                 if (productObj != null && productObj.BatchRequired)
+                {
+                    var existingItemAsync = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == order.WarehouseId && x.ProductId == item.ProductId
+                                                                && x.LocationId == pickOrder.LocationId && x.BatchNumber != null
+                                                                && x.BatchNumber == pickOrder.BatchNumber && (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+                    getExistingItem = existingItemAsync.OrderBy(x => x.ReceivedOn).FirstOrDefault();
+                }
+                else if (systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN)))
                 {
                     var existingItemAsync = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == order.WarehouseId && x.ProductId == item.ProductId
                                                                 && x.LocationId == pickOrder.LocationId && x.BatchNumber != null
@@ -1657,7 +1698,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     getExistingItem.AdjustedQty = getExistingItem.ReceivedQty * -1;
                     await _receivedOrdersManipulations.Update(getExistingItem);
-                    await downAdjustStocksAccordingToFIFO(productObj, order, item, qtyAfterAdjustment, pickOrder, isFromAdjustOrder);
+                    await downAdjustStocksAccordingToFIFO(productObj, order, item, allWorkflows, systemConfig, qtyAfterAdjustment, pickOrder, isFromAdjustOrder);
                 }
             }
         }
@@ -1672,6 +1713,9 @@ namespace Avalia.Urdal.API.Services
             else if (order.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS))
             {
                 var allProducts = await _productManipulations.GetAll();
+                var allWorkflows = await _productWorkFlowRepository.GetAll();
+                var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
+
                 order.Status = Constants.ORDER_STATE_RECEIVED;
                 await _orderManipulations.Update(order, new Dictionary<string, object>());
 
@@ -1679,7 +1723,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
                     decimal? qtyToAdjust = -item.ReceivedQty;
-                    await downAdjustStocksAccordingToFIFO(productObj, order, item, qtyToAdjust ?? 0, null);
+                    await downAdjustStocksAccordingToFIFO(productObj, order, item, allWorkflows.ToList(), systemConfig, qtyToAdjust ?? 0, null);
                     //it is not needed for return order, because if only there exists stock we can do return
                     //else
                     //{
@@ -1707,6 +1751,8 @@ namespace Avalia.Urdal.API.Services
         private async Task<List<WarehouseOrderItem>> ManageTransferOrder(WarehouseOrder order, List<WarehouseOrderItemSaveModel> orderItems, bool isNewProduct = false)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
+            var allWorkflows = await _productWorkFlowRepository.GetAll();
+            var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
             if (order.Status.Equals(Constants.ORDER_STATE_DRAFT))
             {
                 result = await AddOrUpdateOrderItems(order, orderItems);
@@ -1746,6 +1792,7 @@ namespace Avalia.Urdal.API.Services
                 var allProducts = await _productManipulations.GetAll();
                 var allCustomers = await _customerManipulations.GetAll();
                 var allCurrencies = await _currenciesRepository.GetAll();
+
                 await _orderManipulations.Update(order, new Dictionary<string, object>());
 
                 // If product is newly added on the order from PWA
@@ -1772,8 +1819,15 @@ namespace Avalia.Urdal.API.Services
                     allPicked = allPicked + item.PickedOrders.Sum(x => x.PickedQty);
                     allReceived = allReceived + item.ReceivedOrders.Sum(x => x.ReceivedQty);
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                    var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
                     if (item.PickedQty != null)
                     {
+                        bool isWINOrBatch = false;
+                        if ((systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule) && getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN))
+                        {
+                            isWINOrBatch = true;
+                        }
+
                         //add picked order
                         foreach (var pickOrder in item.PickedOrders)
                         {
@@ -1785,6 +1839,7 @@ namespace Avalia.Urdal.API.Services
                             pickedOrder.PickedQty = item.PickedQty ?? 0;
                             pickedOrder.AdjustedOn = DateTime.Now;
                             pickedOrder.Id = pickOrder.Id;
+                            pickedOrder.Is_WIN = isWINOrBatch;
 
                             if (pickedOrder.Id == 0)
                             {
@@ -1793,6 +1848,10 @@ namespace Avalia.Urdal.API.Services
                                 //need to add logic to adjust the stock while picking
                                 WarehouseReceivedOrder sourceObj;
                                 if (productObj.BatchRequired)
+                                {
+                                    sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.BatchNumber == pickedOrder.BatchNumber && x.ProductId == item.ProductId && x.LocationId == pickedOrder.LocationId);
+                                }
+                                else if (systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN)))
                                 {
                                     sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.BatchNumber == pickedOrder.BatchNumber && x.ProductId == item.ProductId && x.LocationId == pickedOrder.LocationId);
                                 }
@@ -1806,7 +1865,7 @@ namespace Avalia.Urdal.API.Services
                                     // await _receivedOrdersManipulations.Update(sourceObj);
 
                                     decimal qtyToAdjust = -pickedOrder.PickedQty;
-                                    await downAdjustStocksAccordingToFIFO(productObj, order, item, qtyToAdjust, pickedOrder, true);
+                                    await downAdjustStocksAccordingToFIFO(productObj, order, item, allWorkflows.ToList(), systemConfig, qtyToAdjust, pickedOrder, true);
 
                                     WarehouseReceivedOrder warehouseReceivedOrder = new WarehouseReceivedOrder();
                                     warehouseReceivedOrder = MapModel(sourceObj);
@@ -1834,6 +1893,10 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     forDestinationObj = allPickedOrders.FirstOrDefault(x => x.OrderItemId == item.Id && x.LocationId == item.AdjustOrder.LocationId && x.BatchNumber == recOrder.BatchNumber && x.ProductId == item.ProductId);
                                 }
+                                else if (systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN)))
+                                {
+                                    forDestinationObj = allPickedOrders.FirstOrDefault(x => x.OrderItemId == item.Id && x.LocationId == item.AdjustOrder.LocationId && x.BatchNumber == recOrder.BatchNumber && x.ProductId == item.ProductId);
+                                }
                                 else
                                 {
                                     forDestinationObj = allPickedOrders.FirstOrDefault(x => x.OrderItemId == item.Id && x.LocationId == item.AdjustOrder.LocationId && x.ProductId == item.ProductId);
@@ -1842,6 +1905,10 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     WarehouseReceivedOrder sourceObj;
                                     if (productObj.BatchRequired)
+                                    {
+                                        sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.BatchNumber == recOrder.BatchNumber && x.ProductId == item.ProductId && x.LocationId == forDestinationObj.LocationId);
+                                    }
+                                    else if (systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule && (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN)))
                                     {
                                         sourceObj = allReceivedOrders.FirstOrDefault(x => x.WarehouseId == order.WarehouseId && x.BatchNumber == recOrder.BatchNumber && x.ProductId == item.ProductId && x.LocationId == forDestinationObj.LocationId);
                                     }
@@ -1870,6 +1937,15 @@ namespace Avalia.Urdal.API.Services
                                     receivedOrder.ReceivedOn = DateTime.Now;
                                     receivedOrder.CostPrice = recOrder.CostPrice;
                                     receivedOrder.CostPriceNOK = recOrder.CostPriceNOK;
+
+                                    if ((systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule) && getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN))
+                                    {
+                                        receivedOrder.Is_WIN = true;
+                                    }
+                                    else
+                                    {
+                                        receivedOrder.Is_WIN = false;
+                                    }
 
                                     await updateTransferOnStock(order, item.ProductId, receivedOrder, allProducts.ToList(), allCustomers.ToList(), allCurrencies.ToList(), fromLocationId);
                                     await _receivedOrdersManipulations.Add(receivedOrder);
@@ -1909,6 +1985,8 @@ namespace Avalia.Urdal.API.Services
             var allProducts = await _productManipulations.GetAll();
             var allCustomers = await _customerManipulations.GetAll();
             var allCurrencies = await _currenciesRepository.GetAll();
+            var allWorkflows = await _productWorkFlowRepository.GetAll();
+            var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
 
             List<WarehouseOrderItemSaveModel> warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
             WarehouseOrderItemSaveModel itemSaveModel = new WarehouseOrderItemSaveModel();
@@ -1963,7 +2041,7 @@ namespace Avalia.Urdal.API.Services
                                 //sourceObj.AdjustedQty = sourceObj.AdjustedQty - pickedOrder.PickedQty;
                                 // _receivedOrdersManipulations.Update(sourceObj);
                                 decimal qtyToAdjust = -pickedOrder.PickedQty;
-                                await downAdjustStocksAccordingToFIFO(productObj, order, item, qtyToAdjust, pickedOrder, true);
+                                await downAdjustStocksAccordingToFIFO(productObj, order, item, allWorkflows.ToList(), systemConfig, qtyToAdjust, pickedOrder, true);
                                 WarehouseReceivedOrder warehouseReceivedOrder = new WarehouseReceivedOrder();
                                 warehouseReceivedOrder = MapModel(sourceObj);
                                 warehouseReceivedOrder.Id = 0;
@@ -2030,7 +2108,8 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<WarehouseOrderItem> AddOrUpdateOrderItem(WarehouseOrder order, WarehouseOrderItemSaveModel orderItem)
+        private async Task<WarehouseOrderItem> AddOrUpdateOrderItem(WarehouseOrder order, WarehouseOrderItemSaveModel orderItem, 
+            List<Product> allProducts, List<ProductWorkFlow> allWorkflows, SystemConfiguration systemConfig)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
             orderItem.OrderId = order.Id;
@@ -2046,12 +2125,23 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (orderItem.AdjustOrder != null && orderItem.AdjustOrder.LocationId != 0)
                     {
+                        bool isWINOrBatch = false;
+                        var getProduct = allProducts.Find(x => x.Id == orderItem.ProductId);
+                        if (getProduct != null)
+                        {
+                            var getWorkFlow = allWorkflows.Find(x => x.Id == getProduct.Workflow_Id);
+                            if ((systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule) && getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN))
+                            {
+                                isWINOrBatch = true;
+                            }
+                        }
                         WarehouseAdjustOrder warehouseAdjustOrder = new WarehouseAdjustOrder();
                         warehouseAdjustOrder.OrderItemId = newObj.Id;
                         warehouseAdjustOrder.ProductId = orderItem.ProductId;
                         warehouseAdjustOrder.LocationId = orderItem.AdjustOrder.LocationId;
                         warehouseAdjustOrder.BatchNumber = orderItem.AdjustOrder.BatchNumber;
                         warehouseAdjustOrder.AdjustedOn = DateTime.Now;
+                        warehouseAdjustOrder.Is_WIN = isWINOrBatch;
                         await _adjustOrdersManipulations.Add(warehouseAdjustOrder);
                     }
                 }
@@ -2065,6 +2155,9 @@ namespace Avalia.Urdal.API.Services
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();
             var allOrderList = await _orderItemsManipulations.GetAll();
+            var allWorkflows = await _productWorkFlowRepository.GetAll();
+            var allProducts = await _productManipulations.GetAll();
+            var systemConfig = await _systemConfigSettings.GetSingle(x => x.Id != 0);
             foreach (var item in orderItems)
             {
                 if (item.Id == 0 && item.ProductId != 0)
@@ -2082,6 +2175,17 @@ namespace Avalia.Urdal.API.Services
                         {
                             if (item.AdjustOrder != null && item.AdjustOrder.LocationId != 0)
                             {
+                                bool isWINOrBatch = false;
+                                var getProduct = allProducts.FirstOrDefault(x => x.Id == item.ProductId);
+                                if (getProduct != null)
+                                {
+                                    var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == getProduct.Workflow_Id);
+                                    if ((systemConfig != null && systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule) && getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN))
+                                    {
+                                        isWINOrBatch = true;
+                                    }
+                                }
+
                                 WarehouseAdjustOrder warehouseAdjustOrder = new WarehouseAdjustOrder();
                                 warehouseAdjustOrder.OrderItemId = newObj.Id;
                                 warehouseAdjustOrder.ProductId = item.ProductId;
@@ -2090,6 +2194,7 @@ namespace Avalia.Urdal.API.Services
                                 warehouseAdjustOrder.AdjustedOn = DateTime.Now;
                                 warehouseAdjustOrder.CostPrice = item.AdjustOrder.CostPrice;
                                 warehouseAdjustOrder.CostPriceNOK = item.AdjustOrder.CostPriceNOK;
+                                warehouseAdjustOrder.Is_WIN = isWINOrBatch;
                                 await _adjustOrdersManipulations.Add(warehouseAdjustOrder);
                             }
                         }

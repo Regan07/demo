@@ -511,7 +511,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share/{invoice_id}")]
         public async Task<ActionResult<InvoiceCompleteActionResult>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
-            [FromServices] IDBRepository<InvoiceAttachment> invoiceAttachmentRepository,
             ShareAttachment share, int invoice_id, bool is_reminder = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
@@ -778,7 +777,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("No orderline is found!");
             }
-            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds);
+            var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
             var invoiceObj = invoiceAndInvoiceItems.Invoice;
 
             var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems);

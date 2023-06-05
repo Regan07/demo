@@ -28,5 +28,6 @@
         public int Workflow_Id { get; set; }
         public string Workflow_States { get; set; }
         public bool? StockItem { get; set; }
+        public bool? ProductWorkFlow_Is_Generate_Win { get; set; }
     }
 }

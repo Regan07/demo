@@ -25,6 +25,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductUnit> _productUnitManipulations;
         private readonly IDBRepository<User> _userManipulations;
         private readonly IDBRepository<ProductGroup> _productGroupRepo;
+        private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
         private readonly IAuthServices _authServices;
 
         public CCSheetServices(IDBRepository<CCSheet> cCSheetManipulations,
@@ -37,6 +39,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<User> userManipulations,
             IDBRepository<ProductGroup> productGroupRepo,
             IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations,
+            IDBRepository<ProductWorkFlow> workFlowManipulations,
+            IDBRepository<SystemConfiguration> systemConfigRepo,
             IAuthServices authServices)
         {
             _cCSheetManipulations = cCSheetManipulations;
@@ -49,6 +53,8 @@ namespace Avalia.Urdal.API.Services
             _userManipulations = userManipulations;
             _productGroupRepo = productGroupRepo;
             _receivedOrdersManipulations = receivedOrdersManipulations;
+            _workFlowManipulations = workFlowManipulations;
+            _systemConfigRepo = systemConfigRepo;
             _authServices = authServices;
         }
 
@@ -141,6 +147,9 @@ namespace Avalia.Urdal.API.Services
             CCSheetWrapper wrapper = new CCSheetWrapper();
             var allProductGroups = await _productGroupRepo.GetAll();
             var allLocations = await _warehouseLocationManipulations.GetAll();
+            var allWorkflows = await _workFlowManipulations.GetAll();
+            var systemConfig = await _systemConfigRepo.GetSingle(x => x.Id != 0);
+
             var sheetObj = await _cCSheetManipulations.GetById(sheetId);
             if (sheetObj != null)
             {
@@ -247,7 +256,17 @@ namespace Avalia.Urdal.API.Services
                         // stock.BarCode = productObj.BarCode;
                         stock.ProductName = productObj.Name;
                         stock.ProductNumber = productObj.Number;
-                        stock.ProductHasBatch = productObj.BatchRequired;
+
+                        var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == productObj.Workflow_Id);
+
+                        if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
+                        {
+                            stock.ProductHasBatch = productObj.BatchRequired || (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN));
+                        }
+                        else
+                        {
+                            stock.ProductHasBatch = productObj.BatchRequired;
+                        }
                         var productUnitObj = allProductUnits.FirstOrDefault(x => x.Id == productObj.UnitId);
                         if (productUnitObj != null)
                         {

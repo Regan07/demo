@@ -42,6 +42,16 @@ namespace Avalia.Urdal.API.Services
             }
             return body;
         }
+        public async Task<string> GetMailSubjectContent(MailContentGetModel obj)
+        {
+            var subject = string.Empty;
+            var defaultMailContent = await _defaultMailContentManipulations.GetSingle(x => x.Action.Equals(obj.Action));
+            if (defaultMailContent != null && !string.IsNullOrEmpty(defaultMailContent.Subject))
+            {
+                subject = await replacePlaceHoldersValues(defaultMailContent.Subject, obj.Module, obj.RecordId);
+            }
+            return subject;
+        }
 
         public async Task<string> GetSmsBodyContent(MailContentGetModel obj)
         {
@@ -66,6 +76,7 @@ namespace Avalia.Urdal.API.Services
                     case 1:
                     case 3:
                     case 4:
+                    case 12:
                     case 16:
                         moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
                         break;

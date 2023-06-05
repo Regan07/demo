@@ -47,6 +47,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Stock> _stockManipulations;
         private readonly IDBRepository<Order> _saleOrdersRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
+        private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IMapper _mapper;
@@ -74,8 +76,10 @@ namespace Avalia.Urdal.API.Services
              IDBRepository<Product> productsRepository,
              IDBRepository<UnitMatrix> unitMatrixManipulations,
              IDBRepository<ProductUnit> unitsRepository,
+             IDBRepository<ProductWorkFlow> workFlowManipulations,
              IDBRepository<Product> productRepository,
              IDBRepository<CommonSetting> commonSettingRepository,
+             IDBRepository<SystemConfiguration> systemConfigRepository,
              ICurrencyServices currencyServices,
 
              IDBRepository<WarehouseReceivedOrder> receivedOrderManipulations,
@@ -113,7 +117,9 @@ namespace Avalia.Urdal.API.Services
             _stockManipulations = stockManipulations;
             _adjustOrderManipulations = adjustOrderManipulations;
             _saleOrdersRepository = saleOrdersRepository;
+            _workFlowManipulations = workFlowManipulations;
             _currencyServices = currencyServices;
+            _systemConfigRepository = systemConfigRepository;
 
             _configuration = configuration;
             _logger = logger;
@@ -1073,6 +1079,9 @@ namespace Avalia.Urdal.API.Services
             var allCurrencies = await _currencyListManipulations.GetAll();
             var allCustomers = await _customerManipulations.GetAll();
             var allUnits = await _unitMatrixManipulations.GetAll();
+            var allWorkflows = await _workFlowManipulations.GetAll();
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+
             List<int> orderItemIds = new List<int>();
             List<int> productIds = new List<int>();
             if (orderObj != null && orderItems != null && orderItems.Count() > 0)
@@ -1289,9 +1298,18 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     //}
+
+                    var getWorkFlow = allWorkflows.FirstOrDefault(x => x.Id == product.Workflow_Id);
+
                     orderItemsModel.Available = product.Available != null ? product.Available : 0;
                     orderItemsModel.MinStock = product.MinStock != null ? product.MinStock : 0;
-                    orderItemsModel.IsBatch = product.BatchRequired;
+                    if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
+                    {
+                        orderItemsModel.IsBatch = product.BatchRequired || (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN));
+                    } else
+                    {
+                        orderItemsModel.IsBatch = product.BatchRequired;
+                    }
                     orderItemsModel.Barcode = product.Barcode;
                     orderItemsModel.SalesPrice = product.SalesPrice;
                 }

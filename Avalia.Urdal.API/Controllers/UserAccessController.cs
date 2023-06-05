@@ -1,10 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.UserAccess;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
-using Avalia.Urdal.DTO.UserAccess;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,24 +32,21 @@ namespace Avalia.Urdal.API.Controllers
             _userAccessDb = userAccessDb;
             _userAccessService = userAccessService;
         }
-        [HttpGet]
-        [Route("get_user_access_list/{user_role_id}/{language}")]
-        public ActionResult<UserAccessResponse> GetUserAccessListAsync(int user_role_id, string language = "en")
-        {
-            return _userAccessService.GetListAsync(language, user_role_id);
-        }
+        
         [HttpGet]
         [Route("get_user_menus/{language}")]
-        public ActionResult<UserMenusResponse> GetUserMenusForWeb(string language)
+        public async Task<ActionResult<UserMenusResponse>> GetUserMenusForWeb(string language)
         {
-            return _userAccessService.GetUserMenusForWeb(language);
+            return await _userAccessService.GetUserMenusForWeb(language);
         }
+
         [HttpGet]
         [Route("get_user_menus_for_mobile_web_app/{language}")]
         public ActionResult<UserMobileAppMenusResponse> GetUserMenusForMobileWeb(string language)
         {
             return _userAccessService.GetUserMenusFor_MobileWeb(language);
         }
+
         [HttpPost]
         public async Task<ActionResult<ResultBase>> Post(UserAccessRequest request)
         {
@@ -96,12 +93,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 return new ResultBase { status = false, errorCode = (int)HttpStatusCode.BadRequest, errorMessage = ex.Message };
             }
-            //  var newObj = _userAccessDb.Add(obj);
-
-            //    return newObj;
         }
-
-
-
     }
 }

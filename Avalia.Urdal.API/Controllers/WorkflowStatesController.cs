@@ -29,7 +29,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<WorkflowState>>> Get()
         {
             var listOfWorkflowStates = await _commonManipulations.GetAll();
-            return listOfWorkflowStates.OrderBy(x => x.Name).ToList();
+            return listOfWorkflowStates.OrderBy(x => x.Position).ThenBy(x => x.Name).ToList();
         }
 
         [HttpGet("{id}")]

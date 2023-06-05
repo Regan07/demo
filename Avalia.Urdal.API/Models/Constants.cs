@@ -43,11 +43,11 @@ namespace Avalia.Urdal.API.Models
         public const string HOUR_STATE_APPROVED = "approved";
 
         //Offer elements
-        public static int OFFER_STATE_DRAFT = 1;
-        public static int OFFER_STATE_NEW = 2;
-        public static int OFFER_STATE_SENT = 3;
-        public static int OFFER_STATE_ACCEPTED = 4;
-        public static int OFFER_STATE_DECLINED = 5;
+        public const int OFFER_STATE_DRAFT = 1;
+        public const int OFFER_STATE_NEW = 2;
+        public const int OFFER_STATE_SENT = 3;
+        public const int OFFER_STATE_ACCEPTED = 4;
+        public const int OFFER_STATE_DECLINED = 5;
 
         //Project Sales Volume stages
         public const string PROJECT_SALE_STAGE_BASIS = "basis";
@@ -57,22 +57,22 @@ namespace Avalia.Urdal.API.Models
         public const string PROJECT_SALE_STAGE_BILLING = "billing";
 
         //Hours Distributive by types
-        public static int DISTRIBUTIVE_BY_M2 = 1;
-        public static int DISTRIBUTIVE_BY_HOUR = 2;
+        public const int DISTRIBUTIVE_BY_M2 = 1;
+        public const int DISTRIBUTIVE_BY_HOUR = 2;
 
         //Offer probabilities
-        public static int PROBABILITY_0_25 = 1;
-        public static int PROBABILITY_25_50 = 2;
-        public static int PROBABILITY_50_75 = 3;
-        public static int PROBABILITY_75_100 = 4;
-        public static int PROBABILITY_ACCEPTED = 5;
+        public const int PROBABILITY_0_25 = 1;
+        public const int PROBABILITY_25_50 = 2;
+        public const int PROBABILITY_50_75 = 3;
+        public const int PROBABILITY_75_100 = 4;
+        public const int PROBABILITY_ACCEPTED = 5;
 
         //Periods // 1- this month, 2- this quarter, 3-next quarter, 4- next 6 months, 5 - next year
-        public static int PERIOD_THIS_MONTH = 1;
-        public static int PERIOD_THIS_QUARTER = 2;
-        public static int PERIOD_NEXT_QUARTER = 3;
-        public static int PERIOD_NEXT_SIX_MONTHS = 4;
-        public static int PERIOD_NEXT_YEAR = 5;
+        public const int PERIOD_THIS_MONTH = 1;
+        public const int PERIOD_THIS_QUARTER = 2;
+        public const int PERIOD_NEXT_QUARTER = 3;
+        public const int PERIOD_NEXT_SIX_MONTHS = 4;
+        public const int PERIOD_NEXT_YEAR = 5;
 
         //INVOICE ACTIONS
         public const string INVOICE_ACTION_LOCKED = "locked";
@@ -82,57 +82,57 @@ namespace Avalia.Urdal.API.Models
         public const string INVOICE_ACTION_SHARED = "shared";
 
         //Dashboard view types
-        public static int DASHBOARD_ORDER_VIEW_BY_DAY = 1;
-        public static int DASHBOARD_ORDER_VIEW_BY_WEEK = 2;
-        public static int DASHBOARD_ORDER_VIEW_BY_MONTH = 3;
-        public static int DASHBOARD_ORDER_VIEW_BY_YEAR = 4;
+        public const int DASHBOARD_ORDER_VIEW_BY_DAY = 1;
+        public const int DASHBOARD_ORDER_VIEW_BY_WEEK = 2;
+        public const int DASHBOARD_ORDER_VIEW_BY_MONTH = 3;
+        public const int DASHBOARD_ORDER_VIEW_BY_YEAR = 4;
 
         //User ROLE
-        public static int USER_ROLE_ADMIN = 1;
-        public static int USER_ROLE_OFFICE = 2;
-        public static int USER_ROLE_TECHNICIAN = 3;
+        public const int USER_ROLE_ADMIN = 1;
+        public const int USER_ROLE_OFFICE = 2;
+        public const int USER_ROLE_TECHNICIAN = 3;
 
         //unimicro report statuses
-        public static int INTEGRATION_REPORT_STATUS_PENDING = 1;
-        public static int INTEGRATION_REPORT_STATUS_SENT = 2;
+        public const int INTEGRATION_REPORT_STATUS_PENDING = 1;
+        public const int INTEGRATION_REPORT_STATUS_SENT = 2;
 
         //Customer paymentmethod
-        public static int CUSTOMER_PAYMENT_METHOD_EMAIL = 1;
-        public static int CUSTOMER_PAYMENT_METHOD_EHF = 2;
+        public const int CUSTOMER_PAYMENT_METHOD_EMAIL = 1;
+        public const int CUSTOMER_PAYMENT_METHOD_EHF = 2;
 
         //Invoice type
-        public static int INVOICE_TYPE_INVOICE = 1;
-        public static int INVOICE_TYPE_CREDITNOTE = 2;
+        public const int INVOICE_TYPE_INVOICE = 1;
+        public const int INVOICE_TYPE_CREDITNOTE = 2;
 
         public static string INVOICE_STATUS_DRAFT = "draft";
         public static string INVOICE_STATUS_COMPLETED = "completed";
 
-        public static int INVOICE_COMPLETION_TYPE_DRAFT = 1;
-        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD = 2;
-        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EHF = 3;
-        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_SEND = 4;
-        public static int INVOICE_COMPLETION_TYPE_REMINDER_SENT = 5;
-        public static int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
+        public const int INVOICE_COMPLETION_TYPE_DRAFT = 1;
+        public const int INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD = 2;
+        public const int INVOICE_COMPLETION_TYPE_SAVE_AND_EHF = 3;
+        public const int INVOICE_COMPLETION_TYPE_SAVE_AND_SEND = 4;
+        public const int INVOICE_COMPLETION_TYPE_REMINDER_SENT = 5;
+        public const int INVOICE_COMPLETION_TYPE_SAVE_AND_EXPORT_TO_VISMA = 6;
 
-        public static int CHECKLIST_STATUS_NOT_COMPLETED = 1;
-        public static int CHECKLIST_STATUS_COMPLETED = 2;
+        public const int CHECKLIST_STATUS_NOT_COMPLETED = 1;
+        public const int CHECKLIST_STATUS_COMPLETED = 2;
 
         //order overview entry type
-        public static int ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT = 1;
-        public static int ORDER_OVERVIEW_ENTRY_TYPE_HOUR = 2;
-        public static int ORDER_OVERVIEW_ENTRY_TYPE_INVOICE = 3;
-        public static int ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL = 4;
-        public static int ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON = 5;
+        public const int ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT = 1;
+        public const int ORDER_OVERVIEW_ENTRY_TYPE_HOUR = 2;
+        public const int ORDER_OVERVIEW_ENTRY_TYPE_INVOICE = 3;
+        public const int ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL = 4;
+        public const int ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON = 5;
 
-        public static int DRAINFILL_TYPE_REUSE = 1;
-        public static int DRAINFILL_TYPE_RETURN = 2;
+        public const int DRAINFILL_TYPE_REUSE = 1;
+        public const int DRAINFILL_TYPE_RETURN = 2;
 
-        public static int PO_ENV_DEMO = 1;
-        public static int PO_ENV_TEST = 2;
-        public static int PO_ENV_PRODUCTION = 3;
+        public const int PO_ENV_DEMO = 1;
+        public const int PO_ENV_TEST = 2;
+        public const int PO_ENV_PRODUCTION = 3;
 
-        public static int CUSTOMER_TYPE_PRIVATE = 1;
-        public static int CUSTOMER_TYPE_BUSINESS = 2;
+        public const int CUSTOMER_TYPE_PRIVATE = 1;
+        public const int CUSTOMER_TYPE_BUSINESS = 2;
 
         // customer sale type
         public const string CUSTOMER_CREDIT_SALE_TYPE = "credit_sale";
@@ -147,20 +147,20 @@ namespace Avalia.Urdal.API.Models
         public const string SMS_SETTING_NOTIFY_BY_SMS_AND_EMAIL = "sms_and_email";
 
         // customer address type
-        public static int CUSTOMER_POSTAL_ADDRESS = 1;
-        public static int CUSTOMER_VISITING_ADDRESS = 2;
-        public static int CUSTOMER_PROJECT_ADDRESS = 3;
-        public static int CUSTOMER_DISTRICT_ADDRESS = 4;
-        public static int CUSTOMER_INVOICE_ADDRESS = 5;
+        public const int CUSTOMER_POSTAL_ADDRESS = 1;
+        public const int CUSTOMER_VISITING_ADDRESS = 2;
+        public const int CUSTOMER_PROJECT_ADDRESS = 3;
+        public const int CUSTOMER_DISTRICT_ADDRESS = 4;
+        public const int CUSTOMER_INVOICE_ADDRESS = 5;
 
         // customer order status
-        public static int CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED = 1;
-        public static int CUSTOMER_ORDER_STATUS_ON_GOING = 2;
-        public static int CUSTOMER_ORDER_STATUS_COMPLETED = 3;
-        public static int CUSTOMER_ORDER_STATUS_CONTROLLED = 4;
-        public static int CUSTOMER_ORDER_STATUS_INVOICED = 5;
-        public static int CUSTOMER_ORDER_STATUS_ON_SERVICE = 6;
-        public static int CUSTOMER_ORDER_STATUS_PAUSED = 7;
+        public const int CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED = 1;
+        public const int CUSTOMER_ORDER_STATUS_ON_GOING = 2;
+        public const int CUSTOMER_ORDER_STATUS_COMPLETED = 3;
+        public const int CUSTOMER_ORDER_STATUS_CONTROLLED = 4;
+        public const int CUSTOMER_ORDER_STATUS_INVOICED = 5;
+        public const int CUSTOMER_ORDER_STATUS_ON_SERVICE = 6;
+        public const int CUSTOMER_ORDER_STATUS_PAUSED = 7;
 
         public static List<string> DEFAULT_STATUS_TRANSLATION_KEYS = new List<string>() { "toBeAssigned", "onGoing", "completed", "controlled", "invoiced", "onService", "paused" };
 
@@ -243,12 +243,12 @@ namespace Avalia.Urdal.API.Models
 
         /************** Warehouse part ends ***********/
 
-        public static int AUTH_METHOD_SHAREPOINT_LOGIN = 1;
-        public static int AUTH_METHOD_PASSWORD = 2;
-        public static int AUTH_METHOD_TWO_FACTOR = 3;
+        public const int AUTH_METHOD_SHAREPOINT_LOGIN = 1;
+        public const int AUTH_METHOD_PASSWORD = 2;
+        public const int AUTH_METHOD_TWO_FACTOR = 3;
 
-        public static int DMS_TYPE_SHAREPOINT = 1;
-        public static int DMS_TYPE_AZURE_SHARE = 2;
+        public const int DMS_TYPE_SHAREPOINT = 1;
+        public const int DMS_TYPE_AZURE_SHARE = 2;
 
         public static string WIKI_STATUS_DRAFT = "draft";
         public static string WIKI_STATUS_PUBLISHED = "published";
@@ -263,42 +263,42 @@ namespace Avalia.Urdal.API.Models
         public const int TWENTY_FOUR_SEVEN_INVOICE_TYPE_CREDITNOTE = 2;
 
         //Supplier Invoice Clarification Staus
-        public static int SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION = 1;
-        public static int SUPPLIER_INVOICE_STATUS_CLARIFIED = 2;
+        public const int SUPPLIER_INVOICE_STATUS_WAITING_FOR_CLARIFICATION = 1;
+        public const int SUPPLIER_INVOICE_STATUS_CLARIFIED = 2;
 
         
 
-        public static int EVENT_TYPE_DEVIATION = 1;
+        public const int EVENT_TYPE_DEVIATION = 1;
 
-        public static string EARNING = "earning";
-        public static string DISCOUNT = "discount";
-        public static string PRODUCT = "product";
-        public static string HOUR = "hour";
+        public const string EARNING = "earning";
+        public const string DISCOUNT = "discount";
+        public const string PRODUCT = "product";
+        public const string HOUR = "hour";
 
-        public static string PRODUCT_VIEW_TYPE_SIMPLIFIED = "simplified_form";
-        public static string PRODUCT_VIEW_TYPE_ADVANCED = "advanced_form";
+        public const string PRODUCT_VIEW_TYPE_SIMPLIFIED = "simplified_form";
+        public const string PRODUCT_VIEW_TYPE_ADVANCED = "advanced_form";
 
-        public static string ORDER_INVOICE_FOLDER = "Fakturaer";
+        public const string ORDER_INVOICE_FOLDER = "Fakturaer";
 
         //kid templates
-        public static int KID_TEMPLATE_DEFAULT = 0;
-        public static int KID_TEMPLATE_TRUCKTECH = 1;
-        public static int KID_TEMPLATE_DBLIKK = 2;
-        public static int KID_TEMPLATE_TRUCKTECH_NEW = 3;
+        public const int KID_TEMPLATE_DEFAULT = 0;
+        public const int KID_TEMPLATE_TRUCKTECH = 1;
+        public const int KID_TEMPLATE_DBLIKK = 2;
+        public const int KID_TEMPLATE_TRUCKTECH_NEW = 3;
 
         // background jobs
-        public static string BG_JOB_STATUS_NEW = "new";
-        public static string BG_JOB_STATUS_INPROGRESS = "inprogress";
-        public static string BG_JOB_STATUS_PARTIALLY_COMPLETED = "partially_completed";
-        public static string BG_JOB_STATUS_COMPLETED = "completed";
-        public static string BG_JOB_STATUS_FAILED = "failed";
+        public const string BG_JOB_STATUS_NEW = "new";
+        public const string BG_JOB_STATUS_INPROGRESS = "inprogress";
+        public const string BG_JOB_STATUS_PARTIALLY_COMPLETED = "partially_completed";
+        public const string BG_JOB_STATUS_COMPLETED = "completed";
+        public const string BG_JOB_STATUS_FAILED = "failed";
 
-        public static string BG_JOB_ACTION_BULK_DOC_META_UPDATE = "bulk_doc_meta_update";
-        public static string BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE = "bulk_doc_header_footer_update";
-        public static string BG_JOB_ACTION_EXPENSE_REPORT_SHARE = "expense_report_share";
+        public const string BG_JOB_ACTION_BULK_DOC_META_UPDATE = "bulk_doc_meta_update";
+        public const string BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE = "bulk_doc_header_footer_update";
+        public const string BG_JOB_ACTION_EXPENSE_REPORT_SHARE = "expense_report_share";
 
-        public static string BUDGET_TYPE_SIMPLE = "simple";
-        public static string BUDGET_TYPE_QUARTERLY = "quarterly";
+        public const string BUDGET_TYPE_SIMPLE = "simple";
+        public const string BUDGET_TYPE_QUARTERLY = "quarterly";
 
         public const string RENTAL_PRICE_PERIOD_DAY = "day";
         public const string RENTAL_PRICE_PERIOD_MONTH = "month";
@@ -308,31 +308,40 @@ namespace Avalia.Urdal.API.Models
         public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
                                                                         "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ"};
         //Return Production sections
-        public static string RETURN_PRODUCTION_SECTION_TAKE = "take";
-        public static string RETURN_PRODUCTION_SECTION_RETURN = "return";
+        public const string RETURN_PRODUCTION_SECTION_TAKE = "take";
+        public const string RETURN_PRODUCTION_SECTION_RETURN = "return";
 
-        public static int RETURN_PRODUCTION_SECTION_TAKE_ID = 1;
-        public static int RETURN_PRODUCTION_SECTION_RETURN_ID = 2;
+        public const int RETURN_PRODUCTION_SECTION_TAKE_ID = 1;
+        public const int RETURN_PRODUCTION_SECTION_RETURN_ID = 2;
 
         //product order item production_state
-        public static string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_NOT_STARTED = "not_started";
-        public static string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_STARTED = "started";
-        public static string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED = "completed";
+        public const string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_NOT_STARTED = "not_started";
+        public const string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_STARTED = "started";
+        public const string PRODUCTION_ORDER_ITEM_PRODUCTION_STATE_COMPLETED = "completed";
 
         //Tenant templates
-        public static string TENANT_TEMPLATE_DIGITOOL = "digitool";
-        public static string TENANT_TEMPLATE_QUALITY_MANAGEMENT = "quality_management";
+        public const string TENANT_TEMPLATE_DIGITOOL = "digitool";
+        public const string TENANT_TEMPLATE_QUALITY_MANAGEMENT = "quality_management";
 
-        public static string PRODUCTION = "production";
+        public const string PRODUCTION = "production";
         //Stock transactions types
-        public static string STOCK_TRANSACTION_TYPE_SUPPLIER_ORDER = "supplier_order";
-        public static string STOCK_TRANSACTION_TYPE_ADJUSTMENT_ORDER = "adjustment_order";
-        public static string STOCK_TRANSACTION_TYPE_RETURN_ORDER = "return_order";
-        public static string STOCK_TRANSACTION_TYPE_PRODUCED = "produced";
-        //public static string STOCK_TRANSACTION_TYPE_USED = "used";
-        public static string STOCK_TRANSACTION_TYPE_RETURNED = "returned";
-        public static string STOCK_TRANSACTION_TYPE_TAKEN = "taken";
-        public static string STOCK_TRANSACTION_TYPE_UNI_IMPORT = "uni_import";
-        public static string STOCK_TRANSACTION_TYPE_CYCLE_COUNT = "cycle_count";
+        public const string STOCK_TRANSACTION_TYPE_SUPPLIER_ORDER = "supplier_order";
+        public const string STOCK_TRANSACTION_TYPE_ADJUSTMENT_ORDER = "adjustment_order";
+        public const string STOCK_TRANSACTION_TYPE_RETURN_ORDER = "return_order";
+        public const string STOCK_TRANSACTION_TYPE_PRODUCED = "produced";
+        //public const string STOCK_TRANSACTION_TYPE_USED = "used";
+        public const string STOCK_TRANSACTION_TYPE_RETURNED = "returned";
+        public const string STOCK_TRANSACTION_TYPE_TAKEN = "taken";
+        public const string STOCK_TRANSACTION_TYPE_UNI_IMPORT = "uni_import";
+        public const string STOCK_TRANSACTION_TYPE_CYCLE_COUNT = "cycle_count";
+
+
+        // system customization constants
+        public const string SYSTEM_CUSTOMIZATION_ORDERDASHBOARD_CHARTBARS = "orderdashboard_chartbars";
+
+        // Appointment constants
+        public const string APPOINTMENT_CREATED = "calendar_appointment_created";
+        public const string APPOINTMENT_UPDATED = "calendar_appointment_updated";
+        public const string APPOINTMENT_REMINDER = "calendar_appointment_reminder";
     }
 }
