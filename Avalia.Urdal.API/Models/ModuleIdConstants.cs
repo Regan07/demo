@@ -20,5 +20,6 @@
         Invoice = 16,
         WAREHOUSE_ORDER = 17,
         PRODUCTION_ORDER = 18,
+        APPOINTMENT = 19,
     }
 }

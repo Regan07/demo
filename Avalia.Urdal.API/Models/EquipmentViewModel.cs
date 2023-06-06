@@ -21,7 +21,9 @@ namespace Avalia.Urdal.API.Models
 
     public class EquipmentViewForRental : Equipment
     {
+        public string Title { get; set; }
         public decimal ProductSalePrice { get; set; }
+        public decimal ProductSalePrice_Month { get; set; }
         public decimal ProductInsuranceRate { get; set; }
         public decimal PriceInclInsuranceAndVat { get; set; }
         public string Fabricate_Name { get; set; }

@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentModel> _equipmentModelsRepository;
         private readonly IDBRepository<EquipmentType> _equipmentTypesRepository;
         private readonly IDBRepository<EquipmentCategory> _equipmentCategoriesRepository;
+        private readonly IDBRepository<EventType> _eventTypesRepository;
         private readonly IDeviationServices _deviationServices;
         public EquipmentSensorServices(IConfiguration configuration, string dbName)
         {
@@ -29,6 +30,7 @@ namespace Avalia.Urdal.API.Services
             _equipmentModelsRepository = new DBRepository<EquipmentModel>(configuration, dbName);
             _equipmentTypesRepository = new DBRepository<EquipmentType>(configuration, dbName);
             _equipmentCategoriesRepository = new DBRepository<EquipmentCategory>(configuration, dbName);
+            _eventTypesRepository = new DBRepository<EventType>(configuration, dbName);
             _deviationServices = new DeviationServices(configuration, dbName);
         }
 
@@ -89,9 +91,15 @@ namespace Avalia.Urdal.API.Services
                 if ((equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= sensorReadingData.temperature)
                     || (equipmentObj.MinTemperature != null && equipmentObj.MinTemperature >= sensorReadingData.temperature))
                 {
+                    var deviationTypeObj = await _eventTypesRepository.GetSingle(x => x.IsDeviation == true);
+                    if (deviationTypeObj == null)
+                    {
+                        deviationTypeObj = await _eventTypesRepository.GetSingle(x => x.Id > 0);
+                    }
+
                     Event deviation = new Event();
                     deviation.EquipmentId = equipmentObj.Id;
-                    deviation.Type = Constants.EVENT_TYPE_DEVIATION;
+                    deviation.Type = deviationTypeObj != null ? deviationTypeObj.Id : 0;
                     deviation.Title = equipmentObj.Machine;
                     deviation.Date = sensorData.DateOn;
                     deviation.ModifiedAt = DateTime.Now;

@@ -14,6 +14,7 @@
         public decimal OnStock { get; set; }
         public decimal? Counted { get; set; }
         public decimal? SalesPrice { get; set; }
+        public decimal? CostPrice { get; set; }
         public string SupplierArticleNumber { get; set; }
         public string AlternativeProductNumber_1 { get; set; }
         public string AlternativeProductNumber_2 { get; set; }

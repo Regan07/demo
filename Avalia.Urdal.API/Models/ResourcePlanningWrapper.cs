@@ -17,6 +17,12 @@ namespace Avalia.Urdal.API.Models
         public string DistrictSearch { get; set; }
     }
 
+    public class CalendarView
+    {
+        public List<ResourcePlanningViewModel> OrdersView { get; set; }
+        public List<Appointment> AppointmentsView { get; set; }
+    }
+
     public class ResourcePlanningViewModel : ResourcePlanning
     {
         public string Comments { get; set; }
@@ -54,6 +60,8 @@ namespace Avalia.Urdal.API.Models
 
     public class EquipmentResourceViewFilter
     {
+        public string Search { get; set; }
+        public bool SortDescending { get; set; }
         public DateTime Start { get; set; }
         public DateTime End { get; set; }
         public List<int> Equipments { get; set; }
@@ -86,5 +94,11 @@ namespace Avalia.Urdal.API.Models
         public string OrderTypeName { get; set; }
         public string ResponsibleName { get; set; }
         public string ProjectLeaderName { get; set; }
+    }
+
+    public class RentalCalendarView
+    {
+        public IEnumerable<OrderWithRentalEquipments> RentalOrders { get; set; }
+        public IEnumerable<EquipmentViewForRental> Equipments { get; set; }
     }
 }

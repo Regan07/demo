@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -17,25 +17,25 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-
-    public class ToDoListTypeController : ControllerBase
+    public class EventTypesController : ControllerBase
     {
-        private readonly IDBRepository<ToDoList> _toDoList;
-        public ToDoListTypeController(IDBRepository<ToDoList> toDoList)
+
+        private readonly IDBRepository<EventType> _commonManipulations;
+        public EventTypesController(IDBRepository<EventType> commonManipulations)
         {
-            _toDoList = toDoList;
+            _commonManipulations = commonManipulations;
         }
+
         [HttpGet]
-        public async Task<IEnumerable<ToDoList>> Get()
+        public async Task<IEnumerable<EventType>> Get()
         {
-            var result = await _toDoList.GetAll();
-            return result.OrderBy(x => x.Title);
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<ToDoList>> Get(int id)
+        public async Task<ActionResult<EventType>> Get(int id)
         {
-            var obj = await _toDoList.GetById(id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 return obj;
@@ -50,27 +50,30 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
-            [FromServices] IPDOData<ToDoList> pDOData, PDOQuery query)//, Query query
+            [FromServices] IPDOData<EventType> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
         }
 
         [HttpPost]
-        public async Task<ActionResult<ToDoList>> Post(ToDoList obj)
+        public async Task<ActionResult<EventType>> Post(EventType obj)
         {
-            var newObj = await _toDoList.Add(obj);
+            var newObj = await _commonManipulations.Add(obj);
             await UpdateDefaultListItem(newObj);
+
+            newObj = await _commonManipulations.Update(newObj);
+
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<ToDoList>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<EventType>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
-            var obj = await _toDoList.GetById(id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                var newObj = await _toDoList.Update(obj, parameters);
+                var newObj = await _commonManipulations.Update(obj, parameters);
                 await UpdateDefaultListItem(newObj);
                 return newObj;
             }
@@ -83,10 +86,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {
-            var obj = await _toDoList.GetById(id);
+            var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return await _toDoList.Delete(obj);
+                return await _commonManipulations.Delete(obj);
             }
             else
             {
@@ -100,7 +103,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _toDoList.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                bool IsInternalSelected = await _commonManipulations.GetSingle(x => x.IsInternal == true && ids.ids.Contains(x.Id)) != null;
+                if (IsInternalSelected)
+                {
+                    throw new Exception("Can't able to delete Internal status.");
+                }
+                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else
             {
@@ -108,18 +116,18 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task UpdateDefaultListItem(ToDoList obj)
+        private async Task UpdateDefaultListItem(EventType obj)
         {
             if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
-                var allRecords = await _toDoList.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
+                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault != null && (bool)x.IsDefault);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)
                     {
                         var param = new Dictionary<string, object>();
                         param.Add(nameof(item.IsDefault).ToLower(), false);
-                        await _toDoList.Update(item, param);
+                        await _commonManipulations.Update(item, param);
                     }
                 }
             }

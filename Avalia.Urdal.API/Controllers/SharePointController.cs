@@ -759,7 +759,7 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [HttpGet]
+        [HttpPost]
         [Route("create_digital_sign")]
         public async Task<ActionResult<VismaSignDocumentViewModel>> CreateDigitalSignature(
             [FromServices] IVismaSignServices vismaSignServices,

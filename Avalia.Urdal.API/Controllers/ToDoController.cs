@@ -149,6 +149,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedDate = DateTime.Now;
+            obj.UpdatedBy = obj.CreatedBy;
+            obj.UpdatedDate = DateTime.Now;
             obj.ReminderMe = false;
             obj.IsReminderSent = false;
             obj.AddToMyDay = false;

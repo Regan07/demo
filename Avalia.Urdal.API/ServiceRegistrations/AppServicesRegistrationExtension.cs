@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.ReportServices.Interfaces;
 using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Calendar;
 using Avalia.Urdal.API.Services.Charts;
 using Avalia.Urdal.API.Services.CoBuilder;
 using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
@@ -77,6 +78,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IFikenServices, FikenServices>();
             services.AddScoped<IDuettServices, DuettServices>();
             services.AddScoped<ICordelServices, CordelServices>();
+            services.AddScoped<IVismaServices, VismaServices>();
+            services.AddScoped<IVismaSignServices, VismaSignServices>();
 
             //document management related
             services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
@@ -99,8 +102,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IStockServices, StockServices>();
             services.AddScoped<IWarehouseServices, WarehouseServices>();
             services.AddScoped<ICCSheetServices, CCSheetServices>();
-
-            services.AddScoped<IVismaServices, VismaServices>();
 
             services.AddScoped<IBinServices, BinServices>();
 
@@ -131,6 +132,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICurrencyServices, CurrencyServices>();
 
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
+            services.AddScoped<ICalendarServices, CalendarServices>();
 
             services.AddScoped<IWebhookServices, WebhookServices>();
         }

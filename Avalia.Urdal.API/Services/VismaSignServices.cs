@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Newtonsoft.Json;
 using System;
@@ -17,8 +18,8 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly ILoggerManager _logger;
         private readonly string _baseUrl = "https://sign.visma.net";
-        private readonly string _clientId = ""; // uuid
-        private readonly string _secret = ""; // in base64
+        private readonly string _clientId = "75fbe28a-81ae-48af-9a3c-435a74b3fd05"; // uuid
+        private readonly string _secret = "vPXvK1sPK6UPGDqHp8cTpDGV7qm4g5fSsqJX9W8ONgp0PgQrA0yHywhXBlbvjd29zRYERPHXDENOz/vMwA1cjg=="; // in base64
         private HttpClient client = new HttpClient();
         private HashAlgorithm _macHash;
         private HashAlgorithm _contentHash;
@@ -27,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         public VismaSignServices(ILoggerManager logger)
         {
             _logger = logger;
+            var plainTextBytes = System.Text.Encoding.UTF8.GetBytes(_secret);
             _macHash = new HMACSHA512(Convert.FromBase64String(_secret));
             _contentHash = new MD5CryptoServiceProvider();
         }
@@ -43,13 +45,14 @@ namespace Avalia.Urdal.API.Services
             var payload = new VismaSignDocumentCreateModel() { document = document };
             var body = JsonConvert.SerializeObject(payload);
             var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/api/v1/document/");
-            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+            request.Content = new StringContent("{\"document\":{\"name\":\"C# Test document\"}}", Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
 
             var response = await client.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
             {
+                var test = await response.Content.ReadAsStringAsync();
                 throw new Exception("Document create failed");
             }
 

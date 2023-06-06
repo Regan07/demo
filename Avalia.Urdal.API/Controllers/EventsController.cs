@@ -33,6 +33,8 @@ namespace Avalia.Urdal.API.Controllers
     public class EventsController : ControllerBase
     {
         private readonly IDBRepository<Event> _dBRepository;
+        private readonly IDBRepository<EventStatusList> _eventStatusListRepository;
+        private readonly IDBRepository<EventType> _eventTypeRepository;
         private readonly IDBRepository<EventLocation> _eventLocationRepository;
         private readonly IDBRepository<EventCategory> _eventCategoryRepository;
         private readonly IDBRepository<EventNotificationSetting> _notificationSettingRepository;
@@ -44,6 +46,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IErrorTrackerService _errorTrackerService;
         private readonly IDeviationServices _deviationServices;
         public EventsController(IDBRepository<Event> dBRepository,
+            IDBRepository<EventStatusList> eventStatusListRepository,
+            IDBRepository<EventType> eventTypeRepository,
             IDBRepository<EventNotificationSetting> notificationSettingRepository,
             IDBRepository<Order> orderRepository,
             IConfiguration configuration,
@@ -56,6 +60,8 @@ namespace Avalia.Urdal.API.Controllers
             IDeviationServices deviationServices)
         {
             _configuration = configuration;
+            _eventStatusListRepository = eventStatusListRepository;
+            _eventTypeRepository = eventTypeRepository;
             _eventLocationRepository = eventLocationRepository;
             _eventCategoryRepository = eventCategoryRepository;
             _orderRepository = orderRepository;
@@ -165,10 +171,8 @@ namespace Avalia.Urdal.API.Controllers
                     IEnumerable<Event> events = new List<Event>();
                     if (requestModel.Ids.Count == 0) events = await _dBRepository.GetAll();
                     else events = await _dBRepository.GetMultiple(x => requestModel.Ids.Contains(x.Id));
-                    var locations = await _eventLocationRepository.GetAll();
-                    var categories = await _eventCategoryRepository.GetAll();
-                    var tempPath = deviationServices.GenerateXlsx(events, categories, locations);
-                    return Path.GetFileName(tempPath);
+                    var xlsxPath = await deviationServices.GenerateXlsx(events);
+                    return Path.GetFileName(xlsxPath);
 
                 }
                 if (requestModel.FileType == "pdf_with_attachment")
@@ -256,8 +260,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public async Task<IEnumerable<EventViewModel>> Filter([FromServices] IMapper mapper,
-                                        EventFilterWrapper filter)
+        public async Task<IEnumerable<EventViewModel>> Filter([FromServices] IMapper mapper, EventFilterWrapper filter)
         {
             var result = new List<EventViewModel>();
             var allEvents = await _dBRepository.GetAll();
@@ -269,41 +272,32 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (filter.Type != 0)
                 {
-                    allEvents = allEvents.Where(x => x.Type == filter.Type).ToList();
+                    allEvents = allEvents.Where(x => x.Type != null && x.Type > 0 && x.Type == filter.Type).ToList();
                 }
                 if (filter.Projectid != 0)
                 {
-                    allEvents = allEvents.Where(x => x.ProjectId == filter.Projectid).ToList();
+                    allEvents = allEvents.Where(x => x.ProjectId != null && x.ProjectId > 0 && x.ProjectId == filter.Projectid).ToList();
                 }
                 if (filter.LocationIds != null && filter.LocationIds.Count > 0)
                 {
-                    allEvents = allEvents.Where(x => (x.LocationId != null && filter.LocationIds.Contains((int)x.LocationId))).ToList();
+                    allEvents = allEvents.Where(x => x.LocationId != null && x.LocationId > 0 && filter.LocationIds.Contains((int)x.LocationId)).ToList();
                 }
                 if (filter.CategoryIds != null && filter.CategoryIds.Count > 0)
                 {
-                    allEvents = allEvents.Where(x => (x.CategoryId != null && filter.CategoryIds.Contains((int)x.CategoryId))).ToList();
+                    allEvents = allEvents.Where(x => x.CategoryId != null && filter.CategoryIds.Contains((int)x.CategoryId)).ToList();
                 }
                 if (filter.Severity != null && filter.Severity.Count > 0)
                 {
-                    allEvents = allEvents.Where(x => (x.Severity != null && filter.Severity.Contains((int)x.Severity))).ToList();
+                    allEvents = allEvents.Where(x => x.Severity != null && filter.Severity.Contains((int)x.Severity)).ToList();
                 }
                 if (filter.ResponsibleIds != null && filter.ResponsibleIds.Count > 0)
                 {
-                    allEvents = allEvents.Where(x => (filter.ResponsibleIds.Contains(x.Responsible ?? 0))).ToList();
+                    allEvents = allEvents.Where(x => filter.ResponsibleIds.Contains(x.Responsible ?? 0)).ToList();
                 }
                 if (filter.BuildingId != 0)
                 {
                     allEvents = allEvents.Where(x => x.BuildingId != null && x.BuildingId == filter.BuildingId).ToList();
                 }
-                /*if (filter.Deadline != null)
-                {
-                    allEvents = allEvents.Where(x => (x.Deadline != null && x.Deadline.Value.Date >= filter.Deadline.Value.Date  && x.Deadline.Value.Date <= filter.DeadlineTo.Value.Date  )).ToList();
-                }
-                if (filter.Deadline != null && filter.Deadline.ToString() != "01-01-0001 00:00:00" && filter.DeadlineTo == null )
-                {
-                    allEvents = allEvents.Where(x => (x.Date != null && x.Deadline.Value.Date == filter.Deadline.Value.Date)).ToList();
-                }*/
-
             }
             allEvents = allEvents.OrderBy(x => x.Sort_Order);
             var allEventsList = allEvents.ToList();
@@ -312,12 +306,16 @@ namespace Avalia.Urdal.API.Controllers
                 var orders = await _orderRepository.GetAll();
                 var eventLocations = await _eventLocationRepository.GetAll();
                 var eventCategories = await _eventCategoryRepository.GetAll();
+                var eventTypes = await _eventTypeRepository.GetAll();
+                var statusList = await _eventStatusListRepository.GetAll();
                 allEventsList.ForEach(x =>
                 {
                     EventViewModel eventView = mapper.Map<EventViewModel>(x);
                     eventView.Order_Number = orders.FirstOrDefault(y => y.Id == x.ProjectId)?.Number.ToString();
-                    eventView.EventCategory_Name = eventCategories.FirstOrDefault(y => y.Id == x.CategoryId)?.Name;
-                    eventView.Eventlocation_Name = eventLocations.FirstOrDefault(y => y.Id == x.LocationId)?.Name;
+                    eventView.Type_Name = x.Type != null && x.Type > 0 ? eventTypes.FirstOrDefault(y => y.Id == x.Type)?.Name : string.Empty;
+                    eventView.Status_Name = x.Status != null && x.Status > 0 ? statusList.FirstOrDefault(y => y.Id == x.Status)?.Name : string.Empty;
+                    eventView.Category_Name = x.CategoryId != null && x.CategoryId > 0 ? eventCategories.FirstOrDefault(y => y.Id == x.CategoryId)?.Name : string.Empty;
+                    eventView.Location_Name = x.LocationId != null && x.LocationId > 0 ? eventLocations.FirstOrDefault(y => y.Id == x.LocationId)?.Name : string.Empty;
                     result.Add(eventView);
                 });
             }

@@ -16,6 +16,11 @@ namespace Avalia.Urdal.API.Models.Production
 
         public string SaleOrderCustomerName { get; set; }
         public string SaleOrderNumber { get; set; }
+        public string SaleOrderSharepointId { get; set; }
+        public int? SaleOrderResponsibleId { get; set; }
+        public string SaleOrderParticipants { get; set; }
+        public int? SaleOrderProjectLeadId { get; set; }
+        public int? SaleOrderStatus { get; set; }
     }
 
     public class ProductionItem

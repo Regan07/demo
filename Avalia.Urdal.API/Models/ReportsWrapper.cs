@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
@@ -20,6 +21,30 @@ namespace Avalia.Urdal.API.Models
     }
 
     public class ShareOfferReportModel : ReportsOfferRequestModel
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+        public bool IsLandscape { get; set; }
+    }
+
+    public class DrainFillReportsResult : DrainFill
+    {
+        public string UserName { get; set; }
+        public string DrainProduct_Name { get; set; }
+        public string FillProduct_Name { get; set; }
+    }
+
+    public class DrainFillReportsRequest
+    {
+        public DateTime? FromDate { get; set; }
+        public DateTime? TillDate { get; set; }
+        public List<int> ProductIds { get; set; }
+        public int? UserId { get; set; }
+        public int? DrainFillType { get; set; }
+    }
+
+    public class DrainFillReportsShareModel : DrainFillReportsRequest
     {
         public List<string> To { get; set; }
         public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both

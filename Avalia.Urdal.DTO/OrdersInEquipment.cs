@@ -48,6 +48,7 @@ namespace Avalia.Urdal.DTO
         public string ModelName { get; set; }
         public string Barcode { get; set; }
         public decimal Total { get; set; }
+        public bool? IsInvoiced { get; set; }
     }
 
     public class OrderEquipmentRentalPaginationRequest : PaginationRequestIntegration
