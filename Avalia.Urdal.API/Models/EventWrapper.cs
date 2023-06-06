@@ -8,14 +8,13 @@ namespace Avalia.Urdal.API.Models
     {
         public int Status { get; set; }
     }
-    public class EventReportRequestModel
+    public class EventsExportModel : EventFilterWrapper
     {
-        public List<int> Ids { get; set; }
         public string FileType { get; set; }
         public HtmlContentModel PdfContent { get; set; }
     }
 
-    public class ShareEventReportModel : EventReportRequestModel
+    public class ShareEventReportModel : EventsExportModel
     {
         public List<string> To { get; set; }
         public string Body { get; set; }
@@ -41,6 +40,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Deadline { get; set; }
         public DateTime? DeadlineTo { get; set; }
         public List<int> ResponsibleIds { get; set; }
+        public List<int> Ids { get; set; }
         public int Type { get; set; }
         public int Projectid { get; set; }
         public int BuildingId { get; set; }
