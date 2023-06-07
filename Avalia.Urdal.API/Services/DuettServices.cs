@@ -183,8 +183,17 @@ namespace Avalia.Urdal.API.Services
             duettVoucher = new List<DuettVoucher>();
             var duettVoucherItem = new DuettVoucher();
             duettVoucherItem.voucherNumber = null;// invoice.Number;
-            duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
-            duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
+            if(invoice.Invoice_Date != null)
+            {
+                duettVoucherItem.voucherDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
+                duettVoucherItem.voucherYear = Convert.ToInt32(invoice.Invoice_Date.Value.ToString("yyyy"));
+            }
+            else
+            {
+                duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
+                duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
+            }
+
             duettVoucherItem.lockVoucher = true;
             duettVoucherItem.config = new DuettVoucherConfig()
             {
