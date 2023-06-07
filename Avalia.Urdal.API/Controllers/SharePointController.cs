@@ -765,27 +765,27 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IVismaSignServices vismaSignServices,
             VismaSignPostModel model)//file id
         {
-            var filePath = await _sharePointGraphServices.DownloadFile(model.SharepointId);
+            /*var filePath = await _sharePointGraphServices.DownloadFile(model.SharepointId);
             if (System.IO.File.Exists(filePath))
             {
-                var documentUri = await vismaSignServices.DocumentCreate(model.Document);
 
-                if (!string.IsNullOrEmpty(documentUri))
+            }*/
+            var documentUri = await vismaSignServices.DocumentCreate(model.Document);
+
+            /*if (!string.IsNullOrEmpty(documentUri))
+            {
+                if (model.Invites != null && model.Invites.Count > 0)
                 {
-                    if (model.Invites != null && model.Invites.Count > 0)
-                    {
-                        var invitees = await vismaSignServices.DocumentAddInvitations(documentUri, model.Invites);
-                    }
-
-                    // upload documnet 
-                    await vismaSignServices.DocumentAddFile(documentUri, filePath);
-
-                    var documentObj = await vismaSignServices.DocumentGet(documentUri);
-
-                    return documentObj;
+                    var invitees = await vismaSignServices.DocumentAddInvitations(documentUri, model.Invites);
                 }
 
-            }
+                // upload documnet 
+                await vismaSignServices.DocumentAddFile(documentUri, filePath);
+
+                var documentObj = await vismaSignServices.DocumentGet(documentUri);
+
+                return documentObj;
+            }*/
 
             return null;
         }
