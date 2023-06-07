@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services.Interface
     {
         Task<List<EventChartResultPerCategory>> GetDeviationChartResultPerCategories(EventChartFilter filter);
         Task<List<EventChartResultPerLocation>> GetDeviationChartResultPerLocations(EventChartFilter filter);
-        Task<string> CreateReport(Event eventObj, string firstFilePath);
-        Task<string> GenerateXlsx(IEnumerable<Event> records);
+        Task<string> CreateReport(EventViewModel eventObj, string firstFilePath);
+        Task<string> GenerateXlsx(IEnumerable<EventViewModel> records);
     }
 }
