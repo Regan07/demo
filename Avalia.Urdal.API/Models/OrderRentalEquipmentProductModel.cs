@@ -38,6 +38,7 @@ namespace Avalia.Urdal.API.Models
         public string OrderParticipants { get; set; }
         public int? OrderProjectLeadId { get; set; }
         public int? OrderStatus { get; set; }
+        public string OrderCustomerEmail { get; set; }
         public int CustomerId { get; set; }
         public string CustomerName { get; set; }
         public DateTime? StartDate { get; set; }
