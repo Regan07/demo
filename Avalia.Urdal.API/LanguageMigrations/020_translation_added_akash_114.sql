@@ -1281,3 +1281,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'drain
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'drainfill', N'drainFillType', N'Drain/Fill type', N'Drain/Fill type', N'Drain/Fill type', N'Drain/Fill type')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'setCurrentUserAsResponsible')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'setCurrentUserAsResponsible', N'Set logged in user as responsible', N'Set logged in user as responsible', N'Set logged in user as responsible', N'Set logged in user as responsible')
+END;
