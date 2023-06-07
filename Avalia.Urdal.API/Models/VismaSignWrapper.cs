@@ -62,9 +62,9 @@ namespace Avalia.Urdal.API.Models
     public class VismaSignDocument
     {
         public string name { get; set; }
+        public string invitations_valid_until { get; set; }
         //public string category_uuid { get; set; }
         //public string category { get; set; }
-        //public string invitations_valid_until { get; set; }
         //public VismaSignAutomaticReminders automatic_reminders { get; set; }
     }
 

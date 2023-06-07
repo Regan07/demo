@@ -759,10 +759,32 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [HttpPost]
-        [Route("create_digital_sign")]
-        public async Task<ActionResult<VismaSignDocumentViewModel>> CreateDigitalSignature(
+
+        [HttpGet]
+        [Route("get_visma_sign/{id}")]
+        public async Task<ActionResult<VismaSignDocumentViewModel>> GetVismaSignatureInfo(
             [FromServices] IVismaSignServices vismaSignServices,
+            [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
+            string sharepointId)//file id{
+        {
+            if (!string.IsNullOrEmpty(sharepointId))
+            {
+                var signExists = await vismaSignTrackRepo.GetSingle(x => x.FilePath == sharepointId);
+                if (signExists != null)
+                {
+                    var documentObj = await vismaSignServices.DocumentGet(signExists.DocumentId);
+                    return documentObj;
+                }
+            }
+
+            return null;
+        }
+
+        [HttpPost]
+        [Route("create_visma_sign")]
+        public async Task<ActionResult<VismaSignDocumentViewModel>> CreateVismaSignature(
+            [FromServices] IVismaSignServices vismaSignServices,
+            [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
             VismaSignPostModel model)//file id
         {
             var filePath = await _sharePointGraphServices.DownloadFile(model.SharepointId);
@@ -781,6 +803,22 @@ namespace Avalia.Urdal.API.Controllers
                     await vismaSignServices.DocumentAddFile(documentId, filePath);
 
                     var documentObj = await vismaSignServices.DocumentGet(documentId);
+                    if (documentObj != null)
+                    {
+                        var signTrack = await vismaSignTrackRepo.GetSingle(x => x.FilePath == model.SharepointId);
+                        if (signTrack == null) signTrack = new VismaSignTrack();
+
+                        signTrack.FilePath = model.SharepointId;
+                        signTrack.DocumentId = documentObj.uuid;
+
+                        if (signTrack.Id == 0)
+                        {
+                            await vismaSignTrackRepo.Add(signTrack);
+                        } else
+                        {
+                            await vismaSignTrackRepo.Update(signTrack);
+                        }
+                    }
 
                     return documentObj;
                 }

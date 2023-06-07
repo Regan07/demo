@@ -38,10 +38,7 @@ namespace Avalia.Urdal.API.Services
         {
 
             var body = JsonConvert.SerializeObject(new VismaSignDocumentCreateModel() { document = document });
-            var request = new HttpRequestMessage(
-               HttpMethod.Post,
-               _baseUrl + "/api/v1/document/"
-           );
+            var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/api/v1/document/");
 
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);

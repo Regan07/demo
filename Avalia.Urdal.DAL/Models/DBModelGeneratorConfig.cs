@@ -4742,6 +4742,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaSignTrack table.
+    /// </summary>
+    [Table("VismaSignTrack", Schema = "dbo")]
+    public partial class VismaSignTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DocumentId { get; set; }
+        public virtual string FilePath { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderType table.
     /// </summary>
     [Table("OrderType", Schema = "dbo")]
