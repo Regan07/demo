@@ -28,7 +28,7 @@
 		<div class="container-fluid" id="firstPage">
 			<div class="col-xs-12 mt-8 mb-4">
 				<div>
-				    <img width="375" src="{{Report_Logo}}">
+				    <img width="190" src="{{Report_Logo}}">
 				</div>
 			</div>
 		</div>

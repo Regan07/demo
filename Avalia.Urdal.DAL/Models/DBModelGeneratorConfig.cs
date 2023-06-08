@@ -403,6 +403,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaSignConfiguration table.
+    /// </summary>
+    [Table("VismaSignConfiguration", Schema = "dbo")]
+    public partial class VismaSignConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the SharePointSetting table.
     /// </summary>
     [Table("SharePointSetting", Schema = "dbo")]
@@ -4742,6 +4755,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaSignTrack table.
+    /// </summary>
+    [Table("VismaSignTrack", Schema = "dbo")]
+    public partial class VismaSignTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DocumentId { get; set; }
+        public virtual string FilePath { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OrderType table.
     /// </summary>
     [Table("OrderType", Schema = "dbo")]
@@ -4760,6 +4786,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsRental { get; set; }
         public virtual string AvailableOrderTabs { get; set; }
         public virtual bool? HasNextServiceCalculation { get; set; }
+        public virtual bool? SetCurrentUserAsResponsible { get; set; }
     }
 
     /// <summary>

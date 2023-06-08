@@ -96,6 +96,7 @@ namespace Avalia.Urdal.API.Controllers
                     foreach (var item in orderOverviews)
                     {
                         item.Qty = newObj.Qty != null ? (decimal)newObj.Qty : 0;
+                        item.To_Invoice = item.Qty;
                         item.Base_Price = newObj.PriceExVat ?? 0;
                         item.Net_Price = newObj.PriceExVat ?? 0;
                         item.Comments = newObj.Comments;
