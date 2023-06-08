@@ -63,9 +63,9 @@ namespace Avalia.Urdal.API.Models
     {
         public string name { get; set; }
         public string invitations_valid_until { get; set; }
+        public VismaSignAutomaticReminders automatic_reminders { get; set; }
         //public string category_uuid { get; set; }
         //public string category { get; set; }
-        //public VismaSignAutomaticReminders automatic_reminders { get; set; }
     }
 
     public class VismaSignAutomaticReminders
@@ -85,14 +85,14 @@ namespace Avalia.Urdal.API.Models
         public string name { get; set; }
         public string language { get; set; }
         public string sms { get; set; }
-        public bool sign_as_organization { get; set; }
         public string signature_type { get; set; } // Optional, "strong" or "hand"
-        // public VismaSignMessages messages { get; set; }
+        public bool document_read { get; set; }
+        public bool sign_as_organization { get; set; }
+        public VismaSignInviteOrder order { get; set; }
+        public VismaSignMessages messages { get; set; }
         // public bool show_identifier_in_signature { get; set; }
         // public bool attachment_read { get; set; }
-        // public bool document_read { get; set; }
         // public VismaSignInviter inviter { get; set; }
-        // public VismaSignInviteOrder order { get; set; }
         // public string authorization_type_default { get; set; }
         // public string identifier_type { get; set; }
         // public string identifier { get; set; }
