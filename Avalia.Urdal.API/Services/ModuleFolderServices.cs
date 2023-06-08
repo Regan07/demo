@@ -816,7 +816,7 @@ namespace Avalia.Urdal.API.Services
                             // Duration
                             string appointStartsAt = string.IsNullOrEmpty(obj.StartAt) ? "00:00" : obj.StartAt;
                             string appointEndsAt = string.IsNullOrEmpty(obj.EndAt) ? "23:00" : obj.EndAt;
-                            string appointmentDate = obj.StartDate.Value.Date.ToString("dd/MM/yyyy");
+                            string appointmentDate = obj.StartDate.Value.Date.ToString("dd-MM-yyyy");
                             var startDateTime = DateTime.ParseExact(appointmentDate + " " + appointStartsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
                             var endDateTime = DateTime.ParseExact(appointmentDate + " " + appointEndsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
                             TimeSpan timeSpan = endDateTime - startDateTime;
