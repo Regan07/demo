@@ -184,6 +184,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaSignTrack table.
+    /// </summary>
+    [Table("VismaSignTrack", Schema = "dbo")]
+    public partial class VismaSignTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DocumentId { get; set; }
+        public virtual string FilePath { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductEarningGroup table.
     /// </summary>
     [Table("ProductEarningGroup", Schema = "dbo")]
@@ -214,6 +227,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaSignConfiguration table.
+    /// </summary>
+    [Table("VismaSignConfiguration", Schema = "dbo")]
+    public partial class VismaSignConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the AutoGenerateNumber table.
     /// </summary>
     [Table("AutoGenerateNumber", Schema = "dbo")]
@@ -240,20 +266,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string GroupIds { get; set; }
         public virtual decimal? PercentageValue { get; set; }
     }
-
-    /// <summary>
-    /// A class which represents the SystemCustomization table.
-    /// </summary>
-    [Table("SystemCustomization", Schema = "dbo")]
-    public partial class SystemCustomization
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Key { get; set; }
-        public virtual string Value { get; set; }
-    }
-
 
     /// <summary>
     /// A class which represents the ToDo table.
@@ -400,19 +412,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Position { get; set; }
         public virtual bool? IsOpen { get; set; }
         public virtual bool? IsClosed { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the VismaSignConfiguration table.
-    /// </summary>
-    [Table("VismaSignConfiguration", Schema = "dbo")]
-    public partial class VismaSignConfiguration
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string ClientId { get; set; }
-        public virtual string ClientSecret { get; set; }
     }
 
     /// <summary>
@@ -793,6 +792,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
         public virtual string Reminder { get; set; }
+        public virtual bool IsReminderSent { get; set; }
     }
 
     /// <summary>
@@ -1244,6 +1244,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Equipment_Default_ServiceInterval { get; set; }
         public virtual bool? HasLabelPrintingOnProduct { get; set; }
         public virtual string RentalCalendarColumns { get; set; }
+        public virtual string Timezone { get; set; }
+        public virtual bool? HaveOutlookEventSync { get; set; }
     }
 
     /// <summary>
@@ -3389,7 +3391,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CreateDeviationForBattery { get; set; }
         public virtual int? Pnr { get; set; }
         public virtual string CustomerReferenceNumber { get; set; }
-}
+    }
 
     /// <summary>
     /// A class which represents the ReturnProduction table.
@@ -3521,6 +3523,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual int? Offer_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SystemCustomization table.
+    /// </summary>
+    [Table("SystemCustomization", Schema = "dbo")]
+    public partial class SystemCustomization
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Key { get; set; }
+        public virtual string Value { get; set; }
     }
 
     /// <summary>
@@ -4019,6 +4034,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool Exported_For_Uni { get; set; }
         public virtual string Your_Contact { get; set; }
         public virtual string Tasks_Performed { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the OutlookEventReference table.
+    /// </summary>
+    [Table("OutlookEventReference", Schema = "dbo")]
+    public partial class OutlookEventReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string OutlookEventId { get; set; }
+        public virtual string Organizer { get; set; }
+        public virtual string Attendees { get; set; }
+        public virtual string MeetingUrl { get; set; }
     }
 
     /// <summary>
@@ -4755,19 +4787,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the VismaSignTrack table.
-    /// </summary>
-    [Table("VismaSignTrack", Schema = "dbo")]
-    public partial class VismaSignTrack
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string DocumentId { get; set; }
-        public virtual string FilePath { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the OrderType table.
     /// </summary>
     [Table("OrderType", Schema = "dbo")]
@@ -4786,6 +4805,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsRental { get; set; }
         public virtual string AvailableOrderTabs { get; set; }
         public virtual bool? HasNextServiceCalculation { get; set; }
+        public virtual bool? SyncToOutlookCalendar { get; set; }
         public virtual bool? SetCurrentUserAsResponsible { get; set; }
     }
 
