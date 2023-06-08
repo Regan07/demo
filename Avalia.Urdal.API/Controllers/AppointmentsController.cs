@@ -177,8 +177,8 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var mappedSavedModel = CommonHelper.Clone(obj);
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                bool isDifferent = CheckDiscrepancy(mappedSavedModel, newObj);
-                if (isDifferent)
+                HasAppointmentUpdate hasAppointmentUpdate = CheckDiscrepancy(mappedSavedModel, newObj);
+                if (hasAppointmentUpdate.HasDiscrepancy)
                 {
                     // Call Appointment updated Event!
                     await calendarServices.SendNotificationOfAppointment(newObj, Constants.APPOINTMENT_UPDATED);
@@ -187,6 +187,10 @@ namespace Avalia.Urdal.API.Controllers
                 var updateDataModel = CommonHelper.Clone(newObj);
                 updateDataModel.UpdatedOn = DateTime.Now;
                 updateDataModel.UpdatedBy = authServices.GetUserId();
+                if (hasAppointmentUpdate.IsTimeModified)
+                {
+                    updateDataModel.IsReminderSent = false;
+                }
                 updateDataModel = await _commonManipulations.Update(updateDataModel);
                 return updateDataModel;
             }
@@ -224,11 +228,12 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        public static bool CheckDiscrepancy<T>(T model1, T model2)
+        public static HasAppointmentUpdate CheckDiscrepancy<T>(T model1, T model2)
         {
+            HasAppointmentUpdate hasAppointmentUpdate = new HasAppointmentUpdate();
             if (model1 == null || model2 == null)
             {
-                return false;
+                return hasAppointmentUpdate;
             }
 
             Type type = typeof(T);
@@ -236,6 +241,23 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (PropertyInfo property in properties)
             {
+                Appointment toBeUpdated = (Appointment)(object)model2;
+                if (toBeUpdated.IsReminderSent && property.Name == "StartDate" || property.Name == "StartAt")
+                {
+                    Appointment savedModel = (Appointment)(object)model1;
+
+                    // check if the startdate/startat changed, if yes set IsReminderSent to false!
+                    string savedDate = savedModel.StartDate.Value.Date.ToString("dd-MM-yyyy");
+                    string toBeSavedDate = savedModel.StartDate.Value.Date.ToString("dd-MM-yyyy");
+
+                    string savedTime = savedModel.StartAt;
+                    string toBeSavedTime = toBeUpdated.StartAt;
+                    if ((savedDate != toBeSavedDate) || (savedTime != toBeSavedTime))
+                    {
+                        hasAppointmentUpdate.IsTimeModified = true;
+                    }
+                }
+
                 if (property.Name != "UpdatedOn" && property.Name != "UpdatedBy")
                 {
                     object value1 = property.GetValue(model1);
@@ -243,11 +265,12 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (!Equals(value1, value2))
                     {
-                        return true;
+                        hasAppointmentUpdate.HasDiscrepancy = true;
+                        return hasAppointmentUpdate;
                     }
                 }
             }
-            return false;
+            return hasAppointmentUpdate;
         }
     }
 }
