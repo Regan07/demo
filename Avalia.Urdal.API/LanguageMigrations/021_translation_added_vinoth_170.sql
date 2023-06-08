@@ -1550,3 +1550,35 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipmentRental', N'pricePerMonth', N'Price per month', N'Price per month', N'Price per month', N'Price per month')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'emailNotRegisterMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value])
+    VALUES
+    (N'invoice', N'emailNotRegisterMsg',
+    N'Email is not registered. Invoice cannot be sent. Please add email or download manually after it has been generated.',
+    N'Email is not registered. Invoice cannot be sent. Please add email or download manually after it has been generated.',
+    N'Email is not registered. Invoice cannot be sent. Please add email or download manually after it has been generated.',
+    N'Email is not registered. Invoice cannot be sent. Please add email or download manually after it has been generated.'
+    )
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'sendBy')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'sendBy', N'Send by', N'Send by', N'Send by', N'Send by')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'ehfOrEmail')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'ehfOrEmail', N'EHF / Email', N'EHF / Email', N'EHF / Email', N'EHF / Email')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'ehf')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'ehf', N'EHF', N'EHF', N'EHF', N'EHF')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'email')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'email', N'Email', N'Epost', N'Email', N'Email')
+END;

@@ -242,7 +242,8 @@ namespace Avalia.Urdal.API.Services
                                     equipment.OrderParticipants = orderObj.Participant;
                                     equipment.OrderProjectLeadId = orderObj.ProjectLead_Id;
                                     equipment.OrderStatus = orderObj.Status;
-
+                                    equipment.OrderCustomerEmail = orderObj.CustomerEmail;
+                                    equipment.OrderPaymentMethod = orderObj.PaymentMethod;
                                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
                                     if (customerObj != null)
                                     {
