@@ -761,12 +761,13 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpGet]
-        [Route("get_visma_sign/{id}")]
+        [Route("get_visma_sign/{sharepointId}")]
         public async Task<ActionResult<VismaSignDocumentViewModel>> GetVismaSignatureInfo(
             [FromServices] IVismaSignServices vismaSignServices,
             [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
             string sharepointId)//file id{
         {
+            
             if (!string.IsNullOrEmpty(sharepointId))
             {
                 var signExists = await vismaSignTrackRepo.GetSingle(x => x.FilePath == sharepointId);
