@@ -794,15 +794,16 @@ namespace Avalia.Urdal.API.Controllers
                 var documentId = await vismaSignServices.DocumentCreate(model.Document);
                 if (!string.IsNullOrEmpty(documentId))
                 {
+                    // upload documnet 
+                    await vismaSignServices.DocumentAddFile(documentId, filePath);
+
                     if (model.Invites != null && model.Invites.Count > 0)
                     {
                         var invitees = await vismaSignServices.DocumentAddInvitations(documentId, model.Invites);
                     }
-
-                    // upload documnet 
-                    await vismaSignServices.DocumentAddFile(documentId, filePath);
-
+                    
                     var documentObj = await vismaSignServices.DocumentGet(documentId);
+
                     if (documentObj != null)
                     {
                         var signTrack = await vismaSignTrackRepo.GetSingle(x => x.FilePath == model.SharepointId);

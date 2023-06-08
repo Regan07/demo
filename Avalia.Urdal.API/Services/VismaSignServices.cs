@@ -22,34 +22,38 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<VismaSignConfiguration> _vismaSignConfigurationRepository;
         private HttpClient client = new HttpClient();
 
+
         public VismaSignServices(IVismaSignAPIConfiguration vismaSignAPIConfiguration,
-            IDBRepository<VismaSignConfiguration> vismaSignConfigurationRepository)
+                                IDBRepository<VismaSignConfiguration> vismaSignConfigurationRepository)
         {
             _vismaSignAPIConfiguration = vismaSignAPIConfiguration;
             _vismaSignConfigurationRepository = vismaSignConfigurationRepository;
         }
 
         // Documentation Link
-        // https://sign.visma.net/api/docs/v1/#invite-people-to-sign
         // https://sign.visma.net/api/docs/v1/partners/
-
         // private readonly string _clientId = "75fbe28a-81ae-48af-9a3c-435a74b3fd05"; // uuid
         // private readonly string _secret = "vPXvK1sPK6UPGDqHp8cTpDGV7qm4g5fSsqJX9W8ONgp0PgQrA0yHywhXBlbvjd29zRYERPHXDENOz/vMwA1cjg=="; // in base64
 
         public async Task<string> DocumentCreate(VismaSignDocument document)
         {
+            if (document.invitations_valid_until == null) document.invitations_valid_until = string.Empty;
 
             var body = JsonConvert.SerializeObject(new VismaSignDocumentCreateModel() { document = document });
-            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.ApiUrl + "document/");
+            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + "/api/v1/document/");
 
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
 
             var response = await client.SendAsync(request);
 
+            var responseContent = await response.Content.ReadAsStringAsync();
+
             if (!response.IsSuccessStatusCode)
             {
-                throw new Exception("Document create failed");
+                var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
+
+                throw new Exception("Visma document create failed : " + errorRes.error);
             }
 
             var url = response.Headers.Location.ToString();
@@ -59,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             string id = segments[segments.Length - 1].Trim('/');
 
             return id;
+
         }
 
         public async Task DocumentAddFile(string documentId, string filePath, string filename = null)
@@ -66,8 +71,10 @@ namespace Avalia.Urdal.API.Services
             if (System.IO.File.Exists(filePath))
             {
                 byte[] fileBytes = System.IO.File.ReadAllBytes(filePath);
+
                 string filequeryParam = !string.IsNullOrEmpty(filename) ? $"?filename={HttpUtility.UrlEncode(filename)}" : "";
-                var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.ApiUrl + $"document/{documentId}/files{filequeryParam}");
+                var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}/files{filequeryParam}");
+
 
                 var requestContent = new ByteArrayContent(fileBytes);
                 requestContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
@@ -75,47 +82,55 @@ namespace Avalia.Urdal.API.Services
                 request = await WithAuthHeaders(request);
 
                 var response = await client.SendAsync(request);
+                var responseContent = await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    throw new Exception("Document file add failed");
+                    var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
+
+                    throw new Exception("Visma file adding failed : " + errorRes.error);
                 }
             }
         }
 
         public async Task<string> DocumentAddInvitations(string documentId, List<VismaSignInvite> invites)
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.ApiUrl + $"document/{documentId}/invitations");
+            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}/invitations");
             var body = JsonConvert.SerializeObject(invites);
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
 
             var response = await client.SendAsync(request);
 
+            var responseContent = await response.Content.ReadAsStringAsync();
+
             if (!response.IsSuccessStatusCode)
             {
-                throw new Exception("Document add invitations failed");
+                var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
+
+                throw new Exception("Visma add invitations failed : " + errorRes.error);
             }
 
-            return await response.Content.ReadAsStringAsync();
+            return responseContent;
         }
 
         public async Task<string> DocumentSearch(string query)
         {
-            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.ApiUrl + "document/" + (query != null ? "?" + query : "")));
+            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.BaseUrl + "/api/v1/document/" + (query != null ? "?" + query : "")));
             var response = await client.SendAsync(request);
+            var responseContent = await response.Content.ReadAsStringAsync();
 
             if (!response.IsSuccessStatusCode)
             {
                 throw new Exception("Document search failed");
             }
 
-            return await response.Content.ReadAsStringAsync();
+            return responseContent;
         }
 
         public async Task<VismaSignDocumentViewModel> DocumentGet(string documentId)
         {
-            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.ApiUrl + $"document/{documentId}"));
+            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}"));
             var response = await client.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
@@ -141,7 +156,6 @@ namespace Avalia.Urdal.API.Services
 
             return config;
         }
-
 
         private async Task<HttpRequestMessage> WithAuthHeaders(HttpRequestMessage request)
         {
@@ -175,7 +189,7 @@ namespace Avalia.Urdal.API.Services
                                         ),
                                         request.Content != null ? request.Content.Headers.ContentType.ToString() : "",
                                         request.Headers.Date.GetValueOrDefault(DateTime.UtcNow).ToString("r"),
-                                        request.RequestUri.ToString().Replace(_vismaSignAPIConfiguration.ApiUrl, "")
+                                        request.RequestUri.ToString().Replace(_vismaSignAPIConfiguration.BaseUrl, "")
                                     }
                                 )
                             )

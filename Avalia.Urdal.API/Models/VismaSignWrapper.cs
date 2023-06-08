@@ -81,17 +81,18 @@ namespace Avalia.Urdal.API.Models
 
     public class VismaSignInvite
     {
-        public bool attachment_read { get; set; }
-        public bool document_read { get; set; }
         public string email { get; set; }
-        public VismaSignInviter inviter { get; set; }
-        public string language { get; set; }
-        public VismaSignMessages messages { get; set; }
         public string name { get; set; }
-        public VismaSignInviteOrder order { get; set; }
-        public bool show_identifier_in_signature { get; set; }
+        public string language { get; set; }
+        public string sms { get; set; }
         public bool sign_as_organization { get; set; }
-        public string signature_type { get; set; }
+        // public VismaSignMessages messages { get; set; }
+        // public bool show_identifier_in_signature { get; set; }
+        // public bool attachment_read { get; set; }
+        // public bool document_read { get; set; }
+        // public VismaSignInviter inviter { get; set; }
+        // public VismaSignInviteOrder order { get; set; }
+        // public string signature_type { get; set; }
         // public string authorization_type_default { get; set; }
         // public string identifier_type { get; set; }
         // public string identifier { get; set; }
@@ -124,6 +125,13 @@ namespace Avalia.Urdal.API.Models
         public bool separate_invite_parts { get; set; }
         // public string custom_sms { get; set; }
         // public bool send_inviter_one_collected_emails { get; set; }
+    }
+
+    public class VismaSignErrorResponse
+    {
+        public string error { get; set; }
+        public string identifier { get; set; }
+        public string date { get; set; }
     }
 
 }

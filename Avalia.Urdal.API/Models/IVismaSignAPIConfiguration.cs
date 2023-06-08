@@ -4,11 +4,11 @@ namespace Avalia.Urdal.API.Models
 {
     public interface IVismaSignAPIConfiguration
     {
-        string ApiUrl { get; set; }
+        string BaseUrl { get; set; }
     }
 
     public class VismaSignAPIConfiguration : IVismaSignAPIConfiguration
     {
-        public string ApiUrl { get; set; }
+        public string BaseUrl { get; set; }
     }
 }
