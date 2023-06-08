@@ -56,8 +56,8 @@ namespace Avalia.Urdal.API.Services
             var requestUri = new Uri($"{_boligmappaAPIConfiguration.AuthUrl}token");
 
             var urlencoded = new Dictionary<string, string>();
-            urlencoded.Add("client_id", model.ClientId);
-            urlencoded.Add("client_secret", model.ClientSecret);
+            urlencoded.Add("client_id", _boligmappaAPIConfiguration.ClientId);
+            urlencoded.Add("client_secret", _boligmappaAPIConfiguration.ClientSecret);
             urlencoded.Add("grant_type", "authorization_code");
             urlencoded.Add("scope", "offline_access openid profile email");
             urlencoded.Add("code", code);
@@ -88,8 +88,8 @@ namespace Avalia.Urdal.API.Services
                 var requestUri = new Uri($"{_boligmappaAPIConfiguration.AuthUrl}token");
 
                 var urlencoded = new Dictionary<string, string>();
-                urlencoded.Add("client_id", model.ClientId);
-                urlencoded.Add("client_secret", model.ClientSecret);
+                urlencoded.Add("client_id", _boligmappaAPIConfiguration.ClientId);
+                urlencoded.Add("client_secret", _boligmappaAPIConfiguration.ClientSecret);
                 urlencoded.Add("grant_type", "refresh_token");
                 urlencoded.Add("scope", "offline_access");
                 urlencoded.Add("refresh_token", $"{model.RefreshToken}");
