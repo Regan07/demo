@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -771,26 +772,55 @@ namespace Avalia.Urdal.API.Services
                                     if (customerObj != null)
                                     {
                                         customerName = customerObj.Name;
-                                        moduleFieldValues["CustomerName"] = customerName;
                                     }
                                 }
                             }
+                            moduleFieldValues["CustomerName"] = customerName;
+
+                            // Number
+                            string orderNumber = string.Empty;
+                            if (obj.OrderId != null && obj.OrderId > 0)
+                            {
+                                var orderObj = await _ordersRepository.GetSingle(x => x.Id == obj.OrderId);
+                                if (orderObj != null && orderObj.Number != 0)
+                                {
+                                    orderNumber = orderObj.Number.ToString();
+                                }
+                            }
+                            moduleFieldValues["Number"] = orderNumber;
+
                             // Status
                             string statusName = string.Empty;
                             var statusObj = await _calendarStateRepository.GetSingle(x => x.Id == obj.Status);
                             if (statusObj != null)
                             {
                                 statusName = statusObj.Name;
-                                moduleFieldValues["Status"] = statusName;
                             }
+                            moduleFieldValues["Status"] = statusName;
+
                             // Type
                             string typeName = string.Empty;
                             var typeObj = await _calendarTypeRepository.GetSingle(x => x.Id == obj.Type);
                             if (typeObj != null)
                             {
                                 typeName = typeObj.Name;
-                                moduleFieldValues["AppointmentType"] = typeName;
                             }
+                            moduleFieldValues["AppointmentType"] = typeName;
+
+                            // Startdate format
+                            if (obj.StartDate != null)
+                            {
+                                moduleFieldValues["StartDate"] = obj.StartDate.Value.Date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+                            }
+
+                            // Duration
+                            string appointStartsAt = string.IsNullOrEmpty(obj.StartAt) ? "00:00" : obj.StartAt;
+                            string appointEndsAt = string.IsNullOrEmpty(obj.EndAt) ? "23:00" : obj.EndAt;
+                            string appointmentDate = obj.StartDate.Value.Date.ToString("dd/MM/yyyy");
+                            var startDateTime = DateTime.ParseExact(appointmentDate + " " + appointStartsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
+                            var endDateTime = DateTime.ParseExact(appointmentDate + " " + appointEndsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
+                            TimeSpan timeSpan = endDateTime - startDateTime;
+                            moduleFieldValues["Duration"] = timeSpan.TotalHours;
                         }
                     }
                     break;
