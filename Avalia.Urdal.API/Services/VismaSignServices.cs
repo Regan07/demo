@@ -39,7 +39,13 @@ namespace Avalia.Urdal.API.Services
         {
             if (document.invitations_valid_until == null) document.invitations_valid_until = string.Empty;
 
-            var body = JsonConvert.SerializeObject(new VismaSignDocumentCreateModel() { document = document });
+            dynamic documentObj = new System.Dynamic.ExpandoObject();
+            documentObj.name = document.name;
+            documentObj.invitations_valid_until = document.invitations_valid_until;
+            if (document.automatic_reminders != null) documentObj.automatic_reminders = document.automatic_reminders;
+
+            var body = JsonConvert.SerializeObject(new VismaSignDocumentCreateModel() { document = documentObj });
+
             var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + "/api/v1/document/");
 
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
@@ -95,8 +101,35 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> DocumentAddInvitations(string documentId, List<VismaSignInvite> invites)
         {
+            var invitations = new List<dynamic>();
+            // if class anyone property is null, then we should send the property in payload, thats why following logics added
+
+            foreach(var invite in invites)
+            {
+                dynamic newinviteObj = new System.Dynamic.ExpandoObject();
+                newinviteObj.name = invite.name;
+                newinviteObj.email = invite.email;
+                newinviteObj.sms = invite.sms;
+                newinviteObj.language = invite.language;
+                newinviteObj.signature_type = invite.signature_type;
+                newinviteObj.sign_as_organization = invite.sign_as_organization;
+                newinviteObj.document_read = invite.document_read;
+                newinviteObj.order = invite.order;
+                
+                
+                dynamic newinviteMesageObj = new System.Dynamic.ExpandoObject();
+                newinviteMesageObj.send_invitation_email = invite.messages.send_invitation_email;
+                newinviteMesageObj.attachment_allowed = invite.messages.attachment_allowed;
+                newinviteMesageObj.send_invitee_all_collected_email = invite.messages.send_invitee_all_collected_email;
+                if (!string.IsNullOrEmpty(invite.messages.invitation_email_message)) newinviteMesageObj.invitation_email_message = invite.messages.invitation_email_message;
+
+                newinviteObj.messages = newinviteMesageObj;
+
+                invitations.Add(newinviteObj);
+            }
+
             var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}/invitations");
-            var body = JsonConvert.SerializeObject(invites);
+            var body = JsonConvert.SerializeObject(invitations);
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
 

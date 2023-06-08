@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Models
 
     public class VismaSignDocumentCreateModel
     {
-        public VismaSignDocument document { get; set; }
+        public dynamic document { get; set; }
     }
 
     public class VismaSignInvite
@@ -117,12 +117,12 @@ namespace Avalia.Urdal.API.Models
 
     public class VismaSignMessages
     {
-        public bool attachment_allowed { get; set; }
         public string invitation_email_message { get; set; }
+        public bool attachment_allowed { get; set; } // Optional. True or false. The signed document will be sent to the signer after the signature.
         public bool send_invitation_email { get; set; }
-        public bool send_invitation_sms { get; set; }
         public bool send_invitee_all_collected_email { get; set; }
-        public bool separate_invite_parts { get; set; }
+        // public bool separate_invite_parts { get; set; }
+        // public bool send_invitation_sms { get; set; }
         // public string custom_sms { get; set; }
         // public bool send_inviter_one_collected_emails { get; set; }
     }
@@ -132,6 +132,14 @@ namespace Avalia.Urdal.API.Models
         public string error { get; set; }
         public string identifier { get; set; }
         public string date { get; set; }
+        public List<VismaSignValidationError> validation_errors { get; set; }
     }
 
+    public class VismaSignValidationError
+    {
+        public string path { get; set; }
+        public string error { get; set; }
+        public string name { get; set; }
+        public string value { get; set; }
+    }
 }
