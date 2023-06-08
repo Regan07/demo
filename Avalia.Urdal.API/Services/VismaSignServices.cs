@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -16,29 +18,29 @@ namespace Avalia.Urdal.API.Services
 {
     public class VismaSignServices : IVismaSignServices
     {
-        private readonly string _baseUrl = "https://vismasign.frakt.io";
-        private readonly string _clientId = "75fbe28a-81ae-48af-9a3c-435a74b3fd05"; // uuid
-        private readonly string _secret = "vPXvK1sPK6UPGDqHp8cTpDGV7qm4g5fSsqJX9W8ONgp0PgQrA0yHywhXBlbvjd29zRYERPHXDENOz/vMwA1cjg=="; // in base64
+        private readonly IVismaSignAPIConfiguration _vismaSignAPIConfiguration;
+        private readonly IDBRepository<VismaSignConfiguration> _vismaSignConfigurationRepository;
         private HttpClient client = new HttpClient();
-        private HashAlgorithm _macHash;
-        private HashAlgorithm _contentHash;
 
-
-        public VismaSignServices()
+        public VismaSignServices(IVismaSignAPIConfiguration vismaSignAPIConfiguration,
+            IDBRepository<VismaSignConfiguration> vismaSignConfigurationRepository)
         {
-            _macHash = new HMACSHA512(Convert.FromBase64String(_secret));
-            _contentHash = new MD5CryptoServiceProvider();
+            _vismaSignAPIConfiguration = vismaSignAPIConfiguration;
+            _vismaSignConfigurationRepository = vismaSignConfigurationRepository;
         }
 
         // Documentation Link
         // https://sign.visma.net/api/docs/v1/#invite-people-to-sign
         // https://sign.visma.net/api/docs/v1/partners/
 
+        // private readonly string _clientId = "75fbe28a-81ae-48af-9a3c-435a74b3fd05"; // uuid
+        // private readonly string _secret = "vPXvK1sPK6UPGDqHp8cTpDGV7qm4g5fSsqJX9W8ONgp0PgQrA0yHywhXBlbvjd29zRYERPHXDENOz/vMwA1cjg=="; // in base64
+
         public async Task<string> DocumentCreate(VismaSignDocument document)
         {
 
             var body = JsonConvert.SerializeObject(new VismaSignDocumentCreateModel() { document = document });
-            var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/api/v1/document/");
+            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.ApiUrl + "document/");
 
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
@@ -64,8 +66,8 @@ namespace Avalia.Urdal.API.Services
             if (System.IO.File.Exists(filePath))
             {
                 byte[] fileBytes = System.IO.File.ReadAllBytes(filePath);
-
-                var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + $"/api/v1/document/{documentId}/files" + (filename != null ? ("?filename=" + HttpUtility.UrlEncode(filename)) : ""));
+                string filequeryParam = !string.IsNullOrEmpty(filename) ? $"?filename={HttpUtility.UrlEncode(filename)}" : "";
+                var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.ApiUrl + $"document/{documentId}/files{filequeryParam}");
 
                 var requestContent = new ByteArrayContent(fileBytes);
                 requestContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
@@ -83,7 +85,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> DocumentAddInvitations(string documentId, List<VismaSignInvite> invites)
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + $"/api/v1/document/{documentId}/invitations");
+            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.ApiUrl + $"document/{documentId}/invitations");
             var body = JsonConvert.SerializeObject(invites);
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
@@ -100,7 +102,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> DocumentSearch(string query)
         {
-            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _baseUrl + "/api/v1/document/" + (query != null ? "?" + query : "")));
+            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.ApiUrl + "document/" + (query != null ? "?" + query : "")));
             var response = await client.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
@@ -113,7 +115,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<VismaSignDocumentViewModel> DocumentGet(string documentId)
         {
-            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _baseUrl + $"/api/v1/document/{documentId}"));
+            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.ApiUrl + $"document/{documentId}"));
             var response = await client.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
@@ -128,8 +130,26 @@ namespace Avalia.Urdal.API.Services
             return document;
         }
 
+        private async Task<VismaSignConfiguration> getVismaConfiguration()
+        {
+            var config = await _vismaSignConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            if (config == null || string.IsNullOrEmpty(config.ClientId) || string.IsNullOrEmpty(config.ClientSecret))
+            {
+                throw new Exception("Visma sign configuration not found");
+            }
+
+            return config;
+        }
+
+
         private async Task<HttpRequestMessage> WithAuthHeaders(HttpRequestMessage request)
         {
+            var vismaSignConfig = await getVismaConfiguration();
+
+            HashAlgorithm _macHash = new HMACSHA512(Convert.FromBase64String(vismaSignConfig.ClientSecret));
+            HashAlgorithm _contentHash = new MD5CryptoServiceProvider();
+
             if (request.Content != null)
             {
                 request.Content.Headers.ContentMD5 = _contentHash.ComputeHash(await request.Content.ReadAsByteArrayAsync());
@@ -140,7 +160,7 @@ namespace Avalia.Urdal.API.Services
             request.Headers.Authorization =
                new AuthenticationHeaderValue(
                    "Onnistuu",
-                   _clientId + ":" +
+                   vismaSignConfig.ClientId + ":" +
                     Convert.ToBase64String(
                         _macHash.ComputeHash(
                             System.Text.Encoding.UTF8.GetBytes(
@@ -155,7 +175,7 @@ namespace Avalia.Urdal.API.Services
                                         ),
                                         request.Content != null ? request.Content.Headers.ContentType.ToString() : "",
                                         request.Headers.Date.GetValueOrDefault(DateTime.UtcNow).ToString("r"),
-                                        request.RequestUri.ToString().Replace(_baseUrl, "")
+                                        request.RequestUri.ToString().Replace(_vismaSignAPIConfiguration.ApiUrl, "")
                                     }
                                 )
                             )
