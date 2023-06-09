@@ -1337,3 +1337,28 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'signatureType', N'Signature type', N'Signature type', N'Signature type', N'Signature type')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'chooseCreditType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'chooseCreditType', N'Choose credit type', N'Choose credit type', N'Choose credit type', N'Choose credit type')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'fullCredit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'fullCredit', N'Full credit', N'Full credit', N'Full credit', N'Full credit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'fullCreditInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'fullCreditInfo', N'Credit all invoice items', N'Credit all invoice items', N'Credit all invoice items', N'Credit all invoice items')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'partialCredit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'partialCredit', N'Partial Credit', N'Partial Credit', N'Partial Credit', N'Partial Credit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'partialCreditInfo')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'partialCreditInfo', N'Select and credit invoice items', N'Select and credit invoice items', N'Select and credit invoice items', N'Select and credit invoice items')
+END;
+
