@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
             _con = new SqlConnection(connString);
         }
 
-        public async Task<UserMenusResponse> GetUserMenusForWeb(string language)
+        public async Task<UserMenusResponse> GetUserMenusForWeb()
         {
             UserMenusResponse userMenusResponse = new UserMenusResponse();
             List<UserMenus> mainMenus = new List<UserMenus>();
@@ -64,20 +64,13 @@ namespace Avalia.Urdal.API.Services.UserAccess
                                 wp.Parent_Id,
                                 wp.ModuleId,
                                 wp.Icon,
-                                title = CASE @language
-		                                    When 'en' then wp.Name_EN
-		                                    When 'no' then wp.Name_NO
-		                                    When 'po' then wp.Name_PO
-		                                    When 'sw' then wp.Name_SW
-	                                    End,
+                                title = '',
                                 wp.Name_EN as en_name,
                                 wp.Name_NO as no_name,
                                 wp.Name_PO as po_name,
                                 wp.Name_SW as sw_name,
                                 wp.TranslationKey as translationkey 
                                 from WebPage as wp where Is_Mobile_Page = 0 and wp.IsEnabled = 1";
-
-                parameters.Add("@language", language);
 
                 var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
 
