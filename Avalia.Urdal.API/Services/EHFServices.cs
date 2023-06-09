@@ -366,14 +366,35 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("No FTP config is found!");
             }
+            string ftpFolderPath = _ftpServerConfiguration.FolderPath;
+            string fileNameWithPath = Path.GetFileName(filePath);
+            if (!string.IsNullOrEmpty(ftpFolderPath))
+            {
+                //make sure directory
+                fileNameWithPath = Path.Combine(ftpFolderPath, Path.GetFileName(filePath));
+            }
             if (_ftpServerConfiguration.Is_Sftp != null && (bool)_ftpServerConfiguration.Is_Sftp)
             {
                 using (SftpClient sftp = new SftpClient(_ftpServerConfiguration.Address, _ftpServerConfiguration.Username, _ftpServerConfiguration.Password))
                 {
                     sftp.Connect();
+
+                    //make sure directory
+                    if (!string.IsNullOrEmpty(ftpFolderPath))
+                    {
+                        try
+                        {
+                            sftp.CreateDirectory(ftpFolderPath);
+                        }
+                        catch
+                        {
+
+                        }
+                    }
+
                     using (FileStream filestream = File.OpenRead(filePath))
                     {
-                        sftp.UploadFile(filestream, Path.GetFileName(filePath));
+                        sftp.UploadFile(filestream, fileNameWithPath);
                         sftp.Disconnect();
                     }
                 }
@@ -381,11 +402,42 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
+                try
+                {
+                    if (!string.IsNullOrEmpty(ftpFolderPath))
+                    {
+                        string url = _ftpServerConfiguration.Address;
+                        if (url.EndsWith("/"))
+                        {
+                            url = url + ftpFolderPath;
+                        }
+                        else
+                        {
+                            url = url + "/" + ftpFolderPath;
+                        }
+                        FtpWebRequest requestDir = (FtpWebRequest)FtpWebRequest.Create(new Uri(url));
+                        requestDir.Method = WebRequestMethods.Ftp.MakeDirectory;
+                        requestDir.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
+                        requestDir.UsePassive = true;
+                        requestDir.UseBinary = true;
+                        requestDir.KeepAlive = false;
+                        FtpWebResponse response = (FtpWebResponse)requestDir.GetResponse();
+                        Stream ftpStream = response.GetResponseStream();
+
+                        ftpStream.Close();
+                        response.Close();
+                    }
+                }
+                catch
+                {
+
+                }
+
                 using (var client = new WebClient())
                 {
                     client.Credentials = new NetworkCredential(_ftpServerConfiguration.Username, _ftpServerConfiguration.Password);
                     client.BaseAddress = _ftpServerConfiguration.Address;
-                    client.UploadFile(Path.GetFileName(filePath), WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
+                    client.UploadFile(fileNameWithPath, WebRequestMethods.Ftp.UploadFile, filePath); //since the baseaddress
                     return true;
                 }
             }
