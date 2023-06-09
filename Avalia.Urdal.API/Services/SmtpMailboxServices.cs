@@ -11,12 +11,15 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
+        private readonly IDBRepository<SmtpConfigurationSetting> _smtpConfigSettingRepository;
         public SmtpMailboxServices(
             ISmtpConfiguration smtpConfiguration,
-            IDBRepository<SystemConfiguration> systemConfigurationRepository)
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<SmtpConfigurationSetting> smtpConfigSettingRepository)
         {
             _smtpConfiguration = smtpConfiguration;
             _systemConfigurationRepository = systemConfigurationRepository;
+            _smtpConfigSettingRepository = smtpConfigSettingRepository;
         }
 
         public async Task<SmtpConfiguration> GetSmtpConfiguration()
@@ -27,6 +30,12 @@ namespace Avalia.Urdal.API.Services
             if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
             {
                 smtpConfiguration.From = systemConfig.FromEmailAddress;
+            }
+            // Set api key if not using default config
+            var smtpSettingConfig = await _smtpConfigSettingRepository.GetSingle(x => x.Id != 0);
+            if (smtpSettingConfig != null && !(bool)smtpSettingConfig.UseDefaultConfiguration && !string.IsNullOrEmpty(smtpSettingConfig.ApiKey))
+            {
+                smtpConfiguration.ApiKey = smtpSettingConfig.ApiKey;
             }
             return smtpConfiguration;
         }

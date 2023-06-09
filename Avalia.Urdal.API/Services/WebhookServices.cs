@@ -43,18 +43,12 @@ namespace Avalia.Urdal.API.Services
             int webhookId = 0;
             var webhook = ConstrucWebhookModel(apiKey);
 
-
             using (HttpClient client = new HttpClient())
             {
                 client.BaseAddress = new Uri(_baseUrl);
 
                 HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, _createServiceUrl);
-                var serializeOptions = new System.Text.Json.JsonSerializerOptions
-                {
-                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                    WriteIndented = true
-                };
-                var stringData = System.Text.Json.JsonSerializer.Serialize(webhook, serializeOptions);
+                var stringData = System.Text.Json.JsonSerializer.Serialize(webhook);
                 request.Content = new StringContent(stringData, System.Text.Encoding.UTF8, "application/json");
                 request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 
@@ -73,8 +67,6 @@ namespace Avalia.Urdal.API.Services
                         _logger.LogError($"Webhook create error: \nError code: {webhookresponseObj.data.error_code}, Error: {webhookresponseObj.data.error}");
                     }
                 }
-
-                
             }
             return webhookId;
         }
@@ -129,9 +121,9 @@ namespace Avalia.Urdal.API.Services
 
             // Url construct and set
             string domain = _authServices.GetDomain();
-            // webhook.url = $"{_configuration["WebAPIUrl"]}api/webhooks/{domain}/smptp2go_webhook_response";
+            webhook.url = $"{_configuration["WebAPIUrl"]}api/webhooks/{domain}/smptp2go_webhook_response";
             // webhook.url = $"https://226c-49-43-251-164.ap.ngrok.io/api/webhooks/{domain}/smptp2go_webhook_response";
-            webhook.url = $"https://43c8-49-43-251-164.ap.ngrok.io/MailKitTest/{domain}/webhook_response";
+            // webhook.url = $"https://43c8-49-43-251-164.ap.ngrok.io/MailKitTest/{domain}/webhook_response";
             return webhook;
         }
     }

@@ -3606,6 +3606,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recepient { get; set; }
         public virtual string SharePointId { get; set; }
         public virtual string AzurePath { get; set; }
+        public virtual int MailItemId { get; set; }
+        public virtual string MailStatus { get; set; }
     }
 
     /// <summary>

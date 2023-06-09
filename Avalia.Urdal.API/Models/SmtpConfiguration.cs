@@ -10,5 +10,6 @@
         public string Password { get; set; }
         public string From { get; set; }
         public string Dev_Team_Emails { get; set; }
+        public string ApiKey { get; set; }
     }
 }
