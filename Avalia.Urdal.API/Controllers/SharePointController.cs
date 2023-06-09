@@ -760,27 +760,6 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        [HttpGet]
-        [Route("get_visma_sign/{sharepointId}")]
-        public async Task<ActionResult<VismaSignDocumentViewModel>> GetVismaSignatureInfo(
-            [FromServices] IVismaSignServices vismaSignServices,
-            [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
-            string sharepointId)//file id{
-        {
-            
-            if (!string.IsNullOrEmpty(sharepointId))
-            {
-                var signExists = await vismaSignTrackRepo.GetSingle(x => x.FilePath == sharepointId);
-                if (signExists != null)
-                {
-                    var documentObj = await vismaSignServices.DocumentGet(signExists.DocumentId);
-                    return documentObj;
-                }
-            }
-
-            return null;
-        }
-
         [HttpPost]
         [Route("create_visma_sign")]
         public async Task<ActionResult<VismaSignDocumentViewModel>> CreateVismaSignature(
@@ -825,8 +804,6 @@ namespace Avalia.Urdal.API.Controllers
                     return documentObj;
                 }
             }
-
-
             return null;
         }
 

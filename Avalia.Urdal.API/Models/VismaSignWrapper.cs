@@ -15,6 +15,8 @@ namespace Avalia.Urdal.API.Models
         public VismaSignDocument Document { get; set; }
         public List<VismaSignInvite> Invites { get; set; }
         public string SharepointId { get; set; }
+        public string CurrentFolderPath { get; set; }
+        public string FileName { get; set; }
     }
 
     public class VismaSignCreatedBy
