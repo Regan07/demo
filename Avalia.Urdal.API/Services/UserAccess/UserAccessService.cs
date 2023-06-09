@@ -19,14 +19,17 @@ namespace Avalia.Urdal.API.Services.UserAccess
         private IDbConnection _con;
         private readonly ITenantProvider _tenantProvider;
         private readonly IDBRepository<Module> _customTilesRepo;
+        private readonly IDBRepository<Wiki> _wikiRepo;
 
         public UserAccessService(IConfiguration configuration,
             ITenantProvider tenantProvider,
-            IDBRepository<Module> customTilesRepo)
+            IDBRepository<Module> customTilesRepo,
+            IDBRepository<Wiki> wikiRepo)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
             _customTilesRepo = customTilesRepo;
+            _wikiRepo = wikiRepo;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             string dbName = _tenantProvider.GetDBName();
             connString = string.Format(connString, dbName);
@@ -40,8 +43,14 @@ namespace Avalia.Urdal.API.Services.UserAccess
             List<UserMenus> settingsMenus = new List<UserMenus>();
 
             // construct custom tiles menus
-            var customTiles = await _customTilesRepo.GetMultiple(x => x.IsEnabled && x.Type == 2);
-            userMenusResponse.custom_tiles = customTiles.ToList();
+            userMenusResponse.custom_tiles = await _customTilesRepo.GetMultiple(x => x.IsEnabled && x.Type == 2);
+            userMenusResponse.Wikis = await _wikiRepo.GetMultiple(x => x.Status == "published" && x.OrderId == 0);
+
+            foreach(var wiki in userMenusResponse.Wikis)
+            {
+                wiki.Content = string.Empty;
+                wiki.ShareLink = string.Empty;
+            }
 
             try
             {
@@ -131,15 +140,14 @@ namespace Avalia.Urdal.API.Services.UserAccess
 
                 string webQuery = string.Empty;
                 DynamicParameters webParameters = new DynamicParameters();
-                webQuery = @"select 
-                                wp.Path as [to],
-                                wp.Order_No,
-                                isnull(wp.Is_Setting_Page,0) as isSettings,
-                                wp.[Id] as WebPageId,
-                                wp.Parent_Id,
-                                wp.ModuleId,
-                                wp.Icon,
-                                title = CASE @language
+                webQuery = @"select wp.Path as [to],
+                                    wp.Order_No,
+                                    isnull(wp.Is_Setting_Page,0) as isSettings,
+                                    wp.[Id] as WebPageId,
+                                    wp.Parent_Id,
+                                    wp.ModuleId,
+                                    wp.Icon,
+                                    title = CASE @language
 		                                    When 'en' then wp.Name_EN
 		                                    When 'no' then wp.Name_NO
 		                                    When 'po' then wp.Name_PO
@@ -181,8 +189,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
                 query = @"select wp.Path as [to],
                                  wp.[Id] as WebPageId,
                                  wp.Order_No,
-                                 isnull(wp.Is_Setting_Page,
-                                 0) as isSettings,
+                                 isnull(wp.Is_Setting_Page, 0) as isSettings,
                                  wp.Parent_Id,
                                  wp.ModuleId,
                                  wp.Icon,
