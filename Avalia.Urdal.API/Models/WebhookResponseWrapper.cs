@@ -33,6 +33,11 @@ namespace Avalia.Urdal.API.Models
         public List<string> events { get; set; }
         public List<string> usernames { get; set; }
     }
+    public class WebhookDeleteRequest
+    {
+        public string api_key { get; set; }
+        public int id { get; set; }
+    }
     public class WebhookResponseWithError : Webhook
     {
         // Error result

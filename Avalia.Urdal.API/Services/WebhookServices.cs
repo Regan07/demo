@@ -76,33 +76,37 @@ namespace Avalia.Urdal.API.Services
             // check if api key changed, if yes then remove old webhook and create new webhook with new key and return the new key
             if (oldObj.WebhookId != null && oldObj.WebhookId > 0)
             {
-                var isDeleted = await DeleteWebhook(newObj.ApiKey, oldObj.WebhookId ?? 0);
+                try
+                {
+                    var isDeleted = await DeleteWebhook(newObj.ApiKey, oldObj.WebhookId ?? 0);
+                } catch(Exception) {}
             }
             return await CreateWebhook(newObj.ApiKey);
         }
 
         public async Task<bool> DeleteWebhook(string apiKey, int webhookId)
         {
-        string deleteServiceUrl = "webhook/remove";
-        Webhook webhook = new Webhook();
-            webhook.api_key = apiKey;
-            webhook.id = webhookId;
+            string deleteServiceUrl = "webhook/remove";
+            WebhookDeleteRequest webhookDeleteObj = new WebhookDeleteRequest();
+            webhookDeleteObj.api_key = apiKey;
+            webhookDeleteObj.id = webhookId;
             using (HttpClient client = new HttpClient())
             {
                 client.BaseAddress = new Uri(_baseUrl);
                 HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, deleteServiceUrl);
-                var serializeOptions = new System.Text.Json.JsonSerializerOptions
-                {
-                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                    WriteIndented = true
-                };
-                var stringData = System.Text.Json.JsonSerializer.Serialize(webhook, serializeOptions);
+                var stringData = System.Text.Json.JsonSerializer.Serialize(webhookDeleteObj);
                 request.Content = new StringContent(stringData, System.Text.Encoding.UTF8, "application/json");
                 request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 
                 HttpResponseMessage response = await client.SendAsync(request);
+
+                string result = response.Content.ReadAsStringAsync().Result;
+                var webhookresponseObj = JsonConvert.DeserializeObject<WebHookResponse>(result);
                 if (response.IsSuccessStatusCode) return true;
-                else return false;
+                else {
+                    _logger.LogError($"Webhook delete error: \nError code: {webhookresponseObj.data.error_code}, Error: {webhookresponseObj.data.error}");
+                    return false;
+                }
             }
         }
 
@@ -122,7 +126,7 @@ namespace Avalia.Urdal.API.Services
             // Url construct and set
             string domain = _authServices.GetDomain();
             var webApiUrl = _configuration["WebAPIUrl"];
-            // var testApiUrl = "https://b672-49-43-251-164.ap.ngrok.io/";
+            var testApiUrl = "https://b672-49-43-251-164.ap.ngrok.io/";
             webhook.url = $"{webApiUrl}api/webhooks/{domain}/smptp2go_webhook_response";
             // webhook.url = $"https://226c-49-43-251-164.ap.ngrok.io/api/webhooks/{domain}/smptp2go_webhook_response";
             // webhook.url = $"https://43c8-49-43-251-164.ap.ngrok.io/MailKitTest/{domain}/webhook_response";

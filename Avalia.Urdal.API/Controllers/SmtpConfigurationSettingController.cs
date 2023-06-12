@@ -72,6 +72,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         // if using default config and exists webhook, then delete it.
                         var isDeleted = await _webhookServices.DeleteWebhook(newObj.ApiKey, newObj.WebhookId ?? 0); // Delete webhook of old api key and add new webhook with new api key
+                        newObj.WebhookId = null;
+                        newObj = await _dbRepository.Update(newObj);
+                        /*if (isDeleted) // Webhook is deleted but response is failure, so even on failure removing webhook id from the setting, so that next time new webhook can be created.
+                        {
+                            newObj.WebhookId = null;
+                            newObj = await _dbRepository.Update(newObj);
+                        }*/
                     }
                     else if (newObj.UseDefaultConfiguration != true && !string.IsNullOrEmpty(newObj.ApiKey) && (newObj.ApiKey != record.ApiKey || newObj.WebhookId == null || newObj.WebhookId == 0))
                     {

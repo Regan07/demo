@@ -34,7 +34,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-
                 if (mailResult != null && !string.IsNullOrEmpty(mailResult.email_id) && !string.IsNullOrEmpty(mailResult.Event))
                 // read messageItem for status and update invoice activity
                 {
@@ -63,7 +62,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             } catch(Exception ex)
             {
-                _logger.LogError($"Tenant : {domainName}, error : {ex.ToString()}");
+                _logger.LogError($"Tenant : {domainName}, error : { ex.ToString() }");
             }
         }
     }
