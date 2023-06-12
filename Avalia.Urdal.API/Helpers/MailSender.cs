@@ -182,7 +182,7 @@ namespace Avalia.Urdal.API.Helpers
             // Construct payload
             NewMail newMail = new NewMail();
             newMail.api_key = smtpConfig.ApiKey;
-            newMail.sender = "absvino009@gmail.com"; // From;
+            newMail.sender = From;
             newMail.subject = subject;
             newMail.html_body = body;
 
