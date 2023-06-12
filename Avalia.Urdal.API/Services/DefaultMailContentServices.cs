@@ -78,6 +78,7 @@ namespace Avalia.Urdal.API.Services
                     case 4:
                     case 12:
                     case 16:
+                    case 19:
                         moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
                         break;
                     case 17:

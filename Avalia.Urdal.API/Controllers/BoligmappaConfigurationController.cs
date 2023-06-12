@@ -42,7 +42,7 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("BoligmappaConfiguration not found");
             }
 
-            string url = $"{_boligmappaAPIConfiguration.AuthUrl}auth?client_id={obj.ClientId}&scope=openid&redirect_uri={_boligmappaAPIConfiguration.RedirectUrl}&response_type=code";
+            string url = $"{_boligmappaAPIConfiguration.AuthUrl}auth?client_id={_boligmappaAPIConfiguration.ClientId}&scope=openid&redirect_uri={_boligmappaAPIConfiguration.RedirectUrl}&response_type=code";
             return url;
         }
 
@@ -72,8 +72,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                existingObj.ClientId = obj.ClientId;
-                existingObj.ClientSecret = obj.ClientSecret;
                 existingObj = await _commonManipulations.Update(existingObj);
             }
             if (!string.IsNullOrEmpty(code))

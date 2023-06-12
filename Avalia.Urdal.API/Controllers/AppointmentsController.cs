@@ -17,6 +17,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
+using Avalia.Urdal.API.Services.Calendar;
+using Avalia.Urdal.API.Helpers;
+using System.Reflection;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -46,9 +49,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             var appointmentModel = new AppointmentViewModel();
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
-            //obj.orderNumber = orderObj.Result.Number;
-            //obj.orderName = orderObj.Result.Name;
-            //var orderObj = obj.OrderId
             if (obj != null)
             {
                 appointmentModel = mapper.Map<AppointmentViewModel>(obj);
@@ -75,7 +75,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Appointment>> Post(Appointment obj, [FromServices] IAuthServices authServices)
+        public async Task<ActionResult<Appointment>> Post(Appointment obj, [FromServices] IAuthServices authServices,
+            [FromServices] ICalendarServices calendarServices)
         {
             if (obj != null)
             {
@@ -85,6 +86,8 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedBy = authServices.GetUserId();
             }
             var newObj = await _commonManipulations.Add(obj);
+            // Call Appointment created event!
+            await calendarServices.SendNotificationOfAppointment(newObj, Constants.APPOINTMENT_CREATED);
             return newObj;
         }
 
@@ -136,7 +139,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@statusIds", status);
 
-            PaginationResponse<AppointmentModel> orderPaginationResult = new PaginationResponse<AppointmentModel>();
+            PaginationResponse<AppointmentModel> appointmentPaginationResult = new PaginationResponse<AppointmentModel>();
 
             if (length <= 0)
             {
@@ -159,22 +162,37 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
-            orderPaginationResult.items = await dBProcedureRepository.P_PaginateAppointments(parameters);
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
+            appointmentPaginationResult.items = await dBProcedureRepository.P_PaginateAppointments(parameters);
+            appointmentPaginationResult.total = appointmentPaginationResult.items != null && appointmentPaginationResult.items.Count() > 0 ? (int)appointmentPaginationResult.items.FirstOrDefault().Total : 0;
 
-            return orderPaginationResult;
+            return appointmentPaginationResult;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Appointment>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] IAuthServices authServices)
+        public async Task<ActionResult<Appointment>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] IAuthServices authServices, [FromServices] IMapper mapper,
+            [FromServices] ICalendarServices calendarServices)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                obj.UpdatedOn = DateTime.Now;
-                obj.UpdatedBy = authServices.GetUserId();
+                var mappedSavedModel = CommonHelper.Clone(obj);
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                return newObj;
+                HasAppointmentUpdate hasAppointmentUpdate = CheckDiscrepancy(mappedSavedModel, newObj);
+                if (hasAppointmentUpdate.HasDiscrepancy)
+                {
+                    // Call Appointment updated Event!
+                    await calendarServices.SendNotificationOfAppointment(newObj, Constants.APPOINTMENT_UPDATED);
+                }
+
+                var updateDataModel = CommonHelper.Clone(newObj);
+                updateDataModel.UpdatedOn = DateTime.Now;
+                updateDataModel.UpdatedBy = authServices.GetUserId();
+                if (hasAppointmentUpdate.IsTimeModified)
+                {
+                    updateDataModel.IsReminderSent = false;
+                }
+                updateDataModel = await _commonManipulations.Update(updateDataModel);
+                return updateDataModel;
             }
             else
             {
@@ -208,6 +226,51 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        public static HasAppointmentUpdate CheckDiscrepancy<T>(T model1, T model2)
+        {
+            HasAppointmentUpdate hasAppointmentUpdate = new HasAppointmentUpdate();
+            if (model1 == null || model2 == null)
+            {
+                return hasAppointmentUpdate;
+            }
+
+            Type type = typeof(T);
+            PropertyInfo[] properties = type.GetProperties();
+
+            foreach (PropertyInfo property in properties)
+            {
+                Appointment toBeUpdated = (Appointment)(object)model2;
+                if (toBeUpdated.IsReminderSent && property.Name == "StartDate" || property.Name == "StartAt")
+                {
+                    Appointment savedModel = (Appointment)(object)model1;
+
+                    // check if the startdate/startat changed, if yes set IsReminderSent to false!
+                    string savedDate = savedModel.StartDate.Value.Date.ToString("dd-MM-yyyy");
+                    string toBeSavedDate = savedModel.StartDate.Value.Date.ToString("dd-MM-yyyy");
+
+                    string savedTime = savedModel.StartAt;
+                    string toBeSavedTime = toBeUpdated.StartAt;
+                    if ((savedDate != toBeSavedDate) || (savedTime != toBeSavedTime))
+                    {
+                        hasAppointmentUpdate.IsTimeModified = true;
+                    }
+                }
+
+                if (property.Name != "UpdatedOn" && property.Name != "UpdatedBy")
+                {
+                    object value1 = property.GetValue(model1);
+                    object value2 = property.GetValue(model2);
+
+                    if (!Equals(value1, value2))
+                    {
+                        hasAppointmentUpdate.HasDiscrepancy = true;
+                        return hasAppointmentUpdate;
+                    }
+                }
+            }
+            return hasAppointmentUpdate;
         }
     }
 }
