@@ -2,9 +2,13 @@
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DTO;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Mail;
 using System.Threading;
 
@@ -22,7 +26,7 @@ namespace Avalia.Urdal.API.Helpers
             email.Start();
         }
 
-        public static int SendMail(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
+        public static string SendMail(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
         {
             try
             {
@@ -90,14 +94,14 @@ namespace Avalia.Urdal.API.Helpers
                         }
                         smtp.Send(message);
                     }
-                    return 1;
+                    return "1";
                 }
             }
             catch (Exception ex)
             {
                 ILoggerManager loggerManager = new LoggerManager();
                 loggerManager.LogError(ex.ToString());
-                return 0;
+                return "0";
             }
         }
         public static ResultBase SendMailWithReults(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
@@ -173,9 +177,94 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
-        private static int SendMailByApiKey(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
+        private static string SendMailByApiKey(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
         {
-            int mailItemId = 0;
+            // Construct payload
+            NewMail newMail = new NewMail();
+            newMail.api_key = smtpConfig.ApiKey;
+            newMail.sender = "absvino009@gmail.com"; // From;
+            newMail.subject = subject;
+            newMail.html_body = body;
+
+            if (To != null)
+            {
+                newMail.to = new List<string>();
+                foreach (var item in To)
+                {
+                    if (!string.IsNullOrEmpty(item))
+                        newMail.to.Add(item);
+                }
+            }
+
+            if (Cc != null)
+            {
+                newMail.cc = new List<string>();
+                foreach (var item in Cc)
+                {
+                    if (!string.IsNullOrEmpty(item))
+                        newMail.cc.Add(item);
+                }
+            }
+
+            if (Bcc != null)
+            {
+                newMail.bcc = new List<string>();
+                foreach (var item in Bcc)
+                {
+                    if (!string.IsNullOrEmpty(item))
+                        newMail.bcc.Add(item);
+                }
+            }
+
+            if (attachments != null && attachments.Count > 0)
+            {
+                newMail.attachments = new List<AttachmentItem>();
+                foreach (var item in attachments)
+                {
+                    if (File.Exists(item.PhysicalPath))
+                    {
+                        AttachmentItem attachmentItem = new AttachmentItem();
+                        attachmentItem.filename = item.OriginalFileName;
+                        attachmentItem.mimetype = MimeTypeMap.GetMimeType(Path.GetExtension(item.PhysicalPath));
+                        // Read file contents into a byte array
+                        byte[] fileBytes = File.ReadAllBytes(item.PhysicalPath);
+
+                        // Convert byte array to Base64 string
+                        attachmentItem.fileblob = Convert.ToBase64String(fileBytes);
+                        newMail.attachments.Add(attachmentItem);
+                    }
+                }
+            }
+
+            string baseUrl = "https://api.smtp2go.com/v3/";
+            string mailSendUrl = "email/send";
+            string mailItemId = "";
+            using (HttpClient client = new HttpClient())
+            {
+                client.BaseAddress = new Uri(baseUrl);
+
+                HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Post, mailSendUrl);
+                var stringData = System.Text.Json.JsonSerializer.Serialize(newMail);
+                request.Content = new StringContent(stringData, System.Text.Encoding.UTF8, "application/json");
+                request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+
+                HttpResponseMessage response = client.Send(request);
+
+                string result = response.Content.ReadAsStringAsync().Result;
+                var mailResponseObj = JsonConvert.DeserializeObject<MailResponse>(result);
+                if (mailResponseObj != null && mailResponseObj.data != null)
+                {
+                    if (response.IsSuccessStatusCode)
+                    {
+                        mailItemId = mailResponseObj.data.email_id;
+                    }
+                    else
+                    {
+                        ILoggerManager loggerManager = new LoggerManager();
+                        loggerManager.LogError($"Webhook create error: \nError code: {mailResponseObj.data.error_code}, Error: {mailResponseObj.data.error}");
+                    }
+                }
+            }
             return mailItemId;
         }
     }

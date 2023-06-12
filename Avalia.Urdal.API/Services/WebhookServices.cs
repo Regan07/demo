@@ -76,12 +76,12 @@ namespace Avalia.Urdal.API.Services
             // check if api key changed, if yes then remove old webhook and create new webhook with new key and return the new key
             if (oldObj.WebhookId != null && oldObj.WebhookId > 0)
             {
-                var isDeleted = DeleteWebhook(newObj.ApiKey, oldObj.WebhookId ?? 0);
+                var isDeleted = await DeleteWebhook(newObj.ApiKey, oldObj.WebhookId ?? 0);
             }
             return await CreateWebhook(newObj.ApiKey);
         }
 
-        private async Task<bool> DeleteWebhook(string apiKey, int webhookId)
+        public async Task<bool> DeleteWebhook(string apiKey, int webhookId)
         {
         string deleteServiceUrl = "webhook/remove";
         Webhook webhook = new Webhook();
@@ -121,7 +121,9 @@ namespace Avalia.Urdal.API.Services
 
             // Url construct and set
             string domain = _authServices.GetDomain();
-            webhook.url = $"{_configuration["WebAPIUrl"]}api/webhooks/{domain}/smptp2go_webhook_response";
+            var webApiUrl = _configuration["WebAPIUrl"];
+            // var testApiUrl = "https://b672-49-43-251-164.ap.ngrok.io/";
+            webhook.url = $"{webApiUrl}api/webhooks/{domain}/smptp2go_webhook_response";
             // webhook.url = $"https://226c-49-43-251-164.ap.ngrok.io/api/webhooks/{domain}/smptp2go_webhook_response";
             // webhook.url = $"https://43c8-49-43-251-164.ap.ngrok.io/MailKitTest/{domain}/webhook_response";
             return webhook;

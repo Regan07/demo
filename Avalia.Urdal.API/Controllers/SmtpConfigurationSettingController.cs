@@ -66,13 +66,21 @@ namespace Avalia.Urdal.API.Controllers
             {
                 model.Id = record.Id;
                 newObj = await _dbRepository.Update(model);
-                if (newObj != null && newObj.UseDefaultConfiguration != true && !string.IsNullOrEmpty(newObj.ApiKey) && (newObj.ApiKey != record.ApiKey || newObj.WebhookId == null || newObj.WebhookId == 0))
+                if (newObj != null) 
                 {
-                    int webHookId = await _webhookServices.UpdateWebhook(newObj, record); // Delete webhook of old api key and add new webhook with new api key
-                    if (webHookId > 0)
-                    { 
-                        newObj.WebhookId = webHookId;
-                        newObj = await _dbRepository.Update(newObj);
+                    if (newObj.UseDefaultConfiguration == true && newObj.WebhookId > 0 && !string.IsNullOrEmpty(newObj.ApiKey))
+                    {
+                        // if using default config and exists webhook, then delete it.
+                        var isDeleted = await _webhookServices.DeleteWebhook(newObj.ApiKey, newObj.WebhookId ?? 0); // Delete webhook of old api key and add new webhook with new api key
+                    }
+                    else if (newObj.UseDefaultConfiguration != true && !string.IsNullOrEmpty(newObj.ApiKey) && (newObj.ApiKey != record.ApiKey || newObj.WebhookId == null || newObj.WebhookId == 0))
+                    {
+                        int webHookId = await _webhookServices.UpdateWebhook(newObj, record); // Delete webhook of old api key and add new webhook with new api key
+                        if (webHookId > 0)
+                        {
+                            newObj.WebhookId = webHookId;
+                            newObj = await _dbRepository.Update(newObj);
+                        }
                     }
                 }
             }

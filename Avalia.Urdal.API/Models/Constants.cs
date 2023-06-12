@@ -349,5 +349,9 @@ namespace Avalia.Urdal.API.Models
 
         public const string APPOINTMENT_NOTIFY_IN_MAIL = "by_email";
         public const string APPOINTMENT_NOTIFY_IN_SMS = "by_sms";
+
+        //SMTP2Go Webhook Mail response event type
+        public const string WEBHOOK_MAIL_EVENT_DELIVERED = "delivered";
+        public const string WEBHOOK_MAIL_EVENT_OPEN = "open";
     }
 }
