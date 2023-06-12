@@ -7,9 +7,9 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IVismaSignServices
     {
         Task<string> DocumentCreate(VismaSignDocument document);
-        Task DocumentAddFile(string documentUri, string filePath, string filename = null);
-        Task<string> DocumentAddInvitations(string documentUri, List<VismaSignInvite> invites);
-        Task<VismaSignDocumentViewModel> DocumentGet(string documentUri);
+        Task DocumentAddFile(string documentId, string filePath, string filename = null);
+        Task<string> DocumentAddInvitations(string documentId, List<VismaSignInvite> invites);
+        Task<VismaSignDocumentViewModel> DocumentGet(string documentId);
         Task<string> DocumentSearch(string query);
     }
 }

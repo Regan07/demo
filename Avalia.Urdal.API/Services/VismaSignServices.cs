@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -16,105 +18,152 @@ namespace Avalia.Urdal.API.Services
 {
     public class VismaSignServices : IVismaSignServices
     {
-        private readonly ILoggerManager _logger;
-        private readonly string _baseUrl = "https://sign.visma.net";
-        private readonly string _clientId = "75fbe28a-81ae-48af-9a3c-435a74b3fd05"; // uuid
-        private readonly string _secret = "vPXvK1sPK6UPGDqHp8cTpDGV7qm4g5fSsqJX9W8ONgp0PgQrA0yHywhXBlbvjd29zRYERPHXDENOz/vMwA1cjg=="; // in base64
+        private readonly IVismaSignAPIConfiguration _vismaSignAPIConfiguration;
+        private readonly IDBRepository<VismaSignConfiguration> _vismaSignConfigurationRepository;
         private HttpClient client = new HttpClient();
-        private HashAlgorithm _macHash;
-        private HashAlgorithm _contentHash;
 
 
-        public VismaSignServices(ILoggerManager logger)
+        public VismaSignServices(IVismaSignAPIConfiguration vismaSignAPIConfiguration,
+                                IDBRepository<VismaSignConfiguration> vismaSignConfigurationRepository)
         {
-            _logger = logger;
-            var plainTextBytes = System.Text.Encoding.UTF8.GetBytes(_secret);
-            _macHash = new HMACSHA512(Convert.FromBase64String(_secret));
-            _contentHash = new MD5CryptoServiceProvider();
+            _vismaSignAPIConfiguration = vismaSignAPIConfiguration;
+            _vismaSignConfigurationRepository = vismaSignConfigurationRepository;
         }
 
         // Documentation Link
-        // https://sign.visma.net/api/docs/v1/#invite-people-to-sign
         // https://sign.visma.net/api/docs/v1/partners/
-
-
-        
+        // private readonly string _clientId = "75fbe28a-81ae-48af-9a3c-435a74b3fd05"; // uuid
+        // private readonly string _secret = "vPXvK1sPK6UPGDqHp8cTpDGV7qm4g5fSsqJX9W8ONgp0PgQrA0yHywhXBlbvjd29zRYERPHXDENOz/vMwA1cjg=="; // in base64
 
         public async Task<string> DocumentCreate(VismaSignDocument document)
         {
-            var payload = new VismaSignDocumentCreateModel() { document = document };
-            var body = JsonConvert.SerializeObject(payload);
-            var request = new HttpRequestMessage(HttpMethod.Post, _baseUrl + "/api/v1/document/");
-            request.Content = new StringContent("{\"document\":{\"name\":\"C# Test document\"}}", Encoding.UTF8, "application/json");
+            if (document.invitations_valid_until == null) document.invitations_valid_until = string.Empty;
+
+            dynamic documentObj = new System.Dynamic.ExpandoObject();
+            documentObj.name = document.name;
+            documentObj.invitations_valid_until = document.invitations_valid_until;
+            if (document.automatic_reminders != null) documentObj.automatic_reminders = document.automatic_reminders;
+
+            var body = JsonConvert.SerializeObject(new VismaSignDocumentCreateModel() { document = documentObj });
+
+            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + "/api/v1/document/");
+
+            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
 
             var response = await client.SendAsync(request);
 
+            var responseContent = await response.Content.ReadAsStringAsync();
+
             if (!response.IsSuccessStatusCode)
             {
-                var test = await response.Content.ReadAsStringAsync();
-                throw new Exception("Document create failed");
+                var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
+
+                throw new Exception("Visma document create failed : " + errorRes.error);
             }
 
-            var documentUri = response.Headers.Location.ToString();
-            return documentUri;
+            var url = response.Headers.Location.ToString();
+            Uri uri = new Uri(url);
+
+            string[] segments = uri.Segments;
+            string id = segments[segments.Length - 1].Trim('/');
+
+            return id;
+
         }
 
-        public async Task DocumentAddFile(string documentUri, string filePath, string filename = null)
+        public async Task DocumentAddFile(string documentId, string filePath, string filename = null)
         {
             if (System.IO.File.Exists(filePath))
             {
                 byte[] fileBytes = System.IO.File.ReadAllBytes(filePath);
 
-                var request = new HttpRequestMessage(HttpMethod.Post, documentUri + "/files" + (filename != null ? ("?filename=" + HttpUtility.UrlEncode(filename)) : ""));
-            
+                string filequeryParam = !string.IsNullOrEmpty(filename) ? $"?filename={HttpUtility.UrlEncode(filename)}" : "";
+                var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}/files{filequeryParam}");
+
+
                 var requestContent = new ByteArrayContent(fileBytes);
                 requestContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
                 request.Content = requestContent;
                 request = await WithAuthHeaders(request);
 
                 var response = await client.SendAsync(request);
+                var responseContent = await response.Content.ReadAsStringAsync();
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    throw new Exception("Document file add failed");
+                    var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
+
+                    throw new Exception("Visma file adding failed : " + errorRes.error);
                 }
             }
         }
 
-        public async Task<string> DocumentAddInvitations(string documentUri, List<VismaSignInvite> invites)
+        public async Task<string> DocumentAddInvitations(string documentId, List<VismaSignInvite> invites)
         {
-            var request = new HttpRequestMessage(HttpMethod.Post, documentUri + "/invitations");
-            var body = JsonConvert.SerializeObject(invites);
+            var invitations = new List<dynamic>();
+            // if class anyone property is null, then we should send the property in payload, thats why following logics added
+
+            foreach(var invite in invites)
+            {
+                dynamic newinviteObj = new System.Dynamic.ExpandoObject();
+                newinviteObj.name = invite.name;
+                newinviteObj.email = invite.email;
+                newinviteObj.sms = invite.sms;
+                newinviteObj.language = invite.language;
+                newinviteObj.signature_type = invite.signature_type;
+                newinviteObj.sign_as_organization = invite.sign_as_organization;
+                newinviteObj.document_read = invite.document_read;
+                newinviteObj.order = invite.order;
+                
+                
+                dynamic newinviteMesageObj = new System.Dynamic.ExpandoObject();
+                newinviteMesageObj.send_invitation_email = invite.messages.send_invitation_email;
+                newinviteMesageObj.attachment_allowed = invite.messages.attachment_allowed;
+                newinviteMesageObj.send_invitee_all_collected_email = invite.messages.send_invitee_all_collected_email;
+                if (!string.IsNullOrEmpty(invite.messages.invitation_email_message)) newinviteMesageObj.invitation_email_message = invite.messages.invitation_email_message;
+
+                newinviteObj.messages = newinviteMesageObj;
+
+                invitations.Add(newinviteObj);
+            }
+
+            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}/invitations");
+            var body = JsonConvert.SerializeObject(invitations);
             request.Content = new StringContent(body, Encoding.UTF8, "application/json");
             request = await WithAuthHeaders(request);
 
             var response = await client.SendAsync(request);
 
+            var responseContent = await response.Content.ReadAsStringAsync();
+
             if (!response.IsSuccessStatusCode)
             {
-                throw new Exception("Document add invitations failed");
+                var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
+
+                throw new Exception("Visma add invitations failed : " + errorRes.error);
             }
 
-            return await response.Content.ReadAsStringAsync();
+            return responseContent;
         }
 
         public async Task<string> DocumentSearch(string query)
         {
-            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _baseUrl + "/api/v1/document/" + (query != null ? "?" + query : "")));
+            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.BaseUrl + "/api/v1/document/" + (query != null ? "?" + query : "")));
             var response = await client.SendAsync(request);
+            var responseContent = await response.Content.ReadAsStringAsync();
 
             if (!response.IsSuccessStatusCode)
             {
                 throw new Exception("Document search failed");
             }
 
-            return await response.Content.ReadAsStringAsync();
+            return responseContent;
         }
 
-        public async Task<VismaSignDocumentViewModel> DocumentGet(string documentUri)
+        public async Task<VismaSignDocumentViewModel> DocumentGet(string documentId)
         {
-            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, documentUri));
+            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}"));
             var response = await client.SendAsync(request);
 
             if (!response.IsSuccessStatusCode)
@@ -129,8 +178,25 @@ namespace Avalia.Urdal.API.Services
             return document;
         }
 
+        private async Task<VismaSignConfiguration> getVismaConfiguration()
+        {
+            var config = await _vismaSignConfigurationRepository.GetSingle(x => x.Id != 0);
+
+            if (config == null || string.IsNullOrEmpty(config.ClientId) || string.IsNullOrEmpty(config.ClientSecret))
+            {
+                throw new Exception("Visma sign configuration not found");
+            }
+
+            return config;
+        }
+
         private async Task<HttpRequestMessage> WithAuthHeaders(HttpRequestMessage request)
         {
+            var vismaSignConfig = await getVismaConfiguration();
+
+            HashAlgorithm _macHash = new HMACSHA512(Convert.FromBase64String(vismaSignConfig.ClientSecret));
+            HashAlgorithm _contentHash = new MD5CryptoServiceProvider();
+
             if (request.Content != null)
             {
                 request.Content.Headers.ContentMD5 = _contentHash.ComputeHash(await request.Content.ReadAsByteArrayAsync());
@@ -141,7 +207,7 @@ namespace Avalia.Urdal.API.Services
             request.Headers.Authorization =
                new AuthenticationHeaderValue(
                    "Onnistuu",
-                   _clientId + ":" +
+                   vismaSignConfig.ClientId + ":" +
                     Convert.ToBase64String(
                         _macHash.ComputeHash(
                             System.Text.Encoding.UTF8.GetBytes(
@@ -156,7 +222,7 @@ namespace Avalia.Urdal.API.Services
                                         ),
                                         request.Content != null ? request.Content.Headers.ContentType.ToString() : "",
                                         request.Headers.Date.GetValueOrDefault(DateTime.UtcNow).ToString("r"),
-                                        request.RequestUri.ToString().Replace(_baseUrl, "")
+                                        request.RequestUri.ToString().Replace(_vismaSignAPIConfiguration.BaseUrl, "")
                                     }
                                 )
                             )

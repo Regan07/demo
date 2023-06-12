@@ -613,7 +613,7 @@ namespace Avalia.Urdal.API.Services
                     string workFlowName = string.Empty;
                     if (products[i].Workflow_Id != 0)
                     {
-                        var workflowObj = allOperationTypes.FirstOrDefault(x => x.Id == products[i].Workflow_Id);
+                        var workflowObj = allProductWorkFlows.FirstOrDefault(x => x.Id == products[i].Workflow_Id);
                         if (workflowObj != null)
                         {
                             workFlowName  = workflowObj.Name.ToString();
@@ -895,6 +895,14 @@ namespace Avalia.Urdal.API.Services
                     existingObj.IsActive = product.IsActive;
                     existingObj.Barcode = product.Barcode;
                     existingObj.OpenStructure = product.OpenStructure;
+
+                    // newly added for ProductionOrder
+                    existingObj.AvailableForChecklist = product.AvailableForChecklist;
+                    existingObj.AkontoValue = product.AkontoValue;
+                    existingObj.Workflow_Id = product.Workflow_Id;
+                    existingObj.WIN_Prefix = product.WIN_Prefix;
+                    existingObj.ProdDisplayWorkColumn = product.ProdDisplayWorkColumn;
+                    existingObj.Operation_Type = product.Operation_Type;
 
                     // Prices
                     if (canDoThePricesUpdateNow)

@@ -26,6 +26,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
 
+            services.AddScoped<IDBRepository<VismaSignTrack>, DBRepository<VismaSignTrack>>();
+            services.AddScoped<IPDOData<VismaSignTrack>, PDOData<VismaSignTrack>>();
+
+            services.AddScoped<IDBRepository<VismaSignConfiguration>, DBRepository<VismaSignConfiguration>>();
+            services.AddScoped<IPDOData<VismaSignConfiguration>, PDOData<VismaSignConfiguration>>();
+
             services.AddScoped<IDBRepository<BoligmappaFileUploadHistory>, DBRepository<BoligmappaFileUploadHistory>>();
             services.AddScoped<IPDOData<BoligmappaFileUploadHistory>, PDOData<BoligmappaFileUploadHistory>>();
 
