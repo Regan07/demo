@@ -4051,23 +4051,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the OutlookEventReference table.
-    /// </summary>
-    [Table("OutlookEventReference", Schema = "dbo")]
-    public partial class OutlookEventReference
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int ModuleId { get; set; }
-        public virtual int RecordId { get; set; }
-        public virtual string OutlookEventId { get; set; }
-        public virtual string Organizer { get; set; }
-        public virtual string Attendees { get; set; }
-        public virtual string MeetingUrl { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the InvoiceItem table.
     /// </summary>
     [Table("InvoiceItem", Schema = "dbo")]
@@ -4819,7 +4802,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsRental { get; set; }
         public virtual string AvailableOrderTabs { get; set; }
         public virtual bool? HasNextServiceCalculation { get; set; }
-        public virtual bool? SyncToOutlookCalendar { get; set; }
         public virtual bool? SetCurrentUserAsResponsible { get; set; }
     }
 
