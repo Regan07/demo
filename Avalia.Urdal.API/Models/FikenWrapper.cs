@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Models
         public string name { get; set; }
         public string email { get; set; }
         public int phoneNumber { get; set; }
-        //public FikenAddress address { get; set; }
+        public FikenAddress address { get; set; }
     }
 
     public class FikenAddress
@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Models
         public string streetAddress { get; set; }
         public string streetAddressLine2 { get; set; }
         public string city { get; set; }
-        public int postCode { get; set; }
+        public int? postCode { get; set; }
         public string country { get; set; }
     }
 

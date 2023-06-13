@@ -126,14 +126,6 @@ namespace Avalia.Urdal.API.Services
             return companies;
         }
 
-        public async Task<FikenContact> GetContactById(string id)
-        {
-            var response = await MakeAPIRequest("GET", $"contacts/{id}", new object(), true);
-            var contact = JsonConvert.DeserializeObject<FikenContact>(response);
-            return contact;
-        }
-
-
         public async Task<FikenContact> SyncCustomer(Customer customer)
         {
             string url = $"contacts";
@@ -157,12 +149,40 @@ namespace Avalia.Urdal.API.Services
             return fikenContact;
         }
 
+        public async Task<FikenContact> GetContactById(string id)
+        {
+            var response = await MakeAPIRequest("GET", $"contacts/{id}", new object(), true);
+            return JsonConvert.DeserializeObject<FikenContact>(response);
+        }
+
+        public async Task<FikenContactPerson> GetContactPersonById(string customerId, string id)
+        {
+            var response = await MakeAPIRequest("GET", $"contacts/{customerId}/contactPerson/{id}", new object(), true);
+            return JsonConvert.DeserializeObject<FikenContactPerson>(response);
+        }
+
+        public async Task<FikenProduct> GetProductById(string id)
+        {
+            var response = await MakeAPIRequest("GET", $"products/{id}", new object(), true);
+            return JsonConvert.DeserializeObject<FikenProduct>(response);
+        }
+
         public async Task<string> SyncContact(Contact contact)
         {
             var customerObj = await _customersRepository.GetById(contact.Customer_Id);
             if (!string.IsNullOrEmpty(customerObj.Fiken_Id))
             {
                 FikenContactPerson fikenContact = new FikenContactPerson();
+                
+                string url = $"contacts/{customerObj.Fiken_Id}/contactPerson";
+                string method = "POST";
+                if (!string.IsNullOrEmpty(contact.Fiken_Id))
+                {
+                    method = "PUT";
+                    url = url + $"/{contact.Fiken_Id}";
+                    fikenContact = await GetContactPersonById(customerObj.Fiken_Id, contact.Fiken_Id);
+                }
+
                 fikenContact.name = string.Concat(contact.FirstName ?? String.Empty, " ", contact.LastName ?? String.Empty);
                 int mobile = 0;
                 if (int.TryParse(contact.MobilePhone, out mobile))
@@ -171,14 +191,6 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 fikenContact.email = contact.Email;
-
-                string url = $"contacts/{customerObj.Fiken_Id}/contactPerson";
-                string method = "POST";
-                if (!string.IsNullOrEmpty(contact.Fiken_Id))
-                {
-                    method = "PUT";
-                    url = url + $"/{contact.Fiken_Id}";
-                }
 
                 var response = await MakeAPIRequest(method, url, fikenContact);
                 var idStr = response.Split('/').Last();
@@ -190,6 +202,15 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> SyncProduct(Product product)
         {
             FikenProduct fikenProduct = new FikenProduct();
+            string url = $"products";
+            string method = "POST";
+            if (!string.IsNullOrEmpty(product.Fiken_Id))
+            {
+                method = "PUT";
+                url = url + $"/{product.Fiken_Id}";
+                fikenProduct = await GetProductById(product.Fiken_Id);
+            }
+
             fikenProduct.name = product.Name;
             fikenProduct.productNumber = product.Number;
             fikenProduct.unitPrice = product.SalesPrice ?? 0;
@@ -223,14 +244,6 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(fikenProduct.vatType))
             {
                 fikenProduct.vatType = "none";
-            }
-
-            string url = $"products";
-            string method = "POST";
-            if (!string.IsNullOrEmpty(product.Fiken_Id))
-            {
-                method = "PUT";
-                url = url + $"/{product.Fiken_Id}";
             }
 
             var response = await MakeAPIRequest(method, url, fikenProduct);
@@ -408,17 +421,11 @@ namespace Avalia.Urdal.API.Services
                 fikenCustomer.organizationNumber = orgNumber;
             }
 
-            if (customer.Custom_Number != null && customer.Custom_Number != 0)
-            {
-                // fikenCustomer.customerNumber = customer.Custom_Number ?? 0;
-                // fikenCustomer.memberNumber = customer.Custom_Number ?? 0;
-            }
             decimal phone = 0;
             if (decimal.TryParse(customer.Phone, out phone))
             {
                 fikenCustomer.phoneNumber = phone;
             }
-
 
             fikenCustomer.daysUntilInvoicingDueDate = customer.PaymentTerm ?? 0;
             if ((customer.IsCustomer != null && (bool)customer.IsCustomer) || (customer.IsPrivateCustomer != null && (bool)customer.IsPrivateCustomer))
@@ -453,17 +460,6 @@ namespace Avalia.Urdal.API.Services
                 streetAddress = customer.Address,
                 country = "Norway"
             };
-
-
-            //var contacts = await _contactsRepository.GetMultiple(x => x.Customer_Id == customer.Id);
-            //if (contacts != null && contacts.Count() > 0)
-            //{
-            //    fikenCustomer.contactPerson = new List<FikenContactPerson>();
-            //    foreach (var contact in contacts)
-            //    {
-
-            //    }
-            //}
 
 
             return fikenCustomer;
