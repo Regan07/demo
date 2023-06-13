@@ -184,12 +184,7 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 fikenContact.name = string.Concat(contact.FirstName ?? String.Empty, " ", contact.LastName ?? String.Empty);
-                int mobile = 0;
-                if (int.TryParse(contact.MobilePhone, out mobile))
-                {
-                    fikenContact.phoneNumber = mobile;
-                }
-
+                fikenContact.phoneNumber = contact.MobilePhone;
                 fikenContact.email = contact.Email;
 
                 var response = await MakeAPIRequest(method, url, fikenContact);
