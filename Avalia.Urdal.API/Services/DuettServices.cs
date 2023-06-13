@@ -189,7 +189,7 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.config = new DuettVoucherConfig()
             {
                 automatedLedgerPosting = true,
-                automatedVATHandling = false,//changed this on 13.6.2023 since it was calculated vat extra
+                automatedVATHandling = true,//changed this on 13.6.2023 since it was calculated vat extra
                 voucherSerieStartnumber = duettConfiguration.VoucherSeriesStartNumber ?? 1
             };
 
@@ -261,7 +261,7 @@ namespace Avalia.Urdal.API.Services
             {
                 taxLine.description = taxLineVoucherObj.Description.Trim();
             }
-            duettVouchers.Add(taxLine);
+            //duettVouchers.Add(taxLine);
 
             //add the saleaccount voucher item
             var saleAccountLine = new DuettVoucherLines();
