@@ -34,10 +34,10 @@ namespace Avalia.Urdal.API.Controllers
         }
         
         [HttpGet]
-        [Route("get_user_menus/{language}")]
-        public async Task<ActionResult<UserMenusResponse>> GetUserMenusForWeb(string language)
+        [Route("get_user_menus")]
+        public async Task<ActionResult<UserMenusResponse>> GetUserMenusForWeb()
         {
-            return await _userAccessService.GetUserMenusForWeb(language);
+            return await _userAccessService.GetUserMenusForWeb();
         }
 
         [HttpGet]

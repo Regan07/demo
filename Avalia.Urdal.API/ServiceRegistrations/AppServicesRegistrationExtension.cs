@@ -78,6 +78,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IFikenServices, FikenServices>();
             services.AddScoped<IDuettServices, DuettServices>();
             services.AddScoped<ICordelServices, CordelServices>();
+            services.AddScoped<IVismaServices, VismaServices>();
+            services.AddScoped<IVismaSignServices, VismaSignServices>();
 
             //document management related
             services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();
@@ -100,8 +102,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IStockServices, StockServices>();
             services.AddScoped<IWarehouseServices, WarehouseServices>();
             services.AddScoped<ICCSheetServices, CCSheetServices>();
-
-            services.AddScoped<IVismaServices, VismaServices>();
 
             services.AddScoped<IBinServices, BinServices>();
 

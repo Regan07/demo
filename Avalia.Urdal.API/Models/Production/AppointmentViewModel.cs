@@ -6,6 +6,11 @@ namespace Avalia.Urdal.API.Models.Production
     {
         public int? OrderNumber { get; set; }
         public string OrderName { get; set; }
+    }
 
+    public class HasAppointmentUpdate
+    {
+        public bool HasDiscrepancy { get; set; }
+        public bool IsTimeModified { get; set; }
     }
 }

@@ -5,7 +5,7 @@ namespace Avalia.Urdal.API.Services.UserAccess
 {
     public interface IUserAccessService
     {
-        Task<UserMenusResponse> GetUserMenusForWeb(string language);
+        Task<UserMenusResponse> GetUserMenusForWeb();
         UserMobileAppMenusResponse GetUserMenusFor_MobileWeb(string language);
     }
 }
