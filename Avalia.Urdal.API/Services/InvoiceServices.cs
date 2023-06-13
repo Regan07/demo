@@ -165,9 +165,9 @@ namespace Avalia.Urdal.API.Services
                 if (normalInvoices == null || normalInvoices.Count() == 0)
                 {
                     var akontoInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
-                && x.Type == Constants.INVOICE_TYPE_INVOICE
-                && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
-                && x.Is_Akonto != null && (bool)x.Is_Akonto);
+                                                                                   && x.Type == Constants.INVOICE_TYPE_INVOICE
+                                                                                   && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
+                                                                                   && x.Is_Akonto != null && (bool)x.Is_Akonto);
                     var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
                     foreach (var akontoInvoice in akontoInvoices)
                     {
@@ -305,6 +305,8 @@ namespace Avalia.Urdal.API.Services
                         mva = mva + (sumExtVatValue * vatVal / 100);
                     }
                 }
+                invoice.Type = totalSum >= 0 ? Constants.INVOICE_TYPE_INVOICE : Constants.INVOICE_TYPE_CREDITNOTE;
+
                 decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
                 invoice.Grand_Total = grandTotal;
                 invoice = await _invoiceRepository.Update(invoice);

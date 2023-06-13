@@ -709,6 +709,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Net_Price = invoiceitem.Net_Price;
                     orderOverview.Base_Price = invoiceitem.Base_Price;
                     orderOverview.Qty = invoiceitem.Qty * -1;
+                    orderOverview.To_Invoice = orderOverview.Qty;
 
                     orderOverview.Discount = invoiceitem.Discount;
                     orderOverview.Vat = invoiceitem.Vat;
