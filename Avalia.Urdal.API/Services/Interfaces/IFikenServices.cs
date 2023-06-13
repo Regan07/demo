@@ -11,7 +11,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<FikenConfiguration> GetAccessTokenFromRefreshToken(FikenConfiguration model);
         Task<List<FikenCompany>> GetListOfCompanies();
 
-        Task<string> SyncCustomer(Customer customer);
+        Task<FikenContact> SyncCustomer(Customer customer);
         Task<string> SyncContact(Contact contact);
         Task<string> SyncProduct(Product product);
         Task<string> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems);
