@@ -4775,6 +4775,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Password { get; set; }
         public virtual string Address { get; set; }
         public virtual bool? Is_Sftp { get; set; }
+        public virtual string FolderPath { get; set; }
     }
 
     /// <summary>
