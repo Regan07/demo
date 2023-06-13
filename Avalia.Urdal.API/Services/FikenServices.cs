@@ -126,22 +126,35 @@ namespace Avalia.Urdal.API.Services
             return companies;
         }
 
-
-        public async Task<string> SyncCustomer(Customer customer)
+        public async Task<FikenContact> GetContactById(string id)
         {
+            var response = await MakeAPIRequest("GET", $"contacts/{id}", new object(), true);
+            var contact = JsonConvert.DeserializeObject<FikenContact>(response);
+            return contact;
+        }
 
-            var fikenContactObj = mapCustomerToFikenCustomer(new FikenContact(), customer);
+
+        public async Task<FikenContact> SyncCustomer(Customer customer)
+        {
             string url = $"contacts";
             string method = "POST";
+            var fikenContact = new FikenContact();
             if (!string.IsNullOrEmpty(customer.Fiken_Id))
             {
                 method = "PUT";
                 url = $"contacts/{customer.Fiken_Id}";
+                fikenContact = await GetContactById(customer.Fiken_Id);
             }
-
+            var fikenContactObj = mapCustomerToFikenCustomer(fikenContact, customer);
             var response = await MakeAPIRequest(method, url, fikenContactObj);
             var idStr = response.Split('/').Last();
-            return idStr;
+
+            if (method == "POST")
+            {
+                fikenContact = await GetContactById(idStr);
+            }
+
+            return fikenContact;
         }
 
         public async Task<string> SyncContact(Contact contact)
@@ -397,8 +410,8 @@ namespace Avalia.Urdal.API.Services
 
             if (customer.Custom_Number != null && customer.Custom_Number != 0)
             {
-                //fikenCustomer.customerNumber = customer.Custom_Number ?? 0;
-                fikenCustomer.memberNumber = customer.Custom_Number ?? 0;
+                // fikenCustomer.customerNumber = customer.Custom_Number ?? 0;
+                // fikenCustomer.memberNumber = customer.Custom_Number ?? 0;
             }
             decimal phone = 0;
             if (decimal.TryParse(customer.Phone, out phone))
@@ -499,7 +512,9 @@ namespace Avalia.Urdal.API.Services
                         break;
                 }
 
-                if (returnBodyContent) return await response.Content.ReadAsStringAsync();
+                var responseBody = await response.Content.ReadAsStringAsync();
+
+                if (returnBodyContent) return responseBody; 
 
                 if (response.Headers != null && response.Headers.Contains("Location"))
                 {
@@ -509,9 +524,8 @@ namespace Avalia.Urdal.API.Services
                         return value;
                     }
                 }
-
-                var error = await response.Content.ReadAsStringAsync();
-                throw new Exception(error);
+                
+                throw new Exception(responseBody);
             }
             catch (WebException ex)
             {

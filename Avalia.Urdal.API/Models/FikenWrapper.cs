@@ -20,22 +20,22 @@ namespace Avalia.Urdal.API.Models
 
     public class FikenContact
     {
-        //public int customerNumber { get; set; }
         public string name { get; set; }
         public string email { get; set; }
         public int? organizationNumber { get; set; }
-        //public int contactId { get; set; }
+        public long? contactId { get; set; }
         public decimal phoneNumber { get; set; }
-        public int memberNumber { get; set; }
+        public int? memberNumber { get; set; }
+        public int? customerNumber { get; set; }
         public bool customer { get; set; }
         public bool supplier { get; set; }
-        //public long bankAccountNumber { get; set; }
-        //public List<FikenContactPerson> contactPerson { get; set; }
-        // public string currency { get; set; }
-        // public string language { get; set; }
         public bool inactive { get; set; }
+        public string currency { get; set; }
+        public string language { get; set; }
         public int daysUntilInvoicingDueDate { get; set; }
         public FikenAddress address { get; set; }
+        //public long bankAccountNumber { get; set; }
+        //public List<FikenContactPerson> contactPerson { get; set; }
         //public List<string> groups { get; set; }
         //public List<FikenDocument> documents { get; set; }
         //public List<FikenNote> notes { get; set; }

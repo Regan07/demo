@@ -153,10 +153,11 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.FIKEN))
                 {
-                    var newContactObjId = await _fikenServices.SyncCustomer(customer);
-                    if (!string.IsNullOrEmpty(newContactObjId))
+                    var newContactObj = await _fikenServices.SyncCustomer(customer);
+                    if (newContactObj != null && newContactObj.contactId > 0)
                     {
-                        customer.Fiken_Id = newContactObjId;
+                        customer.Fiken_Id = newContactObj.contactId.ToString();
+                        customer.Custom_Number = newContactObj.customerNumber;
                     }
                 }
                 if (_enabledIntegrations.Contains(Integrations.DUETT))
@@ -258,10 +259,11 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (_enabledIntegrations.Contains(Integrations.FIKEN))
                 {
-                    var newContactObjId = await _fikenServices.SyncCustomer(customer);
-                    if (string.IsNullOrEmpty(customer.Fiken_Id) && !string.IsNullOrEmpty(newContactObjId))
+                    var newContactObj = await _fikenServices.SyncCustomer(customer);
+                    if (newContactObj != null && newContactObj.contactId > 0)
                     {
-                        customer.Fiken_Id = newContactObjId;
+                        customer.Fiken_Id = newContactObj.contactId.ToString();
+                        customer.Custom_Number = newContactObj.customerNumber;
                         updateNeeded = true;
                     }
                 }
