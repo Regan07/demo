@@ -691,6 +691,44 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems)
+        {
+            if (invoiceItems != null && invoiceItems.Count() > 0)
+            {
+                var userId = _authServices.GetUserId();
+                foreach (var invoiceitem in invoiceItems)
+                {
+                    var orderOverview = new OrderOverview();
+                    orderOverview.Id = 0;
+                    orderOverview.Order_Id = order.Id;
+                    orderOverview.Description = invoiceitem.Description;
+                    orderOverview.Number = invoiceitem.Number;
+
+                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+
+                    orderOverview.Net_Price = invoiceitem.Net_Price;
+                    orderOverview.Base_Price = invoiceitem.Base_Price;
+                    orderOverview.Qty = invoiceitem.Qty * -1;
+
+                    orderOverview.Discount = invoiceitem.Discount;
+                    orderOverview.Vat = invoiceitem.Vat;
+                    orderOverview.Price = invoiceitem.Price;
+                    orderOverview.Cost = invoiceitem.Cost;
+
+                    orderOverview.Created_By = userId;
+                    orderOverview.Created_On = DateTime.Now;
+                    orderOverview.Modified_By = userId;
+                    orderOverview.Modified_On = DateTime.Now;
+
+
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
+                }
+            }
+
+            return true;
+        }
+
         public async Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false)
         {
             if (deviationObj != null && deviationObj.AddCostToOverview != null && (bool)deviationObj.AddCostToOverview && deviationObj.ProjectId != null && deviationObj.ProjectId != 0)

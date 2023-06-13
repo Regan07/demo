@@ -1565,6 +1565,50 @@ namespace Avalia.Urdal.API.Controllers
             }
 
         }
+
+        [HttpPost]
+        [Route("create_partial_credit_order_from_invoice/{invoice_id}")]
+        public async Task<ActionResult<Order>> CreatePartialCreditOrder([FromServices] IDBRepository<InvoiceItem> invoiceItemRepository, int invoice_id)
+        {
+            var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
+            if (invoiceItems != null && invoiceItems.Count() > 0)
+            {
+                var invoiceObj = await _invoicesRepository.GetSingle(x => x.Id == invoiceItems.FirstOrDefault().Invoice_Id);
+                if (invoiceObj != null)
+                {
+                    var orderObj = await _dBRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
+
+                    if (orderObj != null)
+                    {
+                        var item = CommonHelper.Clone(orderObj);
+                        item.SharePoint_Id = null;
+                        item.SharePoint_Link = null;
+                        item.CoBuilder_Folder_SharePoint_Id = string.Empty;
+                        item.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                        item.Tripletex_Id = null;
+                        item.Tripletex_Url = null;
+                        item.Number = null;
+                        item.ParentOfferId = null;
+                        item.ChildOfferId = null;
+                        item.Id = 0;
+
+                        var newOrderResponse = await Post(item, 0, 0, null, false);
+
+                        if (newOrderResponse != null && newOrderResponse.Value != null)
+                        {
+                            var newOrder = newOrderResponse.Value;
+                            await _orderOverviewServices.CreateOrderOverviewsFromInvoiceItems(newOrder, invoiceItems);
+
+                            return newOrder;
+                        }
+                    }
+
+                }
+            }
+
+            return null;
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
