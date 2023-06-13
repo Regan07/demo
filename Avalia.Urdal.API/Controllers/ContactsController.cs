@@ -103,10 +103,8 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Contact>> Post(Contact obj)
         {
             var newObj = await _dBRepository.Add(obj);
-            // for uni integration,doing save and update will change later - Akash
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
-            // newObj = await _dBRepository.Update(newObj); // * Commented,We already update conacttable in syncCustomer, (#again if we do this, its set the unimicroID to 0)
-
+            newObj = await _dBRepository.Update(newObj);
             return newObj;
         }
 

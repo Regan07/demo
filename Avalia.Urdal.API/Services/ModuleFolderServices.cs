@@ -329,7 +329,11 @@ namespace Avalia.Urdal.API.Services
                             // status
                             moduleFieldValues["status"] = await getOrderStatusTextById(obj.Status ?? 0);
 
-                            // cusotmer
+                            // Customer Addresses
+
+                            var allCustomerAddresses = await _customerAddressRepository.GetAll();
+
+                            // customer
                             string customerName = string.Empty;
                             if (obj.CustomerId > 0)
                             {
@@ -339,7 +343,7 @@ namespace Avalia.Urdal.API.Services
                                     customerName = customerObj.Name;
                                     if (string.IsNullOrEmpty(customerObj.City))
                                     {
-                                        var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                        var customerAddresses = allCustomerAddresses.Where(x => x.Customer_Id == customerObj.Id);
                                         if (customerAddresses != null && customerAddresses.Count() > 0)
                                         {
                                             var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -367,6 +371,32 @@ namespace Avalia.Urdal.API.Services
                             }
                             moduleFieldValues["customer"] = customerName;
                             moduleFieldValues["CustomerName"] = customerName;
+
+                            // Customer address/delivery address
+                            string customerAddress = string.Empty;
+                            if (obj.DeliveryAddress > 0)
+                            {
+                                var deliveryAddressObj = allCustomerAddresses.FirstOrDefault(x => x.Id == obj.DeliveryAddress);
+                                if (deliveryAddressObj != null)
+                                {
+                                    var deliveryAddress = new List<string>() { deliveryAddressObj.Address1, deliveryAddressObj.Address2, deliveryAddressObj.City, deliveryAddressObj.PostCode }.Where(x => !string.IsNullOrEmpty(x));
+                                    customerAddress = string.Join(", ", deliveryAddress);
+                                }
+                            }
+                            moduleFieldValues["deliveryaddress"] = customerAddress;
+
+                            string projectAddress = string.Empty;
+                            if (obj.ProjectAddressId > 0)
+                            {
+                                var projectAddressObj = allCustomerAddresses.FirstOrDefault(x => x.Id == obj.ProjectAddressId);
+                                if (projectAddressObj != null)
+                                {
+                                    var projectAddressItems = new List<string>() { projectAddressObj.Address1, projectAddressObj.Address2, projectAddressObj.City, projectAddressObj.PostCode }.Where(x => !string.IsNullOrEmpty(x));
+                                    projectAddress = string.Join(", ", projectAddressItems);
+                                }
+                            }
+                            else if (!string.IsNullOrEmpty(obj.Address)) projectAddress = obj.Address;
+                            moduleFieldValues["address"] = projectAddress;
 
                             // contact
                             string contactName = string.Empty;
