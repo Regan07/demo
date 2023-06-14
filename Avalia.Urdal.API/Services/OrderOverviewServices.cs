@@ -696,33 +696,43 @@ namespace Avalia.Urdal.API.Services
             if (invoiceItems != null && invoiceItems.Count() > 0)
             {
                 var userId = _authServices.GetUserId();
+                var invoiceItemIds = invoiceItems.Select(x => x.Id).ToList();
+                var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Item_Id != null && invoiceItemIds.Contains(x.Invoice_Item_Id ?? 0));
                 foreach (var invoiceitem in invoiceItems)
                 {
-                    var orderOverview = new OrderOverview();
+
+                    // var orderOverview = new OrderOverview();
+                    var orderOverview = JsonConvert.DeserializeObject<OrderOverview>(JsonConvert.SerializeObject(invoiceitem));
+
                     orderOverview.Id = 0;
                     orderOverview.Order_Id = order.Id;
-                    orderOverview.Description = invoiceitem.Description;
-                    orderOverview.Number = invoiceitem.Number;
-
-                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
-
-                    orderOverview.Net_Price = invoiceitem.Net_Price;
-                    orderOverview.Base_Price = invoiceitem.Base_Price;
+                    orderOverview.Invoice_Id = 0;
+                    orderOverview.Invoice_Item_Id = 0;
                     orderOverview.Qty = invoiceitem.Qty * -1;
                     orderOverview.To_Invoice = orderOverview.Qty;
 
-                    orderOverview.Discount = invoiceitem.Discount;
-                    orderOverview.Vat = invoiceitem.Vat;
-                    orderOverview.Price = invoiceitem.Price;
-                    orderOverview.Cost = invoiceitem.Cost;
+                    var oldInvoiceItemOverview = allOrderOverviews.FirstOrDefault(x => x.Invoice_Item_Id == invoiceitem.Id);
+                    if (oldInvoiceItemOverview != null)
+                    {
+                        orderOverview.WarehouseId = oldInvoiceItemOverview.WarehouseId;
+                        orderOverview.LocationId = oldInvoiceItemOverview.LocationId;
+                    }
 
+                    if (invoiceitem.Product_Id != null && invoiceitem.Product_Id > 0)
+                    {
+                        orderOverview.Number = invoiceitem.ProductNumber;
+                    }
+                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                    
                     orderOverview.Created_By = userId;
                     orderOverview.Created_On = DateTime.Now;
                     orderOverview.Modified_By = userId;
                     orderOverview.Modified_On = DateTime.Now;
 
-
-                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                    orderOverview.Tripletex_Id = String.Empty;
+                    orderOverview.Tripletex_Url = String.Empty;
                     orderOverview = await _orderOverviewRepository.Add(orderOverview);
                 }
             }
