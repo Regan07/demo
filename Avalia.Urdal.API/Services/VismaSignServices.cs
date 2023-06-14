@@ -175,6 +175,12 @@ namespace Avalia.Urdal.API.Services
 
             var document = JsonConvert.DeserializeObject<VismaSignDocumentViewModel>(resposnseText);
 
+            if (document != null && document.invitations != null && document.invitations.Count > 0)
+            {
+                var inviteObj = document.invitations[0];
+                document.downloadUrl = _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/invitation/{inviteObj.uuid}/{inviteObj.passphrase}/files/0?file_status=flattened";
+            }
+
             return document;
         }
 
