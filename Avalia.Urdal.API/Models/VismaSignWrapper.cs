@@ -22,6 +22,7 @@ namespace Avalia.Urdal.API.Models
     public class VismaSignCreatedBy
     {
         public string person { get; set; }
+        public string organization { get; set; }
     }
 
     public class VismaSignFile
