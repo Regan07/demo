@@ -175,12 +175,10 @@ namespace Avalia.Urdal.API.Services
                 documentObj.invitations_valid_until = document.invitations_valid_until;
                 if (document.automatic_reminders != null) documentObj.automatic_reminders = document.automatic_reminders;
 
-                var body = JsonConvert.SerializeObject(new VismaSignDocumentCreateModel() { document = documentObj });
-
                 var configuration = await GetVismaSignApiConfiguration();
 
                 HttpClient httpClient = new HttpClient();
-                var jsonData = JsonConvert.SerializeObject(body);
+                var jsonData = JsonConvert.SerializeObject(new VismaSignDocumentCreateModel() { document = documentObj });
                 StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{configuration.AccessToken}");
                 var response = await httpClient.PostAsync(configuration.BaseUrl + $"document/?as_organization={organizationId}", content);
@@ -218,8 +216,8 @@ namespace Avalia.Urdal.API.Services
 
                     byte[] fileBytes = System.IO.File.ReadAllBytes(filePath);
 
-                    string filequeryParam = !string.IsNullOrEmpty(filename) ? $"?filename={HttpUtility.UrlEncode(filename)}" : "";
-                    var request = new HttpRequestMessage(HttpMethod.Post, configuration.BaseUrl + $"document/{documentId}/files{filequeryParam}");
+                    string filequeryParam = !string.IsNullOrEmpty(filename) ? $"&filename={HttpUtility.UrlEncode(filename)}" : "";
+                    var request = new HttpRequestMessage(HttpMethod.Post, configuration.BaseUrl + $"document/{documentId}/files?as_organization={organizationId}{filequeryParam}");
 
                     HttpClient httpClient = new HttpClient();
                     var requestContent = new ByteArrayContent(fileBytes);
