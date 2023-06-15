@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,6 +10,13 @@ namespace Avalia.Urdal.API.Models
     {
         
     }
+
+    public class VismaSignConfigurationViewModel
+    {
+        public VismaSignConfiguration Configuration { get; set; }
+        public VismaSignOrganization Organization { get; set; }
+    }
+
     public class VismaSignAccessToken
     {
         public string access_token { get; set; }
@@ -20,9 +28,9 @@ namespace Avalia.Urdal.API.Models
     public class VismaSignAuthorization
     {
         public bool authorized { get; set; }
-        public object requested_on { get; set; }
-        public object authorized_on { get; set; }
-        public object canceled_on { get; set; }
+        public string requested_on { get; set; }
+        public string authorized_on { get; set; }
+        public string canceled_on { get; set; }
     }
 
     public class VismaSignOrganizationSearchResponse

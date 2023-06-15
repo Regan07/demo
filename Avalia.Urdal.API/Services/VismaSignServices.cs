@@ -32,19 +32,17 @@ namespace Avalia.Urdal.API.Services
 
         // Documentation Link
         // https://sign.visma.net/api/docs/v1/partners/
-        // private readonly string _clientId = "75fbe28a-81ae-48af-9a3c-435a74b3fd05"; // uuid
-        // private readonly string _secret = "vPXvK1sPK6UPGDqHp8cTpDGV7qm4g5fSsqJX9W8ONgp0PgQrA0yHywhXBlbvjd29zRYERPHXDENOz/vMwA1cjg=="; // in base64
 
         public async Task<VismaSignAccessToken> GetAccessToken()
         {
             var client = new HttpClient();
-            var requestUri = new Uri(_vismaSignAPIConfiguration.BaseUrl + "/api/v1/auth/token");
+            var requestUri = new Uri(_vismaSignAPIConfiguration.BaseUrl + "auth/token");
 
             var urlencoded = new Dictionary<string, string>();
             urlencoded.Add("grant_type", "client_credentials");
             urlencoded.Add("client_id", _vismaSignAPIConfiguration.ClientId);
             urlencoded.Add("client_secret", _vismaSignAPIConfiguration.ClientSecret);
-            urlencoded.Add("scope", "organization_get organization_search organization_create");
+            urlencoded.Add("scope", "organization_get organization_search organization_create organization_access");
             var content = new FormUrlEncodedContent(urlencoded);
             content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
 
@@ -61,47 +59,42 @@ namespace Avalia.Urdal.API.Services
             return tokenResponse;
         }
 
-        public async Task<List<VismaSignOrganization>> GetOrganizations(string businessId)
+        public async Task<VismaSignOrganization> GetOrganization(VismaSignConfiguration model)
         {
             var tokenModel = await GetAccessToken();
 
             HttpClient httpClient = new HttpClient();
             httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{tokenModel.access_token}");
 
-            var url = "/api/v1/organization/";
-            if (!string.IsNullOrEmpty(businessId)) url += $"?business_id={businessId}";
-
-            var uri = new Uri(_vismaSignAPIConfiguration.BaseUrl + url);
+            var uri = new Uri(_vismaSignAPIConfiguration.BaseUrl + $"organization/?business_id={model.BusinessId}");
 
             var response = await httpClient.GetAsync(uri);
             var responseContent = await response.Content.ReadAsStringAsync();
-           
-            if (!response.IsSuccessStatusCode)
+
+            VismaSignOrganization organization = null;
+            if (response.IsSuccessStatusCode)
             {
-                var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
-
-                throw new Exception("Visma error : " + errorRes.error);
+                var result = JsonConvert.DeserializeObject<VismaSignOrganizationSearchResponse>(responseContent);
+                if (result != null && result.organizations != null && result.organizations.Count > 0)
+                {
+                    organization = result.organizations[0];
+                    model.OrganizationId = organization.uuid;
+                }
             }
-
-            var result = JsonConvert.DeserializeObject<VismaSignOrganizationSearchResponse>(responseContent);
-
-            var organizations = new List<VismaSignOrganization>();
-            if (result != null && result.organizations != null && result.organizations.Count > 0)
-            {
-                organizations = result.organizations;
-            }
-            return organizations;
+            
+            return organization;
         }
 
 
-        public async Task<bool> RequestAccessToOrganization(string accesstoken, string organizationId)
+        public async Task<bool> RequestAccessToOrganization(VismaSignConfiguration model)
         {
+            var tokenModel = await GetAccessToken();
             HttpClient httpClient = new HttpClient();
-            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accesstoken}");
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{tokenModel.access_token}");
 
             var payload = new VismaSignOrganizationRequestAccess() { message = "We would like access to your Visma Sign organization, in order to automate signing of example documents." };
 
-            var uri = new Uri(_vismaSignAPIConfiguration.BaseUrl + $"/api/v1/organization/{organizationId}/client-authorization?lang=fi");
+            var uri = new Uri(_vismaSignAPIConfiguration.BaseUrl + $"organization/{model.OrganizationId}/client-authorization?lang=fi");
 
             var jsonData = JsonConvert.SerializeObject(payload);
             StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
@@ -109,14 +102,12 @@ namespace Avalia.Urdal.API.Services
             var response = await httpClient.PostAsync(uri, content);
             var responseContent = await response.Content.ReadAsStringAsync();
 
-            if (!response.IsSuccessStatusCode)
+            if (response.IsSuccessStatusCode)
             {
-                var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
-
-                throw new Exception("Visma error : " + errorRes.error);
+                return true;
             }
 
-            return false;
+            return true;
         }
 
 
@@ -273,10 +264,10 @@ namespace Avalia.Urdal.API.Services
         {
             var config = await _vismaSignConfigurationRepository.GetSingle(x => x.Id != 0);
 
-            if (config == null || string.IsNullOrEmpty(config.ClientId) || string.IsNullOrEmpty(config.ClientSecret))
+            /*if (config == null || string.IsNullOrEmpty(config.ClientId) || string.IsNullOrEmpty(config.ClientSecret))
             {
                 throw new Exception("Visma sign configuration not found");
-            }
+            }*/
 
             return config;
         }
@@ -285,7 +276,7 @@ namespace Avalia.Urdal.API.Services
         {
             var vismaSignConfig = await getVismaConfiguration();
 
-            HashAlgorithm _macHash = new HMACSHA512(Convert.FromBase64String(vismaSignConfig.ClientSecret));
+            // HashAlgorithm _macHash = new HMACSHA512(Convert.FromBase64String(vismaSignConfig.ClientSecret));
             HashAlgorithm _contentHash = new MD5CryptoServiceProvider();
 
             if (request.Content != null)
@@ -295,7 +286,7 @@ namespace Avalia.Urdal.API.Services
 
             request.Headers.Date = request.Headers.Date.GetValueOrDefault(DateTime.UtcNow);
 
-            request.Headers.Authorization =
+            /*request.Headers.Authorization =
                new AuthenticationHeaderValue(
                    "Onnistuu",
                    vismaSignConfig.ClientId + ":" +
@@ -319,7 +310,7 @@ namespace Avalia.Urdal.API.Services
                             )
                         )
                     )
-                );
+                );*/
 
             return request;
         }

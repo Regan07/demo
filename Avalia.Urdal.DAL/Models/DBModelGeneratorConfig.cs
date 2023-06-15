@@ -235,9 +235,8 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
-        public virtual string ClientId { get; set; }
-        public virtual string ClientSecret { get; set; }
         public virtual string BusinessId { get; set; }
+        public virtual string OrganizationId { get; set; }
     }
 
     /// <summary>
