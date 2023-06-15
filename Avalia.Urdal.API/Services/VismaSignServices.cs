@@ -110,6 +110,27 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<VismaSignDocumentViewModel> DocumentCreateWithAddInvitees (VismaSignDocument document, string filePath, List<VismaSignInvite> invites)
+        {
+            var documentId = await DocumentCreate(document);
+            if (!string.IsNullOrEmpty(documentId))
+            {
+                // upload documnet 
+                await DocumentAddFile(documentId, filePath);
+
+                if (invites != null && invites.Count > 0)
+                {
+                    var invitees = await DocumentAddInvitations(documentId, invites);
+                }
+
+                var documentObj = await DocumentGet(documentId);
+
+                return documentObj;
+            }
+
+            return null;
+        }
+
 
         public async Task<string> DocumentCreate(VismaSignDocument document)
         {
@@ -122,12 +143,13 @@ namespace Avalia.Urdal.API.Services
 
             var body = JsonConvert.SerializeObject(new VismaSignDocumentCreateModel() { document = documentObj });
 
-            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + "/api/v1/document/");
+            var tokenModel = await GetAccessToken();
 
-            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
-            request = await WithAuthHeaders(request);
-
-            var response = await client.SendAsync(request);
+            HttpClient httpClient = new HttpClient();
+            var jsonData = JsonConvert.SerializeObject(body);
+            StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{tokenModel.access_token}");
+            var response = await httpClient.PostAsync(_vismaSignAPIConfiguration.BaseUrl + "/api/v1/document/", content);
 
             var responseContent = await response.Content.ReadAsStringAsync();
 
@@ -157,11 +179,12 @@ namespace Avalia.Urdal.API.Services
                 string filequeryParam = !string.IsNullOrEmpty(filename) ? $"?filename={HttpUtility.UrlEncode(filename)}" : "";
                 var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}/files{filequeryParam}");
 
+                var tokenModel = await GetAccessToken();
 
                 var requestContent = new ByteArrayContent(fileBytes);
                 requestContent.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
                 request.Content = requestContent;
-                request = await WithAuthHeaders(request);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", $"{tokenModel.access_token}");
 
                 var response = await client.SendAsync(request);
                 var responseContent = await response.Content.ReadAsStringAsync();
@@ -204,12 +227,14 @@ namespace Avalia.Urdal.API.Services
                 invitations.Add(newinviteObj);
             }
 
-            var request = new HttpRequestMessage(HttpMethod.Post, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}/invitations");
-            var body = JsonConvert.SerializeObject(invitations);
-            request.Content = new StringContent(body, Encoding.UTF8, "application/json");
-            request = await WithAuthHeaders(request);
+            var tokenModel = await GetAccessToken();
 
-            var response = await client.SendAsync(request);
+            HttpClient httpClient = new HttpClient();
+            var jsonData = JsonConvert.SerializeObject(invitations);
+            StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{tokenModel.access_token}");
+
+            var response = await httpClient.PostAsync(_vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}/invitations", content);
 
             var responseContent = await response.Content.ReadAsStringAsync();
 
@@ -223,24 +248,14 @@ namespace Avalia.Urdal.API.Services
             return responseContent;
         }
 
-        public async Task<string> DocumentSearch(string query)
-        {
-            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.BaseUrl + "/api/v1/document/" + (query != null ? "?" + query : "")));
-            var response = await client.SendAsync(request);
-            var responseContent = await response.Content.ReadAsStringAsync();
-
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new Exception("Document search failed");
-            }
-
-            return responseContent;
-        }
-
         public async Task<VismaSignDocumentViewModel> DocumentGet(string documentId)
         {
-            var request = await WithAuthHeaders(new HttpRequestMessage(HttpMethod.Get, _vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}"));
-            var response = await client.SendAsync(request);
+            var tokenModel = await GetAccessToken();
+
+            HttpClient httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{tokenModel.access_token}");
+
+            var response = await httpClient.GetAsync(_vismaSignAPIConfiguration.BaseUrl + $"/api/v1/document/{documentId}");
 
             if (!response.IsSuccessStatusCode)
             {
@@ -259,62 +274,6 @@ namespace Avalia.Urdal.API.Services
 
             return document;
         }
-
-        private async Task<VismaSignConfiguration> getVismaConfiguration()
-        {
-            var config = await _vismaSignConfigurationRepository.GetSingle(x => x.Id != 0);
-
-            /*if (config == null || string.IsNullOrEmpty(config.ClientId) || string.IsNullOrEmpty(config.ClientSecret))
-            {
-                throw new Exception("Visma sign configuration not found");
-            }*/
-
-            return config;
-        }
-
-        private async Task<HttpRequestMessage> WithAuthHeaders(HttpRequestMessage request)
-        {
-            var vismaSignConfig = await getVismaConfiguration();
-
-            // HashAlgorithm _macHash = new HMACSHA512(Convert.FromBase64String(vismaSignConfig.ClientSecret));
-            HashAlgorithm _contentHash = new MD5CryptoServiceProvider();
-
-            if (request.Content != null)
-            {
-                request.Content.Headers.ContentMD5 = _contentHash.ComputeHash(await request.Content.ReadAsByteArrayAsync());
-            }
-
-            request.Headers.Date = request.Headers.Date.GetValueOrDefault(DateTime.UtcNow);
-
-            /*request.Headers.Authorization =
-               new AuthenticationHeaderValue(
-                   "Onnistuu",
-                   vismaSignConfig.ClientId + ":" +
-                    Convert.ToBase64String(
-                        _macHash.ComputeHash(
-                            System.Text.Encoding.UTF8.GetBytes(
-                                String.Join(
-                                    "\n",
-                                    new string[] {
-                                        request.Method.ToString(),
-                                        Convert.ToBase64String(
-                                            request.Content != null ?
-                                            request.Content.Headers.ContentMD5 :
-                                            _contentHash.ComputeHash(new byte[] {})
-                                        ),
-                                        request.Content != null ? request.Content.Headers.ContentType.ToString() : "",
-                                        request.Headers.Date.GetValueOrDefault(DateTime.UtcNow).ToString("r"),
-                                        request.RequestUri.ToString().Replace(_vismaSignAPIConfiguration.BaseUrl, "")
-                                    }
-                                )
-                            )
-                        )
-                    )
-                );*/
-
-            return request;
-        }
-
 
     }
 }
