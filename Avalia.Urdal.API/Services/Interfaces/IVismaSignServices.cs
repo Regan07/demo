@@ -6,6 +6,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IVismaSignServices
     {
+        Task<List<VismaSignOrganization>> GetOrganizations(string businessId);
         Task<string> DocumentCreate(VismaSignDocument document);
         Task DocumentAddFile(string documentId, string filePath, string filename = null);
         Task<string> DocumentAddInvitations(string documentId, List<VismaSignInvite> invites);

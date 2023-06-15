@@ -9,6 +9,40 @@ namespace Avalia.Urdal.API.Models
     {
         
     }
+    public class VismaSignAccessToken
+    {
+        public string access_token { get; set; }
+        public int expires_in { get; set; }
+        public string token_type { get; set; }
+        public string scope { get; set; }
+    }
+
+    public class VismaSignAuthorization
+    {
+        public bool authorized { get; set; }
+        public object requested_on { get; set; }
+        public object authorized_on { get; set; }
+        public object canceled_on { get; set; }
+    }
+
+    public class VismaSignOrganizationSearchResponse
+    {
+        public List<VismaSignOrganization> organizations { get; set; }
+    }
+
+    public class VismaSignOrganizationRequestAccess
+    {
+        public string message { get; set; }
+    }
+
+    public class VismaSignOrganization
+    {
+        public string uuid { get; set; }
+        public string business_id { get; set; }
+        public string name { get; set; }
+        public VismaSignAuthorization authorization { get; set; }
+    }
+
 
     public class VismaSignPostModel
     {

@@ -237,6 +237,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string ClientId { get; set; }
         public virtual string ClientSecret { get; set; }
+        public virtual string BusinessId { get; set; }
     }
 
     /// <summary>

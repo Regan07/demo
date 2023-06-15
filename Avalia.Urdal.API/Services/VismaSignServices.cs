@@ -35,6 +35,91 @@ namespace Avalia.Urdal.API.Services
         // private readonly string _clientId = "75fbe28a-81ae-48af-9a3c-435a74b3fd05"; // uuid
         // private readonly string _secret = "vPXvK1sPK6UPGDqHp8cTpDGV7qm4g5fSsqJX9W8ONgp0PgQrA0yHywhXBlbvjd29zRYERPHXDENOz/vMwA1cjg=="; // in base64
 
+        public async Task<VismaSignAccessToken> GetAccessToken()
+        {
+            var client = new HttpClient();
+            var requestUri = new Uri(_vismaSignAPIConfiguration.BaseUrl + "/api/v1/auth/token");
+
+            var urlencoded = new Dictionary<string, string>();
+            urlencoded.Add("grant_type", "client_credentials");
+            urlencoded.Add("client_id", _vismaSignAPIConfiguration.ClientId);
+            urlencoded.Add("client_secret", _vismaSignAPIConfiguration.ClientSecret);
+            urlencoded.Add("scope", "organization_get organization_search organization_create");
+            var content = new FormUrlEncodedContent(urlencoded);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+
+            var response = await client.PostAsync(requestUri, content);
+            var result = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                throw new Exception("Visma sign credentials invalid");
+            }
+
+            var tokenResponse = JsonConvert.DeserializeObject<VismaSignAccessToken>(result);
+
+            return tokenResponse;
+        }
+
+        public async Task<List<VismaSignOrganization>> GetOrganizations(string businessId)
+        {
+            var tokenModel = await GetAccessToken();
+
+            HttpClient httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{tokenModel.access_token}");
+
+            var url = "/api/v1/organization/";
+            if (!string.IsNullOrEmpty(businessId)) url += $"?business_id={businessId}";
+
+            var uri = new Uri(_vismaSignAPIConfiguration.BaseUrl + url);
+
+            var response = await httpClient.GetAsync(uri);
+            var responseContent = await response.Content.ReadAsStringAsync();
+           
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
+
+                throw new Exception("Visma error : " + errorRes.error);
+            }
+
+            var result = JsonConvert.DeserializeObject<VismaSignOrganizationSearchResponse>(responseContent);
+
+            var organizations = new List<VismaSignOrganization>();
+            if (result != null && result.organizations != null && result.organizations.Count > 0)
+            {
+                organizations = result.organizations;
+            }
+            return organizations;
+        }
+
+
+        public async Task<bool> RequestAccessToOrganization(string accesstoken, string organizationId)
+        {
+            HttpClient httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{accesstoken}");
+
+            var payload = new VismaSignOrganizationRequestAccess() { message = "We would like access to your Visma Sign organization, in order to automate signing of example documents." };
+
+            var uri = new Uri(_vismaSignAPIConfiguration.BaseUrl + $"/api/v1/organization/{organizationId}/client-authorization?lang=fi");
+
+            var jsonData = JsonConvert.SerializeObject(payload);
+            StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+            var response = await httpClient.PostAsync(uri, content);
+            var responseContent = await response.Content.ReadAsStringAsync();
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorRes = JsonConvert.DeserializeObject<VismaSignErrorResponse>(responseContent);
+
+                throw new Exception("Visma error : " + errorRes.error);
+            }
+
+            return false;
+        }
+
+
         public async Task<string> DocumentCreate(VismaSignDocument document)
         {
             if (document.invitations_valid_until == null) document.invitations_valid_until = string.Empty;
