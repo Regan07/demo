@@ -371,7 +371,7 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrEmpty(ftpFolderPath))
             {
                 //make sure directory
-               // fileNameWithPath = Path.Combine(ftpFolderPath, Path.GetFileName(filePath));
+                // fileNameWithPath = Path.Combine(ftpFolderPath, Path.GetFileName(filePath));
                 fileNameWithPath = ftpFolderPath.TrimEnd('/') + "/" + fileNameWithPath;
             }
             if (_ftpServerConfiguration.Is_Sftp != null && (bool)_ftpServerConfiguration.Is_Sftp)

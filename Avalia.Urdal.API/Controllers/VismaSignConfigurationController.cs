@@ -23,14 +23,24 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<VismaSignConfiguration> Get()
+        public async Task<VismaSignConfigurationViewModel> Get([FromServices] IVismaSignServices vismaSignServices)
         {
-            var obj = await _commonManipulations.GetSingle(x => x.Id != 0);
-            if (obj == null)
+            var result = new VismaSignConfigurationViewModel();
+            result.Configuration = await _commonManipulations.GetSingle(x => x.Id != 0);
+            if (result.Configuration == null) result.Configuration = new VismaSignConfiguration();
+
+            if (!string.IsNullOrEmpty(result.Configuration.BusinessId))
             {
-                obj = new VismaSignConfiguration();
+                result.Organization = await vismaSignServices.GetOrganization(result.Configuration);
+
+                if (result.Organization != null)
+                {
+                    result.Configuration.OrganizationId = result.Organization.uuid;
+                    result.Configuration = await _commonManipulations.Update(result.Configuration);
+                }
             }
-            return obj;
+
+            return result;
         }
 
 
@@ -40,13 +50,28 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (existingObj == null)
             {
-                return await _commonManipulations.Add(obj);
+                existingObj = await _commonManipulations.Add(obj);
             }
             else
             {
                 obj.Id = existingObj.Id;
-                return await _commonManipulations.Update(obj);
+                existingObj = await _commonManipulations.Update(obj);
             }
+
+            return existingObj;
+        }
+
+        [HttpGet]
+        [Route("request_access_to_organization")]
+        public async Task<ActionResult<bool>> RequestOrganizationAccess([FromServices] IVismaSignServices vismaSignServices)
+        {
+            var configuration = await _commonManipulations.GetSingle(x => x.Id != 0);
+
+            if (configuration != null && !string.IsNullOrEmpty(configuration.BusinessId))
+            {
+                await vismaSignServices.RequestAccessToOrganization(configuration);
+            }
+            return true;
         }
 
         [HttpGet]
@@ -56,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
             string filePath)
         {
+            
             if (!string.IsNullOrEmpty(filePath))
             {
                 var signExists = await vismaSignTrackRepo.GetSingle(x => x.FilePath == filePath);
