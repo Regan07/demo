@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
         private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IInvoicePdfServices _invoicePdfServices;
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
             IDBRepository<Contact> contactRepository,
@@ -36,7 +37,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
-            IHostingEnvironment hostingEnvironment)
+            IHostingEnvironment hostingEnvironment,
+            IInvoicePdfServices invoicePdfServices)
         {
             _duettConfiguration = duettConfiguration;
             _contactRepository = contactRepository;
@@ -46,6 +48,7 @@ namespace Avalia.Urdal.API.Services
             _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
             _hostingEnvironment = hostingEnvironment;
+            _invoicePdfServices = invoicePdfServices;
         }
         public async Task<DuettCustomerModel> SyncCustomer(Customer customer)
         {
@@ -189,9 +192,18 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.config = new DuettVoucherConfig()
             {
                 automatedLedgerPosting = true,
-                automatedVATHandling = true,//changed this on 13.6.2023 since it was calculated vat extra
+                automatedVATHandling = false,//changed this on 13.6.2023 since it was calculated vat extra
                 voucherSerieStartnumber = duettConfiguration.VoucherSeriesStartNumber ?? 1
             };
+
+            duettVoucherItem.attachments = new List<DuettAttachment>();
+            DuettAttachment duettAttachment = new DuettAttachment();
+            string invoiceFileName = $"Faktura_{invoice.Number}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoice.Order_Id, invoice.Id, null);
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoice, htmlContent, invoiceFileName);
+            duettAttachment.fileName = invoiceFileName;
+            duettAttachment.fileData = await CommonHelper.ConvertFileToBase64(pdfPath);
+            duettVoucherItem.attachments.Add(duettAttachment);
 
             var customerRef = await _customerRepository.GetById(invoice.Customer_Id ?? 0);
             if (customerRef == null)
@@ -254,7 +266,7 @@ namespace Avalia.Urdal.API.Services
             var taxLine = new DuettVoucherLines();
             taxLine.accountNumber = duettConfiguration.TaxtLineAccountCode;
             taxLine.voucherType = duettConfiguration.TaxLineVoucherType ?? 1;
-            taxLine.amount = 0;// sumMva * -1;
+            taxLine.amount = sumMva * -1;
             //taxLine.taxCode = duettConfiguration.TaxLineVatCode; //4.5.23 as Kent said the taxcode has to be set in the saleaccount line
             var taxLineVoucherObj = voucherTypes.FirstOrDefault(x => x.Type == taxLine.voucherType);
             if (taxLineVoucherObj != null)
