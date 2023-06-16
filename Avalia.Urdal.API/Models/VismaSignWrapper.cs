@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,6 +10,47 @@ namespace Avalia.Urdal.API.Models
     {
         
     }
+
+    public class VismaSignConfigurationViewModel
+    {
+        public VismaSignConfiguration Configuration { get; set; }
+        public VismaSignOrganization Organization { get; set; }
+    }
+
+    public class VismaSignAccessToken
+    {
+        public string access_token { get; set; }
+        public int expires_in { get; set; }
+        public string token_type { get; set; }
+        public string scope { get; set; }
+    }
+
+    public class VismaSignAuthorization
+    {
+        public bool authorized { get; set; }
+        public string requested_on { get; set; }
+        public string authorized_on { get; set; }
+        public string canceled_on { get; set; }
+    }
+
+    public class VismaSignOrganizationSearchResponse
+    {
+        public List<VismaSignOrganization> organizations { get; set; }
+    }
+
+    public class VismaSignOrganizationRequestAccess
+    {
+        public string message { get; set; }
+    }
+
+    public class VismaSignOrganization
+    {
+        public string uuid { get; set; }
+        public string business_id { get; set; }
+        public string name { get; set; }
+        public VismaSignAuthorization authorization { get; set; }
+    }
+
 
     public class VismaSignPostModel
     {
@@ -22,6 +64,7 @@ namespace Avalia.Urdal.API.Models
     public class VismaSignCreatedBy
     {
         public string person { get; set; }
+        public string organization { get; set; }
     }
 
     public class VismaSignFile
@@ -59,6 +102,7 @@ namespace Avalia.Urdal.API.Models
         public List<VismaSignInvitation> invitations { get; set; }
         public VismaSignCreatedBy created_by { get; set; }
         public bool is_owner { get; set; }
+        public string downloadUrl { get; set; }
     }
 
     public class VismaSignDocument

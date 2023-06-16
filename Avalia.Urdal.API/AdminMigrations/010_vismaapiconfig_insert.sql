@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[VismaSignApiConfiguration] ([BaseUrl], [ClientId], [ClientSecret], [AccessToken], [ExpiresIn], [Scope]) VALUES (N'https://sign.visma.net/api/v1/', N'd8f7de23-af64-48f1-a0ab-10ef718ad42e', N'q4jj9ZLLAjghP0g5o8hfl7lMPBcr3i63', NULL, NULL, N'organization_get organization_search organization_create organization_access document_get document_create document_add_file document_get_file document_delete document_cancel document_create_invitations document_check_latest invitation_remind invitation_update')
+GO

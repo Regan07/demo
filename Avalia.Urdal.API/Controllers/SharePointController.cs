@@ -770,39 +770,16 @@ namespace Avalia.Urdal.API.Controllers
             var filePath = await _sharePointGraphServices.DownloadFile(model.SharepointId);
             if (System.IO.File.Exists(filePath))
             {
-
-                var documentId = await vismaSignServices.DocumentCreate(model.Document);
-                if (!string.IsNullOrEmpty(documentId))
+                var documentObj = await vismaSignServices.DocumentCreateWithAddInvitees(model.Document, filePath, model.Invites);
+                if (documentObj != null)
                 {
-                    // upload documnet 
-                    await vismaSignServices.DocumentAddFile(documentId, filePath);
-
-                    if (model.Invites != null && model.Invites.Count > 0)
-                    {
-                        var invitees = await vismaSignServices.DocumentAddInvitations(documentId, model.Invites);
-                    }
-                    
-                    var documentObj = await vismaSignServices.DocumentGet(documentId);
-
-                    if (documentObj != null)
-                    {
-                        var signTrack = await vismaSignTrackRepo.GetSingle(x => x.FilePath == model.SharepointId);
-                        if (signTrack == null) signTrack = new VismaSignTrack();
-
-                        signTrack.FilePath = model.SharepointId;
-                        signTrack.DocumentId = documentObj.uuid;
-
-                        if (signTrack.Id == 0)
-                        {
-                            await vismaSignTrackRepo.Add(signTrack);
-                        } else
-                        {
-                            await vismaSignTrackRepo.Update(signTrack);
-                        }
-                    }
-
-                    return documentObj;
+                    var signTrack = new VismaSignTrack();
+                    signTrack.FilePath = model.SharepointId;
+                    signTrack.DocumentId = documentObj.uuid;
+                    await vismaSignTrackRepo.Add(signTrack);
                 }
+                return documentObj;
+
             }
             return null;
         }
