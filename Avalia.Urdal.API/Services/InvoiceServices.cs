@@ -1008,17 +1008,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 //when credit note is created, delete the respective akonto rows from overview
-                await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+                if (obj.Invoice_Ref != null) await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                 //put back warehouse qties
                 //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
-                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
+                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                await ReleaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
+                if (obj.Invoice_Ref != null) await ReleaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
 
             }
 
@@ -1122,17 +1122,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
+            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED) //  && 
             {
                 //when credit note is created, delete the respective akonto rows from overview
-                await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+                if (newObj.Invoice_Ref != null) await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                 //put back warehouse qties
                 //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
-                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
+                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                await ReleaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
+                if (newObj.Invoice_Ref != null) await ReleaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
             }
 
             return newObj;
@@ -1232,11 +1232,22 @@ namespace Avalia.Urdal.API.Services
             await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
         }
 
-        private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
+        private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice)
         {
+            var isPartialCreditNote = invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0;
+            var invoiceId = isPartialCreditNote ? invoice.Id : invoice.Invoice_Ref;
 
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0
-                                                                                && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+            // 
+            if (isPartialCreditNote)
+            {
+                foreach (var record in records)
+                {
+                    record.Qty = (record.Qty ?? 0) * -1;
+                }
+            }
+
             await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
         }
 
