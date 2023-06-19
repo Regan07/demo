@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.ModifiedAt = DateTime.Now;
            
             // sync to sharepoint
-            // obj = await _sharePointFolderServices.SyncTodoFolder(obj);
+            obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
             var newObj = await _dbRepository.Add(obj);
             return newObj;
         }
@@ -140,11 +140,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj.ModifiedBy = _authServices.GetUserId();
                     obj.ModifiedAt = DateTime.Now;
 
-                    // var newObj = await _sharePointFolderServices.SyncOfferFolder(obj);
-                    var newObj = await _dbRepository.Update(obj);
-
-                    //add history
-                    // await addHistory(newObj);
+                    var newObj = await _sharePointFolderServices.SyncInspectionFolder(obj);
+                    newObj = await _dbRepository.Update(obj);
 
                     return newObj;
                 }

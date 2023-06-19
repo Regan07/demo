@@ -3418,6 +3418,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? CreatedAt { get; set; }
         public virtual DateTime? ModifiedAt { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -3440,7 +3443,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual string PdfTemplatePath { get; set; }
         public virtual string TemplateOriginalName { get; set; }
-        public virtual int Status { get; set; }
+        public virtual int? Status { get; set; }
         public virtual string ChecklistHeader { get; set; }
         public virtual string ChecklistFooter { get; set; }
         public virtual DateTime Created_On { get; set; }

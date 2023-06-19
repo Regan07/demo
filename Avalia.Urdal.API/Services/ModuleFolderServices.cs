@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Appointment> _appointmentRepository;
         private readonly IDBRepository<CalendarMeetingType> _calendarTypeRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarStateRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
 
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<CalendarMeetingType> calendarTypeRepository,
             IDBRepository<CalendarMeetingState> calendarStateRepository,
+            IDBRepository<Inspection> inspectionRepository,
              IConfiguration configuration,
              IWebHostEnvironment hostingEnvironment
             )
@@ -124,6 +126,7 @@ namespace Avalia.Urdal.API.Services
             _appointmentRepository = appointmentRepository;
             _calendarTypeRepository = calendarTypeRepository;
             _calendarStateRepository = calendarStateRepository;
+            _inspectionRepository = inspectionRepository;
 
             _hostingEnvironment = hostingEnvironment;
             _configuration = configuration;
@@ -854,6 +857,12 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case (int)ModuleIdConstants.INSPECTION: // Inspection
+                    {
+                        var obj = await _inspectionRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
             }
 
             // do the template filling action here
@@ -938,6 +947,23 @@ namespace Avalia.Urdal.API.Services
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 await _azureFolderServices.SyncOfferFolder(obj);
+            }
+
+
+            return obj;
+        }
+
+        public async Task<Inspection> SyncInspectionFolder(Inspection obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncInspectionFolder(obj);
             }
 
 
@@ -1328,6 +1354,9 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.APPOINTMENT:
                     moduleName = nameof(Appointment);
+                    break;
+                case (int)ModuleIdConstants.INSPECTION:
+                    moduleName = nameof(Inspection);
                     break;
             }
             string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
