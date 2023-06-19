@@ -2174,6 +2174,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Fiken_Id { get; set; }
         public virtual string Title { get; set; }
         public virtual int? Cordel_Id { get; set; }
+        public virtual bool? GetInvoiceCopy { get; set; }
     }
 
     /// <summary>
