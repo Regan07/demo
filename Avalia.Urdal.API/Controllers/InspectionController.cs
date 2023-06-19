@@ -88,7 +88,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<InspectionPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            ToDoSearchRequest paginationRequest)
+            InspectionSearchRequest paginationRequest)
         {
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
@@ -106,10 +106,11 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", paginationRequest.descending);
 
-            parameters.Add("@assignedTo", paginationRequest.assignedTo);
+            parameters.Add("@status", paginationRequest.Status);
+
             parameters.Add("@equipmentId", paginationRequest.EquipmentId != null && paginationRequest.EquipmentId > 0 ? paginationRequest.EquipmentId : 0);
             PaginationResponse<InspectionPaginationModel> inspectionPaginationResult = new PaginationResponse<InspectionPaginationModel>();
-            inspectionPaginationResult.items = new List<InspectionPaginationModel>(); // await dBProcedureRepository.PaginateTasks(parameters);
+            inspectionPaginationResult.items = await dBProcedureRepository.PaginateInspections(parameters);
             inspectionPaginationResult.total = inspectionPaginationResult.items != null && inspectionPaginationResult.items.Count() > 0 ? (int)inspectionPaginationResult.items.FirstOrDefault().Total : 0;
             return inspectionPaginationResult;
         }

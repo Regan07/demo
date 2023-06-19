@@ -9,7 +9,9 @@ namespace Avalia.Urdal.DAL.ViewModels
 {
     public class InspectionPaginationModel : Inspection
     {
-        public string EquipmentName { get; set; }
+        public string Equipment_Name { get; set; }
+        public string InspectedBy_Name { get; set; }
+        public string Customer_Name { get; set; }
         public int? Total { get; set; }
     }
 }
