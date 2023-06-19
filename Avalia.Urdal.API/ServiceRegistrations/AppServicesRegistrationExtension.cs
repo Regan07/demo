@@ -8,6 +8,8 @@ using Avalia.Urdal.API.Services.CoBuilder.CoBuilderToken;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.API.Services.DashbaordCalender;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Hours;
 using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -133,6 +135,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
             services.AddScoped<ICalendarServices, CalendarServices>();
+
+            services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -27,11 +28,14 @@ namespace Avalia.Urdal.API.Services.Calendar
             _userRepository = userRepository;
         }
 
-        public async Task SendNotificationOfAppointment(Appointment appointment, string action)
+        public async Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action)
         {
             string notificationType = appointment.NotificationType;
             if (!string.IsNullOrEmpty(notificationType))
             {
+                AppointmentNotificationView notificationView = new AppointmentNotificationView();
+                notificationView.Appointment = new Appointment();
+                notificationView.Appointment = appointment;
                 var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(notificationType);
                 if (typesToSendNotification != null)
                 {
@@ -39,19 +43,34 @@ namespace Avalia.Urdal.API.Services.Calendar
                     {
                         if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
                         {
-                            await EmailForAppointment(appointment, action);
+                            var emailModelObj = await EmailForAppointment(appointment, action);
+                            notificationView.Attendees = emailModelObj.Attendees;
+                            notificationView.Subject = emailModelObj.Subject;
+                            notificationView.Body = emailModelObj.Body;
+                            if (action != Constants.APPOINTMENT_REMINDER)
+                            {
+                                await SendMail(notificationView);
+                            }
                         }
                         if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
                         {
-                            await SmsForAppointment(appointment, action);
+                            var smsView = await SmsForAppointment(appointment, action);
+                            notificationView.SmsSendModels = smsView.SmsSendModels;
+                            if (action != Constants.APPOINTMENT_REMINDER)
+                            {
+                                await SendSms(notificationView);
+                            }
                         }
                     }
                 }
+                return notificationView;
             }
+            return null;
         }
-        public async Task<bool> EmailForAppointment(Appointment appointment, string action)
+
+        public async Task<AppointmentNotificationView> EmailForAppointment(Appointment appointment, string action)
         {
-            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+            AppointmentNotificationView notificationView = new AppointmentNotificationView();
             MailContentGetModel mailContentGetModel = new MailContentGetModel();
             mailContentGetModel.RecordId = appointment.Id;
             mailContentGetModel.Action = action;
@@ -84,11 +103,19 @@ namespace Avalia.Urdal.API.Services.Calendar
                     responsibleUsers = new List<int>();
                 }
             }
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, attendees, null, null, subject, body, null);
-            return true;
+            notificationView.Attendees = attendees;
+            notificationView.Subject = subject;
+            notificationView.Body = body;
+            return notificationView;
         }
 
-        public async Task<bool> SmsForAppointment(Appointment appointment, string action)
+        public async Task SendMail(AppointmentNotificationView notificationView)
+        {
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
+        }
+
+        public async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)
         {
             List<string> attendees = new List<string>();
             if (!string.IsNullOrEmpty(appointment.MobileNumber))
@@ -128,8 +155,14 @@ namespace Avalia.Urdal.API.Services.Calendar
                     smsList.Add(smsModel);
                 }
             }
-            await _smsServices.SendMessage(smsList);
-            return true;
+            AppointmentNotificationView notificationView = new AppointmentNotificationView();
+            notificationView.SmsSendModels = smsList;
+            return notificationView;
+        }
+
+        public async Task SendSms(AppointmentNotificationView notificationView)
+        {
+            await _smsServices.SendMessage(notificationView.SmsSendModels);
         }
     }
 }
