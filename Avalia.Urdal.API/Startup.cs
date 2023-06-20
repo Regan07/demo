@@ -242,7 +242,7 @@ namespace Avalia.Urdal.API
             // For hangfiredashboard
             app.UseHangfireDashboard("/hangfire", new DashboardOptions()
             {
-                IgnoreAntiforgeryToken = true
+                Authorization = new[] { new HangFireCustomAuthorizationFilter() }
             });
 
             app.UseEndpoints(endpoints =>
