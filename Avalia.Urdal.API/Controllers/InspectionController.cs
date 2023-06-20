@@ -73,6 +73,13 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpGet("get_next_inspection_number")]
+        public async Task<ActionResult<string>> GetNextInspectionNumber([FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            return  await dBProcedureRepository.GetNextInspectionNumber();
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -123,7 +130,7 @@ namespace Avalia.Urdal.API.Controllers
             obj.CreatedAt = DateTime.Now;
             obj.ModifiedBy = obj.CreatedBy;
             obj.ModifiedAt = DateTime.Now;
-            obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
+            if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
             var newObj = await _dbRepository.Add(obj);
