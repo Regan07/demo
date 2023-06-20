@@ -134,8 +134,8 @@ namespace Avalia.Urdal.API.Services
                     opencartAddress.firstname = firstName;
                     opencartAddress.lastname = lastName;
                     opencartAddress.company = string.Empty;
-                    opencartAddress.city = address.City;
-                    opencartAddress.postcode = address.PostCode;
+                    opencartAddress.city = address.City ?? "     ";
+                    opencartAddress.postcode = address.PostCode ?? "     ";
                     opencartAddress.country_id = "160"; //for norway
                     opencartAddress.zone_id = "2440";//for oslo
                     opencartAddress.address_1 = address.Address1 ?? "     ";
