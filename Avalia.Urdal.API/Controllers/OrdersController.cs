@@ -1573,10 +1573,10 @@ namespace Avalia.Urdal.API.Controllers
             var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
             if (invoiceItems != null && invoiceItems.Count() > 0)
             {
-                var invoiceObj = await _invoicesRepository.GetSingle(x => x.Id == invoiceItems.FirstOrDefault().Invoice_Id);
+                var invoiceObj = await _invoicesRepository.GetById(invoice_id);
                 if (invoiceObj != null)
                 {
-                    var orderObj = await _dBRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
+                    var orderObj = await _dBRepository.GetById(invoiceObj.Order_Id);
 
                     if (orderObj != null)
                     {

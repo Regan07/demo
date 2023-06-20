@@ -716,6 +716,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview.WarehouseId = oldInvoiceItemOverview.WarehouseId;
                         orderOverview.LocationId = oldInvoiceItemOverview.LocationId;
+                        orderOverview.RelatedInvoice_OrderOverviewId = oldInvoiceItemOverview.Id;
                     }
 
                     if (invoiceitem.Product_Id != null && invoiceitem.Product_Id > 0)
@@ -2478,10 +2479,23 @@ namespace Avalia.Urdal.API.Services
                     await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
                 }
             }
-            else
+            else if(item.RelatedInvoice_OrderOverviewId != null && item.RelatedInvoice_OrderOverviewId != 0)
             {
-                //this must be an old record of ordermaterial, what to do here ?
-                throw new Exception("No tracked record is found, it must be an old record. Please report this to Vitali");
+                trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.RelatedInvoice_OrderOverviewId);
+                if (trackedItems != null && trackedItems.Count() > 0)
+                {
+                    foreach (var trackedItem in trackedItems)
+                    {
+                        var recOrderObj = await _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
+                        if (recOrderObj != null)
+                        {
+                            decimal adjustedQty = recOrderObj.AdjustedQty ?? 0;
+                            recOrderObj.AdjustedQty = adjustedQty - trackedItem.QtyPicked;
+                            await _receivedOrderRepository.Update(recOrderObj);
+                        }
+                        await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
+                    }
+                }
             }
         }
 
