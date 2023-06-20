@@ -138,7 +138,7 @@ namespace Avalia.Urdal.API.Services
                     opencartAddress.postcode = address.PostCode;
                     opencartAddress.country_id = "160"; //for norway
                     opencartAddress.zone_id = "2440";//for oslo
-                    opencartAddress.address_1 = address.Address1;
+                    opencartAddress.address_1 = address.Address1 ?? "     ";
                     opencartAddress.address_2 = address.Address2 ?? "     ";
                     if (address.IsDefault != null && (bool)address.IsDefault)
                     {
