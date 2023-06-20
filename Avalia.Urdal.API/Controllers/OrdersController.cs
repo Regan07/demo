@@ -2084,7 +2084,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
-            [FromServices] IDBRepository<OrderEquipmentRental> orderEquipmentRentalRepo,
+            [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
             [FromServices] IBinServices binServices,
@@ -2136,7 +2136,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
-            [FromServices] IDBRepository<OrderEquipmentRental> orderEquipmentRentalRepo,
+            [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
             [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
             [FromServices] IBinServices binServices,
