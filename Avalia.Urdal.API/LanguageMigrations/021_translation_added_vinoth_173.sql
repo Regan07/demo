@@ -1592,3 +1592,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layou
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'appointment', N'Appointment', N'Appointment', N'Appointment', N'Appointment')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'getInvoiceCopy')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'getInvoiceCopy', N'Get invoice copy', N'Get invoice copy', N'Get invoice copy', N'Get invoice copy')
+END;

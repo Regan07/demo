@@ -793,6 +793,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UpdatedBy { get; set; }
         public virtual string Reminder { get; set; }
         public virtual bool IsReminderSent { get; set; }
+        public virtual string HangfireJobId { get; set; }
     }
 
     /// <summary>
@@ -2174,6 +2175,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Fiken_Id { get; set; }
         public virtual string Title { get; set; }
         public virtual int? Cordel_Id { get; set; }
+        public virtual bool? GetInvoiceCopy { get; set; }
     }
 
     /// <summary>

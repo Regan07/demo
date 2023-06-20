@@ -850,7 +850,7 @@ namespace Avalia.Urdal.API.Services
                             var startDateTime = DateTime.ParseExact(appointmentDate + " " + appointStartsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
                             var endDateTime = DateTime.ParseExact(appointmentDate + " " + appointEndsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
                             TimeSpan timeSpan = endDateTime - startDateTime;
-                            moduleFieldValues["Duration"] = timeSpan.TotalHours;
+                            moduleFieldValues["Duration"] = CommonHelper.FormatNumberToNorwegianFormat(timeSpan.TotalHours);
                         }
                     }
                     break;
