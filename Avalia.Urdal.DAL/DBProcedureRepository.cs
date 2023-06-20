@@ -356,6 +356,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<InspectionDetailViewModel> GetInspectionDetailView(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<InspectionDetailViewModel>("P_GetInspectionDetailView", parameters, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
+        }
+
         public async Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

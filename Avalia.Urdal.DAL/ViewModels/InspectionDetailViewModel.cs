@@ -1,0 +1,22 @@
+﻿using Avalia.Urdal.DAL.Models;
+
+namespace Avalia.Urdal.DAL.ViewModels
+{
+    public class InspectionDetailViewModel : Inspection
+    {
+        public string CustomerName { get; set; }
+        public string Customer_Custom_Number { get; set; }
+
+        public string CreatedByName { get; set; }
+        public string CreatedByInitial { get; set; }
+        public string ModifiedByName { get; set; }
+        public string ModifiedByInitial { get; set; }
+
+        public string EquipmentNumber { get; set; }
+        public string EquipmentName { get; set; }
+        public string EquipmentSerialNumber { get; set; }
+        public string Barcode { get; set; }
+        public int? EquipmentPnr { get; set; }
+        public string InspectedByName { get; set; }
+    }
+}

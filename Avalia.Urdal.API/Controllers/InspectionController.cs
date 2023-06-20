@@ -74,6 +74,17 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("get_view/{id}")]
+        public async Task<ActionResult<InspectionDetailViewModel>> GetView(
+             [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int id)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", id);
+            return await dBProcedureRepository.GetInspectionDetailView(parameters);
+        }
+
         [HttpGet("get_next_inspection_number")]
         public async Task<ActionResult<string>> GetNextInspectionNumber([FromServices] IDBProcedureRepository dBProcedureRepository)
         {

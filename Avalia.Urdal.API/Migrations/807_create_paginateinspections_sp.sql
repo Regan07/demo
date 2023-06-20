@@ -1,4 +1,4 @@
-﻿/****** Object:  StoredProcedure [dbo].[P_PaginateTasks]    Script Date: 19-06-2023 13:24:07 ******/
+﻿/****** Object:  StoredProcedure [dbo].[P_PaginateInspections]    Script Date: 19-06-2023 13:24:07 ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
