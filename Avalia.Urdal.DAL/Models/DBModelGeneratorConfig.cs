@@ -1245,7 +1245,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Equipment_Default_ServiceInterval { get; set; }
         public virtual bool? HasLabelPrintingOnProduct { get; set; }
         public virtual string RentalCalendarColumns { get; set; }
-        public virtual string EnabledModules { get; set; }
     }
 
     /// <summary>
