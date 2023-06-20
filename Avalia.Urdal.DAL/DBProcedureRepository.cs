@@ -448,7 +448,11 @@ namespace Avalia.Urdal.DAL
                             nextNumber = int.Parse(result.ToString()) + 1;
                         }
                     }
-                    string formattedIncrement = nextNumber.ToString("D4");
+                    string formattedIncrement = nextNumber.ToString();
+                    if (nextNumber <= 999)
+                    {
+                        formattedIncrement = nextNumber.ToString("D4");
+                    }
                     return $"{currentDate}-{formattedIncrement}";
                 }
                 catch (Exception)
