@@ -116,13 +116,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Inspection>> Post(Inspection obj)
+        public async Task<ActionResult<Inspection>> Post([FromServices] IDBProcedureRepository dBProcedureRepository,
+            Inspection obj)
         {
             obj.CreatedBy = _authServices.GetUserId();
             obj.CreatedAt = DateTime.Now;
             obj.ModifiedBy = obj.CreatedBy;
             obj.ModifiedAt = DateTime.Now;
-           
+            obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
             var newObj = await _dbRepository.Add(obj);

@@ -427,6 +427,37 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<string> GetNextInspectionNumber()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                string currentDate = DateTime.Now.ToString("yyyyMMdd");
+                int nextNumber = 1;
+                _con.Open();
+                try
+                {
+                    string query = $"SELECT MAX(CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
+
+                    using (SqlCommand command = new SqlCommand(query, _con))
+                    {
+                        object result = await command.ExecuteScalarAsync();
+
+                        if (result != DBNull.Value && result != null)
+                        {
+                            // var splitterNumber = result.ToString()
+                            nextNumber = int.Parse(result.ToString()) + 1;
+                        }
+                    }
+                    string formattedIncrement = nextNumber.ToString("D4");
+                    return $"{currentDate}-{formattedIncrement}";
+                }
+                catch (Exception)
+                {
+                    return string.Empty;
+                }
+            }
+        }
+
         public async Task<IEnumerable<OpencartSaleOrderPaginationModel>> PaginateOpencartSalesOrder(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
