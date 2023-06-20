@@ -8,7 +8,10 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -151,6 +154,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return null;
+        }
+
+        public async Task<T> CreateChecklists<T>(List<ChecklistAPISaveModel> models)
+        {
+            string url = $"{_checklistApiConfiguration.Url}api/checklists/bulk_save";
+
+            using (var httpClient = new HttpClient())
+            {
+                httpClient.DefaultRequestHeaders.Add("x-accesstoken", _checklistApiConfiguration.AuthToken);
+
+                var json = JsonConvert.SerializeObject(models);
+                var data = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await httpClient.PostAsync(url, data);
+                var resposnseText = await response.Content.ReadAsStringAsync();
+                return JsonConvert.DeserializeObject<T>(resposnseText);
+            }
         }
     }
 

@@ -1,8 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
-using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -10,7 +8,6 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -27,32 +24,28 @@ namespace Avalia.Urdal.API.Controllers
     public class InspectionController : ControllerBase
     {
         private readonly IDBRepository<Inspection> _dbRepository;
-        private readonly IDBRepository<User> _userRepo;
-        private readonly IDBRepository<Notification> _notificationRepository;
         private readonly IAuthServices _authServices;
-        private readonly IConfiguration _configuration;
-        private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
-        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IErrorTrackerService _errorTrackerService;
+        private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
+        private readonly IChecklistApiServices _checklistApiServices;
         public InspectionController(
             IDBRepository<Inspection> dbRepository,
-            IDBRepository<User> userRepo,
             IAuthServices authServices,
-            IConfiguration configuration,
-            IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
-            ISmtpMailboxServices smtpMailboxServices,
-            IErrorTrackerService errorTrackerService)
+            IErrorTrackerService errorTrackerService,
+            IDBRepository<CheckList> checklistRepository,
+            IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+            IChecklistApiServices checklistApiServices)
         {
             _dbRepository = dbRepository;
-            _userRepo = userRepo;
             _authServices = authServices;
-            _configuration = configuration;
-            _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
-            _smtpMailboxServices = smtpMailboxServices;
             _errorTrackerService = errorTrackerService;
+            _checklistRepository = checklistRepository;
+            _inspectionChecklistRepository = inspectionChecklistRepository;
+            _checklistApiServices = checklistApiServices;
         }
         [HttpGet]
         public async Task<IEnumerable<Inspection>> Get()
@@ -145,6 +138,14 @@ namespace Avalia.Urdal.API.Controllers
             // sync to sharepoint
             obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
             var newObj = await _dbRepository.Add(obj);
+
+            // create checklist if selected
+            if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
+            {
+                await Task.Run(() => createDefaultChecklists(newObj));
+            }
+
+
             return newObj;
         }
 
@@ -201,6 +202,49 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        private async Task createDefaultChecklists(Inspection inspection)
+        {
+            if (inspection != null && inspection.ChecklistTemplateId != null && inspection.ChecklistTemplateId > 0)
+            {
+                var inspectionChecklistForm = await _checklistRepository.GetById(inspection.ChecklistTemplateId ?? 0);
+                if (inspectionChecklistForm != null)
+                {
+                    var userId = _authServices.GetUserId();
+                    var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
+                    checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
+                    {
+                        Form_Id = inspectionChecklistForm.Form_Id,
+                        Data = "{}"
+                    });
+                    try
+                    {
+                        var savedChecklists = await _checklistApiServices.CreateChecklists<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
+
+                        if (savedChecklists != null && savedChecklists.Count > 0)
+                        {
+                            var checklist = savedChecklists[0];
+                            InspectionChecklist inspectionChecklistObj = new InspectionChecklist()
+                            {
+                                Form_Id = checklist.Form_Id,
+                                Name = inspectionChecklistForm?.Name,
+                                Checklist_Id = checklist._id,
+                                Checklist_Template_Id = inspectionChecklistForm.Id,
+                                Inspection_Id = inspection.Id,
+                                Created_On = DateTime.Now,
+                                Created_By = userId,
+                                Updated_On = DateTime.Now,
+                                Updated_By = userId
+                            };
+                            await _inspectionChecklistRepository.Add(inspectionChecklistObj);
+                        }
+                    } catch (Exception ex)
+                    {
+                        var exception = ex.ToString();
+                    }
+                }
             }
         }
     }
