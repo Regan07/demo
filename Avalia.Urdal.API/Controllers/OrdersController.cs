@@ -2084,6 +2084,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
+            [FromServices] IDBRepository<OrderEquipmentRental> orderEquipmentRentalRepo,
+            [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
+            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
             [FromServices] IBinServices binServices,
             int id)
         {
@@ -2110,6 +2113,15 @@ namespace Avalia.Urdal.API.Controllers
                 await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
                 await orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
 
+                //delete the rentals
+                var rentalEquipments = await orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
+                foreach (var item in rentalEquipments)
+                {
+                    await orderRentalEquipmentProductRepo.DeleteMultiple(x => x.RentalId == item.Id);
+                    await orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
+
+                    await orderEquipmentRentalRepo.Delete(item);
+                }
 
                 return true;
             }
@@ -2124,6 +2136,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
+            [FromServices] IDBRepository<OrderEquipmentRental> orderEquipmentRentalRepo,
+            [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
+            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
             [FromServices] IBinServices binServices,
             MultipleIntIds ids)
         {
@@ -2149,6 +2164,16 @@ namespace Avalia.Urdal.API.Controllers
 
                     //delete all orderlines
                     await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
+
+                    //delete the rentals
+                    var rentalEquipments = await orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
+                    foreach (var item in rentalEquipments)
+                    {
+                        await orderRentalEquipmentProductRepo.DeleteMultiple(x => x.RentalId == item.Id);
+                        await orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
+
+                        await orderEquipmentRentalRepo.Delete(item);
+                    }
 
                     await binServices.AddToBin((int)ModuleIdConstants.ORDER, obj);
                 }
