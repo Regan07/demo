@@ -10,6 +10,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.SignalR;
 using Avalia.Urdal.DAL.Interfaces;
 using Hangfire;
+using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -239,7 +240,10 @@ namespace Avalia.Urdal.API
             app.UseAuthentication();
 
             // For hangfiredashboard
-            app.UseHangfireDashboard();
+            app.UseHangfireDashboard("/hangfire", new DashboardOptions()
+            {
+                Authorization = new[] { new LocalRequestsOnlyAuthorizationFilter() }
+            });
 
             app.UseEndpoints(endpoints =>
             {
