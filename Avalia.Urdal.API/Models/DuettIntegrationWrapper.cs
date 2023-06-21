@@ -73,21 +73,16 @@ namespace Avalia.Urdal.API.Models
         public string phone1 { get; set; }
         public string phone2 { get; set; }
     }
-    public class DuettAttachemnts
+    public class DuettAttachment
     {
-        public int id { get; set; }
-        public DateTime date { get; set; }
-        public string description { get; set; }
-        public string filename { get; set; }
-        public string type { get; set; }
-        public string value { get; set; }
-
+        public string fileData { get; set; }
+        public string fileName { get; set; }
     }
 
     public class DuettVoucher
     {
         // public int id { get; set; }
-        public List<DuettAttachemnts> attachments { get; set; }
+        public List<DuettAttachment> attachments { get; set; }
         public bool lockVoucher { get; set; }
         public string voucherDate { get; set; }
         public List<DuettVoucherLines> voucherList { get; set; }
