@@ -8,7 +8,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -56,9 +58,80 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<OrderRentalEquipmentProduct>> Post(OrderRentalEquipmentProduct obj)
+        public async Task<ActionResult<OrderRentalEquipmentProduct>> Post(
+            [FromServices] IDBRepository<OrderOverview> _orderOverviewRepository,
+            [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] IDBRepository<Product> productsRepository,
+            [FromServices] IDBRepository<Warehouse> warehouseRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
+            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
+            [FromServices] IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
+            OrderRentalEquipmentProduct obj)
         {
             var newObj = await _commonManipulations.Add(obj);
+
+            //check if this rental is already added on orderoverview, if yes add this as well into orderoverview
+            OrderRentalApproval rentalApproval = await orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
+
+            if (rentalApproval != null && rentalApproval.StartDate != null && rentalApproval.EndDate != null)
+            {
+                //yes this rental is already added to orderoverview
+                var allProducts = await productsRepository.GetAll();
+                var allWarehouses = await warehouseRepository.GetAll();
+                var allWarehouseLocations = await warehouseLocationRepository.GetAll();
+
+                var productObj = allProducts.ToList().Find(x => x.Id == newObj.ProductId);
+                var rentalEquipment = await orderRentalEquipmentRepository.GetById(newObj.RentalId);
+                if (productObj != null && rentalEquipment != null)
+                {
+                    OrderProduct orderProduct = new OrderProduct();
+                    orderProduct.OrderId = rentalEquipment.OrderId;
+                    orderProduct.ProductId = newObj.ProductId;
+
+                    orderProduct.ProductNumber = productObj.Number;
+                    orderProduct.Product_Text = productObj.Name;
+                    orderProduct.ProductGroupId = productObj.Group_Id;
+                    orderProduct.EquipmentRentalId = rentalEquipment.Id;
+                    orderProduct.EquipmentRentalProductId = newObj.Id;
+                    orderProduct.Comments = newObj.Comments;
+
+                    //first calculate price with actual qty
+                    decimal actualQty = newObj.Qty ?? 0;
+                    decimal price = newObj.PriceExVat ?? 0;
+                    price = price * actualQty;
+
+                    orderProduct.Cost = price;
+                    orderProduct.Price = price;
+
+                    //then set values from days qty
+                    int totalDays = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).Days + 1;
+
+                    // check for pause and resume information subtract the days
+                    var rentalPauseResumeData = await rentalResumeAndPauseRepository.GetMultiple(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
+                    if (rentalPauseResumeData != null && rentalPauseResumeData.Count() > 0)
+                    {
+                        var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id && x.PausedOn != null).OrderBy(x => x.PausedOn).ToList();
+                        var pausedDays = 0;
+                        foreach (var pauseData in pauseForRental)
+                        {
+                            var pausedAt = pauseData.PausedOn;
+                            var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
+                            pausedDays += ((resumedAt - pausedAt).Days + 1);
+                        }
+                        totalDays = (totalDays - pausedDays);
+                    }
+                    orderProduct.Qty = totalDays;
+                    orderProduct.DateUsed = DateTime.Now;
+
+                    orderProduct = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+
+                    orderProduct = await _orderProductRepository.Add(orderProduct);
+                    await orderOverviewServices.AddOrUpdateFromProduct(new List<OrderProduct> { orderProduct });
+                }
+            }
+
             return newObj;
         }
 
