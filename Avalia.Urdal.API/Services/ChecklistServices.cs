@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferChecklist> _offerChecklistRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
+        private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IAuthServices _authServices;
@@ -45,7 +46,8 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
                                         IChecklistApiServices checklistApiServices,
                                         IAuthServices authServices,
-                                        IDBRepository<CheckList> checklistFormsRepository)
+                                        IDBRepository<CheckList> checklistFormsRepository,
+                                        IDBRepository<InspectionChecklist> inspectionChecklistRepository)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -57,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
             _checklistFormsRepository = checklistFormsRepository;
+            _inspectionChecklistRepository = inspectionChecklistRepository;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -150,6 +153,26 @@ namespace Avalia.Urdal.API.Services
                                 internalEquipmentChecklist.Updated_On = DateTime.Now;
                                 internalEquipmentChecklist.Updated_By = UserId;
                                 await _internalEquipmentChecklistRepository.Add(internalEquipmentChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                    case 20:
+                        var allInspectionChecklists = await _inspectionChecklistRepository.GetAll();
+                        var inspectionChecklistsForCopy = allInspectionChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                        foreach (var inspectionChecklist in inspectionChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(inspectionChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                inspectionChecklist.Id = 0;
+                                inspectionChecklist.Checklist_Id = newChecklistObj._id;
+                                inspectionChecklist.Status = null;
+                                inspectionChecklist.Created_On = DateTime.Now;
+                                inspectionChecklist.Created_By = UserId;
+                                inspectionChecklist.Updated_On = DateTime.Now;
+                                inspectionChecklist.Updated_By = UserId;
+                                await _inspectionChecklistRepository.Add(inspectionChecklist);
                             }
                         }
                         copied = true;
