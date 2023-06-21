@@ -7,18 +7,6 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class InvoiceHelper
     {
-        private static string createDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
-        {
-            if (string.IsNullOrEmpty(invoiceNumber))
-            {
-                invoiceNumber = "00000";
-            }
-            invoiceNumber = invoiceNumber + "1";//as informed by Kent on 30.4.22
-            var value = checkKidDigit(invoiceNumber);
-            invoiceNumber = invoiceNumber + value;
-            return invoiceNumber;
-        }
-
         public static string CreateInvoiceKIDNumber(string invoiceNumber, string customerAccNo, SystemConfiguration systemConfiguration)
         {
             if (string.IsNullOrEmpty(invoiceNumber))
@@ -40,8 +28,35 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return createInvoiceKIDNumberForDBlikk(invoiceNumber, customerAccNo);
                 }
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_6_DIGITS_KID)
+                {
+                    return create6DigitsKidNumber(invoiceNumber);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
+        }
+
+        private static string createDefaultInvoiceKIDNumber(string invoiceNumber, string customerAccNo)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            invoiceNumber = invoiceNumber + "1";//as informed by Kent on 30.4.22
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
+
+        private static string create6DigitsKidNumber(string invoiceNumber)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
         }
 
         private static string createInvoiceKIDNumberForTruckTech(string invoiceNumber, string customerAccNo)//ex: invoice=112600 , kid=9097200112600003, customeracc = 0972
@@ -133,6 +148,7 @@ namespace Avalia.Urdal.API.Helpers
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
         }
+
 
         private static int checkKidDigit(string _serialNumber)
         {
