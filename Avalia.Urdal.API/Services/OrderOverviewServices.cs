@@ -2481,6 +2481,7 @@ namespace Avalia.Urdal.API.Services
             }
             else if(item.RelatedInvoice_OrderOverviewId != null && item.RelatedInvoice_OrderOverviewId != 0)
             {
+                //this must be from partial creditnote
                 trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.RelatedInvoice_OrderOverviewId);
                 if (trackedItems != null && trackedItems.Count() > 0)
                 {
@@ -2490,6 +2491,10 @@ namespace Avalia.Urdal.API.Services
                         if (recOrderObj != null)
                         {
                             decimal adjustedQty = recOrderObj.AdjustedQty ?? 0;
+
+                            //compare the qty with current orderline from partial credit
+                            decimal qtyFromPartialCreditNote = item.Qty ?? 0;
+
                             recOrderObj.AdjustedQty = adjustedQty - trackedItem.QtyPicked;
                             await _receivedOrderRepository.Update(recOrderObj);
                         }
