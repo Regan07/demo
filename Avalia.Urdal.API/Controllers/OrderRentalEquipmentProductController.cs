@@ -74,6 +74,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             OrderRentalEquipmentProduct obj)
         {
+            if (obj.IsRecurring != null && (bool)obj.IsRecurring)
+            {
+                obj.PricePeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
+            }
+
             var newObj = await _commonManipulations.Add(obj);
 
             //check if this rental is already added on orderoverview, if yes add this as well into orderoverview
