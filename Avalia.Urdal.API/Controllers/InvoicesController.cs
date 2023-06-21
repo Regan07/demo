@@ -769,17 +769,31 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_invoice_preview_for_rental/{order_id}/{rental_approval_id}")]
         public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreviewForRental(int order_id, int rental_approval_id,
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
+            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
             [FromServices] IAuthServices authServices)
         {
-            var rentalApprovalObj = await orderRentalApprovalRepository.GetById(rental_approval_id);
+            var allRentalApprovals = await orderRentalApprovalRepository.GetAll();
+            var rentalApprovalObj = allRentalApprovals.FirstOrDefault(x => x.Id == rental_approval_id);
             if (rentalApprovalObj == null)
             {
                 return NotFound();
             }
-            var orderOverviews = await orderOverviewRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalApprovalObj.OrderRentalEquipmentId);
+            List<int> orderRentalEquipmentIds = new List<int>();
+            var orderRentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.OrderId == order_id && (x.IsInvoiced == null || (bool)x.IsInvoiced));
+            foreach (var orderRentalEquipment in orderRentalEquipments)
+            {
+                var approvalObjOfCurrentEquipment = allRentalApprovals.FirstOrDefault(x => x.OrderRentalEquipmentId == orderRentalEquipment.Id && !x.IsApproved);
+                if (approvalObjOfCurrentEquipment != null)
+                {
+                    //if there exists any not approved approval, then add this equipment rental
+                    orderRentalEquipmentIds.Add(orderRentalEquipment.Id);
+                }
+            }
+
+            var orderOverviews = await orderOverviewRepository.GetMultiple(x => x.EquipmentRentalId != null && orderRentalEquipmentIds.Contains((int)x.EquipmentRentalId));
             List<int> specificOrderLineIds = new List<int>();
-            if(orderOverviews != null && orderOverviews.Count() > 0)
+            if (orderOverviews != null && orderOverviews.Count() > 0)
             {
                 specificOrderLineIds = orderOverviews.Select(x => x.Id).ToList();
             }
