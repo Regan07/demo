@@ -116,11 +116,12 @@ BEGIN
 									Order By [Order].StartDate ASC)
 		When sysConfig.InspectionBy = 'default_inspection'
 		Then 
-		(Select TOP(1) [Inspection].[Date] FROM [Inspection] 
-            WHERE
-                ([Inspection].[Status] = 'not_controlled' OR [Inspection].[Status] = 'overdue')
-                AND [Inspection].EquipmentId = Equipment.Id
-                        Order By [Inspection].NextInspection ASC)
+		(Select TOP(1) IIF([Inspection].[Status] = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].[Status] = 'repaired_approved',
+		IIF([Inspection].NextInspection IS NOT NULL, [Inspection].NextInspection, DATEADD(MONTH, IIF(Equipment.ServiceInterval IS NULL, 0, Equipment.ServiceInterval), [Inspection].[Date]))
+		, [Inspection].[Date])
+			AS NextInspectionDate FROM [Inspection] 
+            WHERE [Inspection].EquipmentId = Equipment.Id
+                        Order By NextInspectionDate ASC)
 		Else (Null)
 	End AS Next_Visit /* next visit (first ongoing visit) */
 
