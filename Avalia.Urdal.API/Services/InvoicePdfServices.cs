@@ -235,6 +235,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     creationModel.CommonSettingObjData = JsonConvert.DeserializeObject<CommonSetting>(creationModel.CommonSettingData);
                 }
+                if (creationModel.ProjectAddressData != null)
+                {
+                    creationModel.ProjectAddressObjData = JsonConvert.DeserializeObject<CustomerAddress>(creationModel.ProjectAddressData);
+                }
                 // have to add thousand separetor!
                 //var orderObj = allOrders.Single(x => x.Id == invoiceObj.Order_Id);
                 if (orderObj != null)
