@@ -17,6 +17,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string EquipmentSerialNumber { get; set; }
         public string Barcode { get; set; }
         public int? EquipmentPnr { get; set; }
+        public int? ServiceInterval { get; set; }
         public string InspectedByName { get; set; }
     }
 }
