@@ -153,10 +153,11 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.FIKEN))
                 {
-                    var newContactObjId = await _fikenServices.SyncCustomer(customer);
-                    if (!string.IsNullOrEmpty(newContactObjId))
+                    var newContactObj = await _fikenServices.SyncCustomer(customer);
+                    if (newContactObj != null && newContactObj.contactId > 0)
                     {
-                        customer.Fiken_Id = newContactObjId;
+                        customer.Fiken_Id = newContactObj.contactId.ToString();
+                        customer.Custom_Number = newContactObj.customerNumber;
                     }
                 }
                 if (_enabledIntegrations.Contains(Integrations.DUETT))
@@ -258,10 +259,11 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (_enabledIntegrations.Contains(Integrations.FIKEN))
                 {
-                    var newContactObjId = await _fikenServices.SyncCustomer(customer);
-                    if (string.IsNullOrEmpty(customer.Fiken_Id) && !string.IsNullOrEmpty(newContactObjId))
+                    var newContactObj = await _fikenServices.SyncCustomer(customer);
+                    if (newContactObj != null && newContactObj.contactId > 0)
                     {
-                        customer.Fiken_Id = newContactObjId;
+                        customer.Fiken_Id = newContactObj.contactId.ToString();
+                        customer.Custom_Number = newContactObj.customerNumber;
                         updateNeeded = true;
                     }
                 }
@@ -704,6 +706,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Contact> On_ContactUpdate(Contact contact)
         {
             var _enabledIntegrations = await GetEnabledIntegrations();
+            bool updateNeeded = false;
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
                 var contactObj = await _tripletexServices.SyncContact(contact);
@@ -711,7 +714,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     contact.Tripletex_Id = contactObj.id.ToString();
                     contact.Tripletex_Url = contactObj.url;
-                    contact = await _contactsRepository.Update(contact, new Dictionary<string, object>());
+                    updateNeeded = true;
                 }
             }
 
@@ -721,7 +724,7 @@ namespace Avalia.Urdal.API.Services
                 if (contactId != null && contact.PowerOffice_Id == null)
                 {
                     contact.PowerOffice_Id = contactId;
-                    contact = await _contactsRepository.Update(contact);
+                    updateNeeded = true;
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
@@ -737,6 +740,7 @@ namespace Avalia.Urdal.API.Services
                 var contactId = await _fikenServices.SyncContact(contact);
                 if (!string.IsNullOrEmpty(contactId))
                 {
+                    updateNeeded = true;
                     contact.Fiken_Id = contactId;
                 }
             }
@@ -744,6 +748,11 @@ namespace Avalia.Urdal.API.Services
             {
                 var customerObj = await _customersRepository.GetSingle(x => x.Id == contact.Customer_Id);
                 var newContactObj = await _duettServices.SyncCustomer(customerObj);
+            }
+
+            if (updateNeeded)
+            {
+                contact = await _contactsRepository.Update(contact);
             }
             return contact;
         }
