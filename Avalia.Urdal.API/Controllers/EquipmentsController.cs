@@ -139,11 +139,11 @@ namespace Avalia.Urdal.API.Controllers
 
                     // Next visit
                     List<string> onGoingStatuses = new List<string>() { Constants.INSPECTION_STATUS_NOT_CONTROLLED, Constants.INSPECTION_STATUS_OVERDUE };
-                    var onGoingInspections = await inspectionRepository.GetMultiple(x => onGoingStatuses.Contains(x.Status) && x.EquipmentId != null && x.EquipmentId == id && x.Date != null);
-                    onGoingInspections = onGoingInspections.OrderBy(x => x.Date);
+                    var onGoingInspections = await inspectionRepository.GetMultiple(x => onGoingStatuses.Contains(x.Status) && x.EquipmentId != null && x.EquipmentId == id && x.NextInspection != null);
+                    onGoingInspections = onGoingInspections.OrderBy(x => x.NextInspection);
                     if (onGoingInspections != null && onGoingInspections.Count() > 0)
                     {
-                        Next_Visit = onGoingInspections.First().Date;
+                        Next_Visit = onGoingInspections.First().NextInspection;
                     }
 
                 }

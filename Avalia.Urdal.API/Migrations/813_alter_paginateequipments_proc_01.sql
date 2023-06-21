@@ -120,7 +120,7 @@ BEGIN
             WHERE
                 ([Inspection].[Status] = 'not_controlled' OR [Inspection].[Status] = 'overdue')
                 AND [Inspection].EquipmentId = Equipment.Id
-                        Order By [Inspection].[Date] ASC)
+                        Order By [Inspection].NextInspection ASC)
 		Else (Null)
 	End AS Next_Visit /* next visit (first ongoing visit) */
 
