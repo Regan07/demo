@@ -21,5 +21,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string InspectedByName { get; set; }
         public int ChecklistsDefectCount { get; set; }
         public int ChecklistsDefectsApproved { get; set; }
+        public bool HasIncompleteChecklists { get; set; }
     }
 }
