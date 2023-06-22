@@ -3422,6 +3422,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual int? ChecklistTemplateId { get; set; }
+        public virtual bool? isFinalized { get; set; }
     }
 
     /// <summary>
@@ -3452,6 +3453,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime Updated_On { get; set; }
         public virtual int Updated_By { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual int? DefectCounts { get; set; }
+        public virtual int? DefectsApproved { get; set; }
     }
 
     /// <summary>
