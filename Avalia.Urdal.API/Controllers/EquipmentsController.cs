@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductRepository;
+        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistProductRepository;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -61,8 +62,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productRepository,
-            IDBRepository<EquipmentProduct> equipmentProductRepository
-            )
+            IDBRepository<EquipmentProduct> equipmentProductRepository,
+            IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository)
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -81,6 +82,7 @@ namespace Avalia.Urdal.API.Controllers
             _customersRepository = customersRepository;
             _productRepository = productRepository;
             _equipmentProductRepository = equipmentProductRepository;
+            _equipmentChecklistProductRepository = equipmentChecklistProductRepository;
         }
 
         [HttpGet]
@@ -226,7 +228,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
                 }
-
+                // IsDailyChecklistCreated
+                if (model != null && model.Daily_Checklist_Id != null && model.Daily_Checklist_Id != 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    var userDailyChecklist = await _equipmentChecklistProductRepository.GetSingle(x => x.Equipment_Id == model.Id && x.Checklist_Template_Id == model.Daily_Checklist_Id && x.Created_By == userId);
+                    if (userDailyChecklist != null) model.IsDailyChecklistCreated = true;
+                }
                 return model;
             }
             else
