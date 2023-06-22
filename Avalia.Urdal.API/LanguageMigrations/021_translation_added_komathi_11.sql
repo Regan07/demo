@@ -75,7 +75,7 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'defaultInspection')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'defaultInspection', N'Inspection by', N'Inspection by', N'Inspection by', N'Inspection by')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'defaultInspection', N'Default inspection', N'Default inspection', N'Default inspection', N'Default inspection')
 END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'inspectionByOrder')
@@ -117,5 +117,11 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'updateInspection', N'Update inspection', N'Update inspection', N'Update inspection', N'Update inspection')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'equipmentInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'equipmentInspection', N'Equipment inspection', N'Equipment inspection', N'Equipment inspection', N'Equipment inspection')
+END;
+
 
 
