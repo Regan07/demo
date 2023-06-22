@@ -199,7 +199,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (listOfInvoiceItems != null && listOfInvoiceItems.Count() > 0)
                 {
-                    if (invoiceFileType != 3 || invoiceFileType != 4)
+                    if (invoiceFileType != 3 && invoiceFileType != 4)
                     {
                         bool anyHasDiscount = listOfInvoiceItems.Where(x => x.Discount > 0).Count() > 0;
                         if (!anyHasDiscount)
