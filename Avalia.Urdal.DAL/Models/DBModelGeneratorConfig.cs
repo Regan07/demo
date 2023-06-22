@@ -3391,6 +3391,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CreateDeviationForBattery { get; set; }
         public virtual int? Pnr { get; set; }
         public virtual string CustomerReferenceNumber { get; set; }
+        public virtual int? Daily_Checklist_Id { get; set; }
+
     }
 
     /// <summary>
