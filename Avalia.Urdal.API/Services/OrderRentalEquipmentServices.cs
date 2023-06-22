@@ -80,13 +80,13 @@ namespace Avalia.Urdal.API.Services
                 obj.Barcode = equipmentObj.Barcode;
 
                 var orderObj = await _ordersRepository.GetById(obj.OrderId);
-                if(orderObj != null)
+                if (orderObj != null)
                 {
-                    if(orderObj.StartDate != null)
+                    if (orderObj.StartDate != null)
                     {
                         obj.RentStart = orderObj.StartDate;
                     }
-                    if(orderObj.EndDate != null)
+                    if (orderObj.EndDate != null)
                     {
                         obj.RentEnd = orderObj.EndDate;
                     }
@@ -167,8 +167,6 @@ namespace Avalia.Urdal.API.Services
                         totalPriceOneTime += item.Qty != null ? (decimal)item.Qty * item.PriceExVat : 0;
                     }
                 }
-
-
 
                 // Update prices from children!
                 rentalEquipment.PriceMonthly = totalPriceMonthly;
