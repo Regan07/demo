@@ -58,7 +58,7 @@ namespace Avalia.Urdal.API.Models
         public int TT_MvaSats { get; set; }
         public string CurrencyName { get; set; }
         public CustomerAddress ProjectAddressObjData { get; set; }
-
+        public string ProjectAddressString { get; set; }
     }
 
     public class InvoiceTotalValues
