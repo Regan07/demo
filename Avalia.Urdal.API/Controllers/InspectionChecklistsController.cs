@@ -200,6 +200,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (checklistObj.Status != null) obj.Status = checklistObj.Status;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
+                    obj.DefectCounts = checklistObj.DefectCounts;
+                    obj.DefectsApproved = checklistObj.DefectsApproved;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
