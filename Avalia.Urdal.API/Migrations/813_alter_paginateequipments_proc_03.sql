@@ -123,7 +123,8 @@ BEGIN
             WHERE [Inspection].EquipmentId = Equipment.Id
                         Order By NextInspectionDate ASC)
 		Else (Null)
-	End AS Next_Visit /* next visit (first ongoing visit) */
+	End AS Next_Visit, /* next visit (first ongoing visit) */
+	(Select Top(1) Inspection.Status From Inspection Where Inspection.EquipmentId = [Equipment].Id Order By Inspection.ModifiedAt DESC) As EquipmentInspectionStatus
 
     FROM Equipment
 	RIGHT JOIN @IdsArray On ([@IdsArray].id = '') OR [@IdsArray].id = [Equipment].Id
@@ -185,6 +186,7 @@ BEGIN
 		Type_Name,
 		FollowUp,
 		Customer_District_Address,
+		EquipmentInspectionStatus,
         IIF(Last_Visit IS NULL, LastService, Last_Visit) As Last_Visit,
         IIF(Next_Visit IS NULL, IIF(Last_Visit IS NOT NULL, DATEADD(MONTH, IIF(EquipmentRecords.ServiceInterval IS NULL, 0, EquipmentRecords.ServiceInterval), Last_Visit), NextService), Next_Visit) As Next_Visit,
     IIF((Select COUNT(*) FROM [Order] where [Order].CustomerId = EquipmentRecords.Customer_Id) > 0, 0,
@@ -242,6 +244,7 @@ BEGIN
         Building_City,
 		FollowUp,
 		AvailableForRental,
+		EquipmentInspectionStatus,
         count(Id) over() as Total
     FROM Records
     WHERE
@@ -339,7 +342,11 @@ BEGIN
 	CASE WHEN @sortcolumn = 'year' AND @order = 0 THEN Year END ASC,
     CASE WHEN @sortcolumn = 'year' AND @order = 1 THEN Year END DESC,
     CASE WHEN @sortcolumn = 'refrigerant_name' AND @order = 0 THEN Refrigerant_Name END ASC,
-    CASE WHEN @sortcolumn = 'refrigerant_name' AND @order = 1 THEN Refrigerant_Name END DESC
+    CASE WHEN @sortcolumn = 'refrigerant_name' AND @order = 1 THEN Refrigerant_Name END DESC,
+	CASE WHEN @sortcolumn = 'availableforrental' AND @order = 0 THEN AvailableForRental END ASC,
+    CASE WHEN @sortcolumn = 'availableforrental' AND @order = 1 THEN AvailableForRental END DESC,
+	CASE WHEN @sortcolumn = 'equipmentinspectionstatus' AND @order = 0 THEN EquipmentInspectionStatus END ASC,
+    CASE WHEN @sortcolumn = 'equipmentinspectionstatus' AND @order = 1 THEN EquipmentInspectionStatus END DESC
     offset @offset rows
     FETCH NEXT @limit rows only
 
