@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -59,20 +60,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<OrderRentalEquipmentProduct>> Post(
-            [FromServices] IDBRepository<OrderOverview> _orderOverviewRepository,
-            [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
-            [FromServices] IOrderOverviewServices orderOverviewServices,
-            [FromServices] IDBRepository<Product> productsRepository,
-            [FromServices] IDBRepository<Warehouse> warehouseRepository,
-            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
-            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
-            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
-            [FromServices] IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
-            [FromServices] IDBRepository<Equipment> equipmentsRepository,
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepository,
-            [FromServices] IAuthServices authServices,
-            OrderRentalEquipmentProduct obj)
+             [FromServices] IDBRepository<OrderOverview> _orderOverviewRepository,
+             [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
+             [FromServices] IOrderOverviewServices orderOverviewServices,
+             [FromServices] IDBRepository<Product> productsRepository,
+             [FromServices] IDBRepository<Warehouse> warehouseRepository,
+             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+             [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
+             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
+             [FromServices] IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
+             [FromServices] IDBRepository<Equipment> equipmentsRepository,
+             [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
+             [FromServices] IDBRepository<EquipmentModel> equipmentModelRepository,
+             [FromServices] IAuthServices authServices,
+             OrderRentalEquipmentProduct obj)
         {
             if (obj.IsRecurring != null && (bool)obj.IsRecurring)
             {

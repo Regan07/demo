@@ -784,16 +784,15 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var orderRentalEquipment in orderRentalEquipments)
             {
                 var approvalObjOfCurrentEquipment = allRentalApprovals.FirstOrDefault(x => x.OrderRentalEquipmentId == orderRentalEquipment.Id && !x.IsApproved);
-                if(approvalObjOfCurrentEquipment != null)
+                if (approvalObjOfCurrentEquipment != null)
                 {
                     //if there exists any not approved approval, then add this equipment rental
                     orderRentalEquipmentIds.Add(orderRentalEquipment.Id);
                 }
             }
-            
             var orderOverviews = await orderOverviewRepository.GetMultiple(x => x.EquipmentRentalId != null && orderRentalEquipmentIds.Contains((int)x.EquipmentRentalId));
             List<int> specificOrderLineIds = new List<int>();
-            if(orderOverviews != null && orderOverviews.Count() > 0)
+            if (orderOverviews != null && orderOverviews.Count() > 0)
             {
                 specificOrderLineIds = orderOverviews.Select(x => x.Id).ToList();
             }
