@@ -63,6 +63,9 @@ namespace Avalia.Urdal.API.Models
         public string DeviationTitle { get; set; }
 
         public bool UpdateOrderOverview { get; set; }
+
+        public int? DefectCounts { get; set; }
+        public int? DefectsApproved { get; set; }
     }
     public class OfferChecklistViewModel : OrderEquipmentChecklist
     {

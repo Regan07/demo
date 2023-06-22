@@ -161,8 +161,24 @@ namespace Avalia.Urdal.API.Controllers
                     obj.ModifiedAt = DateTime.Now;
 
                     var newObj = await _sharePointFolderServices.SyncInspectionFolder(obj);
-                    newObj = await _dbRepository.Update(obj);
+                    if (newObj.isFinalized != null && (bool)newObj.isFinalized)
+                    {
+                        // Set status based on the checklist's defect status
+                        var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
+                        string inspectionStatus = string.Empty;
+                        if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
+                        {
+                            var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
+                            inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
+                        }
+                        else // No defects in checklists
+                        {
+                            inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
+                        }
+                        newObj.Status = inspectionStatus;
+                    }
 
+                    newObj = await _dbRepository.Update(obj);
                     return newObj;
                 }
                 else

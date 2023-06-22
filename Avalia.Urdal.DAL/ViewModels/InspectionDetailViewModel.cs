@@ -19,5 +19,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? EquipmentPnr { get; set; }
         public int? ServiceInterval { get; set; }
         public string InspectedByName { get; set; }
+        public int ChecklistsDefectCount { get; set; }
+        public int ChecklistsDefectsApproved { get; set; }
     }
 }
