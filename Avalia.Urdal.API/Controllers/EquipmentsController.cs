@@ -138,12 +138,32 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     // Next visit
-                    List<string> onGoingStatuses = new List<string>() { Constants.INSPECTION_STATUS_NOT_CONTROLLED, Constants.INSPECTION_STATUS_OVERDUE };
-                    var onGoingInspections = await inspectionRepository.GetMultiple(x => onGoingStatuses.Contains(x.Status) && x.EquipmentId != null && x.EquipmentId == id && x.NextInspection != null);
-                    onGoingInspections = onGoingInspections.OrderBy(x => x.NextInspection);
-                    if (onGoingInspections != null && onGoingInspections.Count() > 0)
+                    // List<string> onGoingStatuses = new List<string>() { Constants.INSPECTION_STATUS_NOT_CONTROLLED, Constants.INSPECTION_STATUS_OVERDUE };
+                    List<DateTime?> nextInspectionDates = new List<DateTime?>();
+                    var equipmentInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId != null && x.EquipmentId == id);
+                    if (equipmentInspections != null && equipmentInspections.Count() > 0)
                     {
-                        Next_Visit = onGoingInspections.First().NextInspection;
+                        foreach(Inspection equipmentInspection in equipmentInspections)
+                        {
+                            if (completedStatuses.Contains(equipmentInspection.Status))
+                            {
+                                if (equipmentInspection.NextInspection != null)
+                                {
+                                    nextInspectionDates.Add(equipmentInspection.NextInspection);
+                                } else
+                                {
+                                    nextInspectionDates.Add(equipmentInspection.Date.Value.AddMonths(obj.ServiceInterval ?? 0));
+                                }
+                            } else
+                            {
+                                nextInspectionDates.Add(equipmentInspection.Date);
+                            }
+                        }
+                    }
+                    if (nextInspectionDates != null && nextInspectionDates.Count() > 0)
+                    {
+                        nextInspectionDates = nextInspectionDates.OrderBy(d => d).ToList();
+                        Next_Visit = nextInspectionDates.First();
                     }
 
                 }
