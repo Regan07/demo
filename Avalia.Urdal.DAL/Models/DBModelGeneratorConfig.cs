@@ -3492,6 +3492,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? PaidOn { get; set; }
         public virtual int? PaidBy { get; set; }
         public virtual bool IsPaid { get; set; }
+        public virtual string ProjectAddressData { get; set; }
     }
 
     /// <summary>

@@ -438,6 +438,14 @@ namespace Avalia.Urdal.API.Services
             }
             invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
 
+            // Project address
+            var projectAddress = await _customerAddressRepository.GetById(order.ProjectAddressId ?? 0);
+            if (projectAddress == null)
+            {
+                projectAddress = new CustomerAddress();
+            }
+            invoice.ProjectAddressData = JsonConvert.SerializeObject(projectAddress);
+
             if (customerObj == null)
             {
                 customerObj = new Customer();
@@ -1454,6 +1462,15 @@ namespace Avalia.Urdal.API.Services
                 customerAddress = new CustomerAddress();
             }
             invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
+
+            // Project Address
+            var projectAddress = await _customerAddressRepository.GetById(order.ProjectAddressId ?? 0);
+            if (projectAddress == null)
+            {
+                projectAddress = new CustomerAddress();
+            }
+            invoice.ProjectAddressData = JsonConvert.SerializeObject(projectAddress);
+
 
             var orderPaymentTerm = order.Payment_Term ?? 0;
             int defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
