@@ -351,5 +351,14 @@ namespace Avalia.Urdal.API.Models
 
         public const string APPOINTMENT_NOTIFY_IN_MAIL = "by_email";
         public const string APPOINTMENT_NOTIFY_IN_SMS = "by_sms";
+
+        public const string EQUIPMENT_INSPECTION_BY_ORDER = "inspection_by_order";
+        public const string EQUIPMENT_DEFAULT_INSPECTION = "default_inspection";
+
+        public const string INSPECTION_STATUS_NOT_CONTROLLED = "not_controlled";
+        public const string INSPECTION_STATUS_NOT_APPROVED = "not_approved";
+        public const string INSPECTION_STATUS_APPROVED = "approved";
+        public const string INSPECTION_STATUS_REPAIRED_APPROVED = "repaired_approved";
+        public const string INSPECTION_STATUS_OVERDUE = "overdue";
     }
 }

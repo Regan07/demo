@@ -356,6 +356,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<InspectionDetailViewModel> GetInspectionDetailView(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<InspectionDetailViewModel>("P_GetInspectionDetailView", parameters, commandType: CommandType.StoredProcedure);
+                return result.FirstOrDefault();
+            }
+        }
+
         public async Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
@@ -423,6 +433,41 @@ namespace Avalia.Urdal.DAL
                 catch (Exception)
                 {
                     return 0;
+                }
+            }
+        }
+
+        public async Task<string> GetNextInspectionNumber()
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                string currentDate = DateTime.Now.ToString("yyyyMMdd");
+                int nextNumber = 1;
+                _con.Open();
+                try
+                {
+                    string query = $"SELECT MAX(CONVERT(int, SUBSTRING(ControlNumber, CHARINDEX('-', ControlNumber) + 1, LEN(ControlNumber)))) FROM Inspection WHERE ControlNumber LIKE '{currentDate}%'";
+
+                    using (SqlCommand command = new SqlCommand(query, _con))
+                    {
+                        object result = await command.ExecuteScalarAsync();
+
+                        if (result != DBNull.Value && result != null)
+                        {
+                            // var splitterNumber = result.ToString()
+                            nextNumber = int.Parse(result.ToString()) + 1;
+                        }
+                    }
+                    string formattedIncrement = nextNumber.ToString();
+                    if (nextNumber <= 999)
+                    {
+                        formattedIncrement = nextNumber.ToString("D4");
+                    }
+                    return $"{currentDate}-{formattedIncrement}";
+                }
+                catch (Exception)
+                {
+                    return string.Empty;
                 }
             }
         }
@@ -651,6 +696,15 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<ToDoPaginationModel>("P_PaginateTasks", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<InspectionPaginationModel>> PaginateInspections(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<InspectionPaginationModel>("P_PaginateInspections", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
