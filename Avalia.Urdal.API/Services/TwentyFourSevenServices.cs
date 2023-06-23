@@ -112,6 +112,31 @@ namespace Avalia.Urdal.API.Services
             return authModel;
         }
 
+        public async Task GetInvoiceTest()
+        {
+            string sessionId = "nlfzi5tt2limz0ib5qnk0r4y";
+            var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
+            invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
+            InvoiceSearchParameters invoiceSearchParameters = new InvoiceSearchParameters();
+            invoiceSearchParameters.InvoiceIds = new int[] { 112736 };
+
+            string[] propertiesToReturn = new string[]
+                                                {
+                                                    "OrderId", "CustomerId", "CustomerName",
+                                                    "CustomerDeliveryName",
+                                                    "InvoiceId",
+                                                    "OCR",
+                                                    "PaymentMethodId",
+                                                    "PaymentAmount",
+                                                    "GLNNumber",
+                                                    "ReferenceNumber",
+                                                    "DateInvoiced"
+                                                };
+
+            var invoicesResult = await invoiceClient.GetInvoicesAsync(invoiceSearchParameters, propertiesToReturn, null);
+            var invoiceObj = invoicesResult.FirstOrDefault();
+        }
+
         public async Task<List<TwentyFourSevenTenant>> GetIndentities(TwentyFourSevenConfiguration authModel)
         {
             List<TwentyFourSevenTenant> result = new List<TwentyFourSevenTenant>();

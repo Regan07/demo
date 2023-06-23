@@ -1,7 +1,9 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System.Threading.Tasks;
 
@@ -17,6 +19,12 @@ namespace Avalia.Urdal.API.Services
         {
             _smtpConfiguration = smtpConfiguration;
             _systemConfigurationRepository = systemConfigurationRepository;
+        }
+
+        public SmtpMailboxServices(ISmtpConfiguration smtpConfiguration, IConfiguration configuration, string dbName)
+        {
+            _smtpConfiguration = smtpConfiguration;
+            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
         }
 
         public async Task<SmtpConfiguration> GetSmtpConfiguration()

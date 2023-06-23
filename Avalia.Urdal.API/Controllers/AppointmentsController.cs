@@ -20,6 +20,11 @@ using AutoMapper;
 using Avalia.Urdal.API.Services.Calendar;
 using Avalia.Urdal.API.Helpers;
 using System.Reflection;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Hangfire;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -76,7 +81,13 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<Appointment>> Post(Appointment obj, [FromServices] IAuthServices authServices,
-            [FromServices] ICalendarServices calendarServices)
+            [FromServices] ICalendarServices calendarServices,
+            string domain,
+            [FromServices] IAdminDBRepository<Tenant> adminRepository,
+            [FromServices] IBackgroundJobClient backgroundJobClient,
+            [FromServices] IConfiguration configuration,
+            [FromServices] ILoggerManager logger,
+            [FromServices] ISmtpConfiguration smtpConfiguration)
         {
             if (obj != null)
             {
@@ -87,7 +98,35 @@ namespace Avalia.Urdal.API.Controllers
             }
             var newObj = await _commonManipulations.Add(obj);
             // Call Appointment created event!
-            await calendarServices.SendNotificationOfAppointment(newObj, Constants.APPOINTMENT_CREATED);
+            await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_CREATED);
+
+            if (!string.IsNullOrEmpty(newObj.Reminder))
+            {
+
+                if (domain == "avalia")
+                {
+                    domain = "avalia_no";
+                }
+                if (domain != null)
+                {
+                    var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
+                    if (tenantObj != null)
+                    {
+                        IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(backgroundJobClient,
+                            configuration, smtpConfiguration);
+                        var noticationView = await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER);
+                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, authServices.GetDbName());
+
+                        newObj.HangfireJobId = jobId;
+                        newObj = await _commonManipulations.Update(newObj);
+                    }
+                    else
+                    {
+                        throw new Exception($"No such tenant ({domain}) found!");
+                    }
+                }
+            }
+
             return newObj;
         }
 
@@ -169,8 +208,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Appointment>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] IAuthServices authServices, [FromServices] IMapper mapper,
-            [FromServices] ICalendarServices calendarServices)
+        public async Task<ActionResult<Appointment>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] IAuthServices authServices,
+            [FromServices] ICalendarServices calendarServices,
+            [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
+            string domain,
+            [FromServices] IAdminDBRepository<Tenant> adminRepository,
+            [FromServices] IBackgroundJobClient backgroundJobClient,
+            [FromServices] IConfiguration configuration,
+            [FromServices] ISmtpConfiguration smtpConfiguration)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -181,15 +226,58 @@ namespace Avalia.Urdal.API.Controllers
                 if (hasAppointmentUpdate.HasDiscrepancy)
                 {
                     // Call Appointment updated Event!
-                    await calendarServices.SendNotificationOfAppointment(newObj, Constants.APPOINTMENT_UPDATED);
+                    await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_UPDATED);
                 }
 
                 var updateDataModel = CommonHelper.Clone(newObj);
                 updateDataModel.UpdatedOn = DateTime.Now;
                 updateDataModel.UpdatedBy = authServices.GetUserId();
+
+                // If reminder is removed from the model then delete the job!
+                if (string.IsNullOrEmpty(updateDataModel.Reminder))
+                {
+                    if (!string.IsNullOrEmpty(updateDataModel.HangfireJobId))
+                    {
+                        appointmentReminderServices.DeleteHangfireJobId(updateDataModel.HangfireJobId);
+                    }
+                }
+
+                // If the appointment's time has been modified then remove the existing Job and create new!
                 if (hasAppointmentUpdate.IsTimeModified)
                 {
                     updateDataModel.IsReminderSent = false;
+
+                    // remove existing job and create new!
+                    if (!string.IsNullOrEmpty(updateDataModel.HangfireJobId))
+                    {
+                        appointmentReminderServices.DeleteHangfireJobId(updateDataModel.HangfireJobId);
+                    }
+
+                    if (!string.IsNullOrEmpty(updateDataModel.Reminder))
+                    {
+
+                        if (domain == "avalia")
+                        {
+                            domain = "avalia_no";
+                        }
+                        if (domain != null)
+                        {
+                            var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
+                            if (tenantObj != null)
+                            {
+                                IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(backgroundJobClient,
+                                    configuration, smtpConfiguration);
+                                var noticationView = await calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER);
+                                string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, authServices.GetDbName());
+
+                                updateDataModel.HangfireJobId = jobId;
+                            }
+                            else
+                            {
+                                throw new Exception($"No such tenant ({domain}) found!");
+                            }
+                        }
+                    }
                 }
                 updateDataModel = await _commonManipulations.Update(updateDataModel);
                 return updateDataModel;
@@ -201,11 +289,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        public async Task<ActionResult<bool>> Delete(int id)
+        public async Task<ActionResult<bool>> Delete(int id,
+            [FromServices] IAppointmentBackgroundServices appointmentReminderServices
+            )
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                if (!string.IsNullOrEmpty(obj.HangfireJobId))
+                {
+                    appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
+                }
                 return await _commonManipulations.Delete(obj);
             }
             else
@@ -216,11 +310,24 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids,
+            [FromServices] IAppointmentBackgroundServices appointmentReminderServices
+            )
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var id in ids.ids)
+                {
+                    var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+
+                    if (obj != null && !string.IsNullOrEmpty(obj.HangfireJobId))
+                    {
+                        appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
+                    }
+
+                    await _commonManipulations.Delete(obj);
+                }
+                return true;
             }
             else
             {

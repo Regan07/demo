@@ -1,12 +1,13 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models.Production;
+using Avalia.Urdal.DAL.Models;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Calendar
 {
     public interface ICalendarServices
     {
-        Task SendNotificationOfAppointment(Appointment appointment, string action);
-        Task<bool> EmailForAppointment(Appointment appointment, string action);
-        Task<bool> SmsForAppointment(Appointment appointment, string action);
+        Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action);
+        Task<AppointmentNotificationView> EmailForAppointment(Appointment appointment, string action);
+        Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action);
     }
 }
