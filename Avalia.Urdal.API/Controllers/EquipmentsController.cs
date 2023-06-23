@@ -1419,9 +1419,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@categoryId", paginationRequest.Category_Id ?? 0);
             parameters.Add("@availableForRental", paginationRequest.AvailableForRental);
 
-            parameters.Add("@inspectionFrom", paginationRequest.Inspection_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Inspection_From) : "1950-01-01 00:00:00");//take last 20 years if date is null
-            parameters.Add("@inspectionTo", paginationRequest.Inspection_To != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Inspection_To) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
-
             string ids = string.Empty;
             if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
             {
