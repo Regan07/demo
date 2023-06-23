@@ -223,8 +223,6 @@ namespace Avalia.Urdal.API.Controllers
                     OrderRentalApproval rentalApproval = await _orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == newObj.RentalId && !x.IsApproved);
                     if (rentalApproval == null) rentalApproval = new OrderRentalApproval();
 
-                    string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
-
                     foreach (var item in orderOverviews)
                     {
 
@@ -232,6 +230,7 @@ namespace Avalia.Urdal.API.Controllers
                         string comments = newObj.Comments;
                         if (newObj.IsRecurring != null && (bool)newObj.IsRecurring)
                         {
+                            string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
                             price = newObj.Qty * newObj.PriceExVat;
                             comments = $"Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {DateTime.Now.Date.ToString("dd.MM.yyyy")}{equipmentInfo}. {newObj.Comments ?? string.Empty}";
                         }
