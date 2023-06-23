@@ -100,8 +100,8 @@ namespace Avalia.Urdal.API.Controllers
                     orderProduct.OrderId = rentalEquipment.OrderId;
                     orderProduct.ProductId = newObj.ProductId;
 
-                    orderProduct.ProductNumber = productObj.Number;
-                    orderProduct.Product_Text = productObj.Name;
+                    orderProduct.ProductNumber = newObj.ProductNumber ?? productObj.Number;
+                    orderProduct.Product_Text = newObj.ProductName ?? productObj.Name;
                     orderProduct.ProductGroupId = productObj.Group_Id;
                     orderProduct.EquipmentRentalId = rentalEquipment.Id;
                     orderProduct.EquipmentRentalProductId = newObj.Id;
@@ -249,6 +249,8 @@ namespace Avalia.Urdal.API.Controllers
                         item.Base_Price = newObj.PriceExVat ?? 0;
                         item.Net_Price = newObj.PriceExVat ?? 0;
                         item.Comments = newObj.Comments;
+                        item.Number = newObj.ProductNumber;
+                        item.Description = newObj.ProductName;
                         var orderOverviewObj = orderOverviewServices.DoAllSummingForOrderOverview(item);
                         await _orderOverviewRepository.Update(orderOverviewObj);
                     }

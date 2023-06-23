@@ -851,6 +851,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsInvoiced { get; set; }
         public virtual DateTime? InvoicedDate { get; set; }
         public virtual string Comments { get; set; }
+        public virtual string ProductNumber { get; set; }
+        public virtual string ProductName { get; set; }
     }
 
     /// <summary>

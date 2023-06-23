@@ -112,22 +112,28 @@ namespace Avalia.Urdal.API.Services
 
                         // Get product price and set it!
                         var productObj = allProducts.FirstOrDefault(x => x.Id == product.ProductId);
-                        if (productObj != null && productObj.SalesPrice != null)
+                        if (productObj != null)
                         {
-                            rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
-                            if (rentalProduct.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                            rentalProduct.ProductNumber = productObj.Number;
+                            rentalProduct.ProductName = productObj.Name;
+
+                            if(productObj.SalesPrice != null)
                             {
-                                rentalProduct.PriceExVat = productObj.SalesPrice / 31;
-                                rentalProduct.PriceExVat = Math.Round(rentalProduct.PriceExVat ?? 0, 2, MidpointRounding.AwayFromZero);
-                                rentalProduct.PricePeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
-                            }
-                            if (product.IsRecurring != null && (bool)product.IsRecurring)
-                            {
-                                totalPriceMonthly += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
-                            }
-                            else
-                            {
-                                totalPriceOneTime += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
+                                rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
+                                if (rentalProduct.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                                {
+                                    rentalProduct.PriceExVat = productObj.SalesPrice / 31;
+                                    rentalProduct.PriceExVat = Math.Round(rentalProduct.PriceExVat ?? 0, 2, MidpointRounding.AwayFromZero);
+                                    rentalProduct.PricePeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
+                                }
+                                if (product.IsRecurring != null && (bool)product.IsRecurring)
+                                {
+                                    totalPriceMonthly += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
+                                }
+                                else
+                                {
+                                    totalPriceOneTime += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
+                                }
                             }
                         }
                         await _rentalProductsRepository.Add(rentalProduct);
