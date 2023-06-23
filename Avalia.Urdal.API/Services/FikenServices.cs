@@ -332,6 +332,12 @@ namespace Avalia.Urdal.API.Services
 
                     //fikenLine.gross = invoiceItem.Price ?? 0;
                     fikenLine.incomeAccount = "3000";
+
+                    if(invoiceItem.Vat == 0)
+                    {
+                        fikenLine.incomeAccount = "3100";//on 22.6.23 hotfix done for 
+                    }
+
                     fikenInvoice.lines.Add(fikenLine);
 
                 }
