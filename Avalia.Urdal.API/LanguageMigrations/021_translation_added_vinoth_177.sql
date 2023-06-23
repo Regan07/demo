@@ -1637,3 +1637,12 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspe
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'upcomingInspections', N'Upcoming inspections', N'Upcoming inspections', N'Upcoming inspections', N'Upcoming inspections')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'unhandledDefectsMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'unhandledDefectsMsg',
+    N'There are checkpoints with unresolved defects',
+    N'There are checkpoints with unresolved defects',
+    N'There are checkpoints with unresolved defects',
+    N'There are checkpoints with unresolved defects')
+END;
