@@ -281,7 +281,9 @@ namespace Avalia.Urdal.API.Controllers
             )
         {
             logger.LogInfo("DATA FROM GPS IS CALLED!");
-            logger.LogInfo("");
+
+            
+            logger.LogInfo("gps data : " + JsonConvert.SerializeObject(Request.Form.AsList()));
 
             return true;
         } 
