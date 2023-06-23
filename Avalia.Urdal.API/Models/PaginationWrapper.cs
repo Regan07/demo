@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Models
         public int? ZipTo { get; set; }
         public int? ProjectAddress_Id { get; set; }
         public List<int> TypeId { get; set; }
+        public List<int> ProjectIds { get; set; }
         public List<int> Status { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
         public bool OnlyMyOrders { get; set; }

@@ -212,6 +212,11 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@productgroup_ids", string.Empty);
                 parameters.Add("@invoicedate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
                 parameters.Add("@invoicedate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+                parameters.Add("@hourfilleddate_applied", 0);
+                parameters.Add("@hourfilleddate_from", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+                parameters.Add("@hourfilleddate_till", CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+
                 var overviews = await _dBProcedureRepository.GetOrderOverviewView(parameters);
                 reportInfo.OrderOverviews = overviews.ToList();
 
