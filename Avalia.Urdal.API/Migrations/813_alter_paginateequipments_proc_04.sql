@@ -24,7 +24,9 @@
 	@modelId int,
 	@orderEquipmentStatusId int,
 	@categoryId int,
-	@availableForRental bit
+	@availableForRental bit,
+	@inspectionFrom varchar(50),
+	@inspectionTo varchar(50)
 AS
 BEGIN
     -- SET NOCOUNT ON added to prevent extra result sets from
@@ -250,6 +252,7 @@ BEGIN
     WHERE
     ((@fromdate = '1950-01-01 00:00:00' AND  @tilldate = '9999-01-01 00:00:00') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
 	AND ((@followupFrom = '1950-01-01 00:00:00' AND @followupTo = '9999-01-01 00:00:00') OR (FollowUp >= CONVERT(DATETIME, @followupFrom, 102) AND FollowUp <= CONVERT(DATETIME, @followupTo, 102)))
+	AND ((@inspectionFrom = '1950-01-01 00:00:00' AND @inspectionTo = '9999-01-01 00:00:00') OR (Next_Visit >= CONVERT(DATETIME, @inspectionFrom, 102) AND Next_Visit <= CONVERT(DATETIME, @inspectionTo, 102)))
 	AND ((@zipfrom = 0 AND @zipto = 0) OR
             (@zipfrom > 0 AND @zipto > 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom AND TRY_CAST(Customer_Zip as int) <= @zipto) OR
             (@zipfrom > 0 AND @zipto = 0 AND TRY_CAST(Customer_Zip as int) >= @zipfrom) OR
