@@ -43,6 +43,9 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentsRepository = equipmentsRepository;
             _equipmentFabricateRepository = equipmentFabricateRepository;
             _equipmentModelRepository = equipmentModelRepository;
+
+            _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
+            _orderRentalApprovalRepository = orderRentalApprovalRepository;
             _authServices = authServices;
         }
 
