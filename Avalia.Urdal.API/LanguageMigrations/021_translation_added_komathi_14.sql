@@ -123,5 +123,17 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'equipmentInspection', N'Equipment inspection', N'Equipment inspection', N'Equipment inspection', N'Equipment inspection')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'enableOrDisableModule')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'enableOrDisableModule', N'Enable or disable module', N'Enable or disable module', N'Enable or disable module', N'Enable or disable module')
+END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'dailyChecklist')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'dailyChecklist', N'Daily checklist', N'Daily checklist', N'Daily checklist', N'Daily checklist')
+END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'fillDailyChecklist')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'fillDailyChecklist', N'Fill daily checklist', N'Fill daily checklist', N'Fill daily checklist', N'Fill daily checklist')
+END;
