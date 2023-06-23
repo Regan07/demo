@@ -1,5 +1,4 @@
 ﻿ALTER PROCEDURE [dbo].[P_PaginateEquipments]
-ALTER PROCEDURE [dbo].[P_PaginateEquipments]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,

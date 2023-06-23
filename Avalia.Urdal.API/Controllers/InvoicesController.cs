@@ -790,6 +790,7 @@ namespace Avalia.Urdal.API.Controllers
                     orderRentalEquipmentIds.Add(orderRentalEquipment.Id);
                 }
             }
+
             var orderOverviews = await orderOverviewRepository.GetMultiple(x => x.EquipmentRentalId != null && orderRentalEquipmentIds.Contains((int)x.EquipmentRentalId));
             List<int> specificOrderLineIds = new List<int>();
             if (orderOverviews != null && orderOverviews.Count() > 0)
