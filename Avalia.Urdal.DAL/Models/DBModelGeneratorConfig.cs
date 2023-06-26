@@ -3122,6 +3122,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HSEProcessDiagram table.
+    /// </summary>
+    [Table("HSEProcessDiagram", Schema = "dbo")]
+    public partial class HSEProcessDiagram
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DrawIO_Ref { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the DeviationMeasure table.
     /// </summary>
     [Table("DeviationMeasure", Schema = "dbo")]
