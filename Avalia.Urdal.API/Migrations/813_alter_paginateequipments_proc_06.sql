@@ -346,7 +346,9 @@ BEGIN
 	CASE WHEN @sortcolumn = 'availableforrental' AND @order = 0 THEN AvailableForRental END ASC,
     CASE WHEN @sortcolumn = 'availableforrental' AND @order = 1 THEN AvailableForRental END DESC,
 	CASE WHEN @sortcolumn = 'equipmentinspectionstatus' AND @order = 0 THEN EquipmentInspectionStatus END ASC,
-    CASE WHEN @sortcolumn = 'equipmentinspectionstatus' AND @order = 1 THEN EquipmentInspectionStatus END DESC
+    CASE WHEN @sortcolumn = 'equipmentinspectionstatus' AND @order = 1 THEN EquipmentInspectionStatus END DESC,
+    CASE WHEN @sortcolumn = 'rentedout' AND @order = 0 THEN RentedOut END ASC,
+    CASE WHEN @sortcolumn = 'rentedout' AND @order = 1 THEN RentedOut END DESC
     offset @offset rows
     FETCH NEXT @limit rows only
 
