@@ -17,6 +17,7 @@ namespace Avalia.Urdal.API.Models
         public User UpdatedByUser { get; set; }
         public DateTime? Next_Visit { get; set; }
         public DateTime? Last_Visit { get; set; }
+        public bool IsDailyChecklistCreated { get; set; }
     }
 
     public class EquipmentViewForRental : Equipment

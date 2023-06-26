@@ -215,4 +215,10 @@ namespace Avalia.Urdal.API.Models
         public List<int> TypeIds { get; set; }
         public List<int> StatusIds { get; set; }
     }
+
+    public class InspectionSearchRequest : PaginationRequest
+    {
+        public int? EquipmentId { get; set; }
+        public string Status { get; set; }
+    }
 }
