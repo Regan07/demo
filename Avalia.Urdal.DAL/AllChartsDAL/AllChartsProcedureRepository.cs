@@ -120,12 +120,21 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 		                    WHERE 
 			                    Offer_Id in (SELECT Id FROM Offer 
 				                    WHERE YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status != 5)  UNION ALL
+                    
                 
                     SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
 	                    6 AS RecordType FROM  [OfferOrderOverview] AS inv
 		                    WHERE 
 			                    Offer_Id in (SELECT Id FROM Offer 
-				                    WHERE YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4)";
+				                    WHERE YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4)  UNION ALL
+
+                    SELECT COUNT(*) AS TotalValue,
+                           7 AS RecordType FROM [Offer] AS inv
+                                WHERE Created_On >= DATEADD(month, DATEDIFF(month, 0, GETDATE()), 0) AND Created_On < DATEADD(month, DATEDIFF(month, 0, GETDATE()) +1, 0) UNION ALL
+                    
+                    SELECT COUNT(*) AS TotalValue,
+                           8 AS RecordType FROM [Offer]  AS inv
+                                WHERE Created_On >= DATEADD(year, DATEDIFF(year, 0, GETDATE()), 0) AND Created_On < DATEADD(year, DATEDIFF(year, 0, GETDATE()) + 1, 0)";
 
             DynamicParameters parameters = new DynamicParameters();
 
