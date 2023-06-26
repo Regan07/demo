@@ -105,38 +105,40 @@ namespace Avalia.Urdal.API.Services
                     List<OrderRentalEquipmentProduct> rentalProducts = new List<OrderRentalEquipmentProduct>();
                     foreach (var product in equipmentProducts)
                     {
-                        OrderRentalEquipmentProduct rentalProduct = new OrderRentalEquipmentProduct();
-                        var serializedProduct = JsonConvert.SerializeObject(product);
-                        rentalProduct = JsonConvert.DeserializeObject<OrderRentalEquipmentProduct>(serializedProduct);
-                        rentalProduct.RentalId = newObj.Id;
-
-                        // Get product price and set it!
-                        var productObj = allProducts.FirstOrDefault(x => x.Id == product.ProductId);
-                        if (productObj != null)
+                        //as mentioned in #19140, if the product is recurring the make sure the rental/price period is same
+                        if (product.IsRecurring == null || !(bool)product.IsRecurring || 
+                            (product.IsRecurring != null && (bool)product.IsRecurring && product.PricePeriod == newObj.RentalPeriod))
+                            
                         {
-                            rentalProduct.ProductNumber = productObj.Number;
-                            rentalProduct.ProductName = productObj.Name;
+                            OrderRentalEquipmentProduct rentalProduct = new OrderRentalEquipmentProduct();
+                            var serializedProduct = JsonConvert.SerializeObject(product);
+                            rentalProduct = JsonConvert.DeserializeObject<OrderRentalEquipmentProduct>(serializedProduct);
+                            rentalProduct.RentalId = newObj.Id;
 
-                            if(productObj.SalesPrice != null)
+                            // Get product price and set it!
+                            var productObj = allProducts.FirstOrDefault(x => x.Id == product.ProductId);
+                            if (productObj != null)
                             {
-                                rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
-                                if (rentalProduct.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
+                                rentalProduct.ProductNumber = productObj.Number;
+                                rentalProduct.ProductName = productObj.Name;
+
+                                if (productObj.SalesPrice != null)
                                 {
-                                    rentalProduct.PriceExVat = productObj.SalesPrice / 31;
-                                    rentalProduct.PriceExVat = Math.Round(rentalProduct.PriceExVat ?? 0, 2, MidpointRounding.AwayFromZero);
+                                    rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
                                     rentalProduct.PricePeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
-                                }
-                                if (product.IsRecurring != null && (bool)product.IsRecurring)
-                                {
-                                    totalPriceMonthly += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
-                                }
-                                else
-                                {
-                                    totalPriceOneTime += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
+
+                                    if (product.IsRecurring != null && (bool)product.IsRecurring)
+                                    {
+                                        totalPriceMonthly += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
+                                    }
+                                    else
+                                    {
+                                        totalPriceOneTime += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
+                                    }
                                 }
                             }
+                            await _rentalProductsRepository.Add(rentalProduct);
                         }
-                        await _rentalProductsRepository.Add(rentalProduct);
                     }
                     // Update prices from children!
                     newObj.PriceMonthly = totalPriceMonthly;
