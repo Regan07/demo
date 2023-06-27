@@ -3162,6 +3162,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual string CertificateNumber { get; set; }
         public virtual int? DrainFillType { get; set; }
+        public virtual int? ModuleId { get; set; }
     }
 
     /// <summary>
