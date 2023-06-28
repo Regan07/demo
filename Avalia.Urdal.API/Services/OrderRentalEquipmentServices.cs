@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -26,6 +27,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentRepository;
         private readonly IDBRepository<OrderRentalEquipmentProduct> _orderRentalEquipmentProductRepository;
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalsRepository;
+        private readonly IDBRepository<Holiday> _holidaysRepository;
 
         public OrderRentalEquipmentServices(
             IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
@@ -41,7 +43,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
-            IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository)
+            IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
+            IDBRepository<Holiday> holidaysRepository)
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _rentalEquipmentsRepository = rentalEquipmentsRepository;
@@ -57,6 +60,7 @@ namespace Avalia.Urdal.API.Services
             _orderRentalEquipmentRepository = orderRentalEquipmentRepository;
             _orderRentalEquipmentProductRepository = orderRentalEquipmentProductRepository;
             _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
+            _holidaysRepository = holidaysRepository;
         }
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
@@ -90,6 +94,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         obj.RentEnd = orderObj.EndDate;
                     }
+                }
+                if(string.IsNullOrEmpty(obj.RentalPeriod))
+                {
+                    obj.RentalPeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
                 }
 
                 var newObj = await _rentalEquipmentsRepository.Add(obj);
@@ -125,7 +133,6 @@ namespace Avalia.Urdal.API.Services
                                 if (productObj.SalesPrice != null)
                                 {
                                     rentalProduct.PriceExVat = (decimal?)productObj.SalesPrice;
-                                    rentalProduct.PricePeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
 
                                     if (product.IsRecurring != null && (bool)product.IsRecurring)
                                     {
@@ -200,6 +207,8 @@ namespace Avalia.Urdal.API.Services
 
             var rentalApprovals = await _orderRentalApprovalsRepository.GetMultiple(x => !x.IsApproved);
 
+            var allHolidays = await _holidaysRepository.GetAll();
+
             List<OrderRentalApprovalList> approvalList = new List<OrderRentalApprovalList>();
             // var allOrderoverviewApprovalList = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId > 0 && (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Created_On != null);
             if (rentalApprovals != null && rentalApprovals.Count() > 0)
@@ -226,11 +235,7 @@ namespace Avalia.Urdal.API.Services
                                 equipment.StartDate = rentalApproval.StartDate;
                                 equipment.EndDate = rentalApproval.EndDate;
                                 equipment.InvoiceDate = rentalApproval.InvoiceDate;
-
-                                if (rentalApproval.StartDate != null && rentalApproval.EndDate != null)
-                                {
-                                    equipment.Days = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).Days + 1;
-                                }
+                                equipment.Days = rentalApproval.Days ?? 0;
 
                                 equipment.EquipmentName = equipmentObj.Machine;
                                 var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);

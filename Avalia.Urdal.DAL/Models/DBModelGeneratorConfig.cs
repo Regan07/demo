@@ -2609,6 +2609,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual bool? IsInvoiced { get; set; }
         public virtual DateTime? InvoiceDate { get; set; }
+        public virtual int? Days { get; set; }
     }
 
     /// <summary>

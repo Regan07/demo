@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -81,21 +82,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<OrderRentalEquipmentProduct>> Post(
-             [FromServices] IDBRepository<OrderOverview> _orderOverviewRepository,
              [FromServices] IDBRepository<OrderProduct> _orderProductRepository,
              [FromServices] IOrderOverviewServices orderOverviewServices,
              [FromServices] IDBRepository<Product> productsRepository,
              [FromServices] IDBRepository<Warehouse> warehouseRepository,
              [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
              [FromServices] IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
-
+             [FromServices] IDBRepository<Holiday> holidaysRepository,
              OrderRentalEquipmentProduct obj)
         {
-            if (obj.IsRecurring != null && (bool)obj.IsRecurring)
-            {
-                obj.PricePeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
-            }
-
             var newObj = await _commonManipulations.Add(obj);
 
             //check if this rental is already added on orderoverview, if yes add this as well into orderoverview
@@ -112,6 +107,8 @@ namespace Avalia.Urdal.API.Controllers
                     var allWarehouses = await warehouseRepository.GetAll();
                     var allWarehouseLocations = await warehouseLocationRepository.GetAll();
 
+                    var allHolidays = await holidaysRepository.GetAll();
+
                     OrderProduct orderProduct = new OrderProduct();
                     orderProduct.OrderId = rentalEquipment.OrderId;
                     orderProduct.ProductId = newObj.ProductId;
@@ -123,33 +120,55 @@ namespace Avalia.Urdal.API.Controllers
                     orderProduct.EquipmentRentalProductId = newObj.Id;
                     orderProduct.Comments = newObj.Comments;
 
-
                     if (newObj.IsRecurring != null && (bool)newObj.IsRecurring)
                     {
-                        //if recurring then set values from days qty
-                        int totalDays = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).Days + 1;
-
-                        // check for pause and resume information subtract the days
-                        var pausedDays = 0;
-                        var rentalPauseResumeData = await rentalResumeAndPauseRepository.GetMultiple(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
-                        if (rentalPauseResumeData != null && rentalPauseResumeData.Count() > 0)
-                        {
-                            var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id && x.PausedOn != null).OrderBy(x => x.PausedOn).ToList();
-                            
-                            foreach (var pauseData in pauseForRental)
-                            {
-                                var pausedAt = pauseData.PausedOn;
-                                var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
-                                pausedDays += ((resumedAt - pausedAt).Days + 1);
-                            }
-                            totalDays = (totalDays - pausedDays);
-                        }
-
+                       
                         string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
                         orderProduct.Comments = $"Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {DateTime.Now.Date.ToString("dd.MM.yyyy")}{equipmentInfo}. {newObj.Comments ?? string.Empty}";
 
                         if (newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
-                        {
+                        { 
+                            //if recurring then set values from days qty
+                            int totalDays = (rentalApproval.EndDate.Value.Date - rentalApproval.StartDate.Value.Date).Days + 1;
+
+                            // check for pause and resume information subtract the days
+                            var pausedDays = 0;
+                            var rentalPauseResumeData = await rentalResumeAndPauseRepository.GetMultiple(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
+                            if (rentalPauseResumeData != null && rentalPauseResumeData.Count() > 0)
+                            {
+                                var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id && x.PausedOn != null).OrderBy(x => x.PausedOn).ToList();
+
+                                foreach (var pauseData in pauseForRental)
+                                {
+                                    var pausedAt = pauseData.PausedOn;
+                                    var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
+                                    pausedDays += ((resumedAt - pausedAt).Days + 1);
+                                }
+                                totalDays = (totalDays - pausedDays);
+                            }
+
+                            var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date);
+                            //skip holidays in the rental period
+                            if (rentalEquipment.SkipHolidays != null && (bool)rentalEquipment.SkipHolidays)
+                            {
+                                int holidaysCount = 0;
+                                foreach (var item in allDatesBetweenStartAndEnd)
+                                {
+                                    if (allHolidays.Any(x => x.Date.Date == item.Date.Date))
+                                    {
+                                        holidaysCount++;
+                                    }
+                                }
+                                totalDays = totalDays - holidaysCount;
+                            }
+
+                            //skip weekends in the rental period
+                            if (rentalEquipment.SkipWeekends != null && (bool)rentalEquipment.SkipWeekends)
+                            {
+                                var weekendsCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday).Count();
+                                totalDays = totalDays - weekendsCount;
+                            }
+
                             int currentProductTotalDays = totalDays;
                             if (newObj.FromDate != null || newObj.UntilDate != null)
                             {
