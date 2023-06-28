@@ -722,3 +722,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashb
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboardWidget', N'totalOfferThisYear', N'Total offers this year', N'Total offers this year', N'Total offers this year', N'Total offers this year')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerList' AND [Key] = 'createdFrom')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerList', N'createdFrom', N'Created from', N'Created from', N'Created from', N'Created from')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerList' AND [Key] = 'createdTill')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerList', N'createdTill', N'Created till', N'Created till', N'Created till', N'Created till')
+END;

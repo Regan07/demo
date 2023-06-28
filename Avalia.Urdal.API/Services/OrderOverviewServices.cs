@@ -1631,7 +1631,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (invoiceItems != null && invoiceItems.Count > 0)
             {
-                if (invoiceObj != null && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE
+                if (invoiceObj != null && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED
                     && invoiceObj.Is_Akonto != null && (bool)invoiceObj.Is_Akonto)
                 {
                     //copy only akonto rows
