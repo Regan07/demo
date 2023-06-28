@@ -380,6 +380,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsInvoiced { get; set; }
         public virtual string RentalPeriod { get; set; }
         public virtual bool? SkipHolidays { get; set; }
+        public virtual bool? SkipWeekends { get; set; }
     }
 
     /// <summary>
