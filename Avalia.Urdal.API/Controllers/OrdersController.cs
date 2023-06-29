@@ -1193,7 +1193,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_production_order_from_sales/{order_id}")]
         public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int order_id,
             [FromServices] IProductionOrderServices productionOrderServices,
-            [FromServices] ISharePointFolderServices sharePointFolderServices)
+            [FromServices] IModuleFolderServices sharePointFolderServices)
         {
             var orderObj = await _dBRepository.GetById(order_id);
             if (orderObj == null)
@@ -1219,7 +1219,7 @@ namespace Avalia.Urdal.API.Controllers
                 productionOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
                 productionOrder.SaleOrderId = orderObj.Id;
                 //sync to sharepoint
-                productionOrder = await sharePointFolderServices.SyncProductionOrderFolderAsync(productionOrder);
+                productionOrder = await sharePointFolderServices.SyncProductionOrder(productionOrder);
                 var newObj = await _productionOrderRepository.Add(productionOrder);
                 if (orderOverviewList != null)
                 {

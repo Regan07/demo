@@ -2876,6 +2876,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual int? SaleOrderId { get; set; }
         public virtual string WorkOrderTypes { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
