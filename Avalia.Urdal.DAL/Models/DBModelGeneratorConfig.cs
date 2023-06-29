@@ -1708,6 +1708,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string WIN_Number { get; set; }
         public virtual int? ProductionOrderId { get; set; }
         public virtual int? ProductionProductId { get; set; }
+        public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
     }
 
     /// <summary>
