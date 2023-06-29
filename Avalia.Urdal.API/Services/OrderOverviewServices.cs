@@ -691,6 +691,56 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems)
+        {
+            if (invoiceItems != null && invoiceItems.Count() > 0)
+            {
+                var userId = _authServices.GetUserId();
+                var invoiceItemIds = invoiceItems.Select(x => x.Id).ToList();
+                var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Item_Id != null && invoiceItemIds.Contains(x.Invoice_Item_Id ?? 0));
+                foreach (var invoiceitem in invoiceItems)
+                {
+
+                    // var orderOverview = new OrderOverview();
+                    var orderOverview = JsonConvert.DeserializeObject<OrderOverview>(JsonConvert.SerializeObject(invoiceitem));
+
+                    orderOverview.Id = 0;
+                    orderOverview.Order_Id = order.Id;
+                    orderOverview.Invoice_Id = 0;
+                    orderOverview.Invoice_Item_Id = 0;
+                    orderOverview.Qty = invoiceitem.Qty * -1;
+                    orderOverview.To_Invoice = orderOverview.Qty;
+
+                    var oldInvoiceItemOverview = allOrderOverviews.FirstOrDefault(x => x.Invoice_Item_Id == invoiceitem.Id);
+                    if (oldInvoiceItemOverview != null)
+                    {
+                        orderOverview.WarehouseId = oldInvoiceItemOverview.WarehouseId;
+                        orderOverview.LocationId = oldInvoiceItemOverview.LocationId;
+                        orderOverview.RelatedInvoice_OrderOverviewId = oldInvoiceItemOverview.Id;
+                    }
+
+                    if (invoiceitem.Product_Id != null && invoiceitem.Product_Id > 0)
+                    {
+                        orderOverview.Number = invoiceitem.ProductNumber;
+                    }
+                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+
+                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                    
+                    orderOverview.Created_By = userId;
+                    orderOverview.Created_On = DateTime.Now;
+                    orderOverview.Modified_By = userId;
+                    orderOverview.Modified_On = DateTime.Now;
+
+                    orderOverview.Tripletex_Id = String.Empty;
+                    orderOverview.Tripletex_Url = String.Empty;
+                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
+                }
+            }
+
+            return true;
+        }
+
         public async Task AddOrUpdateFromDeviation(Event deviationObj, bool isDelete = false)
         {
             if (deviationObj != null && deviationObj.AddCostToOverview != null && (bool)deviationObj.AddCostToOverview && deviationObj.ProjectId != null && deviationObj.ProjectId != 0)
@@ -2429,10 +2479,53 @@ namespace Avalia.Urdal.API.Services
                     await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
                 }
             }
-            else
+            else if(item.RelatedInvoice_OrderOverviewId != null && item.RelatedInvoice_OrderOverviewId != 0)
             {
-                //this must be an old record of ordermaterial, what to do here ?
-                throw new Exception("No tracked record is found, it must be an old record. Please report this to Vitali");
+                //this must be from partial creditnote
+                trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.RelatedInvoice_OrderOverviewId);
+                trackedItems = trackedItems.OrderByDescending(x => x.DateOn);
+                if (trackedItems != null && trackedItems.Count() > 0)
+                {
+                    var enteredQty = (item.Qty ?? 0);
+                    foreach (var trackedItem in trackedItems)
+                    {
+                        if (enteredQty > 0)
+                        {
+                            var recOrderObj = await _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
+
+                            var takenQtyPositive = trackedItem.QtyPicked * -1; // since it will in minus, so converting to positive number to check the condition!
+                            decimal qtySubtract = 0;
+                            if (enteredQty > takenQtyPositive)
+                            {
+                                qtySubtract = (takenQtyPositive * -1);
+                            }
+                            else
+                            {
+                                qtySubtract = enteredQty * -1;
+                            }
+                            enteredQty += qtySubtract;
+
+                            decimal actualPickedQty = trackedItem.QtyPicked;
+                            // item.qty
+                            if (item != null && qtySubtract > actualPickedQty)
+                            {
+                                actualPickedQty = qtySubtract;
+                            }
+
+                            if (recOrderObj != null)
+                            {
+                                decimal adjustedQty = recOrderObj.AdjustedQty ?? 0;
+
+                                //compare the qty with current orderline from partial credit
+                                decimal qtyFromPartialCreditNote = item.Qty ?? 0;
+
+                                recOrderObj.AdjustedQty = adjustedQty - actualPickedQty;
+                                await _receivedOrderRepository.Update(recOrderObj);
+                            }
+                            await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
+                        }
+                    }
+                }
             }
         }
 
@@ -2467,8 +2560,19 @@ namespace Avalia.Urdal.API.Services
                                     throw ex;
                                 }
 
+                                if (order != null && order.RelatedInvoice_OrderOverviewId != null && order.RelatedInvoice_OrderOverviewId > 0)
+                                {
+                                    var overviewObj = await _orderOverviewRepository.GetById(order.RelatedInvoice_OrderOverviewId ?? 0);
+                                    var parentInvoiceQty = overviewObj != null ? (overviewObj.To_Invoice ?? 0) : 0;
+                                    if (receivedQty > parentInvoiceQty)
+                                    {
+                                        receivedQty = parentInvoiceQty;
+                                    }
+                                }
+
                                 stockObj.OnStock = stockObj.OnStock + receivedQty;
                                 await _stockRepository.Update(stockObj, new Dictionary<string, object>());
+
 
                                 // Adjust Product Available Qty
                                 var productStockObjAsync = await _stockRepository.GetMultiple(x => x.ProductId == order.Product_Id);
