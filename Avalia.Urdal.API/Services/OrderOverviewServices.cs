@@ -2486,7 +2486,7 @@ namespace Avalia.Urdal.API.Services
                 trackedItems = trackedItems.OrderByDescending(x => x.DateOn);
                 if (trackedItems != null && trackedItems.Count() > 0)
                 {
-                    var enteredQty = item.Qty ?? 0 * -1;
+                    var enteredQty = (item.Qty ?? 0);
                     foreach (var trackedItem in trackedItems)
                     {
                         if (enteredQty > 0)
@@ -2562,9 +2562,12 @@ namespace Avalia.Urdal.API.Services
 
                                 if (order != null && order.RelatedInvoice_OrderOverviewId != null && order.RelatedInvoice_OrderOverviewId > 0)
                                 {
-                                    var trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == order.RelatedInvoice_OrderOverviewId);
-                                    decimal takenQty = trackedItems.Sum(x => x.QtyPicked);
-                                    receivedQty = takenQty;
+                                    var overviewObj = await _orderOverviewRepository.GetById(order.RelatedInvoice_OrderOverviewId ?? 0);
+                                    var parentInvoiceQty = overviewObj != null ? (overviewObj.To_Invoice ?? 0) : 0;
+                                    if (receivedQty > parentInvoiceQty)
+                                    {
+                                        receivedQty = parentInvoiceQty;
+                                    }
                                 }
 
                                 stockObj.OnStock = stockObj.OnStock + receivedQty;
