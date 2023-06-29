@@ -2483,22 +2483,47 @@ namespace Avalia.Urdal.API.Services
             {
                 //this must be from partial creditnote
                 trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.RelatedInvoice_OrderOverviewId);
+                trackedItems = trackedItems.OrderByDescending(x => x.DateOn);
                 if (trackedItems != null && trackedItems.Count() > 0)
                 {
+                    var enteredQty = item.Qty ?? 0 * -1;
                     foreach (var trackedItem in trackedItems)
                     {
-                        var recOrderObj = await _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
-                        if (recOrderObj != null)
+                        if (enteredQty > 0)
                         {
-                            decimal adjustedQty = recOrderObj.AdjustedQty ?? 0;
+                            var recOrderObj = await _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
 
-                            //compare the qty with current orderline from partial credit
-                            decimal qtyFromPartialCreditNote = item.Qty ?? 0;
+                            var takenQtyPositive = trackedItem.QtyPicked * -1; // since it will in minus, so converting to positive number to check the condition!
+                            decimal qtySubtract = 0;
+                            if (enteredQty > takenQtyPositive)
+                            {
+                                qtySubtract = (takenQtyPositive * -1);
+                            }
+                            else
+                            {
+                                qtySubtract = enteredQty * -1;
+                            }
+                            enteredQty += qtySubtract;
 
-                            recOrderObj.AdjustedQty = adjustedQty - trackedItem.QtyPicked;
-                            await _receivedOrderRepository.Update(recOrderObj);
+                            decimal actualPickedQty = trackedItem.QtyPicked;
+                            // item.qty
+                            if (item != null && qtySubtract > actualPickedQty)
+                            {
+                                actualPickedQty = qtySubtract;
+                            }
+
+                            if (recOrderObj != null)
+                            {
+                                decimal adjustedQty = recOrderObj.AdjustedQty ?? 0;
+
+                                //compare the qty with current orderline from partial credit
+                                decimal qtyFromPartialCreditNote = item.Qty ?? 0;
+
+                                recOrderObj.AdjustedQty = adjustedQty - actualPickedQty;
+                                await _receivedOrderRepository.Update(recOrderObj);
+                            }
+                            await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
                         }
-                        await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
                     }
                 }
             }
@@ -2535,8 +2560,16 @@ namespace Avalia.Urdal.API.Services
                                     throw ex;
                                 }
 
+                                if (order != null && order.RelatedInvoice_OrderOverviewId != null && order.RelatedInvoice_OrderOverviewId > 0)
+                                {
+                                    var trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == order.RelatedInvoice_OrderOverviewId);
+                                    decimal takenQty = trackedItems.Sum(x => x.QtyPicked);
+                                    receivedQty = takenQty;
+                                }
+
                                 stockObj.OnStock = stockObj.OnStock + receivedQty;
                                 await _stockRepository.Update(stockObj, new Dictionary<string, object>());
+
 
                                 // Adjust Product Available Qty
                                 var productStockObjAsync = await _stockRepository.GetMultiple(x => x.ProductId == order.Product_Id);
