@@ -121,6 +121,8 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
+
+                
                 return newObj;
             }
             else
