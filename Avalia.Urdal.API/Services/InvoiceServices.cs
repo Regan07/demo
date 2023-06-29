@@ -305,7 +305,7 @@ namespace Avalia.Urdal.API.Services
                         mva = mva + (sumExtVatValue * vatVal / 100);
                     }
                 }
-                invoice.Type = totalSum >= 0 ? Constants.INVOICE_TYPE_INVOICE : Constants.INVOICE_TYPE_CREDITNOTE;
+                invoice.Type = totalSum >= 0 ? Constants.INVOICE_TYPE_INVOICE : Constants.INVOICE_TYPE_CREDITNOTE;//define whether it is an invoice or creditnote
 
                 decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
                 invoice.Grand_Total = grandTotal;
@@ -1234,7 +1234,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice)
         {
-            var isPartialCreditNote = invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0;
+            var isPartialCreditNote = invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
             var invoiceId = isPartialCreditNote ? invoice.Id : invoice.Invoice_Ref;
 
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
