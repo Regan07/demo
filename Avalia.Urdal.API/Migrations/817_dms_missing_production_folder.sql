@@ -1,0 +1,1 @@
+﻿UPDATE [AzureStorageSetting] SET [RootFolderNames] = JSON_MODIFY([RootFolderNames], '$.ProductionFolder', 'ProductionFolder')
