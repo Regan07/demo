@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if(string.IsNullOrEmpty(obj.RentalPeriod))
                 {
-                    obj.RentalPeriod = Constants.RENTAL_PRICE_PERIOD_DAY;
+                    obj.RentalPeriod = Models.Constants.RENTAL_PRICE_PERIOD_DAY;
                 }
 
                 var newObj = await _rentalEquipmentsRepository.Add(obj);
