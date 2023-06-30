@@ -19,7 +19,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<OrderPaginationModel>> PaginateOrders(DynamicParameters parameters);
         Task<IEnumerable<OrderPaginationModel>> PaginateOrdersForPWA(DynamicParameters parameters);
         Task<OrderDetailViewModel> GetOrderDetailView(DynamicParameters parameters);
-        Task<InspectionDetailViewModel> GetInspectionDetailView(DynamicParameters parameters);
         Task<IEnumerable<ReportResultOffer>> GetOffersWithFilters(DynamicParameters parameters);
         Task<IEnumerable<EquipmentDetailViewModel>> GeEquipmentDetailView(DynamicParameters parameters);
         Task<IEnumerable<OfferPaginationModel>> PaginateOffers(DynamicParameters parameters);
@@ -62,7 +61,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<NotificationsQueueEmailModel>> GetNotificationsFromQueue();
         Task<ToDoResult> GetToDoPaginationList(DynamicParameters parameters);
         Task<IEnumerable<ToDoPaginationModel>> PaginateTasks(DynamicParameters parameters);
-        Task<IEnumerable<InspectionPaginationModel>> PaginateInspections(DynamicParameters parameters);
         Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEvents(string startDate, string endDate);
         Task<IEnumerable<ProjectResourceCalendar_dbresult>> ProjectResourceCalendarEventsByUser(string startDate, string endDate, int userId);
         Task<IEnumerable<LeaveList>> GetLeaveList();
@@ -72,7 +70,6 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId);
 
         Task<int> GetLastEquipmentNumber();
-        Task<string> GetNextInspectionNumber();
         Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters);
         Task<IEnumerable<OpencartSaleOrderPaginationModel>> PaginateOpencartSalesOrder(DynamicParameters parameters);
         Task<IEnumerable<ShopboxBasketsPaginationModel>> PaginateShopboxBaskets(DynamicParameters parameters);

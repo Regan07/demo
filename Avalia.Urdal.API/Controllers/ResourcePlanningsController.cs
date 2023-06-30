@@ -29,7 +29,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderStatusList> _orderStatusRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
-        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IMapper _mapper;
         public ResourcePlanningsController(IDBRepository<ResourcePlanning> dBRepository,
              IDBRepository<OrderPlan> orderPlansRepository,
@@ -38,7 +37,6 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<Customer> customersRepository,
              IDBRepository<OrderStatusList> orderStatusRepository,
              IDBRepository<CustomerAddress> customerAddressRepository,
-             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
@@ -48,7 +46,6 @@ namespace Avalia.Urdal.API.Controllers
             _customersRepository = customersRepository;
             _orderStatusRepository = orderStatusRepository;
             _customerAddressRepository = customerAddressRepository;
-            _systemConfigurationRepository = systemConfigurationRepository;
             _mapper = mapper;
         }
 
@@ -60,147 +57,141 @@ namespace Avalia.Urdal.API.Controllers
             ResourcePlanningFilter filter)
         {
             CalendarView calendarView = new CalendarView();
-            var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            string[] array = JsonConvert.DeserializeObject<string[]>(systemConfiguration.EnabledModules);
-            var isOrdersEnabled = array.Contains("orders");
-            var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
-            if (isOrdersEnabled)
+            List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
+            var allOrderTypes = await _orderTypesRepository.GetAll();
+            var allOrderStatus = await _orderStatusRepository.GetAll();
+            var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
+            var validOrderStatusIdsForRC = allOrderStatus.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
+            var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null)
+                                                                            && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
+                                                                                && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
+            var allCustomerAddresses = await _customerAddressRepository.GetAll();
+
+            if (!string.IsNullOrEmpty(filter.DistrictSearch))
             {
-                List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
-                var allOrderTypes = await _orderTypesRepository.GetAll();
-                var allOrderStatus = await _orderStatusRepository.GetAll();
-                var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-                var validOrderStatusIdsForRC = allOrderStatus.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-                var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null)
-                                                                                && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
-                                                                                    && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
-                var allCustomerAddresses = await _customerAddressRepository.GetAll();
+                var districtAddressList = allCustomerAddresses.Where(x => x.Type == Constants.CUSTOMER_DISTRICT_ADDRESS
+                                                                                    && !string.IsNullOrEmpty(x.Address1)
+                                                                                        && x.Address1.ToLower().Contains(filter.DistrictSearch.ToLower()));
 
-                if (!string.IsNullOrEmpty(filter.DistrictSearch))
+                var customerIdsFromDistrrictSearch = districtAddressList.Select(x => x.Customer_Id).ToList();
+                allOrders = allOrders.Where(x => customerIdsFromDistrrictSearch.Contains(x.CustomerId));
+            }
+
+            if (filter.Show_UnAssigned)
+            {
+                var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
+                var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomerAddresses);
+                if (unAssignedOrders != null && unAssignedOrders.Count > 0)
                 {
-                    var districtAddressList = allCustomerAddresses.Where(x => x.Type == Constants.CUSTOMER_DISTRICT_ADDRESS
-                                                                                        && !string.IsNullOrEmpty(x.Address1)
-                                                                                            && x.Address1.ToLower().Contains(filter.DistrictSearch.ToLower()));
-
-                    var customerIdsFromDistrrictSearch = districtAddressList.Select(x => x.Customer_Id).ToList();
-                    allOrders = allOrders.Where(x => customerIdsFromDistrrictSearch.Contains(x.CustomerId));
+                    resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
                 }
+            }
 
-                if (filter.Show_UnAssigned)
+            allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
+
+            var allPlans = await _dBRepository.GetAll();
+            var allUsers = await usersRepository.GetAll();
+            var allPlannedDates = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
+
+            var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
+
+            List<Order> selectedOrders = new List<Order>();
+
+            if (filter.Employees != null && filter.Employees.Count > 0)
+            {
+                allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
+            }
+
+            var ordersWithStartAndEndDates = allOrders.Where(x => x.StartDate != null && x.EndDate != null).ToList();
+
+
+            var ordersWithOnlyStartDate = allOrders.Where(x => x.StartDate != null && x.EndDate == null
+                                                    && x.StartDate.Value.Date == filter.Start.Date).ToList();
+
+            if (ordersWithOnlyStartDate != null && ordersWithOnlyStartDate.Count > 0)
+            {
+                selectedOrders.AddRange(ordersWithOnlyStartDate);
+            }
+
+            var ordersWithOnlyEndDate = allOrders.Where(x => x.StartDate == null && x.EndDate != null
+                                                        && x.EndDate.Value.Date == filter.End.Date).ToList();
+
+            if (ordersWithOnlyEndDate != null && ordersWithOnlyEndDate.Count > 0)
+            {
+                selectedOrders.AddRange(ordersWithOnlyEndDate);
+            }
+            List<int> addedOrderIds = new List<int>();
+            if (selectedOrders.Count > 0)
+            {
+                addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
+            }
+            var allDates = CommonHelper.GetAllBetweenDates(filter.Start, filter.End);
+            foreach (var date in allDates)
+            {
+
+                var orderObjs = ordersWithStartAndEndDates.Where(x => !addedOrderIds.Contains(x.Id) && x.StartDate != null && x.StartDate.Value.Date <= date &&
+                                                            x.EndDate != null && x.EndDate.Value.Date >= date).ToList();
+
+                if (orderObjs != null)
                 {
-                    var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
-                    var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomerAddresses);
-                    if (unAssignedOrders != null && unAssignedOrders.Count > 0)
-                    {
-                        resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
-                    }
+                    selectedOrders.AddRange(orderObjs);
                 }
-
-                allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
-
-                var allPlans = await _dBRepository.GetAll();
-                var allUsers = await usersRepository.GetAll();
-                var allPlannedDates = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
-
-                List<Order> selectedOrders = new List<Order>();
-
-                if (filter.Employees != null && filter.Employees.Count > 0)
-                {
-                    allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
-                }
-
-                var ordersWithStartAndEndDates = allOrders.Where(x => x.StartDate != null && x.EndDate != null).ToList();
-
-
-                var ordersWithOnlyStartDate = allOrders.Where(x => x.StartDate != null && x.EndDate == null
-                                                        && x.StartDate.Value.Date == filter.Start.Date).ToList();
-
-                if (ordersWithOnlyStartDate != null && ordersWithOnlyStartDate.Count > 0)
-                {
-                    selectedOrders.AddRange(ordersWithOnlyStartDate);
-                }
-
-                var ordersWithOnlyEndDate = allOrders.Where(x => x.StartDate == null && x.EndDate != null
-                                                            && x.EndDate.Value.Date == filter.End.Date).ToList();
-
-                if (ordersWithOnlyEndDate != null && ordersWithOnlyEndDate.Count > 0)
-                {
-                    selectedOrders.AddRange(ordersWithOnlyEndDate);
-                }
-                List<int> addedOrderIds = new List<int>();
                 if (selectedOrders.Count > 0)
                 {
                     addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
                 }
-                var allDates = CommonHelper.GetAllBetweenDates(filter.Start, filter.End);
-                foreach (var date in allDates)
-                {
-
-                    var orderObjs = ordersWithStartAndEndDates.Where(x => !addedOrderIds.Contains(x.Id) && x.StartDate != null && x.StartDate.Value.Date <= date &&
-                                                                x.EndDate != null && x.EndDate.Value.Date >= date).ToList();
-
-                    if (orderObjs != null)
-                    {
-                        selectedOrders.AddRange(orderObjs);
-                    }
-                    if (selectedOrders.Count > 0)
-                    {
-                        addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
-                    }
-                }
-                //var allOrders = ordersRepository.GetMultiple(x => x.StartDate != null && x.StartDate)
-                selectedOrders = selectedOrders.Distinct().ToList();
-                foreach (var order in selectedOrders)
-                {
-                    List<User> employees = new List<User>();
-                    if (order.Responsible_Id != null)
-                    {
-                        var responsibleUser = allUsers.FirstOrDefault(x => x.Id == order.Responsible_Id);
-                        if (responsibleUser != null)
-                        {
-                            employees.Add(responsibleUser);
-                        }
-                    }
-                    if (!string.IsNullOrEmpty(order.Participant))
-                    {
-                        var participants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
-                        if (participants != null && participants.Count > 0)
-                        {
-                            var users = allUsers.Where(x => participants.Contains(x.Id)).ToList();
-                            if (users != null && users.Count > 0)
-                            {
-                                employees.AddRange(users);
-                            }
-                        }
-                    }
-                    employees = employees.Distinct().ToList();
-                    if (employees.Count > 0)
-                    {
-                        if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
-                        {
-                            //it occurs on selected dates
-                            var viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses);
-                            if (viewModels != null && viewModels.Count > 0)
-                            {
-                                resourcePlanningViewModels.AddRange(viewModels);
-                            }
-                        }
-                        else
-                        {
-                            //it occurs on all dates
-                            var viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses);
-                            if (viewModels != null && viewModels.Count > 0)
-                            {
-                                resourcePlanningViewModels.AddRange(viewModels);
-                            }
-                        }
-                    }
-
-                }
-
-                calendarView.OrdersView = resourcePlanningViewModels;
             }
-           
+            //var allOrders = ordersRepository.GetMultiple(x => x.StartDate != null && x.StartDate)
+            selectedOrders = selectedOrders.Distinct().ToList();
+            foreach (var order in selectedOrders)
+            {
+                List<User> employees = new List<User>();
+                if (order.Responsible_Id != null)
+                {
+                    var responsibleUser = allUsers.FirstOrDefault(x => x.Id == order.Responsible_Id);
+                    if (responsibleUser != null)
+                    {
+                        employees.Add(responsibleUser);
+                    }
+                }
+                if (!string.IsNullOrEmpty(order.Participant))
+                {
+                    var participants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
+                    if (participants != null && participants.Count > 0)
+                    {
+                        var users = allUsers.Where(x => participants.Contains(x.Id)).ToList();
+                        if (users != null && users.Count > 0)
+                        {
+                            employees.AddRange(users);
+                        }
+                    }
+                }
+                employees = employees.Distinct().ToList();
+                if (employees.Count > 0)
+                {
+                    if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
+                    {
+                        //it occurs on selected dates
+                        var viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses);
+                        if (viewModels != null && viewModels.Count > 0)
+                        {
+                            resourcePlanningViewModels.AddRange(viewModels);
+                        }
+                    }
+                    else
+                    {
+                        //it occurs on all dates
+                        var viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses);
+                        if (viewModels != null && viewModels.Count > 0)
+                        {
+                            resourcePlanningViewModels.AddRange(viewModels);
+                        }
+                    }
+                }
+
+            }
+
+            calendarView.OrdersView = resourcePlanningViewModels;
             calendarView.AppointmentsView = allAppointments.ToList();
             return calendarView;
         }
