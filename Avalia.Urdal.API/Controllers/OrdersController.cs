@@ -576,7 +576,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental)
+        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false)
         {
             var allCustomers = await _customerRepository.GetAll();
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
@@ -733,7 +733,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 buildingObj = await _buildingRepository.GetById(building_id);
             }
-            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
+
+            if(!isfrompartialcredit)
+            {
+                await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
+            }
 
             //add history
             await addHistory(newObj, "Created");
@@ -1612,7 +1616,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.ChildOfferId = null;
                         item.Id = 0;
 
-                        var newOrderResponse = await Post(item, 0, 0, null, false);
+                        var newOrderResponse = await Post(item, 0, 0, null, false, true);
 
                         if (newOrderResponse != null && newOrderResponse.Value != null)
                         {
