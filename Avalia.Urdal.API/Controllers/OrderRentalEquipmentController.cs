@@ -26,11 +26,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<OrderRentalEquipment> _commonManipulations;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentManipulations;
+        private readonly IOrderRentalEquipmentServices _orderRentalEquipmentServices;
         public OrderRentalEquipmentController(IDBRepository<OrderRentalEquipment> commonManipulations,
-            IDBRepository<OrderEquipment> orderEquipmentManipulations)
+            IDBRepository<OrderEquipment> orderEquipmentManipulations,
+            IOrderRentalEquipmentServices orderRentalEquipmentServices)
         {
             _commonManipulations = commonManipulations;
             _orderEquipmentManipulations = orderEquipmentManipulations;
+            _orderRentalEquipmentServices = orderRentalEquipmentServices;
         }
 
         [HttpGet]
@@ -133,16 +136,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("rental_with_products")]
-        public async Task<ActionResult<OrderRentalEquipment>> BulkSave(OrderRentalEquipment obj,
-            [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices)
+        public async Task<ActionResult<OrderRentalEquipment>> BulkSave(OrderRentalEquipment obj)
         {
             if (obj == null) return null;
-            return await orderRentalEquipmentServices.SaveRentalWithRentalProducts(obj);
+            return await _orderRentalEquipmentServices.SaveRentalWithRentalProducts(obj);
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderRentalEquipment>> Put(
-            [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices,
             int id, [FromBody] Dictionary<string, object> parameters, bool shouldRecreateApproval = false)
         {
             var obj = await _commonManipulations.GetById(id);
@@ -150,7 +151,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
-                await orderRentalEquipmentServices.DeleteApprovalAndOrderoverviews(newObj, shouldRecreateApproval);
+                await _orderRentalEquipmentServices.DeleteApprovalAndOrderoverviews(newObj, shouldRecreateApproval);
 
                 return newObj;
             }
@@ -235,7 +236,10 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return await _commonManipulations.Delete(obj);
+                await _commonManipulations.Delete(obj);
+
+                await _orderRentalEquipmentServices.DeleteApprovalAndOrderoverviews(obj, true);
+                return true;
             }
             else
             {
@@ -256,6 +260,8 @@ namespace Avalia.Urdal.API.Controllers
                     var orderRentalEquipment = await _commonManipulations.GetById(id);
                     if (orderRentalEquipment != null)
                     {
+                        await _orderRentalEquipmentServices.DeleteApprovalAndOrderoverviews(orderRentalEquipment, true);
+
                         var orderEquipments = allEquipments.Where(x => x.Equipment_Id == orderRentalEquipment.EquipmentId && x.Order_Id == orderRentalEquipment.OrderId);
                         if (orderEquipments != null)
                         {

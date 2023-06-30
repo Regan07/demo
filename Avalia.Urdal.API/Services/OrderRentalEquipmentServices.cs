@@ -271,6 +271,11 @@ namespace Avalia.Urdal.API.Services
                                 equipment.InvoiceDate = rentalApproval.InvoiceDate;
                                 equipment.Days = rentalApproval.Days ?? 0;
 
+                                //if(rentalEquipment.RentalPeriod == Models.Constants.RENTAL_PRICE_PERIOD_MONTH && equipment.StartDate != null && equipment.EndDate != null)
+                                //{
+                                //    var dateSpan = CommonHelper.
+                                //}
+
                                 equipment.EquipmentName = equipmentObj.Machine;
                                 var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
                                 if (fabricateObj != null)

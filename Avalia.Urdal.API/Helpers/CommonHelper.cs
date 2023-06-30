@@ -75,6 +75,18 @@ namespace Avalia.Urdal.API.Helpers
             return dates;
         }
 
+        public static int GetNumberOfMonths(DateTime startDate, DateTime endDate)
+        {
+            int monthsBetween = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
+
+            if (endDate.Day < startDate.Day)
+            {
+                monthsBetween--;
+            }
+
+            return monthsBetween;
+        }
+
         public static T Clone<T>(this T source)
         {
             var serialized = JsonConvert.SerializeObject(source);
