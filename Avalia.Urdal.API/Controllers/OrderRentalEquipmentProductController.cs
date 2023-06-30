@@ -197,12 +197,23 @@ namespace Avalia.Urdal.API.Controllers
                             //then set values from days qty
                             orderProduct.Qty = currentProductTotalDays;
                         }
-                        else
+                        else if(newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_MONTH)
                         {
-                            orderProduct.Cost = newObj.PriceExVat ?? 0;
-                            orderProduct.Price = newObj.PriceExVat ?? 0;
+                            decimal actualQty = newObj.Qty ?? 0;
+                            decimal price = newObj.PriceExVat ?? 0;
+                            price = price * actualQty;
+
+                            orderProduct.Cost = price;
+                            orderProduct.Price = price;
+
+                            int totalMonths = CommonHelper.GetNumberOfMonths(rentalApproval.StartDate.Value.Date, rentalApproval.EndDate.Value.Date);
+                            if (totalMonths == 0)
+                            {
+                                totalMonths = 1;
+                            }
+
                             //then set values from days qty
-                            orderProduct.Qty = newObj.Qty ?? 0;
+                            orderProduct.Qty = totalMonths;
                         }
                     }
                     else
@@ -277,16 +288,7 @@ namespace Avalia.Urdal.API.Controllers
                         string comments = newObj.Comments;
                         if (newObj.IsRecurring != null && (bool)newObj.IsRecurring)
                         {
-                            if (newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
-                            {
-                                price = newObj.Qty * newObj.PriceExVat;
-                            }
-                            else
-                            {
-                                item.Qty = newObj.Qty != null ? (decimal)newObj.Qty : 0;
-                                item.To_Invoice = item.Qty;
-                                price = newObj.PriceExVat;
-                            }
+                            price = newObj.Qty * newObj.PriceExVat;
 
                             string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
                             comments = $"Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {DateTime.Now.Date.ToString("dd.MM.yyyy")}{equipmentInfo}. {newObj.Comments ?? string.Empty}";
