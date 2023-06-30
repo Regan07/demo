@@ -731,4 +731,19 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerList' AND [Key] = 'createdTill')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offerList', N'createdTill', N'Created till', N'Created till', N'Created till', N'Created till')
+END
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rental' AND [Key] = 'recreateApproval')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rental', N'recreateApproval', N'The update will trigger the recreation of the approval.', N'The update will trigger the recreation of the approval.', N'The update will trigger the recreation of the approval.', N'The update will trigger the recreation of the approval.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rental' AND [Key] = 'rentalPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rental', N'rentalPrice', N'Rental price', N'Rental price', N'Rental price', N'Rental price')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rental' AND [Key] = 'sureToProceed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rental', N'sureToProceed', N'Are you sure want to proceed?', N'Are you sure want to proceed?', N'Are you sure want to proceed?', N'Are you sure want to proceed?')
 END;
