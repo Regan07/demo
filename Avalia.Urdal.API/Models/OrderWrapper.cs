@@ -66,4 +66,10 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Start { get; set; }
         public DateTime? End { get; set; }
     }
+
+    public class AddHistoryForOrder
+    {
+        public int OrderId { get; set; }
+        public string Comments { get; set; }
+    }
 }
