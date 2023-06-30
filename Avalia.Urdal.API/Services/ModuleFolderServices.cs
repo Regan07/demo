@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Appointment> _appointmentRepository;
         private readonly IDBRepository<CalendarMeetingType> _calendarTypeRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarStateRepository;
+        private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
 
@@ -87,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<CalendarMeetingType> calendarTypeRepository,
             IDBRepository<CalendarMeetingState> calendarStateRepository,
+            IDBRepository<ProductionOrder> productionOrderRepository,
              IConfiguration configuration,
              IWebHostEnvironment hostingEnvironment
             )
@@ -124,6 +126,7 @@ namespace Avalia.Urdal.API.Services
             _appointmentRepository = appointmentRepository;
             _calendarTypeRepository = calendarTypeRepository;
             _calendarStateRepository = calendarStateRepository;
+            _productionOrderRepository = productionOrderRepository;
 
             _hostingEnvironment = hostingEnvironment;
             _configuration = configuration;
@@ -303,6 +306,17 @@ namespace Avalia.Urdal.API.Services
                             obj = await SyncExpenseFolder(obj);
                             await _expensesRepository.Update(obj);
                             folderId = obj.Sharepoint_Id;
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.PRODUCTION_ORDER: //ProductionOrder
+                    {
+                        var obj = await _productionOrderRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncProductionOrder(obj);
+                            await _productionOrderRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
                         }
                     }
                     break;
@@ -1222,6 +1236,21 @@ namespace Avalia.Urdal.API.Services
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 await _azureFolderServices.SyncBuildingFolder(obj);
+            }
+            return obj;
+        }
+
+        public async Task<ProductionOrder> SyncProductionOrder(ProductionOrder obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncProductionOrderFolderAsync(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncProductionOrder(obj);
             }
             return obj;
         }

@@ -1193,7 +1193,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_production_order_from_sales/{order_id}")]
         public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int order_id,
             [FromServices] IProductionOrderServices productionOrderServices,
-            [FromServices] ISharePointFolderServices sharePointFolderServices)
+            [FromServices] IModuleFolderServices sharePointFolderServices)
         {
             var orderObj = await _dBRepository.GetById(order_id);
             if (orderObj == null)
@@ -1219,7 +1219,7 @@ namespace Avalia.Urdal.API.Controllers
                 productionOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
                 productionOrder.SaleOrderId = orderObj.Id;
                 //sync to sharepoint
-                productionOrder = await sharePointFolderServices.SyncProductionOrderFolderAsync(productionOrder);
+                productionOrder = await sharePointFolderServices.SyncProductionOrder(productionOrder);
                 var newObj = await _productionOrderRepository.Add(productionOrder);
                 if (orderOverviewList != null)
                 {
@@ -1585,6 +1585,50 @@ namespace Avalia.Urdal.API.Controllers
             }
 
         }
+
+        [HttpPost]
+        [Route("create_partial_credit_order_from_invoice/{invoice_id}")]
+        public async Task<ActionResult<Order>> CreatePartialCreditOrder([FromServices] IDBRepository<InvoiceItem> invoiceItemRepository, int invoice_id)
+        {
+            var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
+            if (invoiceItems != null && invoiceItems.Count() > 0)
+            {
+                var invoiceObj = await _invoicesRepository.GetById(invoice_id);
+                if (invoiceObj != null)
+                {
+                    var orderObj = await _dBRepository.GetById(invoiceObj.Order_Id);
+
+                    if (orderObj != null)
+                    {
+                        var item = CommonHelper.Clone(orderObj);
+                        item.SharePoint_Id = null;
+                        item.SharePoint_Link = null;
+                        item.CoBuilder_Folder_SharePoint_Id = string.Empty;
+                        item.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                        item.Tripletex_Id = null;
+                        item.Tripletex_Url = null;
+                        item.Number = null;
+                        item.ParentOfferId = null;
+                        item.ChildOfferId = null;
+                        item.Id = 0;
+
+                        var newOrderResponse = await Post(item, 0, 0, null, false);
+
+                        if (newOrderResponse != null && newOrderResponse.Value != null)
+                        {
+                            var newOrder = newOrderResponse.Value;
+                            await _orderOverviewServices.CreateOrderOverviewsFromInvoiceItems(newOrder, invoiceItems);
+
+                            return newOrder;
+                        }
+                    }
+
+                }
+            }
+
+            return null;
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
