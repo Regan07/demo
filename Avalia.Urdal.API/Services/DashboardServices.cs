@@ -157,7 +157,16 @@ namespace Avalia.Urdal.API.Services
                                 if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 6).FirstOrDefault().TotalValue;
                             }
                             break;
-
+                        case "totalOfferThisMonth":
+                            {
+                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 7).FirstOrDefault().TotalValue;
+                            }
+                            break;
+                        case "totalOfferThisYear":
+                            {
+                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 8).FirstOrDefault().TotalValue;
+                            }
+                            break;
                     }
                 }
 

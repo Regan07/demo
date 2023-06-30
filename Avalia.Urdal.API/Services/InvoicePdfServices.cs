@@ -956,6 +956,7 @@ namespace Avalia.Urdal.API.Services
             {
                 string getHeaders = string.Empty;
                 string getContent = string.Empty;
+                string vatContent = string.Empty;
                 foreach (var head in headers)
                 {
                     if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat" || head.Value == "Vat")
@@ -1005,6 +1006,31 @@ namespace Avalia.Urdal.API.Services
                     {
                         payload.TT_MvaSats = 25;
                     }
+                }
+
+                var invoiceItemsGroupedByVat = invoiceItems.GroupBy(x => x.Vat).ToList();
+                foreach (var i in invoiceItemsGroupedByVat)
+                {
+                    var sameVatInvoiceItems = i.ToList();
+                    var vat = sameVatInvoiceItems.FirstOrDefault()?.Vat ?? 0;
+                    decimal totalSumOfSumExVat = 0;
+                    decimal totalSumOfMVA = 0;
+                    foreach (var invoice in sameVatInvoiceItems)
+                    {
+                        decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
+                        totalSumOfSumExVat += Sum_Ex_Vat;
+                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+
+                    }
+
+                    totalSumOfMVA = CommonHelper.Truncate((decimal)totalSumOfMVA, 2);
+                    totalSumOfSumExVat = CommonHelper.Truncate((decimal)totalSumOfSumExVat, 2);
+                    vatContent += "<tr>";
+                    vatContent += $"<td>{vat}%</td>";
+                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfSumExVat)}</td>";
+                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfMVA)}</td>";
+                    vatContent += "</tr>";
+
                 }
 
                 if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
@@ -1234,13 +1260,9 @@ namespace Avalia.Urdal.API.Services
                                     <th class=''>" + translation.mva + @"</th>
                                   </tr>
                                 </thead>
-                                <tbody>
-                                  <tr>
-                                    <td>" + payload.TT_MvaSats + @"%</td>
-                                    <td>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + @"</td>
-                                    <td>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + @"</td>
-                                  </tr>
-                                </tbody>
+                                <tbody>" 
+                                + vatContent 
+                            + @"</tbody>
                               </table>
                             </div>
                             <div class='col-xs-6'>
@@ -1285,6 +1307,7 @@ namespace Avalia.Urdal.API.Services
             {
                 string getHeaders = string.Empty;
                 string getContent = string.Empty;
+                string vatContent = string.Empty;
                 foreach (var head in headers)
                 {
                     if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat" || head.Value == "Vat")
@@ -1334,6 +1357,31 @@ namespace Avalia.Urdal.API.Services
                     {
                         payload.TT_MvaSats = 25;
                     }
+                }
+
+                var invoiceItemsGroupedByVat = invoiceItems.GroupBy(x => x.Vat).ToList();
+                foreach (var i in invoiceItemsGroupedByVat)
+                {
+                    var sameVatInvoiceItems = i.ToList();
+                    var vat = sameVatInvoiceItems.FirstOrDefault()?.Vat ?? 0;
+                    decimal totalSumOfSumExVat = 0;
+                    decimal totalSumOfMVA = 0;
+                    foreach (var invoice in sameVatInvoiceItems)
+                    {
+                        decimal Sum_Ex_Vat = invoice.Sum_Ex_Vat ?? 0;
+                        totalSumOfSumExVat += Sum_Ex_Vat;
+                        totalSumOfMVA += (((invoice.Sum_Ex_Vat ?? 0) * (invoice.Vat ?? 0)) / 100);
+
+                    }
+
+                    totalSumOfMVA = CommonHelper.Truncate((decimal)totalSumOfMVA, 2);
+                    totalSumOfSumExVat = CommonHelper.Truncate((decimal)totalSumOfSumExVat, 2);
+                    vatContent += "<tr>";
+                    vatContent += $"<td>{vat}%</td>";
+                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfSumExVat)}</td>";
+                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfMVA)}</td>";
+                    vatContent += "</tr>";
+
                 }
 
                 if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
@@ -1567,13 +1615,9 @@ namespace Avalia.Urdal.API.Services
                                     <th class=''>" + translation.mva + @"</th>
                                   </tr>
                                 </thead>
-                                <tbody>
-                                  <tr>
-                                    <td>" + payload.TT_MvaSats + @"%</td>
-                                    <td>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + @"</td>
-                                    <td>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + @"</td>
-                                  </tr>
-                                </tbody>
+                                <tbody>"
+                                + vatContent
+                            + @"</tbody>
                               </table>
                             </div>
                             <div class='col-xs-6'>
