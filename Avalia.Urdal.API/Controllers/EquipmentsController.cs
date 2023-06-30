@@ -445,6 +445,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                         checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                         checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                        checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                     }
 
                     equipmentViewWithChecklists.Checklists.Add(checklist);
@@ -540,6 +541,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
                         checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                         checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
+                        checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                     }
 
                     equipmentViewWithChecklists.Checklists.Add(checklist);
