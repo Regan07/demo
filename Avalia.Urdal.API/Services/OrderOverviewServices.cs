@@ -2522,7 +2522,17 @@ namespace Avalia.Urdal.API.Services
                                 recOrderObj.AdjustedQty = adjustedQty - actualPickedQty;
                                 await _receivedOrderRepository.Update(recOrderObj);
                             }
-                            await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
+
+                            if (takenQtyPositive > (item.Qty ?? 0))
+                            {
+                                // if taken out not equal to enteredqty, then just update the trackedItem with remaining qty!
+                                decimal remainingQty = takenQtyPositive - (item.Qty ?? 0);
+                                trackedItem.QtyPicked = remainingQty * -1;
+                                await _orderMaterialStockPickTrackRepository.Update(trackedItem);
+                            } else
+                            {
+                                await _orderMaterialStockPickTrackRepository.Delete(trackedItem);//it is only in Digitool not in NOSO
+                            }
                         }
                     }
                 }
