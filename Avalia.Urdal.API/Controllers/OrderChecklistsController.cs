@@ -149,6 +149,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -259,6 +260,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -374,6 +376,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -485,6 +488,7 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                             checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                             checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                            checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                         }
 
                         checklists.Add(checklist);
