@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderRentalApproval> _orderRentalApprovalsRepository;
         private readonly IDBRepository<Holiday> _holidaysRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
+        private readonly IDBRepository<OrderProduct> _orderProductsRepository;
 
         public OrderRentalEquipmentServices(
             IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
@@ -47,7 +48,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepository,
             IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
             IDBRepository<Holiday> holidaysRepository,
-            IDBRepository<OrderOverview> orderOverviewsRepository)
+            IDBRepository<OrderOverview> orderOverviewsRepository,
+            IDBRepository<OrderProduct> orderProductsRepository)
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _rentalEquipmentsRepository = rentalEquipmentsRepository;
@@ -65,6 +67,7 @@ namespace Avalia.Urdal.API.Services
             _orderRentalApprovalsRepository = orderRentalApprovalsRepository;
             _holidaysRepository = holidaysRepository;
             _orderOverviewsRepository = orderOverviewsRepository;
+            _orderProductsRepository = orderProductsRepository;
         }
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
@@ -195,13 +198,30 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task<bool> UpdateOrderOverviewsAndApprovalOnRentalEquipmentUpdate(OrderRentalEquipment rentalEquipment)
+        public async Task DeleteApprovalAndOrderoverviews(OrderRentalEquipment rentalEquipment, bool shouldRecreateApproval)
         {
             var approvalObjOfCurrentEquipment = await _orderRentalApprovalsRepository.GetSingle(x => x.OrderRentalEquipmentId == rentalEquipment.Id && !x.IsApproved);
-            if(approvalObjOfCurrentEquipment != null)
+            if(approvalObjOfCurrentEquipment != null && shouldRecreateApproval)
             {
                 var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || x.Invoice_Id == 0));
+                if(orderOverviews != null && orderOverviews.Count() > 1)
+                {
+                    var orderProductIds = orderOverviews.Select(x =>x.Entry_Id).ToList();
+                    var orderProducts = await _orderProductsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && orderProductIds.Contains(x.Id));
 
+                    foreach (var item in orderProducts)
+                    {
+                        await _orderProductsRepository.Delete(item);
+                    }
+
+                    foreach (var item in orderOverviews)
+                    {
+                        await _orderOverviewsRepository.Delete(item);
+                    }
+
+                    await _orderRentalApprovalsRepository.Delete(approvalObjOfCurrentEquipment);
+                }
+                
             }
         }
 

@@ -53,6 +53,32 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet]
+        [Route("is_rental_having_pending_approval/{id}")]
+        public async Task<ActionResult<bool>> IsRentalHavingPendingApproval(
+            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
+            int id)
+        {
+            var obj = await _commonManipulations.GetById(id);
+            if (obj != null)
+            {
+                var approvalObjOfCurrentEquipment = orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == obj.Id && !x.IsApproved);
+                if(approvalObjOfCurrentEquipment != null)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
@@ -115,14 +141,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<OrderRentalEquipment>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<OrderRentalEquipment>> Put(
+            [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices,
+            int id, [FromBody] Dictionary<string, object> parameters, bool shouldRecreateApproval = false)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
-                
+                await orderRentalEquipmentServices.DeleteApprovalAndOrderoverviews(newObj, shouldRecreateApproval);
+
                 return newObj;
             }
             else
