@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                var approvalObjOfCurrentEquipment = orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == obj.Id && !x.IsApproved);
+                var approvalObjOfCurrentEquipment = await orderRentalApprovalRepository.GetSingle(x => x.OrderRentalEquipmentId == obj.Id && !x.IsApproved);
                 if(approvalObjOfCurrentEquipment != null)
                 {
                     return true;
@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                return NotFound();
+                return false;
             }
         }
 
