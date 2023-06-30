@@ -247,7 +247,7 @@ namespace Avalia.Urdal.API.Services
             // var allOrderoverviewApprovalList = await _orderOverviewRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId > 0 && (x.Invoice_Id == null || x.Invoice_Id == 0) && x.Created_On != null);
             if (rentalApprovals != null && rentalApprovals.Count() > 0)
             {
-                var rentalApprovalsGroupedByDateList = rentalApprovals.OrderByDescending(x => x.EndDate).GroupBy(x => x.CreatedOn.Date);
+                var rentalApprovalsGroupedByDateList = rentalApprovals.OrderByDescending(x => x.CreatedOn).GroupBy(x => x.CreatedOn.Date);
                 foreach (var rentalApprovalsGroupedByDate in rentalApprovalsGroupedByDateList)
                 {
                     OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
@@ -270,8 +270,9 @@ namespace Avalia.Urdal.API.Services
                                 equipment.EndDate = rentalApproval.EndDate;
                                 equipment.InvoiceDate = rentalApproval.InvoiceDate;
                                 equipment.Days = rentalApproval.Days ?? 0;
+                                equipment.PricePeriod = rentalEquipment.RentalPeriod;
 
-                                //if(rentalEquipment.RentalPeriod == Models.Constants.RENTAL_PRICE_PERIOD_MONTH && equipment.StartDate != null && equipment.EndDate != null)
+                                //if (rentalEquipment.RentalPeriod == Models.Constants.RENTAL_PRICE_PERIOD_MONTH && equipment.StartDate != null && equipment.EndDate != null)
                                 //{
                                 //    var dateSpan = CommonHelper.
                                 //}
