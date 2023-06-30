@@ -1251,7 +1251,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasLabelPrintingOnProduct { get; set; }
         public virtual string RentalCalendarColumns { get; set; }
         public virtual string EnabledModules { get; set; }
-        public virtual string InspectionBy { get; set; }
     }
 
     /// <summary>
@@ -3399,72 +3398,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CreateDeviationForBattery { get; set; }
         public virtual int? Pnr { get; set; }
         public virtual string CustomerReferenceNumber { get; set; }
-        public virtual int? Daily_Checklist_Id { get; set; }
-
-    }
-
-    /// <summary>
-    /// A class which represents the Inspection table.
-    /// </summary>
-    [Table("Inspection", Schema = "dbo")]
-    public partial class Inspection
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Name { get; set; }
-        public virtual string ControlNumber { get; set; }
-        public virtual int? InspectedBy { get; set; }
-        public virtual DateTime? Date { get; set; }
-        public virtual DateTime? LastInspected { get; set; }
-        public virtual DateTime? NextInspection { get; set; }
-        public virtual int? TimeInterval { get; set; }
-        public virtual int? OrderId { get; set; }
-        public virtual int? CustomerId { get; set; }
-        public virtual string Status { get; set; }
-        public virtual string CustomerSignature { get; set; }
-        public virtual int? EquipmentId { get; set; }
-        public virtual int? CreatedBy { get; set; }
-        public virtual int? ModifiedBy { get; set; }
-        public virtual DateTime? CreatedAt { get; set; }
-        public virtual DateTime? ModifiedAt { get; set; }
-        public virtual string SharePoint_Link { get; set; }
-        public virtual string SharePoint_Id { get; set; }
-        public virtual string AzureSharePath { get; set; }
-        public virtual int? ChecklistTemplateId { get; set; }
-        public virtual bool? isFinalized { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the InspectionChecklist table.
-    /// </summary>
-    [Table("InspectionChecklist", Schema = "dbo")]
-    public partial class InspectionChecklist
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Checklist_Id { get; set; }
-        public virtual int Checklist_Template_Id { get; set; }
-        public virtual string Form_Id { get; set; }
-        public virtual int Inspection_Id { get; set; }
-        public virtual int? Module { get; set; }
-        public virtual string Name { get; set; }
-        public virtual string AzureSharePath { get; set; }
-        public virtual bool? NameEdited { get; set; }
-        public virtual string SharePoint_Id { get; set; }
-        public virtual string PdfTemplatePath { get; set; }
-        public virtual string TemplateOriginalName { get; set; }
-        public virtual int? Status { get; set; }
-        public virtual string ChecklistHeader { get; set; }
-        public virtual string ChecklistFooter { get; set; }
-        public virtual DateTime Created_On { get; set; }
-        public virtual int Created_By { get; set; }
-        public virtual DateTime Updated_On { get; set; }
-        public virtual int Updated_By { get; set; }
-        public virtual decimal? ChecklistProgressPercentage { get; set; }
-        public virtual int? DefectCounts { get; set; }
-        public virtual int? DefectsApproved { get; set; }
     }
 
     /// <summary>

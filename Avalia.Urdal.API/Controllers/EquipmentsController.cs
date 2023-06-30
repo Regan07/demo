@@ -45,7 +45,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductRepository;
-        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistProductRepository;
 
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
@@ -62,8 +61,8 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productRepository,
-            IDBRepository<EquipmentProduct> equipmentProductRepository,
-            IDBRepository<EquipmentChecklist> equipmentChecklistProductRepository)
+            IDBRepository<EquipmentProduct> equipmentProductRepository
+            )
         {
             _authServices = authServices;
             _dBRepository = dBRepository;
@@ -82,7 +81,6 @@ namespace Avalia.Urdal.API.Controllers
             _customersRepository = customersRepository;
             _productRepository = productRepository;
             _equipmentProductRepository = equipmentProductRepository;
-            _equipmentChecklistProductRepository = equipmentChecklistProductRepository;
         }
 
         [HttpGet]
@@ -113,7 +111,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<OrderType> orderTypeRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
-            [FromServices] IDBRepository<Inspection> inspectionRepository,
             [FromServices] IDBRepository<User> userRepository,
             int id)
         {
@@ -124,88 +121,40 @@ namespace Avalia.Urdal.API.Controllers
                 var validOrdersForNextVisit = new List<Order>();
                 DateTime? Last_Visit = null;
                 DateTime? Next_Visit = null;
-
-                // If Inspection By Order
-                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-                if (systemConfig != null && systemConfig.InspectionBy == Constants.EQUIPMENT_DEFAULT_INSPECTION)
+                var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
+                if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
                 {
-
-                    // Last visit
-                    List<string> completedStatuses = new List<string>() { Constants.INSPECTION_STATUS_APPROVED, Constants.INSPECTION_STATUS_NOT_APPROVED, Constants.INSPECTION_STATUS_REPAIRED_APPROVED };
-                    var completedInspections = await inspectionRepository.GetMultiple(x => completedStatuses.Contains(x.Status) && x.EquipmentId != null && x.EquipmentId == id && x.Date != null);
-                    completedInspections = completedInspections.OrderByDescending(x => x.Date);
-                    if (completedInspections != null && completedInspections.Count() > 0)
+                    var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
+                    var serviceBasedOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true && x.HasNextServiceCalculation == true);
+                    var allOrders = await orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
+                    foreach (var order in allOrders)
                     {
-                        Last_Visit = completedInspections.First().Date;
-                    }
-
-                    // Next visit
-                    // List<string> onGoingStatuses = new List<string>() { Constants.INSPECTION_STATUS_NOT_CONTROLLED, Constants.INSPECTION_STATUS_OVERDUE };
-                    List<DateTime?> nextInspectionDates = new List<DateTime?>();
-                    var equipmentInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId != null && x.EquipmentId == id);
-                    if (equipmentInspections != null && equipmentInspections.Count() > 0)
-                    {
-                        foreach(Inspection equipmentInspection in equipmentInspections)
+                        var currentOrderType = serviceBasedOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
+                        if (currentOrderType != null)
                         {
-                            if (completedStatuses.Contains(equipmentInspection.Status))
+                            if (order.Status == 3 || order.Status == 4 || order.Status == 5)
                             {
-                                if (equipmentInspection.NextInspection != null)
-                                {
-                                    nextInspectionDates.Add(equipmentInspection.NextInspection);
-                                } else
-                                {
-                                    nextInspectionDates.Add(equipmentInspection.Date.Value.AddMonths(obj.ServiceInterval ?? 0));
-                                }
-                            } else
+                                validOrdersForLastVisit.Add(order);
+                            }
+
+                            if (order.Status != 3 && order.Status != 4 && order.Status != 5)
                             {
-                                nextInspectionDates.Add(equipmentInspection.Date);
+                                validOrdersForNextVisit.Add(order);
                             }
                         }
                     }
-                    if (nextInspectionDates != null && nextInspectionDates.Count() > 0)
-                    {
-                        nextInspectionDates = nextInspectionDates.OrderBy(d => d).ToList();
-                        Next_Visit = nextInspectionDates.First();
-                    }
-
                 }
-                else // If Inspection by order
+
+                if (validOrdersForLastVisit.Count > 0)
                 {
-                    var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
-                    if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
-                    {
-                        var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
-                        var serviceBasedOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true && x.HasNextServiceCalculation == true);
-                        var allOrders = await orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
-                        foreach (var order in allOrders)
-                        {
-                            var currentOrderType = serviceBasedOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
-                            if (currentOrderType != null)
-                            {
-                                if (order.Status == 3 || order.Status == 4 || order.Status == 5)
-                                {
-                                    validOrdersForLastVisit.Add(order);
-                                }
+                    validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
+                    Last_Visit = validOrdersForLastVisit.First().StartDate;
+                }
 
-                                if (order.Status != 3 && order.Status != 4 && order.Status != 5)
-                                {
-                                    validOrdersForNextVisit.Add(order);
-                                }
-                            }
-                        }
-                    }
-
-                    if (validOrdersForLastVisit.Count > 0)
-                    {
-                        validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
-                        Last_Visit = validOrdersForLastVisit.First().StartDate;
-                    }
-
-                    if (validOrdersForNextVisit.Count > 0)
-                    {
-                        validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
-                        Next_Visit = validOrdersForNextVisit.First().StartDate;
-                    }
+                if (validOrdersForNextVisit.Count > 0)
+                {
+                    validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
+                    Next_Visit = validOrdersForNextVisit.First().StartDate;
                 }
 
                 EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
@@ -228,13 +177,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
                 }
-                // IsDailyChecklistCreated
-                if (model != null && model.Daily_Checklist_Id != null && model.Daily_Checklist_Id != 0)
-                {
-                    var userId = _authServices.GetUserId();
-                    var userDailyChecklist = await _equipmentChecklistProductRepository.GetSingle(x => x.Equipment_Id == model.Id && x.Checklist_Template_Id == model.Daily_Checklist_Id && x.Created_By == userId);
-                    if (userDailyChecklist != null) model.IsDailyChecklistCreated = true;
-                }
+
                 return model;
             }
             else
