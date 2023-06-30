@@ -63,6 +63,7 @@ namespace Avalia.Urdal.API.Models
         public string DeviationTitle { get; set; }
 
         public bool UpdateOrderOverview { get; set; }
+        public bool IsManualSave { get; set; }
     }
     public class OfferChecklistViewModel : OrderEquipmentChecklist
     {
