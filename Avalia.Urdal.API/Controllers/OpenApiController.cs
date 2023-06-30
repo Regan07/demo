@@ -273,5 +273,19 @@ namespace Avalia.Urdal.API.Controllers
         //{
         //    return await invoiceServices.AddOrUpdateInvoiceItems(id, items);
         //}
+
+        [HttpPost]
+        [Route("data_from_gps_test")]
+        public ActionResult<bool> DataFromGpsTest(
+            [FromServices] ILoggerManager logger
+            )
+        {
+            logger.LogInfo("DATA FROM GPS IS CALLED!");
+
+            
+            logger.LogInfo("gps data : " + JsonConvert.SerializeObject(Request.Form.AsList()));
+
+            return true;
+        } 
     }
 }

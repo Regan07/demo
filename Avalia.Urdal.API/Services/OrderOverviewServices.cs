@@ -2462,13 +2462,15 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task upAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, decimal qtyToAdjust)
+        private async Task<bool> upAdjustStocksAccordingToFIFOAndConfirmStockAdjustment(Product productObj, OrderOverview item, decimal qtyToAdjust)
         {
+            bool stocksAdjusted = false;
             var trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.Id);
             if (trackedItems != null && trackedItems.Count() > 0)
             {
                 foreach (var trackedItem in trackedItems)
                 {
+                    stocksAdjusted = true;
                     var recOrderObj = await _receivedOrderRepository.GetById(trackedItem.ReceivedOrderId);
                     if (recOrderObj != null)
                     {
@@ -2486,6 +2488,7 @@ namespace Avalia.Urdal.API.Services
                 trackedItems = trackedItems.OrderByDescending(x => x.DateOn);
                 if (trackedItems != null && trackedItems.Count() > 0)
                 {
+                    stocksAdjusted = true;
                     var enteredQty = (item.Qty ?? 0);
                     foreach (var trackedItem in trackedItems)
                     {
@@ -2537,6 +2540,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+            return stocksAdjusted;
         }
 
         public async Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials)
@@ -2552,6 +2556,7 @@ namespace Avalia.Urdal.API.Services
                         var allProducts = await _productsRepository.GetAll();
                         foreach (var order in pickedMaterials)
                         {
+                            bool stockWasAdjusted = false;
                             decimal receivedQty = order.Qty ?? 0;
                             var stockObj = await _stockRepository.GetSingle(x => x.ProductId == order.Product_Id
                             && x.LocationId == order.LocationId
@@ -2562,7 +2567,7 @@ namespace Avalia.Urdal.API.Services
                                 var productObj = allProducts.FirstOrDefault(x => x.Id == order.Product_Id);
                                 try
                                 {
-                                    await upAdjustStocksAccordingToFIFO(productObj, order, order.Qty ?? 0);
+                                    stockWasAdjusted = await upAdjustStocksAccordingToFIFOAndConfirmStockAdjustment(productObj, order, order.Qty ?? 0);
                                 }
                                 catch (Exception ex)
                                 {
@@ -2570,31 +2575,37 @@ namespace Avalia.Urdal.API.Services
                                     throw ex;
                                 }
 
-                                if (order != null && order.RelatedInvoice_OrderOverviewId != null && order.RelatedInvoice_OrderOverviewId > 0)
+                                if(stockWasAdjusted)
                                 {
-                                    var overviewObj = await _orderOverviewRepository.GetById(order.RelatedInvoice_OrderOverviewId ?? 0);
-                                    var parentInvoiceQty = overviewObj != null ? (overviewObj.To_Invoice ?? 0) : 0;
-                                    if (receivedQty > parentInvoiceQty)
+                                    if (order != null && order.RelatedInvoice_OrderOverviewId != null && order.RelatedInvoice_OrderOverviewId > 0)
                                     {
-                                        receivedQty = parentInvoiceQty;
+                                        var overviewObj = await _orderOverviewRepository.GetById(order.RelatedInvoice_OrderOverviewId ?? 0);
+                                        var parentInvoiceQty = overviewObj != null ? (overviewObj.To_Invoice ?? 0) : 0;
+                                        if (receivedQty > parentInvoiceQty)
+                                        {
+                                            receivedQty = parentInvoiceQty;
+                                        }
+                                    }
+
+                                    stockObj.OnStock = stockObj.OnStock + receivedQty;
+                                    await _stockRepository.Update(stockObj, new Dictionary<string, object>());
+
+
+                                    // Adjust Product Available Qty
+                                    var productStockObjAsync = await _stockRepository.GetMultiple(x => x.ProductId == order.Product_Id);
+                                    var productStockObj = productStockObjAsync.ToList();
+                                    if (productStockObj != null)
+                                    {
+                                        productObj.Available = productStockObj.Sum(x => x.OnStock);
+                                        await _productsRepository.Update(productObj);
                                     }
                                 }
-
-                                stockObj.OnStock = stockObj.OnStock + receivedQty;
-                                await _stockRepository.Update(stockObj, new Dictionary<string, object>());
-
-
-                                // Adjust Product Available Qty
-                                var productStockObjAsync = await _stockRepository.GetMultiple(x => x.ProductId == order.Product_Id);
-                                var productStockObj = productStockObjAsync.ToList();
-                                if (productStockObj != null)
-                                {
-                                    productObj.Available = productStockObj.Sum(x => x.OnStock);
-                                    await _productsRepository.Update(productObj);
-                                }
+                                
                             }
-
-                            await AddProductStockHistory(order, receivedQty, allProducts.ToList());
+                            if(stockWasAdjusted)
+                            {
+                                await AddProductStockHistory(order, receivedQty, allProducts.ToList());
+                            }
                         }
                     }
                     ////adjust stocks on deletion
