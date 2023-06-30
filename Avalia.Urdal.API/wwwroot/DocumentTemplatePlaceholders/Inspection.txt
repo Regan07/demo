@@ -1,3 +1,0 @@
-﻿[
-{"title":"Navn","name":"Name"}
-]

@@ -33,20 +33,6 @@ namespace Avalia.Urdal.API.Helpers
             return offerNumber;
         }
 
-        public static string GetInspectionFolderName(Inspection obj)
-        {
-            string controlNumber = string.Empty;
-            if (obj.ControlNumber != null)
-            {
-                controlNumber = obj.ControlNumber.ToString();
-            }
-            if (!string.IsNullOrEmpty(obj.Name))
-            {
-                controlNumber = $"{controlNumber}"; // -{obj.Name}
-            }
-            return controlNumber;
-        }
-
         public static string GetCustomerFolderName(Customer obj)
         {
             string name = string.Empty;
