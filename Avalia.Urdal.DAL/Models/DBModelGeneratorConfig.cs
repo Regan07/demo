@@ -1708,6 +1708,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string WIN_Number { get; set; }
         public virtual int? ProductionOrderId { get; set; }
         public virtual int? ProductionProductId { get; set; }
+        public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
     }
 
     /// <summary>
@@ -2178,6 +2179,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual bool? GetInvoiceCopy { get; set; }
+        public string Phone_Dialcode { get; set; }
     }
 
     /// <summary>
@@ -2875,6 +2877,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual int? SaleOrderId { get; set; }
         public virtual string WorkOrderTypes { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -3162,6 +3165,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual string CertificateNumber { get; set; }
         public virtual int? DrainFillType { get; set; }
+        public virtual int? ModuleId { get; set; }
     }
 
     /// <summary>

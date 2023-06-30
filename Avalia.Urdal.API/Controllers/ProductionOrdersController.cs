@@ -246,20 +246,20 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         public async Task<ActionResult<ProductionOrder>> PostAsync(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IProductionOrderServices productionOrderServices,
             ProductionOrder obj)
         {
             obj.Number = await productionOrderServices.GetOrderNumber();
             //sync to sharepoint
-            obj = await sharePointFolderServices.SyncProductionOrderFolderAsync(obj);
+            obj = await sharePointFolderServices.SyncProductionOrder(obj);
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<ProductionOrder>> PutAsync(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
@@ -270,7 +270,7 @@ namespace Avalia.Urdal.API.Controllers
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(newObj.SharePoint_Id))
                 {
-                    newObj = await sharePointFolderServices.SyncProductionOrderFolderAsync(newObj);
+                    newObj = await sharePointFolderServices.SyncProductionOrder(newObj);
                     newObj = await _commonManipulations.Update(newObj);
                 }
 

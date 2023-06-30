@@ -127,6 +127,8 @@ namespace Avalia.Urdal.API.Models
     {
         public int CustomerId { get; set; }
         public int TypeId { get; set; }
+        public DateTime? CreatedOnFrom { get; set; }
+        public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
     }
 
