@@ -7,7 +7,6 @@ BEGIN
 	Add 
 		InspectionBy varchar(50)
 END
-Go
 -- Set default value
 
 Update SystemConfiguration
