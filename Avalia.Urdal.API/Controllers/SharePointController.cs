@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_production_order_documents_and_fields/{id}")]
         public async Task<ActionResult<SharePointMultiItemsAndFields>> GetProductionOrderDocumentsAndFieldsAsync(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<ProductionOrder> productionOrderRepository,
             int id)
         {
@@ -234,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (string.IsNullOrEmpty(productionObj.SharePoint_Id))
                 {
-                    productionObj = await sharePointFolderServices.SyncProductionOrderFolderAsync(productionObj);
+                    productionObj = await sharePointFolderServices.SyncProductionOrder(productionObj);
                     await productionOrderRepository.Update(productionObj);
                 }
 

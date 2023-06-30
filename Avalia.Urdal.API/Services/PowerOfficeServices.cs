@@ -990,6 +990,19 @@ namespace Avalia.Urdal.API.Services
 
                 long customerCode = 0;
                 string phoneNumber = string.Empty;
+
+                if (string.IsNullOrEmpty(contactObj.External_Id))
+                {
+                    //sync to PO
+                    var poCustomerObj = await createOrUpdateCustomerOnPo(contactObj);
+                    if (poCustomerObj != null && !string.IsNullOrEmpty(poCustomerObj.Id))
+                    {
+                        contactObj.External_Id = poCustomerObj.Id;
+                        if (poCustomerObj.Code != null) contactObj.Custom_Number = (int)poCustomerObj.Code;
+                        contactObj = await _customerManipulations.Update(contactObj);
+                    }
+                }
+
                 long poId = CommonHelper.ParseStringToLong(contactObj.External_Id);
                 if (poId != 0)
                 {
