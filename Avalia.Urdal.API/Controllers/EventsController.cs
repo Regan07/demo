@@ -270,7 +270,8 @@ namespace Avalia.Urdal.API.Controllers
             if (filter.Ids != null && filter.Ids.Count > 0)
             {
                 allEvents = await _dBRepository.GetMultiple(x => filter.Ids.Contains(x.Id));
-            } else
+            }
+            else
             {
                 allEvents = await _dBRepository.GetAll();
             }
@@ -468,7 +469,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-        
+
         [HttpPost]
         [Route("bulk_save")]
         public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<Event> list)
