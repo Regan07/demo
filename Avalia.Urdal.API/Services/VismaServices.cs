@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Services
             {
                 string noteFileName = $"note_{orderNumber}.txt";
                 noteFilePath = Path.Combine(CommonHelper.GetTempFolderPath(), noteFileName);
-                File.WriteAllText(noteFilePath, invoice.Comments);
+                File.WriteAllText(noteFilePath, CommonHelper.StripHTML(invoice.Comments);
                 VismaExportLine line = new VismaExportLine();
                 line.Column_1 = "L";
                 line.Column_3 = "M";
