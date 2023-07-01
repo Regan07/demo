@@ -385,7 +385,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var rentalId = obj.RentalId;
                 await _commonManipulations.Delete(obj);
-                await orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(rentalId);
+                await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(obj);
                 return true;
             }
             else
@@ -396,11 +396,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _commonManipulations.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    await _commonManipulations.Delete(obj);
+                    await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(obj);
+                }
+                return true;
             }
             else
             {
