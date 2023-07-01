@@ -916,7 +916,7 @@ namespace Avalia.Urdal.API.Helpers
             }
             catch
             {
-                return source;
+                return htmltext;
             }
         }
     }

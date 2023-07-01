@@ -401,6 +401,10 @@ namespace Avalia.Urdal.API.Services
                     }
 
                 }
+                else
+                {
+                    throw new Exception("No related Fiken invoice is found to credit!");
+                }
             }
             return null;
 

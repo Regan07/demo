@@ -776,6 +776,10 @@ namespace Avalia.Urdal.API.Services
                     }
                     return creditNoteResponse;
                 }
+                else
+                {
+                    throw new Exception("No related Unimicro invoice is found to credit!");
+                }
             }
             return null;
         }

@@ -153,8 +153,15 @@ namespace Avalia.Urdal.API.Services
                 XNamespace rootXmlns = $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}";
                 XmlWriterSettings settings = new XmlWriterSettings();
                 settings.Indent = true;
-                string fileName = getInvoice.InvoiceEHF.Number != null ? getInvoice.InvoiceEHF.Number : DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
                 string domain = _authServices.GetDomain();
+
+                string fileName = getInvoice.InvoiceEHF.Number != null ? getInvoice.InvoiceEHF.Number : DateTime.Now.ToString("dd_MM_yyyy_HH_mm_ss");
+                string tenantIdentifier = domain;
+                if(commonSetting != null && !string.IsNullOrEmpty(commonSetting.OrganizationNumber))
+                {
+                    tenantIdentifier = commonSetting.OrganizationNumber;
+                }
+                string ehfFileName = $"Invoice_{tenantIdentifier}_{fileName}.xml";
                 string xmlFilePath = $"{webRootPath}{domain}/InvoiceXML/";
 
                 int projectNumber = 0;
@@ -171,7 +178,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     Directory.CreateDirectory(xmlFilePath);
                 }
-                string xmlFile = Path.Combine(xmlFilePath, $"Invoice_{fileName}.xml");
+                string xmlFile = Path.Combine(xmlFilePath, ehfFileName);
                 XmlDocument doc = new XmlDocument();
                 XElement root = new XElement(rootXmlns + rootNode,
                     new XAttribute("xmlns", $"urn:oasis:names:specification:ubl:schema:xsd:{nameSpace}"),
