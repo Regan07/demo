@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<CommonSetting>> Post(
             [FromServices] IAuthServices authServices,
-            IAdminDBRepository<Tenant> tenantsRepository,
+            [FromServices] IAdminDBRepository<Tenant> tenantsRepository,
             CommonSetting obj)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
