@@ -1290,7 +1290,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (defaultLocationId != 0)
                     {
-                        warehouseLocation = currentWarehouseLocations.First(x => x.Id == defaultLocationId);
+                        warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.Id == defaultLocationId);
                     }
 
                     if (warehouseLocation == null)

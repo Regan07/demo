@@ -64,6 +64,8 @@ namespace Avalia.Urdal.API.Models
 
         public bool UpdateOrderOverview { get; set; }
         public bool IsManualSave { get; set; }
+        public bool ShowWarningForOverview { get; set; }
+        public string OrderOverviewProducts { get; set; }
     }
     public class OfferChecklistViewModel : OrderEquipmentChecklist
     {
@@ -100,6 +102,8 @@ namespace Avalia.Urdal.API.Models
         public bool? HasOpenDeviation { get; set; }
         public decimal? ChecklistProgressPercentage { get; set; }
         public int? DeviationId { get; set; }
+        public bool? ShowWarningForOverview { get; set; }
+        public string OrderOverviewProducts { get; set; }
     }
 
 }
