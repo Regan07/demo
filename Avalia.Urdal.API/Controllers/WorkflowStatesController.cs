@@ -21,9 +21,12 @@ namespace Avalia.Urdal.API.Controllers
     public class WorkflowStatesController : Controller
     {
         private readonly IDBRepository<WorkflowState> _commonManipulations;
-        public WorkflowStatesController(IDBRepository<WorkflowState> commonManipulations)
+        private readonly IDBRepository<ProductWorkFlow> _productWorkFlowManipulations;
+        public WorkflowStatesController(IDBRepository<WorkflowState> commonManipulations,
+            IDBRepository<ProductWorkFlow> productWorkFlowManipulations)
         {
             _commonManipulations = commonManipulations;
+            _productWorkFlowManipulations = productWorkFlowManipulations;
         }
 
         [HttpGet]
@@ -116,7 +119,22 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var allProductWorkFlows = await _productWorkFlowManipulations.GetAll();
+                foreach (var id in ids.ids)
+                {
+                    bool inUse = allProductWorkFlows.Any(x => x.States != null && x.States.Contains(id.ToString()));
+
+                    if (inUse)
+                    {
+                        throw new System.Exception("Workflow state is in use!");
+                    } else
+                    {
+                        var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+
+                        await _commonManipulations.Delete(obj);
+                    }
+                }
+                return true;
             }
             else
             {

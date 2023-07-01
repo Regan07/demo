@@ -4,6 +4,7 @@ using Avalia.Urdal.API._24SevenIntegration.ClientReference;
 using Avalia.Urdal.API._24SevenIntegration.CompanyReference;
 using Avalia.Urdal.API._24SevenIntegration.InvoiceReference;
 using Avalia.Urdal.API._24SevenIntegration.ProductService;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -863,7 +864,7 @@ namespace Avalia.Urdal.API.Services
                 invoiceOrder.YourReference = invoice.Your_Reference;
                 invoiceOrder.OrderStatus = OrderSlipStateType.Invoiced;
                 invoiceOrder.PaymentTime = invoice.Payment_Term ?? 0;
-                invoiceOrder.InvoiceText = invoice.Comments;
+                invoiceOrder.InvoiceText = CommonHelper.StripHTML(invoice.Comments);
                 invoiceOrder.Distributor = Distributor.Manual;
                 invoiceOrder.DistributionMethod = _24SevenIntegration.InvoiceReference.DistributionMethod.Print;
 

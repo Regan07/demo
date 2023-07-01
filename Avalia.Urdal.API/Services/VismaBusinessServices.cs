@@ -355,14 +355,14 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                invoice.Comments = invoice.Comments.Trim();
-                if (invoice.Comments.Length <= 79)
+                string invoiceComments = CommonHelper.StripHTML(invoice.Comments.Trim());
+                if (invoiceComments.Length <= 79)
                 {
-                    description = invoice.Comments;
+                    description = invoiceComments;
                 }
                 else
                 {
-                    description = invoice.Comments.Substring(0, 79);
+                    description = invoiceComments.Substring(0, 79);
                 }
             }
             vismaBatch.description = description; 

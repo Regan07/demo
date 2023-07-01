@@ -167,8 +167,28 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<bool> ReCalculateOrderRentalEquipmentPrice(int rentalId)
+        public async Task<bool> DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(OrderRentalEquipmentProduct orderRentalEquipmentProduct)
         {
+
+            //Delete in orderoverview if already added
+            var orderOverviews = await _orderOverviewsRepository.GetMultiple(x =>x.EquipmentRentalProductId != null && x.EquipmentRentalProductId == orderRentalEquipmentProduct.ProductId);
+            if(orderOverviews != null && orderOverviews.Count() > 0)
+            {
+                var orderProductIds = orderOverviews.Select(x => x.Entry_Id);
+                var orderProducts = await _orderProductsRepository.GetMultiple(x => orderProductIds.Contains(x.Id));
+
+                foreach (var item in orderProducts)
+                {
+                    await _orderProductsRepository.Delete(item);
+                }
+
+                foreach (var item in orderOverviews)
+                {
+                    await _orderOverviewsRepository.Delete(item);
+                }
+            }
+
+            int rentalId = orderRentalEquipmentProduct.RentalId;
             var rentalEquipment = await _rentalEquipmentsRepository.GetById(rentalId);
             if (rentalEquipment != null)
             {
