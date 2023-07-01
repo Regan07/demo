@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //Admin DB entities
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
             services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
+            services.AddScoped<IAdminDBRepository<VismaSignApiConfiguration>, AdminDBRepository<VismaSignApiConfiguration>>();
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
 
             //Tenant DB entities
@@ -25,6 +26,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
+
+            services.AddScoped<IDBRepository<VismaSignTrack>, DBRepository<VismaSignTrack>>();
+            services.AddScoped<IPDOData<VismaSignTrack>, PDOData<VismaSignTrack>>();
+
+            services.AddScoped<IDBRepository<VismaSignConfiguration>, DBRepository<VismaSignConfiguration>>();
+            services.AddScoped<IPDOData<VismaSignConfiguration>, PDOData<VismaSignConfiguration>>();
 
             services.AddScoped<IDBRepository<BoligmappaFileUploadHistory>, DBRepository<BoligmappaFileUploadHistory>>();
             services.AddScoped<IPDOData<BoligmappaFileUploadHistory>, PDOData<BoligmappaFileUploadHistory>>();

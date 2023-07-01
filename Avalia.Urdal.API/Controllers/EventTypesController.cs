@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -102,6 +103,11 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
+                bool IsInternalSelected = await _commonManipulations.GetSingle(x => x.IsInternal == true && ids.ids.Contains(x.Id)) != null;
+                if (IsInternalSelected)
+                {
+                    throw new Exception("Can't able to delete Internal status.");
+                }
                 return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
             }
             else

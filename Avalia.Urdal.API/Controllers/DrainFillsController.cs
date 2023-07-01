@@ -12,6 +12,7 @@ using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using OfficeOpenXml.Drawing;
+using OfficeOpenXml.Style;
 using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
@@ -37,6 +38,10 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<DrainFillHistory> _drainFillHistoryRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
+        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
+        private readonly IDBRepository<Equipment> _equipmentRepository;
+        private readonly IDBRepository<Order> _orderRepository;
         public DrainFillsController(
             IDBRepository<User> userRepository,
             IDBRepository<DrainFill> dBRepository,
@@ -44,6 +49,10 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<DrainFillHistory> drainFillHistoryRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
+            IDBRepository<OrderChecklist> orderChecklistRepository,
+            IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            IDBRepository<Equipment> equipmentRepository,
+            IDBRepository<Order> orderRepository,
             IMapper mapper,
             IAuthServices authServices,
             IConfiguration configuration)
@@ -55,16 +64,20 @@ namespace Avalia.Urdal.API.Controllers
             _translationRepository = translationRepository;
             _commonSettingRepository = commonSettingRepository;
             _drainFillHistoryRepository = drainFillHistoryRepository;
+            _orderChecklistRepository = orderChecklistRepository;
+            _equipmentChecklistRepository = equipmentChecklistRepository;
+            _equipmentRepository = equipmentRepository;
+            _orderRepository = orderRepository;
             _mapper = mapper;
             _authServices = authServices;
             _configuration = configuration;
         }
 
         [HttpGet]
-        [Route("get_by_checklist/{checklist_id}")]
-        public async Task<ActionResult<DrainFill>> GetByChecklist(int checklist_id)
+        [Route("get_by_checklist/{checklist_id}/{moduleId}")]
+        public async Task<ActionResult<DrainFill>> GetByChecklist(int checklist_id, int moduleId)
         {
-            return await _dBRepository.GetSingle(x => x.ChecklistId == checklist_id);
+            return await _dBRepository.GetSingle(x => x.ChecklistId == checklist_id && x.ModuleId == moduleId);
         }
 
         [HttpGet]
@@ -77,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             var checklistIds = checklists.Select(x => x.Id).ToList();
             if (checklistIds != null)
             {
-                return await _dBRepository.GetMultiple(x => checklistIds.Contains(x.ChecklistId));
+                return await _dBRepository.GetMultiple(x => checklistIds.Contains(x.ChecklistId) && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
             }
             return new List<DrainFill>();
         }
@@ -140,7 +153,7 @@ namespace Avalia.Urdal.API.Controllers
             var checklistIds = checklists.Select(x => x.Id).ToList();
             if (checklistIds != null)
             {
-                var drainFills = await _dBRepository.GetMultiple(x => checklistIds.Contains(x.ChecklistId));
+                var drainFills = await _dBRepository.GetMultiple(x => checklistIds.Contains(x.ChecklistId) && x.ModuleId == (int)ModuleIdConstants.EQUIPMENT);
                 if (drainFills != null)
                 {
                     foreach (var drainFill in drainFills)
@@ -358,6 +371,49 @@ namespace Avalia.Urdal.API.Controllers
                 alldrainFills = alldrainFills.Where(x => x.UserId == request.UserId);
             }
 
+            if (request.CustomerId != null)
+            {
+                List<DrainFill> customerDrainAndFill = new List<DrainFill>();
+                var allEquipmentChecklist = await _equipmentChecklistRepository.GetAll();
+                var allEquipments = await _equipmentRepository.GetAll();
+
+                var allOrdersChecklist = await _orderChecklistRepository.GetAll();
+                var allOrders = await _orderRepository.GetAll();
+
+                for (int i = 0; i < alldrainFills.Count(); i++)
+                {
+                    var drainObj = alldrainFills.ElementAt(i);
+                    // if it is found on Equipment!
+                    if (drainObj.ModuleId == (int)ModuleIdConstants.EQUIPMENT)
+                    {
+                        var checklistObj = allEquipmentChecklist.FirstOrDefault(x => x.Id == drainObj.ChecklistId);
+                        if (checklistObj != null)
+                        {
+                            var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == checklistObj.Equipment_Id);
+                            if (equipmentObj != null && equipmentObj.Customer_Id == request.CustomerId)
+                            {
+                                customerDrainAndFill.Add(drainObj);
+                            }
+                        }
+                    }
+
+                    // if it is found on Order!
+                    if (drainObj.ModuleId == (int)ModuleIdConstants.ORDER)
+                    {
+                        var checklistObj = allOrdersChecklist.FirstOrDefault(x => x.Id == drainObj.ChecklistId);
+                        if (checklistObj != null)
+                        {
+                            var orderObj = allOrders.FirstOrDefault(x => x.Id == checklistObj.Order_Id);
+                            if (orderObj != null && orderObj.CustomerId == request.CustomerId)
+                            {
+                                customerDrainAndFill.Add(drainObj);
+                            }
+                        }
+                    }
+                }
+                alldrainFills = customerDrainAndFill;
+            }
+
             if (request.DrainFillType != null && request.DrainFillType > 0)
             {
                 alldrainFills = alldrainFills.Where(x => x.DrainFillType == request.DrainFillType);
@@ -509,6 +565,19 @@ namespace Avalia.Urdal.API.Controllers
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.UserName;
 
                 }
+
+                row++;
+                var sumCell = worksheet.Cells[$"A{row}:G{row}"];
+                Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
+                sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+                sumCell.Style.Font.Bold = true;
+
+                worksheet.Cells[$"B{row}"].Value = records.Sum(x => x.DrainQty);
+                worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"D{row}"].Value = records.Sum(x => x.FillQty);
+                worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {

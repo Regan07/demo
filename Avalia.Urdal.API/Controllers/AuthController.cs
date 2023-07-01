@@ -51,9 +51,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IHostingEnvironment _hostingEnvironment
-            )//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
+            [FromServices] IHostingEnvironment _hostingEnvironment,
+            [FromServices] ITwentyFourSevenServices twentyFourSevenServices
+            )//
         {
+            twentyFourSevenServices.GetInvoiceTest();
+
             List<VoucherType> voucherTypes = new();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
 
@@ -318,12 +321,12 @@ namespace Avalia.Urdal.API.Controllers
                                 var site = await _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
                                 if (site != null && sharePointSetting.SiteId != site.id)
                                 {
-                                    return Unauthorized();
+                                    throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                                 }
                             }
                             catch
                             {
-                                return Unauthorized();
+                                throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                             }
                         }
                     }

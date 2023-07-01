@@ -14,6 +14,8 @@ namespace Avalia.Urdal.API.Models
         public int ExcludedFromInvoiceFilter { get; set; } // 1 - excluded only, 2 - not excluded only
         public DateTime? InvoiceDate_From { get; set; }
         public DateTime? InvoiceDate_Till { get; set; }
+        public DateTime? HourFilledDate_From { get; set; }
+        public DateTime? HourFilledDate_Till { get; set; }
         public List<int> ProductGroups { get; set; }
         public List<string> EnabledColumns { get; set; }
     }

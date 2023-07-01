@@ -1,8 +1,10 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -26,6 +28,12 @@ namespace Avalia.Urdal.API.Services
             _clickSendConfigurationRepository = clickSendConfigurationRepository;
             _smsSentTrackRepository = smsSentTrackRepository;
             _authServices = authServices;
+        }
+
+        public SmsServices(IConfiguration configuration, string dbName)
+        {
+            _clickSendConfigurationRepository = new DBRepository<ClickSendConfiguration>(configuration, dbName);
+            _smsSentTrackRepository = new DBRepository<SmsSentTrack>(configuration, dbName);
         }
 
         public async Task<List<SmsViewModel>> GetMessages(string phonenumber)
@@ -115,7 +123,9 @@ namespace Avalia.Urdal.API.Services
                         var smsView = mapSmsToView(message);
                         //add sent track
                         SmsSentTrack smsSentTrack = new SmsSentTrack();
-                        smsSentTrack.SentBy = _authServices.GetUserId();
+                        var userId = -1;
+                        if (_authServices != null) userId = _authServices.GetUserId();
+                        smsSentTrack.SentBy = userId;
                         smsSentTrack.DateOn = DateTime.Now;
                         smsSentTrack.To = smsView.To;
                         smsSentTrack.SmsModel = JsonConvert.SerializeObject(smsView);

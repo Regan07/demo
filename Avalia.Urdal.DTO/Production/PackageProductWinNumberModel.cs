@@ -18,6 +18,9 @@ namespace Avalia.Urdal.DTO.Production
     {
         public int Id { get; set; }
         public string CustomerName { get; set; }
+        public string CustomerPhone { get; set; }
+        public string CustomerPhone_DailCode { get; set; }
+        public string CustomerEmail { get; set; }
         public string Mobile { get; set; }
         public string OrderTypeName { get; set; }
         public DateTime? OrderEndDate { get; set; }

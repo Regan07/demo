@@ -68,7 +68,8 @@ namespace Avalia.Urdal.API.Models
         public List<UserMenus> main_menus { get; set; }
         public List<UserMenus> settings_menus { get; set; }
         public List<UserMenus> mobile_web_app_menus { get; set; }
-        public List<Module> custom_tiles { get; set; }
+        public IEnumerable<Module> custom_tiles { get; set; }
+        public IEnumerable<Wiki> Wikis { get; set; }
     }
     public class UserMobileAppMenusResponse
     {

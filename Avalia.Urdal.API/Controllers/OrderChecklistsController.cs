@@ -123,6 +123,8 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+                checklist.ShowWarningForOverview = item.ShowWarningForOverview ?? false;
+                checklist.OrderOverviewProducts = item.OrderOverviewProducts;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
@@ -149,6 +151,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -259,6 +262,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -348,6 +352,8 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+                checklist.ShowWarningForOverview = item.ShowWarningForOverview ?? false;
+                checklist.OrderOverviewProducts= item.OrderOverviewProducts;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
@@ -374,6 +380,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -485,6 +492,7 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                             checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                             checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                            checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                         }
 
                         checklists.Add(checklist);
@@ -584,6 +592,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                     if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
+                    obj.ShowWarningForOverview = checklistObj.ShowWarningForOverview;
+                    obj.OrderOverviewProducts = checklistObj.OrderOverviewProducts;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();

@@ -1,0 +1,1 @@
+﻿EXEC sp_RENAME 'EventType.IsDeviaton' , 'IsDeviation', 'COLUMN'

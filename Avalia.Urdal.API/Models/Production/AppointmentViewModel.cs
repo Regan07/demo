@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models.Production
 {
@@ -6,6 +7,20 @@ namespace Avalia.Urdal.API.Models.Production
     {
         public int? OrderNumber { get; set; }
         public string OrderName { get; set; }
+    }
 
+    public class HasAppointmentUpdate
+    {
+        public bool HasDiscrepancy { get; set; }
+        public bool IsTimeModified { get; set; }
+    }
+
+    public class AppointmentNotificationView
+    {
+        public List<string> Attendees { get; set; }
+        public string Subject { get; set; }
+        public string Body { get; set; }
+        public Appointment Appointment { get; set; }
+        public List<SmsSendModel> SmsSendModels { get; set; }
     }
 }

@@ -66,6 +66,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<string> replacePlaceHoldersValues (string body, int module, int recordId)
         {
+            if (string.IsNullOrEmpty(body)) body = " ";
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             if (moduleFields != null && moduleFields.Count > 0)
             {
@@ -78,6 +79,7 @@ namespace Avalia.Urdal.API.Services
                     case 4:
                     case 12:
                     case 16:
+                    case 19:
                         moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
                         break;
                     case 17:

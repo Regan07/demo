@@ -234,7 +234,14 @@ namespace Avalia.Urdal.API.Controllers
                 type = JsonConvert.SerializeObject(paginationRequest.TypeId);
             }
             parameters.Add("@typeIds", type);
-            
+
+            string projectIds = string.Empty;
+            if (paginationRequest.ProjectIds != null && paginationRequest.ProjectIds.Count > 0)
+            {
+                projectIds = JsonConvert.SerializeObject(paginationRequest.ProjectIds);
+            }
+            parameters.Add("@projectIds", projectIds);
+
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@responsibleid", responsible);
             parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
@@ -542,6 +549,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("add_history")]
+        public async Task<bool> AddOrderHistory(AddHistoryForOrder historyForOrder)
+        {
+            var orderObj = await _dBRepository.GetById(historyForOrder.OrderId);
+            if (orderObj != null)
+            {
+                await addHistory(orderObj, historyForOrder.Comments);
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
@@ -569,7 +589,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental)
+        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false)
         {
             var allCustomers = await _customerRepository.GetAll();
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
@@ -726,7 +746,11 @@ namespace Avalia.Urdal.API.Controllers
             {
                 buildingObj = await _buildingRepository.GetById(building_id);
             }
-            await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
+
+            if(!isfrompartialcredit)
+            {
+                await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
+            }
 
             //add history
             await addHistory(newObj, "Created");
@@ -1186,7 +1210,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_production_order_from_sales/{order_id}")]
         public async Task<ActionResult<ProductionOrder>> CreateProductionOrderFromSales(int order_id,
             [FromServices] IProductionOrderServices productionOrderServices,
-            [FromServices] ISharePointFolderServices sharePointFolderServices)
+            [FromServices] IModuleFolderServices sharePointFolderServices)
         {
             var orderObj = await _dBRepository.GetById(order_id);
             if (orderObj == null)
@@ -1212,7 +1236,7 @@ namespace Avalia.Urdal.API.Controllers
                 productionOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
                 productionOrder.SaleOrderId = orderObj.Id;
                 //sync to sharepoint
-                productionOrder = await sharePointFolderServices.SyncProductionOrderFolderAsync(productionOrder);
+                productionOrder = await sharePointFolderServices.SyncProductionOrder(productionOrder);
                 var newObj = await _productionOrderRepository.Add(productionOrder);
                 if (orderOverviewList != null)
                 {
@@ -1271,11 +1295,24 @@ namespace Avalia.Urdal.API.Controllers
             }
             var pnrTranslation = transltionObjsForDescription.FirstOrDefault(x => (x.SectionKey == "equipment" && x.Key == "pnr"))?.No_Value;
             if (string.IsNullOrEmpty(pnrTranslation)) pnrTranslation = "Pnr";
-            return $"{serialNoTranslation} : {equipment.Serial_Number}" + @"
+
+            var descriptionProps = new List<string>()
+            {
+                $"{serialNoTranslation} : {equipment.Serial_Number}",
+                $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}",
+                $"{fabricateTranslation}: {fabricateName}",
+                $"{modelTranslation} : {modelName}",
+                $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}"
+            };
+
+            return String.Join("<br>", descriptionProps.ToArray());
+            
+            /*return $"{serialNoTranslation} : {equipment.Serial_Number}" + @"
 " + $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}" + @"
 " + $"{fabricateTranslation}: {fabricateName}" + @"
 " + $"{modelTranslation} : {modelName}" + @"
-" + $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}";
+" + $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}";*/
+            
         }
 
         [HttpPost]
@@ -1565,6 +1602,50 @@ namespace Avalia.Urdal.API.Controllers
             }
 
         }
+
+        [HttpPost]
+        [Route("create_partial_credit_order_from_invoice/{invoice_id}")]
+        public async Task<ActionResult<Order>> CreatePartialCreditOrder([FromServices] IDBRepository<InvoiceItem> invoiceItemRepository, int invoice_id)
+        {
+            var invoiceItems = await invoiceItemRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
+            if (invoiceItems != null && invoiceItems.Count() > 0)
+            {
+                var invoiceObj = await _invoicesRepository.GetById(invoice_id);
+                if (invoiceObj != null)
+                {
+                    var orderObj = await _dBRepository.GetById(invoiceObj.Order_Id);
+
+                    if (orderObj != null)
+                    {
+                        var item = CommonHelper.Clone(orderObj);
+                        item.SharePoint_Id = null;
+                        item.SharePoint_Link = null;
+                        item.CoBuilder_Folder_SharePoint_Id = string.Empty;
+                        item.CoBuilder_Folder_SharePoint_Link = string.Empty;
+                        item.Tripletex_Id = null;
+                        item.Tripletex_Url = null;
+                        item.Number = null;
+                        item.ParentOfferId = null;
+                        item.ChildOfferId = null;
+                        item.Id = 0;
+
+                        var newOrderResponse = await Post(item, 0, 0, null, false, true);
+
+                        if (newOrderResponse != null && newOrderResponse.Value != null)
+                        {
+                            var newOrder = newOrderResponse.Value;
+                            await _orderOverviewServices.CreateOrderOverviewsFromInvoiceItems(newOrder, invoiceItems);
+
+                            return newOrder;
+                        }
+                    }
+
+                }
+            }
+
+            return null;
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
@@ -2084,6 +2165,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> Delete(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
+            [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
+            [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
+            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
             [FromServices] IBinServices binServices,
             int id)
         {
@@ -2110,6 +2194,15 @@ namespace Avalia.Urdal.API.Controllers
                 await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
                 await orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
 
+                //delete the rentals
+                var rentalEquipments = await orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
+                foreach (var item in rentalEquipments)
+                {
+                    await orderRentalEquipmentProductRepo.DeleteMultiple(x => x.RentalId == item.Id);
+                    await orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
+
+                    await orderEquipmentRentalRepo.Delete(item);
+                }
 
                 return true;
             }
@@ -2124,6 +2217,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> DeleteMultiple(
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
             [FromServices] IDBRepository<OrderBuilding> orderBuildingsRepo,
+            [FromServices] IDBRepository<OrderRentalEquipment> orderEquipmentRentalRepo,
+            [FromServices] IDBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductRepo,
+            [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepo,
             [FromServices] IBinServices binServices,
             MultipleIntIds ids)
         {
@@ -2149,6 +2245,16 @@ namespace Avalia.Urdal.API.Controllers
 
                     //delete all orderlines
                     await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
+
+                    //delete the rentals
+                    var rentalEquipments = await orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
+                    foreach (var item in rentalEquipments)
+                    {
+                        await orderRentalEquipmentProductRepo.DeleteMultiple(x => x.RentalId == item.Id);
+                        await orderRentalApprovalRepo.DeleteMultiple(x => x.OrderRentalEquipmentId == item.Id);
+
+                        await orderEquipmentRentalRepo.Delete(item);
+                    }
 
                     await binServices.AddToBin((int)ModuleIdConstants.ORDER, obj);
                 }

@@ -871,7 +871,7 @@ namespace Avalia.Urdal.DAL
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<StockPaginationResult>("P_GetStocksPagination", parameters, commandTimeout: 60, commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<StockPaginationResult>("P_GetStocksPagination", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

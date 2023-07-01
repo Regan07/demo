@@ -37,5 +37,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task ModifyOrderOverviewRowsFromChecklist(int orderId, List<ChecklistOrderOverviewModel> checklistOrderOverviews);
         Task<OrderProduct> AddOrderProductWithWWarehouseDetails(OrderProduct orderProduct, List<Warehouse> allWarehouses,
                 List<WarehouseLocation> allWarehouseLocations);
+        Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems);
     }
 }

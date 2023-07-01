@@ -305,6 +305,29 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("create_visma_sign")]
+        public async Task<ActionResult<VismaSignDocumentViewModel>> CreateVismaSignature(
+            [FromServices] IVismaSignServices vismaSignServices,
+            [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
+            VismaSignPostModel model)//file id
+        {
+            var filePath = await _azureStorageServices.DownloadFile(model.CurrentFolderPath, model.FileName);
+            if (System.IO.File.Exists(filePath))
+            {
+                var documentObj = await vismaSignServices.DocumentCreateWithAddInvitees(model.Document, filePath, model.Invites);
+                if (documentObj != null)
+                {
+                    var signTrack = new VismaSignTrack();
+                    signTrack.FilePath = $"{model.CurrentFolderPath}/{model.FileName}";
+                    signTrack.DocumentId = documentObj.uuid;
+                    await vismaSignTrackRepo.Add(signTrack);
+                }
+                return documentObj;
+            }
+            return null;
+        }
+
+        [HttpPost]
         [Route("upload_file_to_boligmappa/{order_id}")]
         public async Task<ActionResult<BoligmappaFileUploadHistory>> UploadFileToBoligmappa(
             [FromServices] IBoligmappaServices boligmappaServices,
