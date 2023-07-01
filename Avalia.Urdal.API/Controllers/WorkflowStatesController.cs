@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -43,6 +44,23 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        [HttpGet("has_first_last_steps")]
+        public async Task<ActionResult<WorkTypeWithStep>> CheckWorkTypeHaveFirstAndLast()
+        {
+            var objs = await _commonManipulations.GetAll();
+            if (objs != null)
+            {
+                WorkTypeWithStep typeWithStep = new WorkTypeWithStep();
+                typeWithStep.HasFirstStep = objs.Any(x => x.IsFirstStep);
+                typeWithStep.HasLastStep = objs.Any(x => x.IsLastStep);
+                return typeWithStep;
+            }
+            else
+            {
+                return new WorkTypeWithStep();
             }
         }
 

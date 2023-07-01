@@ -106,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_body_content")]
         public async Task<ActionResult<string>> GetBodyContent(MailContentGetModel obj)
         {
-            if (obj != null) return await _defaultMailContentServices.GetBodyContent(obj);
+            if (obj != null) return await _defaultMailContentServices.GetSmsBodyContent(obj);
             else return NotFound();
         }
 

@@ -549,6 +549,19 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("add_history")]
+        public async Task<bool> AddOrderHistory(AddHistoryForOrder historyForOrder)
+        {
+            var orderObj = await _dBRepository.GetById(historyForOrder.OrderId);
+            if (orderObj != null)
+            {
+                await addHistory(orderObj, historyForOrder.Comments);
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
