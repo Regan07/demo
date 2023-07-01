@@ -1397,3 +1397,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'hoursFilled', N'Hours filled', N'Hours filled', N'Hours filled', N'Hours filled')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'smsToOrdersCustomerContact')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'smsToOrdersCustomerContact', N'Sms for order''s customer contact', N'Sms for order''s customer contact', N'Sms for order''s customer contact', N'Sms for order''s customer contact')
+END;

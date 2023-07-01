@@ -23,13 +23,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EventCategory> _categoriesManipulations;
         private readonly IDBRepository<EventStatusList> _statusManipulations;
         private readonly IDBRepository<EventLocation> _locationManipulations;
-        // private readonly IDBRepository<EventAttachments> _attachmentsManipulations;
+        private readonly IDBRepository<EventType> _eventTypesRepo;
         private readonly IConfiguration _configuration;
 
         public EventServices(IDBRepository<Event> deviationManipulations,
             IDBRepository<EventCategory> categoriesManipulations,
             IDBRepository<EventLocation> locationManipulations,
             IDBRepository<EventStatusList> statusManipulations,
+            IDBRepository<EventType> eventTypesRepo,
             IDocumentManagementServices documentManagementServices,
             IConfiguration configuration)
         {
@@ -37,8 +38,8 @@ namespace Avalia.Urdal.API.Services
             _deviationManipulations = deviationManipulations;
             _categoriesManipulations = categoriesManipulations;
             _statusManipulations = statusManipulations;
+            _eventTypesRepo = eventTypesRepo;
             _locationManipulations = locationManipulations;
-            // _attachmentsManipulations = attachmentsManipulations;
             _configuration = configuration;
         }
         public async Task<List<EventChartResultPerCategory>> GetDeviationChartResultPerCategories(EventChartFilter filter)
@@ -188,7 +189,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> CreateReport(Event eventObj, string firstFilePath)//deviation id
+        public async Task<string> CreateReport(EventViewModel eventObj, string firstFilePath)//deviation id
         {
             var tempPath = CommonHelper.GetTempFolderPath();
             string filesLocation = tempPath + $"deviation_{eventObj.Id}/";

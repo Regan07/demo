@@ -1162,9 +1162,9 @@ namespace Avalia.Urdal.API.Services
                 orders = orders.Where(x => filter.Status.Contains(x.Status ?? 0)).ToList();
             }
 
-            if (filter.TypeId != 0)
+            if (filter.TypeId != null && filter.TypeId.Count > 0)
             {
-                orders = orders.Where(x => x.Type_Id == filter.TypeId).ToList();
+                orders = orders.Where(x => filter.Status.Contains(x.Type_Id ?? 0)).ToList();
             }
 
             if (orderIds != null && orderIds.Count > 0)

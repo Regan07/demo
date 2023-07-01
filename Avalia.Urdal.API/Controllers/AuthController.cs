@@ -321,12 +321,12 @@ namespace Avalia.Urdal.API.Controllers
                                 var site = await _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
                                 if (site != null && sharePointSetting.SiteId != site.id)
                                 {
-                                    return Unauthorized();
+                                    throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                                 }
                             }
                             catch
                             {
-                                return Unauthorized();
+                                throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                             }
                         }
                     }

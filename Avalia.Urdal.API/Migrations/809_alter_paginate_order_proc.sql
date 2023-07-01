@@ -71,6 +71,7 @@ BEGIN
             FROM [Order]
 			RIGHT JOIN @IdsArray On ([@IdsArray].id = '') OR [@IdsArray].id = [Order].Id
 			WHERE
+				
 
                 [Order].Id = (Select IIF(@zipfrom = 0 AND @zipto = 0, [Order].Id,
                     IIF(@zipfrom > 0 AND @zipto > 0, (Select TOP(1) OrderBuilding.Order_Id FROM OrderBuilding WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id

@@ -184,6 +184,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaSignTrack table.
+    /// </summary>
+    [Table("VismaSignTrack", Schema = "dbo")]
+    public partial class VismaSignTrack
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DocumentId { get; set; }
+        public virtual string FilePath { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductEarningGroup table.
     /// </summary>
     [Table("ProductEarningGroup", Schema = "dbo")]
@@ -214,6 +227,19 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaSignConfiguration table.
+    /// </summary>
+    [Table("VismaSignConfiguration", Schema = "dbo")]
+    public partial class VismaSignConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string BusinessId { get; set; }
+        public virtual string OrganizationId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the AutoGenerateNumber table.
     /// </summary>
     [Table("AutoGenerateNumber", Schema = "dbo")]
@@ -240,20 +266,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string GroupIds { get; set; }
         public virtual decimal? PercentageValue { get; set; }
     }
-
-    /// <summary>
-    /// A class which represents the SystemCustomization table.
-    /// </summary>
-    [Table("SystemCustomization", Schema = "dbo")]
-    public partial class SystemCustomization
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string Key { get; set; }
-        public virtual string Value { get; set; }
-    }
-
 
     /// <summary>
     /// A class which represents the ToDo table.
@@ -366,6 +378,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Model { get; set; }
         public virtual string Barcode { get; set; }
         public virtual bool? IsInvoiced { get; set; }
+        public virtual string RentalPeriod { get; set; }
+        public virtual bool? SkipHolidays { get; set; }
+        public virtual bool? SkipWeekends { get; set; }
     }
 
     /// <summary>
@@ -780,6 +795,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
         public virtual string Reminder { get; set; }
+        public virtual bool IsReminderSent { get; set; }
+        public virtual string HangfireJobId { get; set; }
     }
 
     /// <summary>
@@ -837,6 +854,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsInvoiced { get; set; }
         public virtual DateTime? InvoicedDate { get; set; }
         public virtual string Comments { get; set; }
+        public virtual string ProductNumber { get; set; }
+        public virtual string ProductName { get; set; }
     }
 
     /// <summary>
@@ -1692,6 +1711,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string WIN_Number { get; set; }
         public virtual int? ProductionOrderId { get; set; }
         public virtual int? ProductionProductId { get; set; }
+        public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
     }
 
     /// <summary>
@@ -1895,6 +1915,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Updated_On { get; set; }
         public virtual bool? UpdateOrderOverview { get; set; }
         public virtual bool? MustCompleteToCloseOrderAndEnterHours { get; set; }
+        public virtual bool? IsManualSave { get; set; }
     }
 
     /// <summary>
@@ -2161,6 +2182,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Fiken_Id { get; set; }
         public virtual string Title { get; set; }
         public virtual int? Cordel_Id { get; set; }
+        public virtual bool? GetInvoiceCopy { get; set; }
+        public string Phone_Dialcode { get; set; }
     }
 
     /// <summary>
@@ -2587,6 +2610,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual bool? IsInvoiced { get; set; }
         public virtual DateTime? InvoiceDate { get; set; }
+        public virtual int? Days { get; set; }
     }
 
     /// <summary>
@@ -2697,6 +2721,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool? IsDeviation { get; set; }
+        public virtual bool IsInternal { get; set; }
     }
 
     /// <summary>
@@ -2857,6 +2882,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual int? SaleOrderId { get; set; }
         public virtual string WorkOrderTypes { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -3144,6 +3170,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual string CertificateNumber { get; set; }
         public virtual int? DrainFillType { get; set; }
+        public virtual int? ModuleId { get; set; }
     }
 
     /// <summary>
@@ -3375,7 +3402,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CreateDeviationForBattery { get; set; }
         public virtual int? Pnr { get; set; }
         public virtual string CustomerReferenceNumber { get; set; }
-}
+    }
 
     /// <summary>
     /// A class which represents the ReturnProduction table.
@@ -3476,6 +3503,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? PaidOn { get; set; }
         public virtual int? PaidBy { get; set; }
         public virtual bool IsPaid { get; set; }
+        public virtual string ProjectAddressData { get; set; }
     }
 
     /// <summary>
@@ -3507,6 +3535,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual int? Offer_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the SystemCustomization table.
+    /// </summary>
+    [Table("SystemCustomization", Schema = "dbo")]
+    public partial class SystemCustomization
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Key { get; set; }
+        public virtual string Value { get; set; }
     }
 
     /// <summary>
@@ -4460,6 +4501,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasOpenDeviation { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
+        public virtual bool? ShowWarningForOverview { get; set; }
+        public virtual string OrderOverviewProducts { get; set; }
     }
 
     /// <summary>

@@ -247,9 +247,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order/{order_id}")]
-        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products)
+        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, bool include_hours_and_products, MultipleIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, null);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, include_hours_and_products, ids.ids);
             return invoice;
         }
 
@@ -511,6 +511,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("share/{invoice_id}")]
         public async Task<ActionResult<InvoiceCompleteActionResult>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
+            [FromServices] IDBRepository<Contact> contactsRepository,
             ShareAttachment share, int invoice_id, bool is_reminder = false)
         {
             InvoiceCompleteActionResult actionResult = new InvoiceCompleteActionResult();
@@ -548,6 +549,16 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     fromAddress = settingObj.From_Email;
                 }
+                var invoiceObj = await _dBRepository.GetById(invoice_id);
+                // Get cc contacts from customer contacts who have GetInvoiceCopy flag enabled 
+                var ccContacts = await contactsRepository.GetMultiple(x => x.Customer_Id == invoiceObj.Customer_Id && (x.GetInvoiceCopy ?? false) && !string.IsNullOrEmpty(x.Email));
+                if (ccContacts != null && ccContacts.Count() > 0)
+                {
+                    var ccContactEmails = ccContacts.Select(x => x.Email).ToList();
+                    if (share.Cc == null) share.Cc = new List<string>();
+                    share.Cc.AddRange(ccContactEmails);
+                }
+
                 MailSender.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 //add share activity
                 int actionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
@@ -555,7 +566,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     actionType = Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT;
                 }
-                var invoiceObj = await _dBRepository.GetById(invoice_id);
                 await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath));
 
                 actionResult.Status = 200;

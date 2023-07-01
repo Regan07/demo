@@ -56,10 +56,11 @@ namespace Avalia.Urdal.API.Services.Customers
             {
                 obj.Custom_Number = await GetNextCustomerNumber();
             }
-            // sync to integrations
-            obj = await _syncForIntegrations.On_CustomerCreate(obj);
 
             var newObj = await _customerRepository.Add(obj);
+
+            // sync to integrations
+            newObj = await _syncForIntegrations.On_CustomerCreate(newObj);
 
             // check if custoemr has type set then check and set earning and discounts
             if (newObj.Priority != null && newObj.Priority > 0)

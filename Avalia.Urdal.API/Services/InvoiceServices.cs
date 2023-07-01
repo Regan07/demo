@@ -165,9 +165,9 @@ namespace Avalia.Urdal.API.Services
                 if (normalInvoices == null || normalInvoices.Count() == 0)
                 {
                     var akontoInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
-                && x.Type == Constants.INVOICE_TYPE_INVOICE
-                && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
-                && x.Is_Akonto != null && (bool)x.Is_Akonto);
+                                                                                   && x.Type == Constants.INVOICE_TYPE_INVOICE
+                                                                                   && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
+                                                                                   && x.Is_Akonto != null && (bool)x.Is_Akonto);
                     var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
                     foreach (var akontoInvoice in akontoInvoices)
                     {
@@ -305,6 +305,8 @@ namespace Avalia.Urdal.API.Services
                         mva = mva + (sumExtVatValue * vatVal / 100);
                     }
                 }
+                invoice.Type = totalSum >= 0 ? Constants.INVOICE_TYPE_INVOICE : Constants.INVOICE_TYPE_CREDITNOTE;//define whether it is an invoice or creditnote
+
                 decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
                 invoice.Grand_Total = grandTotal;
                 invoice = await _invoiceRepository.Update(invoice);
@@ -437,6 +439,14 @@ namespace Avalia.Urdal.API.Services
                 customerAddress = new CustomerAddress();
             }
             invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
+
+            // Project address
+            var projectAddress = await _customerAddressRepository.GetById(order.ProjectAddressId ?? 0);
+            if (projectAddress == null)
+            {
+                projectAddress = new CustomerAddress();
+            }
+            invoice.ProjectAddressData = JsonConvert.SerializeObject(projectAddress);
 
             if (customerObj == null)
             {
@@ -1006,17 +1016,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 //when credit note is created, delete the respective akonto rows from overview
-                await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+                if (obj.Invoice_Ref != null) await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                 //put back warehouse qties
                 //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
-                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
+                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                await ReleaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
+                if (obj.Invoice_Ref != null) await ReleaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
 
             }
 
@@ -1120,17 +1130,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
+            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED) //  && 
             {
                 //when credit note is created, delete the respective akonto rows from overview
-                await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+                if (newObj.Invoice_Ref != null) await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                 //put back warehouse qties
                 //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
-                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
+                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                await ReleaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
+                if (newObj.Invoice_Ref != null) await ReleaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
             }
 
             return newObj;
@@ -1230,11 +1240,22 @@ namespace Avalia.Urdal.API.Services
             await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
         }
 
-        private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
+        private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice)
         {
+            var isPartialCreditNote = invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
+            var invoiceId = isPartialCreditNote ? invoice.Id : invoice.Invoice_Ref;
 
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0
-                                                                                && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+            // 
+            if (isPartialCreditNote)
+            {
+                foreach (var record in records)
+                {
+                    record.Qty = (record.Qty ?? 0) * -1;
+                }
+            }
+
             await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
         }
 
@@ -1454,6 +1475,15 @@ namespace Avalia.Urdal.API.Services
                 customerAddress = new CustomerAddress();
             }
             invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
+
+            // Project Address
+            var projectAddress = await _customerAddressRepository.GetById(order.ProjectAddressId ?? 0);
+            if (projectAddress == null)
+            {
+                projectAddress = new CustomerAddress();
+            }
+            invoice.ProjectAddressData = JsonConvert.SerializeObject(projectAddress);
+
 
             var orderPaymentTerm = order.Payment_Term ?? 0;
             int defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);

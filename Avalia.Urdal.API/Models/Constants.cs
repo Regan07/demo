@@ -178,7 +178,8 @@ namespace Avalia.Urdal.API.Models
                                                             "timothy@avalia.no",
                                                             "sumaiya@processdrive.com",
                                                             "rosy@processdrive.com",
-                                                            "komathi@processdrive.com"
+                                                            "komathi@processdrive.com",
+                                                            "pavithra@processdrive.com"
                                                 };
 
         public static int INVALID_TOKEN_STATUS_CODE = 410;
@@ -344,5 +345,11 @@ namespace Avalia.Urdal.API.Models
         public const string APPOINTMENT_CREATED = "calendar_appointment_created";
         public const string APPOINTMENT_UPDATED = "calendar_appointment_updated";
         public const string APPOINTMENT_REMINDER = "calendar_appointment_reminder";
+
+        public const string APPOINTMENT_REMINDER_ONEHOUR = "one_hour";
+        public const string APPOINTMENT_REMINDER_THIRTYMINS = "thirty_mins";
+
+        public const string APPOINTMENT_NOTIFY_IN_MAIL = "by_email";
+        public const string APPOINTMENT_NOTIFY_IN_SMS = "by_sms";
     }
 }

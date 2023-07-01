@@ -7,16 +7,11 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using System;
 using System.IO;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
-using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.AdminModels;
-using AutoMapper;
 using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers

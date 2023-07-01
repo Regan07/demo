@@ -48,6 +48,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual bool? AllowAllUserUnderOrganizationToLogin { get; set; }
         public virtual bool? NotUsingSharePoint { get; set; }
         public virtual string Comments { get; set; }
+        public virtual string OrganizationNumber { get; set; }
     }
 
     /// <summary>
@@ -86,5 +87,21 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual string Sw_Value { get; set; }
     }
 
+    /// <summary>
+    /// A class which represents the VismaSignApiConfiguration table.
+    /// </summary>
+    [Table("VismaSignApiConfiguration", Schema = "dbo")]
+    public partial class VismaSignApiConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string BaseUrl { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual DateTime? ExpiresIn { get; set; }
+        public virtual string Scope { get; set; }
+    }
 }
 

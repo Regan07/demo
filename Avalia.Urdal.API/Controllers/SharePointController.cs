@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_production_order_documents_and_fields/{id}")]
         public async Task<ActionResult<SharePointMultiItemsAndFields>> GetProductionOrderDocumentsAndFieldsAsync(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<ProductionOrder> productionOrderRepository,
             int id)
         {
@@ -234,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (string.IsNullOrEmpty(productionObj.SharePoint_Id))
                 {
-                    productionObj = await sharePointFolderServices.SyncProductionOrderFolderAsync(productionObj);
+                    productionObj = await sharePointFolderServices.SyncProductionOrder(productionObj);
                     await productionOrderRepository.Update(productionObj);
                 }
 
@@ -759,34 +759,28 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        [HttpGet]
-        [Route("create_digital_sign")]
-        public async Task<ActionResult<VismaSignDocumentViewModel>> CreateDigitalSignature(
+
+        [HttpPost]
+        [Route("create_visma_sign")]
+        public async Task<ActionResult<VismaSignDocumentViewModel>> CreateVismaSignature(
             [FromServices] IVismaSignServices vismaSignServices,
+            [FromServices] IDBRepository<VismaSignTrack> vismaSignTrackRepo,
             VismaSignPostModel model)//file id
         {
             var filePath = await _sharePointGraphServices.DownloadFile(model.SharepointId);
             if (System.IO.File.Exists(filePath))
             {
-                var documentUri = await vismaSignServices.DocumentCreate(model.Document);
-
-                if (!string.IsNullOrEmpty(documentUri))
+                var documentObj = await vismaSignServices.DocumentCreateWithAddInvitees(model.Document, filePath, model.Invites);
+                if (documentObj != null)
                 {
-                    if (model.Invites != null && model.Invites.Count > 0)
-                    {
-                        var invitees = await vismaSignServices.DocumentAddInvitations(documentUri, model.Invites);
-                    }
-
-                    // upload documnet 
-                    await vismaSignServices.DocumentAddFile(documentUri, filePath);
-
-                    var documentObj = await vismaSignServices.DocumentGet(documentUri);
-
-                    return documentObj;
+                    var signTrack = new VismaSignTrack();
+                    signTrack.FilePath = model.SharepointId;
+                    signTrack.DocumentId = documentObj.uuid;
+                    await vismaSignTrackRepo.Add(signTrack);
                 }
+                return documentObj;
 
             }
-
             return null;
         }
 

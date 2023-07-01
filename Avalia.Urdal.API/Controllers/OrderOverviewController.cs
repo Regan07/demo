@@ -76,10 +76,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@invoicedate_from", filter.InvoiceDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.InvoiceDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
             parameters.Add("@invoicedate_till", filter.InvoiceDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.InvoiceDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
-            parameters.Add("@hourfilleddate_applied", (filter.HourFilledDate_From != null || filter.HourFilledDate_Till != null) ? 1 : 0);
+            parameters.Add("@hourfilleddate_applied", (filter.HourFilledDate_From != null || filter.HourFilledDate_Till != null) ? 1: 0);
             parameters.Add("@hourfilleddate_from", filter.HourFilledDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.HourFilledDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
             parameters.Add("@hourfilleddate_till", filter.HourFilledDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.HourFilledDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-
 
             var productGroupIds = string.Empty;
             if (filter.ProductGroups != null && filter.ProductGroups.Count > 0)
@@ -87,7 +86,7 @@ namespace Avalia.Urdal.API.Controllers
                 productGroupIds = JsonConvert.SerializeObject(filter.ProductGroups);
             }
             parameters.Add("@productgroup_ids", productGroupIds);
-            
+
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
 
             return list;
@@ -330,32 +329,32 @@ namespace Avalia.Urdal.API.Controllers
                 // Loop throgh the rental products
                 foreach (var rentalProduct in rentalEquipmentProducts)
                 {
+                    OrderProduct orderProduct = new OrderProduct();
                     var productObj = allProducts.ToList().Find(x => x.Id == rentalProduct.ProductId);
                     if (productObj != null)
                     {
-                        OrderProduct orderProduct = new OrderProduct();
-                        orderProduct.OrderId = rentalEquipment.OrderId;
-                        orderProduct.ProductId = rentalProduct.ProductId;
-
-                        orderProduct.Cost = rentalProduct.PriceExVat ?? 0;
-                        orderProduct.Price = rentalProduct.PriceExVat ?? 0;
-
-                        orderProduct.ProductNumber = productObj.Number;
-                        orderProduct.Product_Text = productObj.Name;
                         orderProduct.ProductGroupId = productObj.Group_Id;
-                        orderProduct.EquipmentRentalId = rentalEquipment.Id;
-                        orderProduct.EquipmentRentalProductId = rentalProduct.Id;
-                        orderProduct.Comments = rentalProduct.Comments;
-
-                        orderProduct.Qty = rentalProduct.Qty ?? 0;
-
-                        orderProduct.DateUsed = DateTime.Now;
-
-                        orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
-
-                        orderProduct = await _orderProductsRepository.Add(orderProduct);
-                        orderProducts.Add(orderProduct);
                     }
+                    orderProduct.OrderId = rentalEquipment.OrderId;
+                    orderProduct.ProductId = rentalProduct.ProductId;
+
+                    orderProduct.Cost = rentalProduct.PriceExVat ?? 0;
+                    orderProduct.Price = rentalProduct.PriceExVat ?? 0;
+
+                    orderProduct.ProductNumber = rentalProduct.ProductNumber;
+                    orderProduct.Product_Text = rentalProduct.ProductName;
+                    orderProduct.EquipmentRentalId = rentalEquipment.Id;
+                    orderProduct.EquipmentRentalProductId = rentalProduct.Id;
+                    orderProduct.Comments = rentalProduct.Comments;
+
+                    orderProduct.Qty = rentalProduct.Qty ?? 0;
+
+                    orderProduct.DateUsed = DateTime.Now;
+
+                    orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+
+                    orderProduct = await _orderProductsRepository.Add(orderProduct);
+                    orderProducts.Add(orderProduct);
                 }
             }
             await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts);

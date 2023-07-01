@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -20,9 +21,12 @@ namespace Avalia.Urdal.API.Controllers
     public class WorkflowStatesController : Controller
     {
         private readonly IDBRepository<WorkflowState> _commonManipulations;
-        public WorkflowStatesController(IDBRepository<WorkflowState> commonManipulations)
+        private readonly IDBRepository<ProductWorkFlow> _productWorkFlowManipulations;
+        public WorkflowStatesController(IDBRepository<WorkflowState> commonManipulations,
+            IDBRepository<ProductWorkFlow> productWorkFlowManipulations)
         {
             _commonManipulations = commonManipulations;
+            _productWorkFlowManipulations = productWorkFlowManipulations;
         }
 
         [HttpGet]
@@ -43,6 +47,23 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 return NotFound();
+            }
+        }
+
+        [HttpGet("has_first_last_steps")]
+        public async Task<ActionResult<WorkTypeWithStep>> CheckWorkTypeHaveFirstAndLast()
+        {
+            var objs = await _commonManipulations.GetAll();
+            if (objs != null)
+            {
+                WorkTypeWithStep typeWithStep = new WorkTypeWithStep();
+                typeWithStep.HasFirstStep = objs.Any(x => x.IsFirstStep);
+                typeWithStep.HasLastStep = objs.Any(x => x.IsLastStep);
+                return typeWithStep;
+            }
+            else
+            {
+                return new WorkTypeWithStep();
             }
         }
 
@@ -98,7 +119,22 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var allProductWorkFlows = await _productWorkFlowManipulations.GetAll();
+                foreach (var id in ids.ids)
+                {
+                    bool inUse = allProductWorkFlows.Any(x => x.States != null && x.States.Contains(id.ToString()));
+
+                    if (inUse)
+                    {
+                        throw new System.Exception("Workflow state is in use!");
+                    } else
+                    {
+                        var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+
+                        await _commonManipulations.Delete(obj);
+                    }
+                }
+                return true;
             }
             else
             {
