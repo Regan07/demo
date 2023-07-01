@@ -177,6 +177,9 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 string locale = customerLocale;
+
+                bool isCreditNote = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE;
+
                 // Add the translation data!!
                 var translationsList = getInvoiceReportTranslationData(systemInfomation, allTranslations.ToList(), locale);
 
@@ -305,19 +308,19 @@ namespace Avalia.Urdal.API.Services
                 string base64Content = string.Empty;
                 if (invoiceFileType == 1)
                 {
-                    base64Content = defaulInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
+                    base64Content = defaulInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == 2)
                 {
-                    base64Content = urdalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
+                    base64Content = urdalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == 3)
                 {
-                    base64Content = truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
+                    base64Content = truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 else if (invoiceFileType == 4)
                 {
-                    base64Content = dfRentalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation);
+                    base64Content = dfRentalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
                 return base64Content;
             }
@@ -571,6 +574,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "custom_number", SectionKey = "invoice", Key = "customNumber" });
             translations.Add(new InvoiceReportTranslatons() { Property = "payment_Term", SectionKey = "invoice", Key = "paymentTerm" });
             translations.Add(new InvoiceReportTranslatons() { Property = "invoice", SectionKey = "reports", Key = "invoice" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "creditNote", SectionKey = "invoice", Key = "creditNote" });
             translations.Add(new InvoiceReportTranslatons() { Property = "our_ref", SectionKey = "invoice", Key = "ourReference" });
             translations.Add(new InvoiceReportTranslatons() { Property = "yourContact", SectionKey = "invoice", Key = "yourContact" });
             translations.Add(new InvoiceReportTranslatons() { Property = "customer", SectionKey = "customer", Key = "customer" });
@@ -639,10 +643,12 @@ namespace Avalia.Urdal.API.Services
         }
 
         private string defaulInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
             {
+                string invoiceTitleText = isCreditNote ? translation.creditNote : translation.invoice;
+
                 string getHeaders = string.Empty;
                 string getContent = string.Empty;
                 foreach (var head in headers)
@@ -950,7 +956,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private string truckTechInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
             {
@@ -1126,7 +1132,7 @@ namespace Avalia.Urdal.API.Services
                           <div class='row'>
                             <div class='col-xs-12'>
                               <h1 class='text-right'>
-                                <span class='fw-bold'>" + translation.invoice + @"</span> 
+                                <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
                                 <span class='fw-normal'>#" + payload.Number + @"</span>
                               </h1>
                             </div>
@@ -1166,7 +1172,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + payload.Number + @"</td>
+                                    <td class='text-right'>" + (isCreditNote ? string.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoiced_date + @"</td>
@@ -1221,7 +1227,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.dueDate + @"</td>
-                                    <td class='text-right'>" + payload.Due_Date + @"</td>
+                                    <td class='text-right'>" + dueDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.bankAccount + @"</td>
@@ -1301,7 +1307,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private string dfRentalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             try
             {
@@ -1477,7 +1483,7 @@ namespace Avalia.Urdal.API.Services
                           <div class='row'>
                             <div class='col-xs-12'>
                               <h1 class='text-right'>
-                                <span class='fw-bold'>" + translation.invoice + @"</span> 
+                                <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
                                 <span class='fw-normal'>#" + payload.Number + @"</span>
                               </h1>
                             </div>
@@ -1517,7 +1523,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + payload.Number + @"</td>
+                                    <td class='text-right'>" + (isCreditNote ? string.Empty : payload.Number.ToString()) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoiced_date + @"</td>
@@ -1576,7 +1582,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.dueDate + @"</td>
-                                    <td class='text-right'>" + payload.Due_Date + @"</td>
+                                    <td class='text-right'>" + dueDate + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.bankAccount + @"</td>
@@ -1655,7 +1661,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
         private string urdalInvoiceHTML(List<InvoiceReportProductHeader> headers, List<InvoiceItem> invoiceItems,
-          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo)
+          InvoicePayloadForHtmlCreationModel payload, dynamic translation, SystemConfiguration systemInfo, bool isCreditNote)
         {
             string getHeaders = string.Empty;
             string getContent = string.Empty;
@@ -1850,7 +1856,7 @@ namespace Avalia.Urdal.API.Services
                             <div class='col-xs-6'>
                             <div class='row'><br></div>
                             <div class='col-xs-5'>
-                                " + translation.invoice + @":
+                                " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
                             </div>
                             <div class='col-xs-7'>
                                 " + payload.Number + @"
