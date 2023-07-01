@@ -483,104 +483,109 @@ namespace Avalia.Urdal.API.Controllers
             {
                 productionProducts = new List<ProductionOrderItem> { new ProductionOrderItem() { Product_Id = printModel.ProductId, WIN_Number = printModel.WinNumber } };
             }
-            var fontPath = _hostingEnvironment.WebRootPath + "/zrnic_rg.ttf";
-
-            var fileBytes = System.IO.File.ReadAllBytes(fontPath);
-
-            string fontContent = BitConverter.ToString(fileBytes).Replace("-", "");
-
-            string cmds = "^XA";
-            cmds += "^CI28~DUR:zrnic_rg.ttf,{byteLength},{bytes}";
-            cmds += "^CF0,70";
-            cmds += "^FO23,30^TBN,550,85^LS12";
-            cmds += "^A@r,90,100,R:zrnic_rg.TTF";
-            cmds += "^FD{productName}^FS";
-            cmds += "^CF0,40";
-            cmds += "^FO23,130^TBN,500,85^LS12";
-            cmds += "^A@r,50,50,R:zrnic_rg.TTF";
-            cmds += "^FD{productNumber}^FS";
-            cmds += "^CI28^CF0,25";
-            cmds += "^FO25,180,2^BCN,80,N,N,N^FD{winNumber}^FS";
-            cmds += "^CF0,45";
-            cmds += "^FO25,270^TBN,500,85^LS12";
-            cmds += "^A@R,50,62,R:zrnic_rg.TTF";
-            cmds += "^FD{winNumber}^FS";
-            cmds += "^FB400,4^FO90,25,2^AQR,200,150";
-            cmds += "^A@R,180,130,R:zrnic_rg.TTF";
-            cmds += "^FD{modelNumber}^FS";
-            cmds += "^XZ";
-            StringBuilder pdfText = new StringBuilder();
-
-            foreach (var product in productionProducts)
+            if (productionProducts.Count() > 0)
             {
-                var winPrefix = string.Empty;
-                var productObj = allProducts.FirstOrDefault(x => x.Id == product.Product_Id);
-                if (productObj == null) productObj = new Product();
-                winPrefix = productObj.WIN_Prefix;
-                var packageContent = contents.FirstOrDefault(x => x.PackageId == product.Product_Id && x.IsCopyWin != null && (bool)x.IsCopyWin);
-                // if it is package then, get the win prefix from package content with COPY_WIN
-                if (packageContent != null && productObj.IsPackage)
+                var fontPath = _hostingEnvironment.WebRootPath + "/zrnic_rg.ttf";
+
+                var fileBytes = System.IO.File.ReadAllBytes(fontPath);
+
+                string fontContent = BitConverter.ToString(fileBytes).Replace("-", "");
+
+                string cmds = "^XA";
+                cmds += "^CI28~DUR:zrnic_rg.ttf,{byteLength},{bytes}";
+                cmds += "^CF0,70";
+                cmds += "^FO23,30^TBN,550,85^LS12";
+                cmds += "^A@r,90,100,R:zrnic_rg.TTF";
+                cmds += "^FD{productName}^FS";
+                cmds += "^CF0,40";
+                cmds += "^FO23,130^TBN,500,85^LS12";
+                cmds += "^A@r,50,50,R:zrnic_rg.TTF";
+                cmds += "^FD{productNumber}^FS";
+                cmds += "^CI28^CF0,25";
+                cmds += "^FO25,180,2^BCN,80,N,N,N^FD{winNumber}^FS";
+                cmds += "^CF0,45";
+                cmds += "^FO25,270^TBN,500,85^LS12";
+                cmds += "^A@R,50,62,R:zrnic_rg.TTF";
+                cmds += "^FD{winNumber}^FS";
+                cmds += "^FB400,4^FO90,25,2^AQR,200,150";
+                cmds += "^A@R,180,130,R:zrnic_rg.TTF";
+                cmds += "^FD{modelNumber}^FS";
+                cmds += "^XZ";
+                StringBuilder pdfText = new StringBuilder();
+
+                foreach (var product in productionProducts)
                 {
-                    var copyWinProduct = allProducts.FirstOrDefault(x => x.Id == packageContent.ProductId);
-                    if (copyWinProduct == null) copyWinProduct = new Product();
-                    winPrefix = copyWinProduct.WIN_Prefix;
+                    var winPrefix = string.Empty;
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == product.Product_Id);
+                    if (productObj == null) productObj = new Product();
+                    winPrefix = productObj.WIN_Prefix;
+                    var packageContent = contents.FirstOrDefault(x => x.PackageId == product.Product_Id && x.IsCopyWin != null && (bool)x.IsCopyWin);
+                    // if it is package then, get the win prefix from package content with COPY_WIN
+                    if (packageContent != null && productObj.IsPackage)
+                    {
+                        var copyWinProduct = allProducts.FirstOrDefault(x => x.Id == packageContent.ProductId);
+                        if (copyWinProduct == null) copyWinProduct = new Product();
+                        winPrefix = copyWinProduct.WIN_Prefix;
+                    }
+
+                    var modelNumber = string.Empty;
+                    if (!string.IsNullOrEmpty(winPrefix)) modelNumber = ExtractModelFromWIN(winPrefix, product.WIN_Number);
+                    string currentRecord = cmds;
+                    currentRecord = currentRecord.Replace("{byteLength}", fileBytes.Length.ToString());
+                    currentRecord = currentRecord.Replace("{bytes}", fontContent);
+                    currentRecord = currentRecord.Replace("{productName}", productObj.Name);
+                    currentRecord = currentRecord.Replace("{productNumber}", productObj.Number);
+                    currentRecord = currentRecord.Replace("{winNumber}", string.IsNullOrEmpty(product.WIN_Number) ? " " : product.WIN_Number);
+                    currentRecord = currentRecord.Replace("{modelNumber}", string.IsNullOrEmpty(modelNumber) ? " " : modelNumber);
+                    pdfText.AppendLine(currentRecord);
                 }
 
-                var modelNumber = string.Empty;
-                if (!string.IsNullOrEmpty(winPrefix)) modelNumber = ExtractModelFromWIN(winPrefix, product.WIN_Number);
-                string currentRecord = cmds;
-                currentRecord = currentRecord.Replace("{byteLength}", fileBytes.Length.ToString());
-                currentRecord = currentRecord.Replace("{bytes}", fontContent);
-                currentRecord = currentRecord.Replace("{productName}", productObj.Name);
-                currentRecord = currentRecord.Replace("{productNumber}", productObj.Number);
-                currentRecord = currentRecord.Replace("{winNumber}", product.WIN_Number);
-                currentRecord = currentRecord.Replace("{modelNumber}", modelNumber);
-                pdfText.AppendLine(currentRecord);
-            }
+                var tempPath = CommonHelper.GetTempFolderPath();
+                string rootPath = tempPath + $"pdf_files/";
 
-            var tempPath = CommonHelper.GetTempFolderPath();
-            string rootPath = tempPath + $"pdf_files/";
+                if (!Directory.Exists(rootPath))
+                {
+                    Directory.CreateDirectory(rootPath);
+                }
+                //delete the older files
+                CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
 
-            if (!Directory.Exists(rootPath))
+                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
+
+                byte[] zpl = Encoding.UTF8.GetBytes(pdfText.ToString());
+
+                // adjust print density (8dpmm), label width (4 inches), label height (6 inches), and label index (0) as necessary
+                string width = "3.94";
+                string height = "1.57";
+                var url = $"http://api.labelary.com/v1/printers/8dpmm/labels/{width}x{height}";
+                var request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "POST";
+                request.Accept = "application/pdf"; // omit this line to get PNG images back
+                request.ContentType = "application/x-www-form-urlencoded";
+                request.ContentLength = zpl.Length;
+
+                var requestStream = request.GetRequestStream();
+                requestStream.Write(zpl, 0, zpl.Length);
+                requestStream.Close();
+
+                try
+                {
+                    var response = (HttpWebResponse)request.GetResponse();
+                    var responseStream = response.GetResponseStream();
+                    var fileStream = System.IO.File.Create(filePath); // change file name for PNG images
+                    responseStream.CopyTo(fileStream);
+                    responseStream.Close();
+                    fileStream.Close();
+                }
+                catch (Exception e)
+                {
+                    throw e;
+                }
+                return Path.GetFileName(filePath);
+            } else
             {
-                Directory.CreateDirectory(rootPath);
+                throw new Exception("No product with WIN_Number found to be printed!");
             }
-            //delete the older files
-            CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
-
-            var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
-
-            byte[] zpl = Encoding.UTF8.GetBytes(pdfText.ToString());
-
-            // adjust print density (8dpmm), label width (4 inches), label height (6 inches), and label index (0) as necessary
-            string width = "3.94";
-            string height = "1.57";
-            var url = $"http://api.labelary.com/v1/printers/8dpmm/labels/{width}x{height}";
-            var request = (HttpWebRequest)WebRequest.Create(url);
-            request.Method = "POST";
-            request.Accept = "application/pdf"; // omit this line to get PNG images back
-            request.ContentType = "application/x-www-form-urlencoded";
-            request.ContentLength = zpl.Length;
-
-            var requestStream = request.GetRequestStream();
-            requestStream.Write(zpl, 0, zpl.Length);
-            requestStream.Close();
-
-            try
-            {
-                var response = (HttpWebResponse)request.GetResponse();
-                var responseStream = response.GetResponseStream();
-                var fileStream = System.IO.File.Create(filePath); // change file name for PNG images
-                responseStream.CopyTo(fileStream);
-                responseStream.Close();
-                fileStream.Close();
-            }
-            catch (Exception e)
-            {
-                throw e;
-            }
-
-            return Path.GetFileName(filePath);
         }
 
         private string ExtractModelFromWIN(string prefix, string winNumber)
