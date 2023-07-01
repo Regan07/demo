@@ -355,9 +355,7 @@ namespace Avalia.Urdal.API.Controllers
                     recordId = obj.Equipment_Id;
                 }
             }
-
-
-            checklistName = checklistName.Trim();
+            checklistName = CommonHelper.getSafeName(checklistName);
 
             if (checklistTemplateId > 0)
             {
