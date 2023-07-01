@@ -813,7 +813,7 @@ namespace Avalia.Urdal.API.Services
             }
             uniMicroInvoice.OurReference = invoice.OurReferenceName ?? String.Empty;
             uniMicroInvoice.YourReference = invoice.Your_Reference;
-            uniMicroInvoice.Comment = invoice.Comments;
+            uniMicroInvoice.Comment = CommonHelper.StripHTML(invoice.Comments);
             uniMicroInvoice.PaymentInfoTypeID = 5;//need to verify
             uniMicroInvoice.DistributionPlanID = 5;//need to verify
 
