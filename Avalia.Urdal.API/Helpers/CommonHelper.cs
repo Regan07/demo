@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -918,6 +919,32 @@ namespace Avalia.Urdal.API.Helpers
             {
                 return htmltext;
             }
+        }
+
+        public static string getSafeName(string name) // 
+        {
+            if (!string.IsNullOrEmpty(name))
+            {
+                string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
+                foreach (char c in invalidChars)
+                {
+                    name = name.Replace(c.ToString(), "_");
+                }
+                char[] defInvalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', '\\', ':', '<', '>', '?', '+', '/', '|', '“' };
+                foreach (char c in defInvalidChars)
+                {
+                    name = name.Replace(c.ToString(), "_");
+                }
+                while (new List<string> { ".", "/", "*", "|", ":" }.Contains(name.Last().ToString()))
+                {
+                    name = name.Remove(name.Length - 1);
+                }
+
+                name = name.Trim(); // if whitespaces exists on folder name end, throws error.
+
+            }
+
+            return name;
         }
     }
 }
