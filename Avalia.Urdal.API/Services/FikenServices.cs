@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -254,7 +255,7 @@ namespace Avalia.Urdal.API.Services
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 FikenInvoice fikenInvoice = new FikenInvoice();
-                fikenInvoice.invoiceText = invoice.Comments;
+                fikenInvoice.invoiceText = CommonHelper.StripHTML(invoice.Comments);
                 fikenInvoice.bankAccountCode = "1920:10001";//need to change this
                 if (invoice.Invoice_Date != null)
                 {
@@ -378,7 +379,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             fikenCreditNote.issueDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-dd");
                         }
-                        fikenCreditNote.creditNoteText = invoice.Comments;
+                        fikenCreditNote.creditNoteText = CommonHelper.StripHTML(invoice.Comments);
 
                         string url = $"creditNotes/full";
                         string method = "POST";
@@ -405,6 +406,10 @@ namespace Avalia.Urdal.API.Services
 
                     }
 
+                }
+                else
+                {
+                    throw new Exception("No related Fiken invoice is found to credit!");
                 }
             }
             return null;

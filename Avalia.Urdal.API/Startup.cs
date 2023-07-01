@@ -9,6 +9,8 @@ using Avalia.Urdal.API.Services.CronJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.SignalR;
 using Avalia.Urdal.DAL.Interfaces;
+using Hangfire;
+using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -137,6 +139,16 @@ namespace Avalia.Urdal.API
                 option.OperationFilter<AuthorizationOperationFilter>();
             });
 
+            // Hangfire
+            services.AddHangfire(configuration => configuration
+            .SetDataCompatibilityLevel(CompatibilityLevel.Version_170)
+            .UseSimpleAssemblyNameTypeSerializer()
+            .UseRecommendedSerializerSettings()
+            .UseSqlServerStorage(Configuration.GetConnectionString("HangfireDatabaseConnString")));
+
+            // Add Hangfire server
+            services.AddHangfireServer();
+
             //signalR
             services.AddSignalR();
 
@@ -156,7 +168,6 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
             services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
-            //services.AddSingleton<IClickSendConfiguration>(Configuration.GetSection("ClickSendConfiguration").Get<ClickSendConfiguration>());
             services.AddSingleton<IUniMicroAPIConfiguration>(Configuration.GetSection("UniMicroAPIConfiguration").Get<UniMicroAPIConfiguration>());
             services.AddSingleton<IFikenAPIConfiguration>(Configuration.GetSection("FikenAPIConfiguration").Get<FikenAPIConfiguration>());
             services.AddSingleton<IBoligmappaAPIConfiguration>(Configuration.GetSection("BoligmappaAPIConfiguration").Get<BoligmappaAPIConfiguration>());
@@ -228,10 +239,17 @@ namespace Avalia.Urdal.API
             app.UseAuthorization();
             app.UseAuthentication();
 
+            // For hangfiredashboard
+            app.UseHangfireDashboard("/hangfire", new DashboardOptions()
+            {
+                Authorization = new[] { new HangFireCustomAuthorizationFilter() }
+            });
+
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation
                 endpoints.MapControllers();
+                endpoints.MapHangfireDashboard();
             });
         }
     }

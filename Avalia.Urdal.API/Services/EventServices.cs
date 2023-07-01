@@ -23,13 +23,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EventCategory> _categoriesManipulations;
         private readonly IDBRepository<EventStatusList> _statusManipulations;
         private readonly IDBRepository<EventLocation> _locationManipulations;
-        // private readonly IDBRepository<EventAttachments> _attachmentsManipulations;
+        private readonly IDBRepository<EventType> _eventTypesRepo;
         private readonly IConfiguration _configuration;
 
         public EventServices(IDBRepository<Event> deviationManipulations,
             IDBRepository<EventCategory> categoriesManipulations,
             IDBRepository<EventLocation> locationManipulations,
             IDBRepository<EventStatusList> statusManipulations,
+            IDBRepository<EventType> eventTypesRepo,
             IDocumentManagementServices documentManagementServices,
             IConfiguration configuration)
         {
@@ -37,8 +38,8 @@ namespace Avalia.Urdal.API.Services
             _deviationManipulations = deviationManipulations;
             _categoriesManipulations = categoriesManipulations;
             _statusManipulations = statusManipulations;
+            _eventTypesRepo = eventTypesRepo;
             _locationManipulations = locationManipulations;
-            // _attachmentsManipulations = attachmentsManipulations;
             _configuration = configuration;
         }
         public async Task<List<EventChartResultPerCategory>> GetDeviationChartResultPerCategories(EventChartFilter filter)
@@ -127,7 +128,7 @@ namespace Avalia.Urdal.API.Services
             return deviationChartResultPerLocations;
         }
 
-        public string GenerateXlsx(IEnumerable<Event> records, IEnumerable<EventCategory> eventCategories, IEnumerable<EventLocation> eventLocations)
+        public async Task<string> GenerateXlsx(IEnumerable<EventViewModel> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -166,14 +167,14 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     worksheet.Cells[$"A{row}"].Value = item.Title;
-                    worksheet.Cells[$"B{row}"].Value = item.Type != null ? item.Type == 1 ? "Deviation" : item.Type == 2 ? "Change Request" : "Hse" : "";
+                    worksheet.Cells[$"B{row}"].Value = item.Type_Name;
                     worksheet.Cells[$"C{row}"].Value = item.AutoNumber;
-                    worksheet.Cells[$"D{row}"].Value = eventLocations.FirstOrDefault(x => x.Id == item.LocationId)?.Name;
-                    worksheet.Cells[$"E{row}"].Value = eventCategories.FirstOrDefault(x => x.Id == item.CategoryId)?.Name;
+                    worksheet.Cells[$"D{row}"].Value = item.Location_Name;
+                    worksheet.Cells[$"E{row}"].Value = item.Category_Name;
                     worksheet.Cells[$"F{row}"].Value = item.EstCost != null ? CommonHelper.FormatNumberToNorwegianFormat((double)Math.Round((decimal)item.EstCost, 2, MidpointRounding.AwayFromZero)) : string.Empty;
-                    worksheet.Cells[$"G{row}"].Value = item.Deadline == null ? "" : item.Deadline.Value.ToString("dd.MM.yyyy");
+                    worksheet.Cells[$"G{row}"].Value = item.Deadline != null ? item.Deadline.Value.ToString("dd.MM.yyyy") : String.Empty;
                     worksheet.Cells[$"H{row}"].Value = item.Severity != null ? item.Severity == 1 ? "Low" : item.Severity == 2 ? "Medium" : "High" : "";
-                    worksheet.Cells[$"I{row}"].Value = item.Status != null ? item.Status == 1 ? "Registered" : item.Status == 2 ? "Process" : "Closed" : "";
+                    worksheet.Cells[$"I{row}"].Value = item.Status_Name;
                     worksheet.Cells[$"J{row}"].Value = item.Reason;
                     worksheet.Cells[$"K{row}"].Value = item.Description;
                 }
@@ -188,7 +189,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<string> CreateReport(Event eventObj, string firstFilePath)//deviation id
+        public async Task<string> CreateReport(EventViewModel eventObj, string firstFilePath)//deviation id
         {
             var tempPath = CommonHelper.GetTempFolderPath();
             string filesLocation = tempPath + $"deviation_{eventObj.Id}/";

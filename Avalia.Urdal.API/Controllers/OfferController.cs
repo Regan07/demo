@@ -237,6 +237,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@typeId", paginationRequest.TypeId);
             parameters.Add("@search", searchTerm);
+            parameters.Add("@createdOnFrom", paginationRequest.CreatedOnFrom);
+            parameters.Add("@createdOnTill", paginationRequest.CreatedOnTill);
 
             //restrict controlled & invoiced status orders to technician
             var userObj = await _usersRepository.GetById(userId);

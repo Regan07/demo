@@ -1,7 +1,10 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -12,37 +15,154 @@ namespace Avalia.Urdal.API.Services.Calendar
         private readonly ISmsServices _smsServices;
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IDBRepository<User> _userRepository;
+
         public CalendarServices(ISmsServices smsServices,
             IDefaultMailContentServices defaultMailContentServices,
-            ISmtpMailboxServices smtpMailboxServices)
+            ISmtpMailboxServices smtpMailboxServices,
+            IDBRepository<User> userRepository)
         {
             _smsServices = smsServices;
             _defaultMailContentServices = defaultMailContentServices;
             _smtpMailboxServices = smtpMailboxServices;
+            _userRepository = userRepository;
         }
 
-        public async Task<bool> EmailForAppointment(Appointment appointment, string action)
+        public async Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action)
         {
-            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+            string notificationType = appointment.NotificationType;
+            if (!string.IsNullOrEmpty(notificationType))
+            {
+                AppointmentNotificationView notificationView = new AppointmentNotificationView();
+                notificationView.Appointment = new Appointment();
+                notificationView.Appointment = appointment;
+                var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(notificationType);
+                if (typesToSendNotification != null)
+                {
+                    foreach (var type in typesToSendNotification)
+                    {
+                        if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
+                        {
+                            var emailModelObj = await EmailForAppointment(appointment, action);
+                            notificationView.Attendees = emailModelObj.Attendees;
+                            notificationView.Subject = emailModelObj.Subject;
+                            notificationView.Body = emailModelObj.Body;
+                            if (action != Constants.APPOINTMENT_REMINDER)
+                            {
+                                await SendMail(notificationView);
+                            }
+                        }
+                        if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
+                        {
+                            var smsView = await SmsForAppointment(appointment, action);
+                            notificationView.SmsSendModels = smsView.SmsSendModels;
+                            if (action != Constants.APPOINTMENT_REMINDER)
+                            {
+                                await SendSms(notificationView);
+                            }
+                        }
+                    }
+                }
+                return notificationView;
+            }
+            return null;
+        }
+
+        public async Task<AppointmentNotificationView> EmailForAppointment(Appointment appointment, string action)
+        {
+            AppointmentNotificationView notificationView = new AppointmentNotificationView();
             MailContentGetModel mailContentGetModel = new MailContentGetModel();
             mailContentGetModel.RecordId = appointment.Id;
             mailContentGetModel.Action = action;
             mailContentGetModel.Module = (int)ModuleIdConstants.APPOINTMENT;
             var subject = await _defaultMailContentServices.GetMailSubjectContent(mailContentGetModel);
             var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { appointment.Email }, null, null, subject, body, null);
-            return true;
+
+            List<string> attendees = new List<string>();
+            if (!string.IsNullOrEmpty(appointment.Email))
+            {
+                attendees.Add(appointment.Email);
+            }
+            if (!string.IsNullOrEmpty(appointment.Responsible))
+            {
+                var responsibleUsers = new List<int>();
+                try
+                {
+                    responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                    if (responsibleUsers != null && responsibleUsers.Count > 0)
+                    {
+                        var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
+                        foreach (var participant in participants)
+                        {
+                            attendees.Add(participant.Email);
+                        }
+                    }
+                }
+                catch
+                {
+                    responsibleUsers = new List<int>();
+                }
+            }
+            notificationView.Attendees = attendees;
+            notificationView.Subject = subject;
+            notificationView.Body = body;
+            return notificationView;
         }
 
-        public async Task<bool> SmsForAppointment(Appointment appointment, string action)
+        public async Task SendMail(AppointmentNotificationView notificationView)
         {
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, notificationView.Attendees, null, null, notificationView.Subject, notificationView.Body, null);
+        }
+
+        public async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)
+        {
+            List<string> attendees = new List<string>();
+            if (!string.IsNullOrEmpty(appointment.MobileNumber))
+            {
+                attendees.Add(appointment.MobileNumber);
+            }
+            if (!string.IsNullOrEmpty(appointment.Responsible))
+            {
+                var responsibleUsers = new List<int>();
+                try
+                {
+                    responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                    if (responsibleUsers != null && responsibleUsers.Count > 0)
+                    {
+                        var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.Mobile));
+                        foreach (var participant in participants)
+                        {
+                            attendees.Add(participant.Mobile);
+                        }
+                    }
+                }
+                catch
+                {
+                    responsibleUsers = new List<int>();
+                }
+            }
+
             var smsList = new List<SmsSendModel>();
-            var smsModel = new SmsSendModel();
-            smsModel.To = appointment.MobileNumber;
-            smsModel.SmsContent = await _defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = action, Module = (int)ModuleIdConstants.APPOINTMENT, RecordId = appointment.Id });
-            smsList.Add(smsModel);
-            await _smsServices.SendMessage(smsList);
-            return true;
+            string content = await _defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = action, Module = (int)ModuleIdConstants.APPOINTMENT, RecordId = appointment.Id });
+            if (attendees.Count > 0 && !string.IsNullOrEmpty(content))
+            {
+                foreach (var mobile in attendees)
+                {
+                    var smsModel = new SmsSendModel();
+                    smsModel.To = mobile;
+                    smsModel.SmsContent = content;
+                    smsList.Add(smsModel);
+                }
+            }
+            AppointmentNotificationView notificationView = new AppointmentNotificationView();
+            notificationView.SmsSendModels = smsList;
+            return notificationView;
+        }
+
+        public async Task SendSms(AppointmentNotificationView notificationView)
+        {
+            await _smsServices.SendMessage(notificationView.SmsSendModels);
         }
     }
 }

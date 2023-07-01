@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? TillDate { get; set; }
         public List<int> ProductIds { get; set; }
         public int? UserId { get; set; }
+        public int? CustomerId { get; set; }
         public int? DrainFillType { get; set; }
     }
 

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,16 +11,60 @@ namespace Avalia.Urdal.API.Models
         
     }
 
+    public class VismaSignConfigurationViewModel
+    {
+        public VismaSignConfiguration Configuration { get; set; }
+        public VismaSignOrganization Organization { get; set; }
+    }
+
+    public class VismaSignAccessToken
+    {
+        public string access_token { get; set; }
+        public int expires_in { get; set; }
+        public string token_type { get; set; }
+        public string scope { get; set; }
+    }
+
+    public class VismaSignAuthorization
+    {
+        public bool authorized { get; set; }
+        public string requested_on { get; set; }
+        public string authorized_on { get; set; }
+        public string canceled_on { get; set; }
+    }
+
+    public class VismaSignOrganizationSearchResponse
+    {
+        public List<VismaSignOrganization> organizations { get; set; }
+    }
+
+    public class VismaSignOrganizationRequestAccess
+    {
+        public string message { get; set; }
+    }
+
+    public class VismaSignOrganization
+    {
+        public string uuid { get; set; }
+        public string business_id { get; set; }
+        public string name { get; set; }
+        public VismaSignAuthorization authorization { get; set; }
+    }
+
+
     public class VismaSignPostModel
     {
         public VismaSignDocument Document { get; set; }
         public List<VismaSignInvite> Invites { get; set; }
         public string SharepointId { get; set; }
+        public string CurrentFolderPath { get; set; }
+        public string FileName { get; set; }
     }
 
     public class VismaSignCreatedBy
     {
         public string person { get; set; }
+        public string organization { get; set; }
     }
 
     public class VismaSignFile
@@ -57,15 +102,16 @@ namespace Avalia.Urdal.API.Models
         public List<VismaSignInvitation> invitations { get; set; }
         public VismaSignCreatedBy created_by { get; set; }
         public bool is_owner { get; set; }
+        public string downloadUrl { get; set; }
     }
 
     public class VismaSignDocument
     {
         public string name { get; set; }
-        public string category_uuid { get; set; }
-        public string category { get; set; }
         public string invitations_valid_until { get; set; }
         public VismaSignAutomaticReminders automatic_reminders { get; set; }
+        //public string category_uuid { get; set; }
+        //public string category { get; set; }
     }
 
     public class VismaSignAutomaticReminders
@@ -76,22 +122,23 @@ namespace Avalia.Urdal.API.Models
 
     public class VismaSignDocumentCreateModel
     {
-        public VismaSignDocument document { get; set; }
+        public dynamic document { get; set; }
     }
 
     public class VismaSignInvite
     {
-        public bool attachment_read { get; set; }
-        public bool document_read { get; set; }
         public string email { get; set; }
-        public VismaSignInviter inviter { get; set; }
-        public string language { get; set; }
-        public VismaSignMessages messages { get; set; }
         public string name { get; set; }
-        public VismaSignInviteOrder order { get; set; }
-        public bool show_identifier_in_signature { get; set; }
+        public string language { get; set; }
+        public string sms { get; set; }
+        public string signature_type { get; set; } // Optional, "strong" or "hand"
+        public bool document_read { get; set; }
         public bool sign_as_organization { get; set; }
-        public string signature_type { get; set; }
+        public VismaSignInviteOrder order { get; set; }
+        public VismaSignMessages messages { get; set; }
+        // public bool show_identifier_in_signature { get; set; }
+        // public bool attachment_read { get; set; }
+        // public VismaSignInviter inviter { get; set; }
         // public string authorization_type_default { get; set; }
         // public string identifier_type { get; set; }
         // public string identifier { get; set; }
@@ -116,14 +163,29 @@ namespace Avalia.Urdal.API.Models
 
     public class VismaSignMessages
     {
-        public bool attachment_allowed { get; set; }
         public string invitation_email_message { get; set; }
+        public bool attachment_allowed { get; set; } // Optional. True or false. The signed document will be sent to the signer after the signature.
         public bool send_invitation_email { get; set; }
-        public bool send_invitation_sms { get; set; }
         public bool send_invitee_all_collected_email { get; set; }
-        public bool separate_invite_parts { get; set; }
+        // public bool separate_invite_parts { get; set; }
+        // public bool send_invitation_sms { get; set; }
         // public string custom_sms { get; set; }
         // public bool send_inviter_one_collected_emails { get; set; }
     }
 
+    public class VismaSignErrorResponse
+    {
+        public string error { get; set; }
+        public string identifier { get; set; }
+        public string date { get; set; }
+        public List<VismaSignValidationError> validation_errors { get; set; }
+    }
+
+    public class VismaSignValidationError
+    {
+        public string path { get; set; }
+        public string error { get; set; }
+        public string name { get; set; }
+        public string value { get; set; }
+    }
 }
