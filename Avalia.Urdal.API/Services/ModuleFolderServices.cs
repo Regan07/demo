@@ -1144,6 +1144,21 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task<HSEProcessDiagram> SyncProcessFolder(HSEProcessDiagram obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncProcessFolder(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncProcessFolder(obj);
+            }
+            return obj;
+        }
+
 
 
         public async Task<ToDo> SyncTodoFolder(ToDo obj)
