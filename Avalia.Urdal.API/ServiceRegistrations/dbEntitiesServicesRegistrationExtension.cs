@@ -735,6 +735,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Appointment>, DBRepository<Appointment>>();
             services.AddScoped<IPDOData<Appointment>, PDOData<Appointment>>();
+
+            services.AddScoped<IDBRepository<HSEProcessDiagram>, DBRepository<HSEProcessDiagram>>();
+            services.AddScoped<IPDOData<HSEProcessDiagram>, PDOData<HSEProcessDiagram>>();
         }
     }
 }

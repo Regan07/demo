@@ -1,10 +1,13 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System.Collections.Generic;
@@ -20,9 +23,12 @@ namespace Avalia.Urdal.API.Controllers
     public class HSEProcessDiagramsController : ControllerBase
     {
         private readonly IDBRepository<HSEProcessDiagram> _commonManipulations;
-        public HSEProcessDiagramsController(IDBRepository<HSEProcessDiagram> commonManipulations)
+        private readonly IProcessDiagramApiServices _processDiagramApiServices;
+
+        public HSEProcessDiagramsController(IDBRepository<HSEProcessDiagram> commonManipulations, IProcessDiagramApiServices processDiagramApiServices)
         {
             _commonManipulations = commonManipulations;
+            _processDiagramApiServices = processDiagramApiServices;
         }
 
         [HttpGet]
@@ -33,12 +39,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<HSEProcessDiagram>> Get(int id)
+        public async Task<ActionResult<HSEProcessDiagramView>> Get(int id)
         {
             var obj = await _commonManipulations.GetById(id);
             if (obj != null)
             {
-                return obj;
+                var diagramObj = await _processDiagramApiServices.GetDiagram(obj.DrawIO_Ref);
+                HSEProcessDiagramView diagram = JsonConvert.DeserializeObject<HSEProcessDiagramView>(JsonConvert.SerializeObject(obj));
+                diagram.xmlData = diagramObj.XmlData;
+                return diagram;
             }
             else
             {
@@ -59,6 +68,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<HSEProcessDiagram>> Post(HSEProcessDiagram obj)
         {
+            string xml = "<mxfile host='127.0.0.1' modified='2023-06-23T10:28:59.437Z' agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/115.0.0.0 Safari/537.36' etag='wx3KHJzSP6IvaZCqckNY' version='21.5.0' type='browser'>"
+                + "\n<diagram name = 'Page-1' id = 'mfJwj-v6i-3nuyJmmdTn'>"
+                + "\n<mxGraphModel dx = '1391' dy = '192' grid = '1' gridSize = '10' guides = '1' tooltips = '1' connect = '1' arrows = '1' fold = '1' page = '1' pageScale = '1' pageWidth = '850' pageHeight = '1100' math = '0' shadow = '0'>"
+                 + "\n<root><mxCell id = '0' /><mxCell id = '1' parent = '0'/>  </root> </mxGraphModel> </diagram></mxfile>";
+            var diagramObj = await _processDiagramApiServices.CreateDiagram(xml);
+            obj.DrawIO_Ref = diagramObj._Id;
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
@@ -70,6 +85,12 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
+                if (parameters.ContainsKey("xmldata"))
+                {
+                    object value = parameters["xmldata"];
+                    string stringValue = value.ToString();
+                    await _processDiagramApiServices.UpdateDiagram(newObj.DrawIO_Ref, stringValue);
+                }
                 return newObj;
             }
             else
