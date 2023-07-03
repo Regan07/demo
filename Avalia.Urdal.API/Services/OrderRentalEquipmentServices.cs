@@ -171,7 +171,8 @@ namespace Avalia.Urdal.API.Services
         {
 
             //Delete in orderoverview if already added
-            var orderOverviews = await _orderOverviewsRepository.GetMultiple(x =>x.EquipmentRentalProductId != null && x.EquipmentRentalProductId == orderRentalEquipmentProduct.ProductId);
+            var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId == orderRentalEquipmentProduct.Id 
+                                                                                    && (x.Invoice_Id == null || x.Invoice_Id == 0));
             if(orderOverviews != null && orderOverviews.Count() > 0)
             {
                 var orderProductIds = orderOverviews.Select(x => x.Entry_Id);
