@@ -881,10 +881,10 @@ namespace Avalia.Urdal.API.Controllers
             string customerDomain = string.Empty;
             var domains = await _sharePointGraphServices.GetDomains(accessToken);
             string customerDomainFromEmail = userEmail.Split("@")[1];
-            if (domains != null && domains.Count > 0 && !string.IsNullOrEmpty(customerDomainFromEmail))
+            if(domains != null && domains.Count > 0 && !string.IsNullOrEmpty(customerDomainFromEmail))
             {
                 var domainObj = domains.FirstOrDefault(x => x.Id != null && x.Id.ToLower() == customerDomainFromEmail.ToLower());
-                if (domainObj != null)
+                if(domainObj != null)
                 {
                     return domainObj.Id;
                 }
@@ -900,7 +900,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-
+            
             if (string.IsNullOrEmpty(customerDomain))
             {
                 customerDomain = customerDomainFromEmail;
