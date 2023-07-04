@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API
             services.AddAutoMapper(typeof(Startup));
 
             services.AddSingleton<ILoggerManager, LoggerManager>();
-            services.AddTransient<IStartupFilter, DBMigrationFilter>();
+           // services.AddTransient<IStartupFilter, DBMigrationFilter>();
             services.AddSingleton<IAuthServices, AuthServices>();
             services.AddSingleton<ITenantProvider, TenantProvider>();
 
