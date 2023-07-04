@@ -159,15 +159,7 @@ namespace Avalia.Urdal.API.Controllers
 
             PaginationResponse<ProjectPaginationModel> orderPaginationResult = new PaginationResponse<ProjectPaginationModel>();
 
-            if (length <= 0)
-            {
-                length = orderPaginationResult.total;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
             if (offset < 0)
