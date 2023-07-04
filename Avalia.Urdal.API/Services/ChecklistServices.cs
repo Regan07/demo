@@ -68,10 +68,10 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task<bool> CopyChecklists(List<int> checklistIds, int module)
         {
+            var UserId = _authServices.GetUserId();
             return await Task.Run(async () =>
             {
                 bool copied = false;
-                var UserId = _authServices.GetUserId();
                 switch (module)
                 {
                     case 1:
@@ -161,10 +161,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> CopyChecklistsToAnotherModule(int fromModule, int fromRecordId, int toModule, int toRecordId)
         {
+            var UserId = _authServices.GetUserId();
             return await Task.Run(async () =>
             {
                 bool copied = false;
-                var UserId = _authServices.GetUserId();
 
                 // First Take checklist from from module
                 List<AllModuleChecklistCommonModule> checklitsToCopy = new List<AllModuleChecklistCommonModule>();
@@ -233,6 +233,7 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task<bool> CopyChecklistsForms(List<int> checklistFormIds)
         {
+            var UserId = _authServices.GetUserId();
             return await Task.Run(async () =>
             {
                 var allChecklistForms = await _checklistFormsRepository.GetAll();
@@ -244,6 +245,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         checklistForm.Id = 0;
                         checklistForm.Form_Id = newChecklistForm._id;
+                        checklistForm.Created_On = DateTime.Now;
+                        checklistForm.Created_By = UserId;
+                        checklistForm.Updated_On = DateTime.Now;
+                        checklistForm.Updated_By = UserId;
                         await _checklistFormsRepository.Add(checklistForm);
                     }
 
