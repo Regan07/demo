@@ -140,14 +140,14 @@ namespace Avalia.Urdal.API
             });
 
             // Hangfire
-            services.AddHangfire(configuration => configuration
-            .SetDataCompatibilityLevel(CompatibilityLevel.Version_170)
-            .UseSimpleAssemblyNameTypeSerializer()
-            .UseRecommendedSerializerSettings()
-            .UseSqlServerStorage(Configuration.GetConnectionString("HangfireDatabaseConnString")));
+            //services.AddHangfire(configuration => configuration
+            //.SetDataCompatibilityLevel(CompatibilityLevel.Version_170)
+            //.UseSimpleAssemblyNameTypeSerializer()
+            //.UseRecommendedSerializerSettings()
+            //.UseSqlServerStorage(Configuration.GetConnectionString("HangfireDatabaseConnString")));
 
-            // Add Hangfire server
-            services.AddHangfireServer();
+            //// Add Hangfire server
+            //services.AddHangfireServer();
 
             //signalR
             services.AddSignalR();
@@ -240,16 +240,16 @@ namespace Avalia.Urdal.API
             app.UseAuthentication();
 
             // For hangfiredashboard
-            app.UseHangfireDashboard("/hangfire", new DashboardOptions()
-            {
-                Authorization = new[] { new HangFireCustomAuthorizationFilter() }
-            });
+            //app.UseHangfireDashboard("/hangfire", new DashboardOptions()
+            //{
+            //    Authorization = new[] { new HangFireCustomAuthorizationFilter() }
+            //});
 
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation
                 endpoints.MapControllers();
-                endpoints.MapHangfireDashboard();
+               // endpoints.MapHangfireDashboard();
             });
         }
     }
