@@ -1172,7 +1172,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + (isCreditNote ? string.Empty : payload.Number.ToString()) + @"</td>
+                                    <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoiced_date + @"</td>
@@ -1523,7 +1523,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + (isCreditNote ? string.Empty : payload.Number.ToString()) + @"</td>
+                                    <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoiced_date + @"</td>
