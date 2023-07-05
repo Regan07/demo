@@ -405,59 +405,30 @@ namespace Avalia.Urdal.API.Services
 
                         orderProduct = await getProductEarningAndDiscount(orderProduct);
 
-                        var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == item.Id);
-                        int defaultWarehouseId = 0;
-                        int defaultLocationId = 0;
-
+                        var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == item.Id);
                         if (productWarehouseLocation != null)
                         {
-                            defaultWarehouseId = productWarehouseLocation.WarehouseId;
-                            defaultLocationId = productWarehouseLocation.LocationId;
-                        }
-
-
-                        Warehouse defaultWarehouse = null;
-                        //set default warehouse and location
-                        if (allWarehouses != null && allWarehouses.Count() == 1)
+                            orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
+                            orderProduct.LocationId = productWarehouseLocation.LocationId;
+                        } else
                         {
-                            defaultWarehouse = allWarehouses.FirstOrDefault();
-                        }
-                        else
-                        {
-                            if (defaultWarehouseId != 0)
+                            //set default warehouse and location
+                            if (allWarehouses != null)
                             {
-                                defaultWarehouse = allWarehouses.FirstOrDefault(x => x.Id == defaultWarehouseId);
-                            }
-
-                            if (defaultWarehouse == null)
-                            {
-                                defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                            }
-                        }
-                        if (defaultWarehouse != null)
-                        {
-                            WarehouseLocation warehouseLocation = null;
-                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                            if (currentWarehouseLocations != null && currentWarehouseLocations.Count() == 1)
-                            {
-                                warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                            }
-                            else if (currentWarehouseLocations != null)
-                            {
-                                if (defaultLocationId != 0)
+                                Warehouse defaultWarehouse = allWarehouses.Count() == 1 ? allWarehouses.FirstOrDefault() : allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                if (defaultWarehouse != null)
                                 {
-                                    warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.Id == defaultLocationId);
+                                    var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                                    if (currentWarehouseLocations != null)
+                                    {
+                                        var warehouseLocation = currentWarehouseLocations.Count() == 1 ? currentWarehouseLocations.FirstOrDefault() : currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                                        if (warehouseLocation != null)
+                                        {
+                                            orderProduct.WarehouseId = defaultWarehouse.Id;
+                                            orderProduct.LocationId = warehouseLocation.Id;
+                                        }
+                                    }
                                 }
-
-                                if (warehouseLocation == null)
-                                {
-                                    warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
-                                }
-                            }
-                            if (warehouseLocation != null)
-                            {
-                                orderProduct.WarehouseId = defaultWarehouse.Id;
-                                orderProduct.LocationId = warehouseLocation.Id;
                             }
                         }
 
@@ -1257,53 +1228,29 @@ namespace Avalia.Urdal.API.Services
             {
                 defaultWarehouseId = productWarehouseLocation.WarehouseId;
                 defaultLocationId = productWarehouseLocation.LocationId;
-            }
-
-
-            Warehouse defaultWarehouse = null;
-            //set default warehouse and location
-            if (allWarehouses != null && allWarehouses.Count() == 1)
+            } else
             {
-                defaultWarehouse = allWarehouses.FirstOrDefault();
-            }
-            else
-            {
-                if (defaultWarehouseId != 0)
-                {
-                    defaultWarehouse = allWarehouses.FirstOrDefault(x => x.Id == defaultWarehouseId);
-                }
 
-                if (defaultWarehouse == null)
+                //set default warehouse and location
+                if (allWarehouses != null)
                 {
-                    defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                }
-            }
-            if (defaultWarehouse != null)
-            {
-                WarehouseLocation warehouseLocation = null;
-                var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                if (currentWarehouseLocations != null && currentWarehouseLocations.Count() == 1)
-                {
-                    warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                }
-                else if (currentWarehouseLocations != null)
-                {
-                    if (defaultLocationId != 0)
+                    Warehouse defaultWarehouse = allWarehouses.Count() == 1 ? allWarehouses.FirstOrDefault() : allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                    if (defaultWarehouse != null)
                     {
-                        warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.Id == defaultLocationId);
-                    }
-
-                    if (warehouseLocation == null)
-                    {
-                        warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
+                        var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                        if (currentWarehouseLocations != null)
+                        {
+                            var warehouseLocation = currentWarehouseLocations.Count() == 1 ? currentWarehouseLocations.FirstOrDefault() : currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                            if (warehouseLocation != null)
+                            {
+                                orderProduct.WarehouseId = defaultWarehouse.Id;
+                                orderProduct.LocationId = warehouseLocation.Id;
+                            }
+                        }
                     }
                 }
-                if (warehouseLocation != null)
-                {
-                    orderProduct.WarehouseId = defaultWarehouse.Id;
-                    orderProduct.LocationId = warehouseLocation.Id;
-                }
             }
+
             return orderProduct;
         }
 
