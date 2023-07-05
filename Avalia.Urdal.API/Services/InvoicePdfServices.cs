@@ -985,20 +985,34 @@ namespace Avalia.Urdal.API.Services
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
                             object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = decimal.ToDouble((decimal)propertyValue);
+                            double propVal = 0;
+                            if(propertyValue != null)
+                            {
+                                propVal = decimal.ToDouble((decimal)propertyValue);
+                            }
+                            
                             getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
                         }
                         else if (head.Value == "Vat")
                         {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = (decimal)propertyValue;
+                            decimal propVal = 0;
+                            if (propertyValue != null)
+                            {
+                                propVal = (decimal)propertyValue;
+                            }
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                         }
                         else
                         {
                             object propertyValue = propertyInfo.GetValue(item);
-                            string propVal = (string)propertyValue;
+                            string propVal = string.Empty;
+                            if (propertyValue != null)
+                            {
+                                propVal = (string)propertyValue;
+                            }
+                            
                             getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
                         }
                     }
@@ -1172,7 +1186,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + (isCreditNote ? string.Empty : payload.Number.ToString()) + @"</td>
+                                    <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoiced_date + @"</td>
@@ -1523,7 +1537,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoice_num + @"</td>
-                                    <td class='text-right'>" + (isCreditNote ? string.Empty : payload.Number.ToString()) + @"</td>
+                                    <td class='text-right'>" + (isCreditNote ? string.Empty : (payload.Number == null || payload.Number == 0 ? String.Empty : payload.Number.ToString())) + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.invoiced_date + @"</td>

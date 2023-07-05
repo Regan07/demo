@@ -426,6 +426,8 @@ namespace Avalia.Urdal.API.Services
         private FikenContact mapCustomerToFikenCustomer(FikenContact fikenCustomer, Customer customer)
         {
             fikenCustomer.name = customer.Name;
+            fikenCustomer.email = customer.Email;
+
             int orgNumber = 0;
             if (int.TryParse(customer.OrganizationNumber, out orgNumber))
             {
