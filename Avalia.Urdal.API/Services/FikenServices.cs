@@ -255,7 +255,12 @@ namespace Avalia.Urdal.API.Services
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 FikenInvoice fikenInvoice = new FikenInvoice();
-                fikenInvoice.invoiceText = CommonHelper.StripHTML(invoice.Comments);
+                var invoiceComments = CommonHelper.StripHTML(invoice.Comments);
+                if(!string.IsNullOrEmpty(invoiceComments) && invoiceComments.Length > 500)//Fiken allows only 500 chars
+                {
+                    invoiceComments = invoiceComments.Substring(0, 499);
+                }
+                fikenInvoice.invoiceText = invoiceComments;
                 fikenInvoice.bankAccountCode = "1920:10001";//need to change this
                 if (invoice.Invoice_Date != null)
                 {
