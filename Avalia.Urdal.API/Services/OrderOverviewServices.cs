@@ -405,7 +405,7 @@ namespace Avalia.Urdal.API.Services
 
                         orderProduct = await getProductEarningAndDiscount(orderProduct);
 
-                        var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == item.Id);
+                        var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
                         if (productWarehouseLocation != null)
                         {
                             orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
@@ -415,13 +415,16 @@ namespace Avalia.Urdal.API.Services
                             //set default warehouse and location
                             if (allWarehouses != null)
                             {
-                                Warehouse defaultWarehouse = allWarehouses.Count() == 1 ? allWarehouses.FirstOrDefault() : allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
+
                                 if (defaultWarehouse != null)
                                 {
                                     var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
                                     if (currentWarehouseLocations != null)
                                     {
-                                        var warehouseLocation = currentWarehouseLocations.Count() == 1 ? currentWarehouseLocations.FirstOrDefault() : currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                                        var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                                        if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
                                         if (warehouseLocation != null)
                                         {
                                             orderProduct.WarehouseId = defaultWarehouse.Id;
@@ -1234,13 +1237,16 @@ namespace Avalia.Urdal.API.Services
                 //set default warehouse and location
                 if (allWarehouses != null)
                 {
-                    Warehouse defaultWarehouse = allWarehouses.Count() == 1 ? allWarehouses.FirstOrDefault() : allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                    Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                    if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
+
                     if (defaultWarehouse != null)
                     {
                         var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
                         if (currentWarehouseLocations != null)
                         {
-                            var warehouseLocation = currentWarehouseLocations.Count() == 1 ? currentWarehouseLocations.FirstOrDefault() : currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                            var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                            if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
                             if (warehouseLocation != null)
                             {
                                 orderProduct.WarehouseId = defaultWarehouse.Id;
@@ -2044,6 +2050,7 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _ordersRepository.GetById(orderId);
 
             var allWarehouses = await _warehousesRepository.GetAll();
+            var allProductWarehouseLocations = await _productWarehouseLocationRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
             if (equipmentProducts != null && equipmentProducts.Count() > 0)
@@ -2091,35 +2098,40 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         orderProduct.Comments = equipmentProduct.Comments;
-
-                        Warehouse defaultWarehouse = null;
-                        //set default warehouse and location
-                        if (allWarehouses != null && allWarehouses.Count() == 1)
+                        
+                        
+                        var productWarehouseLocation = allProductWarehouseLocations.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
+                        if (productWarehouseLocation != null)
                         {
-                            defaultWarehouse = allWarehouses.FirstOrDefault();
+                            orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
+                            orderProduct.LocationId = productWarehouseLocation.LocationId;
                         }
                         else
                         {
-                            defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                            //set default warehouse and location
+                            if (allWarehouses != null)
+                            {
+                                var defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
+
+                                if (defaultWarehouse != null)
+                                {
+                                    var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
+                                    if (currentWarehouseLocations != null)
+                                    {
+                                        var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault); ;
+                                        if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                                    
+                                        if (warehouseLocation != null)
+                                        {
+                                            orderProduct.WarehouseId = defaultWarehouse.Id;
+                                            orderProduct.LocationId = warehouseLocation.Id;
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        if (defaultWarehouse != null)
-                        {
-                            WarehouseLocation warehouseLocation = null;
-                            var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
-                            if (currentWarehouseLocations != null && currentWarehouseLocations.Count() == 1)
-                            {
-                                warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                            }
-                            else if (currentWarehouseLocations != null)
-                            {
-                                warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => (bool)x.IsDefault);
-                            }
-                            if (warehouseLocation != null)
-                            {
-                                orderProduct.WarehouseId = defaultWarehouse.Id;
-                                orderProduct.LocationId = warehouseLocation.Id;
-                            }
-                        }
+
 
                         orderProduct = await _orderProductsRepository.Add(orderProduct);
                         orderProducts.Add(orderProduct);

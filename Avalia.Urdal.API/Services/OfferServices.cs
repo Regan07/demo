@@ -297,13 +297,16 @@ namespace Avalia.Urdal.API.Services
                                     //set default warehouse and location
                                     if (allWarehouses != null)
                                     {
-                                        Warehouse defaultWarehouse = allWarehouses.Count() == 1 ? allWarehouses.FirstOrDefault() : allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                        Warehouse defaultWarehouse = allWarehouses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                                        if (defaultWarehouse == null) defaultWarehouse = allWarehouses.FirstOrDefault();
+                                        
                                         if (defaultWarehouse != null)
                                         {
                                             var currentWarehouseLocations = allWarehouseLocations.Where(x => x.WarehouseId == defaultWarehouse.Id);
                                             if (currentWarehouseLocations != null)
                                             {
-                                                var warehouseLocation = currentWarehouseLocations.Count() == 1 ? currentWarehouseLocations.FirstOrDefault() : currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                                                var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                                                if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
                                                 if (warehouseLocation != null)
                                                 {
                                                     orderProduct.WarehouseId = defaultWarehouse.Id;
