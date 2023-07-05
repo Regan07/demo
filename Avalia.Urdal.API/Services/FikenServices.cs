@@ -255,7 +255,12 @@ namespace Avalia.Urdal.API.Services
             if (invoice.Type == Constants.INVOICE_TYPE_INVOICE)
             {
                 FikenInvoice fikenInvoice = new FikenInvoice();
-                fikenInvoice.invoiceText = CommonHelper.StripHTML(invoice.Comments);
+                var invoiceComments = CommonHelper.StripHTML(invoice.Comments);
+                if(!string.IsNullOrEmpty(invoiceComments) && invoiceComments.Length > 500)//Fiken allows only 500 chars
+                {
+                    invoiceComments = invoiceComments.Substring(0, 499);
+                }
+                fikenInvoice.invoiceText = invoiceComments;
                 fikenInvoice.bankAccountCode = "1920:10001";//need to change this
                 if (invoice.Invoice_Date != null)
                 {
@@ -421,18 +426,16 @@ namespace Avalia.Urdal.API.Services
         private FikenContact mapCustomerToFikenCustomer(FikenContact fikenCustomer, Customer customer)
         {
             fikenCustomer.name = customer.Name;
+            fikenCustomer.email = customer.Email;
+
             int orgNumber = 0;
             if (int.TryParse(customer.OrganizationNumber, out orgNumber))
             {
                 fikenCustomer.organizationNumber = orgNumber;
             }
 
-            decimal phone = 0;
-            if (decimal.TryParse(customer.Phone, out phone))
-            {
-                fikenCustomer.phoneNumber = phone;
-            }
-
+            fikenCustomer.phoneNumber = customer.Phone;
+           
             fikenCustomer.daysUntilInvoicingDueDate = customer.PaymentTerm ?? 0;
             if ((customer.IsCustomer != null && (bool)customer.IsCustomer) || (customer.IsPrivateCustomer != null && (bool)customer.IsPrivateCustomer))
             {
@@ -452,6 +455,10 @@ namespace Avalia.Urdal.API.Services
             {
                 fikenCustomer.inactive = true;
             }
+
+            fikenCustomer.email = customer.Email;
+
+            if (string.IsNullOrEmpty(fikenCustomer.email)) fikenCustomer.email = customer.Invoice_Email;
 
             int postCode = 0;
             if (int.TryParse(customer.PostCode, out postCode))
@@ -515,6 +522,15 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var responseBody = await response.Content.ReadAsStringAsync();
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    var errorResonse = JsonConvert.DeserializeObject<FikenErrorResponse>(responseBody);
+                    if (errorResonse != null)
+                    {
+                        throw new Exception(errorResonse.error_description);
+                    }
+                }
 
                 if (returnBodyContent) return responseBody; 
 
