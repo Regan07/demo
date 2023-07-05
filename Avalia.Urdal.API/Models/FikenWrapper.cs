@@ -24,7 +24,7 @@ namespace Avalia.Urdal.API.Models
         public string email { get; set; }
         public int? organizationNumber { get; set; }
         public long? contactId { get; set; }
-        public decimal phoneNumber { get; set; }
+        public string phoneNumber { get; set; }
         public int? memberNumber { get; set; }
         public int? customerNumber { get; set; }
         public bool customer { get; set; }
@@ -135,5 +135,11 @@ namespace Avalia.Urdal.API.Models
     {
         public long creditNoteId { get; set; }
         public int creditNoteNumber { get; set; }
+    }
+
+    public class FikenErrorResponse
+    {
+        public string error_description { get; set; }
+        public string error { get; set; }
     }
 }

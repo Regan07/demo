@@ -673,13 +673,13 @@ namespace Avalia.Urdal.API.Services
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
                             object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = decimal.ToDouble((decimal)propertyValue);
+                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
                             getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
                         }
                         else if (head.Value == "Vat")
                         {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = (decimal)propertyValue;
+                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                         }
@@ -1336,13 +1336,13 @@ namespace Avalia.Urdal.API.Services
                         if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                         {
                             object propertyValue = propertyInfo.GetValue(item);
-                            double propVal = decimal.ToDouble((decimal)propertyValue);
+                            double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
                             getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
                         }
                         else if (head.Value == "Vat")
                         {
                             object propertyValue = propertyInfo.GetValue(item);
-                            decimal propVal = (decimal)propertyValue;
+                            decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                             propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                             getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                         }
@@ -1687,13 +1687,13 @@ namespace Avalia.Urdal.API.Services
                     if (head.Value == "Qty" || head.Value == "Price" || head.Value == "Base_Price" || head.Value == "Discount" || head.Value == "Sum_Ex_Vat")
                     {
                         object propertyValue = propertyInfo.GetValue(item);
-                        double propVal = decimal.ToDouble((decimal)propertyValue);
+                        double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
                         getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
                     }
                     else if (head.Value == "Vat")
                     {
                         object propertyValue = propertyInfo.GetValue(item);
-                        decimal propVal = (decimal)propertyValue;
+                        decimal propVal = propertyValue == null ? 0 : (decimal)propertyValue;
                         propVal = Math.Round(propVal, 0, MidpointRounding.AwayFromZero);
                         getContent += $"<td class= 'th-fontsize text-right' style='border-top:none;'>{(propVal != 0 ? propVal + "%" : "")}</td>";
                     }
