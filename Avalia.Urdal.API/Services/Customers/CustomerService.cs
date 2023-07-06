@@ -243,150 +243,60 @@ namespace Avalia.Urdal.API.Services.Customers
                 while (read)
                 {
                     row++;
-                    var id = cells[$"A{row}"].Text;
                     string name = cells[$"B{row}"].Text;
                     if (!string.IsNullOrEmpty(name))
                     {
                         Customer model = new Customer();
+
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
+
+                        model.Name = cells[$"B{row}"].Text;
+                    
+                        model.OrganizationNumber = cells[$"C{row}"].Text;
+                        
+                        model.Custom_Number = CommonHelper.ParseStringToInt(cells[$"D{row}"].Text);
+
+                        model.Agreement_Number = cells[$"E{row}"].Text;
+                        
+                        model.Industry = cells[$"F{row}"].Text;
+                        
+                        model.Phone = cells[$"G{row}"].Text;
+                        
+                        model.Email = cells[$"H{row}"].Text;
+                        
+                        model.Website = cells[$"I{row}"].Text;
+                        
+                        // Customer
+                        var companyName = cells[$"J{row}"].Text;
+                        if (!string.IsNullOrEmpty(companyName))
                         {
-                            // Id
-                            int number = 0;
-                            if (int.TryParse(id, out number))
-                            {
-                                model.Id = number;
-                            }
-                        }
-                        {
-                            //Name
-                            model.Name = cells[$"B{row}"].Text;
-                        }
-                        {
-                            //OrganizationNumber
-                            model.OrganizationNumber = cells[$"C{row}"].Text;
-                        }
-                        {
-                            // Custom Number
-                            var value = cells[$"D{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.Custom_Number = parsedValue;
-                        }
-                        {
-                            // Agreement Number
-                            model.Agreement_Number = cells[$"E{row}"].Text;
-                        }
-                        {
-                            // Industry
-                            model.Industry = cells[$"F{row}"].Text;
-                        }
-                        {
-                            // Phone
-                            model.Phone = cells[$"G{row}"].Text; ;
-                        }
-                        {
-                            //Email
-                            model.Email = cells[$"H{row}"].Text; ;
-                        }
-                        {
-                            //Website
-                            model.Website = cells[$"I{row}"].Text; ;
-                        }
-                        {
-                            // Customer
-                            var companyName = cells[$"J{row}"].Text;
-                            model.Company_Id = allCustomers.Count() > 0 ? allCustomers.FirstOrDefault(x => x.Name == companyName)?.Id : 0;
-                        }
-                        {
-                            //Invoice Email
-                            model.Invoice_Email = cells[$"K{row}"].Text; ;
-                        }
-                        {
-                            //Payment Method
-                            var value = cells[$"L{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.PaymentMethod = parsedValue;
-                        }
-                        {
-                            //Payment Term
-                            var value = cells[$"M{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.PaymentTerm = parsedValue;
-                        }
-                        {
-                            //Description
-                            model.Description = cells[$"N{row}"].Text;
-                        }
-                        {
-                            //Hours Discount Rate
-                            var value = cells[$"O{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.Hours_Discount_Rate = parsedValue;
-                        }
-                        {
-                            //Is Supplier
-                            var value = cells[$"P{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.IsSupplier = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.IsSupplier = parsedIntValue == 1;
-                            }
-                        }
-                        {
-                            //Is Customer
-                            var value = cells[$"Q{row}"].Text;
-                            bool parsedValue = false;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                            }
-                            model.IsCustomer = parsedValue;
-                        }
-                        {
-                            //Is Private Customer
-                            var value = cells[$"R{row}"].Text;
-                            bool parsedValue = false;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                            }
-                            model.IsPrivateCustomer = parsedValue;
-                        }
-                        {
-                            //Is Active
-                            var value = cells[$"S{row}"].Text;
-                            bool parsedValue = false;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                            }
-                            model.IsActive = parsedValue;
+                            var companyObj = allCustomers.FirstOrDefault(x => x.Name == companyName);
+                            model.Company_Id = companyObj != null ? companyObj.Id : 0; 
                         }
 
-                        {
-                            //Address
-                            model.Address = cells[$"T{row}"].Text; ;
-                        }
-                        {
-                            //PostCode
-                            model.PostCode = cells[$"U{row}"].Text; ;
-                        }
-                        {
-                            //City
-                            model.City = cells[$"V{row}"].Text; ;
-                        }
+                        model.Invoice_Email = cells[$"K{row}"].Text;
+                        
+                        model.PaymentMethod = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
+                        
+                        model.PaymentTerm = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
+
+                        model.Description = cells[$"N{row}"].Text;
+                        
+                        model.Hours_Discount_Rate = CommonHelper.ParseStringToDecimal(cells[$"O{row}"].Text);
+                        
+                        model.IsSupplier = CommonHelper.ParseStringToBoolean(cells[$"P{row}"].Text);
+                        
+                        model.IsCustomer = CommonHelper.ParseStringToBoolean(cells[$"Q{row}"].Text);
+                        
+                        model.IsPrivateCustomer = CommonHelper.ParseStringToBoolean(cells[$"R{row}"].Text);
+                        
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"S{row}"].Text);
+                        
+                        model.Address = cells[$"T{row}"].Text;
+                        
+                        model.PostCode = cells[$"U{row}"].Text;
+                        
+                        model.City = cells[$"V{row}"].Text;
 
                         models.Add(model);
                     }

@@ -30,4 +30,5 @@
 {"title":"Anlegg År","name":"equipmentyear"},
 {"title":"Kontakt navn","name":"contactname"},
 {"title":"Kundens adresse","name":"deliveryaddress"},
+{"title":"Faktura til kunde","name":"invoicetocustomername"},
 ]
