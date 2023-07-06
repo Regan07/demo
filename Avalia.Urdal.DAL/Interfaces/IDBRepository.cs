@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.DAL.Interfaces
@@ -11,10 +12,10 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> GetTotalCount();
         Task<bool> Delete(T obj);
         Task<bool> DeleteMultiple(Func<T, bool> condition);
-        Task<T> GetSingle(Func<T, bool> condition);
-        Task<T> GetSingle(string condition);
+        Task<T> GetSingle(Expression<Func<T, bool>> condition);
+       // Task<T> GetSingle(string condition);
         Task<T> GetById(int id);
-        Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition);
+        Task<IEnumerable<T>> GetMultiple(Expression<Func<T, bool>> condition);
         Task<IEnumerable<T>> GetAll();
         Task<T> Update(T obj);
         Task<T> Update(T obj, Dictionary<string, object> parameters);
