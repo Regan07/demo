@@ -161,6 +161,25 @@ namespace Avalia.Urdal.API.Helpers
             return value;
         }
 
+        public static bool ParseStringToBoolean(string strVal)
+        {
+            bool value = false;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                bool parsedValue = false;
+                int parsedIntValue = 0;
+                if (bool.TryParse(strVal, out parsedValue))
+                {
+                    value = parsedValue;
+                }
+                else if (int.TryParse(strVal, out parsedIntValue))
+                {
+                    value = parsedIntValue == 1;
+                }
+            }
+            return value;
+        }
+
         public static bool ParseInt(string s, out int result)
         {
             int value = 0;

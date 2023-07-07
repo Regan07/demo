@@ -482,7 +482,7 @@ namespace Avalia.Urdal.API.Services
         {
             var init = await initialize();
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
-            if (string.IsNullOrEmpty(id) || id == "null")
+            if (string.IsNullOrEmpty(id) || id == "null" || id == "undefined")
             {
                 return sharePointItems;
             }
@@ -501,47 +501,82 @@ namespace Avalia.Urdal.API.Services
             var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
             if (items != null)
             {
-                foreach (var item in items)
+                sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(items, properties));
+                if (items.NextPageRequest != null)
                 {
-                    SharePointItem sharePointItem = new SharePointItem();
-                    sharePointItem.Id = item.Id;
-                    sharePointItem.Name = item.Name;
-                    sharePointItem.WebUrl = item.WebUrl;
-
-                    if (item.Folder != null)
+                    bool isNextPageAvailable = true;
+                    queryOptions = new List<QueryOption>();
+                    foreach (var query in items.NextPageRequest.QueryOptions)
                     {
-                        sharePointItem.Is_Document = false;
-                        sharePointItem.ChildCount = item.Folder.ChildCount ?? 0;
-
+                        queryOptions.Add(new QueryOption(query.Name, query.Value));
                     }
-                    else if (item.File != null)
+                    while (isNextPageAvailable)
                     {
-                        sharePointItem.Is_Document = true;
-                        sharePointItem.Mimetype = item.File.MimeType;
+                        var nextPageItems = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
+                        sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(nextPageItems, properties));
 
-                        if (item.AdditionalData != null && item.AdditionalData.ContainsKey("@microsoft.graph.downloadUrl"))
+                        if (nextPageItems.NextPageRequest == null)
                         {
-                            sharePointItem.DownloadUrl = item.AdditionalData["@microsoft.graph.downloadUrl"].ToString();
+                            isNextPageAvailable = false;
                         }
-                    }
-
-                    if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
-                    {
-                        sharePointItem.Properties = new List<SharePointProperty>();
-                        foreach (var property in properties)
+                        else
                         {
-                            SharePointProperty sharePointProperty = new SharePointProperty();
-                            sharePointProperty.Name = property;
-                            if (item.ListItem.Fields.AdditionalData.ContainsKey(property))
+                            queryOptions = new List<QueryOption>();
+                            foreach (var query in nextPageItems.NextPageRequest.QueryOptions)
                             {
-                                sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property];
+                                queryOptions.Add(new QueryOption(query.Name, query.Value));
                             }
-                            sharePointItem.Properties.Add(sharePointProperty);
                         }
                     }
-                    sharePointItems.Add(sharePointItem);
                 }
             }
+            return sharePointItems;
+        }
+
+        private List<SharePointItem> constructSharePointItemsFromDriveCollection(IDriveItemChildrenCollectionPage items, List<string> properties)
+        {
+            List<SharePointItem> sharePointItems = new List<SharePointItem>();
+            foreach (var item in items)
+            {
+                SharePointItem sharePointItem = new SharePointItem();
+                sharePointItem.Id = item.Id;
+                sharePointItem.Name = item.Name;
+                sharePointItem.WebUrl = item.WebUrl;
+
+                if (item.Folder != null)
+                {
+                    sharePointItem.Is_Document = false;
+                    sharePointItem.ChildCount = item.Folder.ChildCount ?? 0;
+
+                }
+                else if (item.File != null)
+                {
+                    sharePointItem.Is_Document = true;
+                    sharePointItem.Mimetype = item.File.MimeType;
+
+                    if (item.AdditionalData != null && item.AdditionalData.ContainsKey("@microsoft.graph.downloadUrl"))
+                    {
+                        sharePointItem.DownloadUrl = item.AdditionalData["@microsoft.graph.downloadUrl"].ToString();
+                    }
+                }
+
+                if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
+                {
+                    sharePointItem.Properties = new List<SharePointProperty>();
+                    foreach (var property in properties)
+                    {
+                        SharePointProperty sharePointProperty = new SharePointProperty();
+                        sharePointProperty.Name = property;
+                        if (item.ListItem.Fields.AdditionalData.ContainsKey(property))
+                        {
+                            sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property];
+                        }
+                        sharePointItem.Properties.Add(sharePointProperty);
+                    }
+                }
+                sharePointItems.Add(sharePointItem);
+            }
+
             return sharePointItems;
         }
 
