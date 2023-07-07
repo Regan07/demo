@@ -13,25 +13,11 @@ namespace Avalia.Urdal.DAL
 {
     public class EFDBContext : DbContext
     {
-        private readonly IConfiguration _configuration;
-        private readonly ITenantProvider _tenantProvider;
         private readonly string _connString;
 
-       // private readonly DbContextOptions<EFDBContext> _options;
-
-        public EFDBContext(string connString)//IConfiguration configuration,
-            //ITenantProvider tenantProvider
+        public EFDBContext(string connString)
         {
-            //    _configuration = configuration;
-            //    _tenantProvider = tenantProvider;
-            //    string connString = _configuration.GetConnectionString("DatabaseConnString");
-            //    string dbName = _tenantProvider.GetDBName();
             _connString = connString;
-
-            ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
-            ChangeTracker.AutoDetectChangesEnabled = false;
-
-            ChangeTracker.LazyLoadingEnabled = false;
         }
 
         // Override the OnConfiguring method to set the connection string
@@ -56,8 +42,5 @@ namespace Avalia.Urdal.DAL
                 modelBuilder.Entity(entityType);
             }
         }
-
-        //public DbSet<Customer> Customers { get; set; }
-        //public DbSet<Customer> Customers { get; set; }
     }
 }
