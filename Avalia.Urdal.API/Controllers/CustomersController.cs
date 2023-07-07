@@ -68,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
 
             //Stopwatch watchForDapper = new Stopwatch();
             //watchForDapper.Start();
-            ////var resultFromDapper = await _dBRepository.GetMultiple(x => x.Id < 20000);
+            var resultFromDapper = await _dBRepository.GetSingle(x => x.Id == -1);
             ////List<Customer> recordsForDapper = new List<Customer>();
             ////for (int i = 10000; i < 20000; i++)
             ////{

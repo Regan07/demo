@@ -142,7 +142,7 @@ namespace Avalia.Urdal.DAL
         public async Task<T> GetSingle(Expression<Func<T, bool>> condition)
         {
             using var dbContext = CreateDbContext();
-            return await dbContext.Set<T>().SingleOrDefaultAsync(condition);
+            return await dbContext.Set<T>().FirstOrDefaultAsync(condition);
         }
 
         public async Task<IEnumerable<T>> GetMultiple(Expression<Func<T, bool>> condition)
