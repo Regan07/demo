@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Graph;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -747,7 +748,7 @@ namespace Avalia.Urdal.API.Controllers
                 buildingObj = await _buildingRepository.GetById(building_id);
             }
 
-            if(!isfrompartialcredit)
+            if (!isfrompartialcredit)
             {
                 await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
             }
@@ -900,7 +901,7 @@ namespace Avalia.Urdal.API.Controllers
                 var customerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetMultiple(x => x.CustomerId == customerId);
                 if (customerEarningAndDiscounts.Count() > 0)
                 {
-                    var orderEarningAndDiscounts =  _mapper.Map<List<OrderEearningAndDiscount>>(customerEarningAndDiscounts);
+                    var orderEarningAndDiscounts = _mapper.Map<List<OrderEearningAndDiscount>>(customerEarningAndDiscounts);
                     foreach (var item in orderEarningAndDiscounts)
                     {
                         item.OrderId = orderId;
@@ -999,7 +1000,8 @@ namespace Avalia.Urdal.API.Controllers
                                 if (customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                                 {
                                     obj.InvoiceCurrencyId = customerObj.CurrencyId;
-                                } else
+                                }
+                                else
                                 {
                                     obj.InvoiceCurrencyId = nokCurrency.Id;
                                 }
@@ -1187,20 +1189,30 @@ namespace Avalia.Urdal.API.Controllers
             var allOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
             var involvedProducts = allOverviewList.Select(x => x.Product_Id).ToList();
             var productIdsList = await _productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
-            var orderOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id && IsProductionPackage(x.Product_Id, productIdsList.ToList())
+            var orderOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id
                 && (x.ProductionOrderId == null || x.ProductionOrderId == 0) && (x.ProductionProductId == null || x.ProductionProductId == 0));
 
-            return orderOverviewList.Count() > 0;
+            foreach (var item in orderOverviewList)
+            {
+                var isProductionPack = isProductionPackage(item.Product_Id, productIdsList.ToList());
+                if (isProductionPack)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
-        private bool IsProductionPackage(int? productId, List<Product> products)
+        private bool isProductionPackage(int? productId, List<Product> products)
         {
             if (productId == null) return false;
             var resultedProduct = products.FirstOrDefault(x => x.Id == productId && x.IsPackage);
             if (resultedProduct != null)
             {
                 return resultedProduct.Workflow_Id != null && resultedProduct.Workflow_Id != 0;
-            } else
+            }
+            else
             {
                 return false;
             }
@@ -1222,26 +1234,38 @@ namespace Avalia.Urdal.API.Controllers
             var involvedProducts = allOverviewList.Select(x => x.Product_Id).ToList();
             var productIdsList = await _productRepo.GetMultiple(x => involvedProducts.Contains(x.Id));
 
-            var orderOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id && x.Product_Id != null && IsProductionPackage(x.Product_Id, productIdsList.ToList())
+            var orderOverviewList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id && x.Product_Id != null
                 && (x.ProductionOrderId == null || x.ProductionOrderId == 0) && (x.ProductionProductId == null || x.ProductionProductId == 0));
 
-            if (orderOverviewList.Count() > 0)
+            var productionPackExists = false;
+            foreach (var item in orderOverviewList)
+            {
+                var isProductionPack = isProductionPackage(item.Product_Id, productIdsList.ToList());
+                if (isProductionPack)
+                {
+                    productionPackExists = true;
+                    break;
+                }
+            }
+
+            if (productionPackExists && orderOverviewList.Count() > 0)
             {
                 ProductionOrder productionOrder = new ProductionOrder();
                 productionOrder.Number = await productionOrderServices.GetOrderNumber();
-                productionOrder.Status = Constants.ORDER_STATE_DRAFT;
+                productionOrder.Status = Models.Constants.ORDER_STATE_DRAFT;
                 productionOrder.Order_Date = orderObj.StartDate;
                 productionOrder.Start_Date = orderObj.StartDate;
                 productionOrder.End_Date = orderObj.EndDate;
-                productionOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+                productionOrder.Priority = Models.Constants.ORDER_PRIORITY_MEDIUM;
                 productionOrder.SaleOrderId = orderObj.Id;
                 //sync to sharepoint
                 productionOrder = await sharePointFolderServices.SyncProductionOrder(productionOrder);
                 var newObj = await _productionOrderRepository.Add(productionOrder);
-                if (orderOverviewList != null)
+                // create productionproducts from sales order materials                       
+                foreach (var material in orderOverviewList)
                 {
-                    // create productionproducts from sales order materials                       
-                    foreach (var material in orderOverviewList)
+                    var isProductionPack = isProductionPackage(material.Product_Id, productIdsList.ToList());
+                    if(isProductionPack)
                     {
                         ProductionProduct product = new ProductionProduct();
                         product.Product_Id = material.Product_Id ?? 0;
@@ -1257,7 +1281,8 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 return newObj;
-            } else
+            }
+            else
             {
                 return new ProductionOrder() { Id = 0 };
             }
@@ -1306,13 +1331,13 @@ namespace Avalia.Urdal.API.Controllers
             };
 
             return String.Join("<br>", descriptionProps.ToArray());
-            
+
             /*return $"{serialNoTranslation} : {equipment.Serial_Number}" + @"
 " + $"{hourMeterTranslation} : {(equipment.HourMeter != null && equipment.HourMeter > 0 ? equipment.HourMeter : string.Empty)}" + @"
 " + $"{fabricateTranslation}: {fabricateName}" + @"
 " + $"{modelTranslation} : {modelName}" + @"
 " + $"{pnrTranslation} :  {(equipment.Pnr != null && equipment.Pnr > 0 ? equipment.Pnr : string.Empty)}";*/
-            
+
         }
 
         [HttpPost]
@@ -1454,7 +1479,8 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             obj.InvoiceCurrencyId = nokCurrency.Id;
                         }
-                    } else
+                    }
+                    else
                     {
                         obj.InvoiceCurrencyId = nokCurrency.Id;
                     }
@@ -1463,12 +1489,13 @@ namespace Avalia.Urdal.API.Controllers
 
                     var newObj = await _dBRepository.Add(obj);
 
-                    
+
                     if (newObj.Project_Id > 0)
                     {
                         // clone the earnings and discounts from project
                         cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
-                    } else if (newObj.CustomerId > 0)
+                    }
+                    else if (newObj.CustomerId > 0)
                     {
                         cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
                     }
