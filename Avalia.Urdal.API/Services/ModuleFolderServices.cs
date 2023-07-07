@@ -396,7 +396,7 @@ namespace Avalia.Urdal.API.Services
                                     invoiceToCustomerName = invoiceToCustomerObj.Name;
                                 }
                             }
-                            moduleFieldValues["invoiceto"] = invoiceToCustomerName;
+                            moduleFieldValues["invoicetocustomername"] = invoiceToCustomerName;
 
                             // Customer address/delivery address
                             string customerAddress = string.Empty;
