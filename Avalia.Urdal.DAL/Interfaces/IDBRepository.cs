@@ -16,7 +16,9 @@ namespace Avalia.Urdal.DAL.Interfaces
        // Task<T> GetSingle(string condition);
         Task<T> GetById(int id);
         Task<IEnumerable<T>> GetMultiple(Expression<Func<T, bool>> condition);
+        Task<IEnumerable<T>> GetMultipleWithProjection(Expression<Func<T, bool>> condition, Expression<Func<T, T>> selector);
         Task<IEnumerable<T>> GetAll();
+        Task<IEnumerable<T>> GetAllWithProjection(Expression<Func<T, T>> selector);
         Task<T> Update(T obj);
         Task<T> Update(T obj, Dictionary<string, object> parameters);
         Task<List<T>> UpdateMultiple(List<T> objs, Dictionary<string, object> parameters);

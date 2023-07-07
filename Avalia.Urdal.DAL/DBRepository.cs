@@ -151,6 +151,12 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().Where(condition).ToListAsync();
         }
 
+        public async Task<IEnumerable<T>> GetMultipleWithProjection(Expression<Func<T, bool>> condition, Expression<Func<T, T>> selector)
+        {
+            using var dbContext = CreateDbContext();
+            return await dbContext.Set<T>().Where(condition).Select(selector).ToListAsync();
+        }
+
         //public async Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition)
         //{
         //    using (var _con = new SqlConnection(_connString))
@@ -168,6 +174,12 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 return await _con.FindAsync<T>();
             }
+        }
+
+        public async Task<IEnumerable<T>> GetAllWithProjection(Expression<Func<T, T>> selector)
+        {
+            using var dbContext = CreateDbContext();
+            return await dbContext.Set<T>().Select(selector).ToListAsync();
         }
 
         public async Task<T> Update(T obj)
