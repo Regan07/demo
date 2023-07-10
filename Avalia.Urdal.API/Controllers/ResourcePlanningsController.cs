@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -52,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_view")]
         public async Task<ActionResult<CalendarView>> GetView(
+            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             ResourcePlanningFilter filter)
@@ -116,6 +118,7 @@ namespace Avalia.Urdal.API.Controllers
             var ordersWithOnlyEndDate = allOrders.Where(x => x.StartDate == null && x.EndDate != null
                                                         && x.EndDate.Value.Date == filter.End.Date).ToList();
 
+
             if (ordersWithOnlyEndDate != null && ordersWithOnlyEndDate.Count > 0)
             {
                 selectedOrders.AddRange(ordersWithOnlyEndDate);
@@ -143,6 +146,15 @@ namespace Avalia.Urdal.API.Controllers
             }
             //var allOrders = ordersRepository.GetMultiple(x => x.StartDate != null && x.StartDate)
             selectedOrders = selectedOrders.Distinct().ToList();
+
+            bool isExternalUser = authServices.IsExternalEmployee();
+
+            if (isExternalUser)//if the user is an external user, need to do restriction from seeing all orders
+            {
+                var userId = authServices.GetUserId();
+                selectedOrders = selectedOrders.FindAll(x => checkUserIncludedInOrder(x, userId));
+            }
+
             foreach (var order in selectedOrders)
             {
                 List<User> employees = new List<User>();
@@ -194,6 +206,30 @@ namespace Avalia.Urdal.API.Controllers
             calendarView.OrdersView = resourcePlanningViewModels;
             calendarView.AppointmentsView = allAppointments.ToList();
             return calendarView;
+        }
+
+        private bool checkUserIncludedInOrder(Order order, int userId)
+        {
+            if (order.Responsible_Id == userId || order.ProjectLead_Id == userId)
+            {
+                return true;
+            }
+            if (!string.IsNullOrEmpty(order.Participant))
+            {
+                try
+                {
+                    var orderParticipants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
+                    if (orderParticipants.Contains(userId))
+                    {
+                        return true;
+                    }
+                }
+                catch
+                {
+                }
+                
+            }
+            return false;
         }
 
         [HttpPost]
