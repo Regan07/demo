@@ -965,6 +965,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<LeadPaginationModel>> PaginateLeads(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<LeadPaginationModel>("P_PaginateLeads", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         #endregion WarehouseProcedures
 
         #region Production

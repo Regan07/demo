@@ -1,0 +1,37 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.DTO
+{
+    public class LeadPaginationModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string OrganizationNumber { get; set; }
+        public int? Responsible { get; set; }
+        public string Email { get; set; }
+        public int? Status { get; set; }
+        public string Phone_Dialcode { get; set; }
+        public string Phone { get; set; }
+        public string Address { get; set; }
+        public string PostCode { get; set; }
+        public string City { get; set; }
+        public int? NoOfEmployees { get; set; }
+        public string CompanyFrom { get; set; }
+        public string IndustryCode { get; set; }
+        public string IndustryText { get; set; }
+        public string Description { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime? CreatedOn { get; set; }
+        public int? CreatedBy { get; set; }
+        public DateTime? UpdatedOn { get; set; }
+        public int? UpdatedBy { get; set; }
+
+        public string ResponsibleName { get; set; }
+        public string LeadStatus { get; set; }
+        public int Total { get; set; }
+    }
+}
