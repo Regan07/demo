@@ -1402,3 +1402,14 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'smsToOrdersCustomerContact', N'Sms for order''s customer contact', N'Sms for order''s customer contact', N'Sms for order''s customer contact', N'Sms for order''s customer contact')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboardWidget' AND [Key] = 'totalOfferValueCreatedThisMonth')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboardWidget', N'totalOfferValueCreatedThisMonth', N'Total offer value created this month', N'Total offer value created this month', N'Total offer value created this month', N'Total offer value created this month')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboardWidget' AND [Key] = 'totalOfferValueCreatedThisYear')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboardWidget', N'totalOfferValueCreatedThisYear', N'Total offer value created this year', N'Total offer value created this year', N'Total offer value created this year', N'Total offer value created this year')
+END;

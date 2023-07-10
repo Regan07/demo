@@ -120,26 +120,6 @@ namespace Avalia.Urdal.API.Services
                                 dashboardWidgetObj.Value = allAbsenceHours.Sum(x => x.Amount ?? 0);
                             }
                             break;
-                        case "thisYearSale":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
-                            }
-                            break;
-                        case "thisMonthSale":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
-                            }
-                            break;
-                        case "offerSumInThisMonth":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
-                            }
-                            break;
-                        case "acceptedOfferSumInThisMonth":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 4).FirstOrDefault().TotalValue;
-                            }
-                            break;
                         case "totalDeviationInThisYear":
                             {
                                 int thisYear = DateTime.Now.Year;
@@ -147,24 +127,25 @@ namespace Avalia.Urdal.API.Services
                                 dashboardWidgetObj.Value = allEvents.Count();
                             }
                             break;
+                        case "thisYearSale":
+                        case "thisMonthSale":
+                        case "offerSumInThisMonth":
+                        case "acceptedOfferSumInThisMonth":
                         case "offerSumInThisYear":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 5).FirstOrDefault().TotalValue;
-                            }
-                            break;
                         case "acceptedOfferSumInThisYear":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 6).FirstOrDefault().TotalValue;
-                            }
-                            break;
                         case "totalOfferThisMonth":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 7).FirstOrDefault().TotalValue;
-                            }
-                            break;
                         case "totalOfferThisYear":
+                        case "totalOfferValueThisMonth":
+                        case "totalOfferValueThisYear":
                             {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 8).FirstOrDefault().TotalValue;
+                                if (result != null)
+                                {
+                                    var widgetResult = result.FirstOrDefault(c => c.RecordType == dashboardWidgetObj.ActionFor);
+                                    if (widgetResult != null)
+                                    {
+                                        dashboardWidgetObj.Value = widgetResult.TotalValue;
+                                    }   
+                                }
                             }
                             break;
                     }
