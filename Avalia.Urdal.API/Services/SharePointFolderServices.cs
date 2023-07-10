@@ -1300,7 +1300,7 @@ namespace Avalia.Urdal.API.Services
                     await _sharePointSettingRepository.Update(setting);
                 }
             }
-            var moduleFolderId = setting.ChemicalList_Base_Folder_Id;
+            var moduleFolderId = setting.HSEProcess_Base_Folder_Id;
             return moduleFolderId;
         }
 
