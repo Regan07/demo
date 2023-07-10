@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
 using Dapper.FastCrud;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -8,6 +9,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading.Tasks;
 
@@ -36,6 +38,20 @@ namespace Avalia.Urdal.DAL
             _configuration = configuration;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             _connString = string.Format(connString, dbName);
+        }
+
+        private DbContext CreateDbContext()
+        {
+            var optionsBuilder = new DbContextOptionsBuilder<EFDBContext>();
+            optionsBuilder.UseSqlServer(_connString);
+
+            var dbContext = new EFDBContext(_connString);
+            dbContext.ChangeTracker.LazyLoadingEnabled = false;
+
+            dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+            dbContext.ChangeTracker.AutoDetectChangesEnabled = false;
+
+            return dbContext;
         }
 
         //public DBRepository()
@@ -103,25 +119,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<T> GetSingle(Func<T, bool> condition)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var results = await _con.FindAsync<T>();
-                return results.FirstOrDefault(condition);
-            }
-        }
-
-        public async Task<T> GetSingle(string condition)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var results = await _con.FindAsync<T>(statement => statement.Where($"{condition}"));
-                return results.FirstOrDefault();
-            }
-        }
+        //public async Task<T> GetSingle(Func<T, bool> condition)
+        //{
+        //    using (var _con = new SqlConnection(_connString))
+        //    {
+        //        _con.Open();
+        //        var results = await _con.FindAsync<T>();
+        //        return results.FirstOrDefault(condition);
+        //    }
+        //}
 
         public async Task<T> GetById(int id)
         {
@@ -133,15 +139,33 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition)
+        public async Task<T> GetSingle(Expression<Func<T, bool>> condition)
         {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var results = await _con.FindAsync<T>();
-                return results.Where(condition);
-            }
+            using var dbContext = CreateDbContext();
+            return await dbContext.Set<T>().FirstOrDefaultAsync(condition);
         }
+
+        public async Task<IEnumerable<T>> GetMultiple(Expression<Func<T, bool>> condition)
+        {
+            using var dbContext = CreateDbContext();
+            return await dbContext.Set<T>().Where(condition).ToListAsync();
+        }
+
+        public async Task<IEnumerable<T>> GetMultipleWithProjection(Expression<Func<T, bool>> condition, Expression<Func<T, T>> selector)
+        {
+            using var dbContext = CreateDbContext();
+            return await dbContext.Set<T>().Where(condition).Select(selector).ToListAsync();
+        }
+
+        //public async Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition)
+        //{
+        //    using (var _con = new SqlConnection(_connString))
+        //    {
+        //        _con.Open();
+        //        var results = await _con.FindAsync<T>();
+        //        return results.Where(condition);
+        //    }
+        //}
 
         public async Task<IEnumerable<T>> GetAll()
         {
@@ -150,6 +174,12 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 return await _con.FindAsync<T>();
             }
+        }
+
+        public async Task<IEnumerable<T>> GetAllWithProjection(Expression<Func<T, T>> selector)
+        {
+            using var dbContext = CreateDbContext();
+            return await dbContext.Set<T>().Select(selector).ToListAsync();
         }
 
         public async Task<T> Update(T obj)
