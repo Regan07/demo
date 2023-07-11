@@ -172,6 +172,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("execute_migrations")]
         public async Task<ActionResult<bool>> ExecuteAllMigrations([FromServices] ITenantServices tenantServices)
         {
+            makeSureSuperAdmin();
             var tenants = await _dBRepository.GetAll();
 
             foreach (var tenant in tenants)
