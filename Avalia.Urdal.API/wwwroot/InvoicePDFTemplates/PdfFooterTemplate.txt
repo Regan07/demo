@@ -48,15 +48,15 @@
             <table align="center" border="0" cellpadding="4" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style {{hide-element}}" height="20px" width="100%">
                 <tbody>
                   <tr width="100%">
-                  <td width="20%"><b>Forfallsdato:</b></td>
+                  <td width="20%"><b>{{dueDate}}:</b></td>
                   <td width="20%">{{due_date}}</td>
                   <td width="20%"><b>Konto:</b></td>
                   <td width="20%">{{account_number}}</td>
                   </tr>
                   <tr width="100%">
-                  <td width="20%"><b>Fakturabeløp:</b></td>
+                  <td width="20%"><b>{{invoiceAmount}}</b></td>
                   <td width="20%">{{invoiceTotal}} NOK</td>
-                  <td width="20%" class="{{show_kid_title}}"><b>KID:</b></td>
+                  <td width="20%" class="{{show_kid_title}}"><b>{{kid}}:</b></td>
                   <td width="20%" class="{{show_kid}}">{{kidNumber}}</td>
                   </tr>
               </tbody>
@@ -64,9 +64,9 @@
             <table align="center" border="0" cellpadding="1" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style" width="100%">
                 <tbody>
                     <tr width="100%" >
-                    <td width="20%"><b>Besøksadresse:</b></td>
-                    <td width="20%"><b>Postadresse:</b></td>
-                    <td width="20%"><b>Telefonnummer:</b></td>
+                    <td width="20%"><b>{{visitingAddress}}</b></td>
+                    <td width="20%"><b>{{postalAddress}}</b></td>
+                    <td width="20%"><b>{{telephoneNumber}}</b></td>
                     <td width="20%">{{phone}}</td>
                     </tr>
                     <tr width="100%">
@@ -74,11 +74,11 @@
                     <td width="20%" style="white-space: pre-line;" rowspan="4">{{post_address}}</td>
                     </tr>
                     <tr width="100%">
-                    <td width="20%"><b>E-post:</b></td>
+                    <td width="20%"><b>{{emailLabel}}:</b></td>
                     <td width="20%">{{email}}</td>
                     </tr>
                     <tr width="100%">
-                    <td width="20%"><b>Org.nr:</b></td>
+                    <td width="20%"><b>{{orgNumber}}:</b></td>
                     <td width="20%">{{organization_number}}</td>
                     </tr>
 			    </tbody>
