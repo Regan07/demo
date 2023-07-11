@@ -1134,18 +1134,15 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             //Name
-                            var value = cells[$"C{row}"].Text;
-                            model.Name = value;
+                            model.Name = cells[$"C{row}"].Text;
                         }
                         {
                             //Shortname
-                            var value = cells[$"D{row}"].Text;
-                            model.ShortName = value;
+                            model.ShortName = cells[$"D{row}"].Text;
                         }
                         {
                             //Type
-                            var value = cells[$"E{row}"].Text;
-                            model.Type = value;
+                            model.Type = cells[$"E{row}"].Text;
                         }
                         {
                             //ProductGroupName
@@ -1183,68 +1180,23 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             //CostPrice
-                            var value = cells[$"J{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.CostPrice = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.CostPrice = parsedValue;
-                            }
+                            model.CostPrice = CommonHelper.ParseStringToDecimal(cells[$"J{row}"].Text);
                         }
                         {
                             // GrosMargin
-                            var value = cells[$"K{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.GrosMargin = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.GrosMargin = parsedValue;
-                            }
+                            model.GrosMargin = CommonHelper.ParseStringToDecimal(cells[$"K{row}"].Text);
                         }
                         {
                             // SalesPrice   
-                            var value = cells[$"L{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.SalesPrice = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.SalesPrice = parsedValue;
-                            }
+                            model.SalesPrice = CommonHelper.ParseStringToDecimal(cells[$"L{row}"].Text);
                         }
                         {
                             // Sales Inc VAT   
-                            var value = cells[$"M{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.SalesPriceIncVat = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.SalesPriceIncVat = parsedValue;
-                            }
+                            model.SalesPriceIncVat = CommonHelper.ParseStringToDecimal(cells[$"M{row}"].Text);
                         }
                         {
                             // BasePrice   
-                            var value = cells[$"N{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.BasePrice = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.BasePrice = parsedValue;
-                            }
+                            model.BasePrice = CommonHelper.ParseStringToDecimal(cells[$"N{row}"].Text);
                         }
                         {
                             //PriceValidFrom
@@ -1290,198 +1242,63 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             // Avaliable
-                            var value = cells[$"R{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Available = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.Available = parsedValue;
-                            }
+                            model.Available = CommonHelper.ParseStringToDecimal(cells[$"R{row}"].Text);
                         }
                         {
                             // MinStock
-                            var value = cells[$"S{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.MinStock = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.MinStock = parsedValue;
-                            }
+                            model.MinStock = CommonHelper.ParseStringToDecimal(cells[$"S{row}"].Text);
                         }
                         {
                             //OrderQty
-                            var value = cells[$"T{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.OrderQty = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.OrderQty = parsedValue;
-                            }
+                            model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"T{row}"].Text);
                         }
                         {
                             //Length
-                            var value = cells[$"U{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Length = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.Length = parsedValue;
-                            }
+                            model.Length = CommonHelper.ParseStringToDecimal(cells[$"U{row}"].Text);
                         }
                         {
                             //Width
-                            var value = cells[$"V{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Width = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.Width = parsedValue;
-                            }
+                            model.Width = CommonHelper.ParseStringToDecimal(cells[$"V{row}"].Text);
                         }
                         {
                             //Thickness
-                            var value = cells[$"W{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Thickness = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.Thickness = parsedValue;
-                            }
+                            model.Thickness = CommonHelper.ParseStringToDecimal(cells[$"W{row}"].Text);
                         }
                         {
                             // Weight
-                            var value = cells[$"X{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Weight = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.Weight = parsedValue;
-                            }
+                            model.Weight = CommonHelper.ParseStringToDecimal(cells[$"X{row}"].Text);
                         }
                         {
                             //Radius
-                            var value = cells[$"Y{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Radius = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.Radius = parsedValue;
-                            }
+                            model.Radius = CommonHelper.ParseStringToDecimal(cells[$"Y{row}"].Text);
                         }
                         {
                             //Area
-                            var value = cells[$"Z{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.Area = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.Area = parsedValue;
-                            }
+                            model.Area = CommonHelper.ParseStringToDecimal(cells[$"Z{row}"].Text);
                         }
                         {
                             //MinLength
-                            var value = cells[$"AA{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.MinLength = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.MinLength = parsedValue;
-                            }
+                            model.MinLength = CommonHelper.ParseStringToDecimal(cells[$"AA{row}"].Text);
                         }
                         {
                             //MinWidth
-                            var value = cells[$"AB{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.MinWidth = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.MinWidth = parsedValue;
-                            }
+                            model.MinWidth = CommonHelper.ParseStringToDecimal(cells[$"AB{row}"].Text);
                         }
                         {
                             //MinThickness
-                            var value = cells[$"AC{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.MinThickness = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.MinThickness = parsedValue;
-                            }
+                            model.MinThickness = CommonHelper.ParseStringToDecimal(cells[$"AC{row}"].Text);
                         }
                         {
                             //MaxLength
-                            var value = cells[$"AD{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.MaxLength = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.MaxLength = parsedValue;
-                            }
+                            model.MaxLength = CommonHelper.ParseStringToDecimal(cells[$"AD{row}"].Text);
                         }
                         {
                             //MaxWidth
-                            var value = cells[$"AE{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.MaxWidth = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.MaxWidth = parsedValue;
-                            }
+                            model.MaxWidth = CommonHelper.ParseStringToDecimal(cells[$"AE{row}"].Text);
                         }
                         {
                             //MaxThickness
-                            var value = cells[$"AF{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.MaxThickness = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.MaxThickness = parsedValue;
-                            }
+                            model.MaxThickness = CommonHelper.ParseStringToDecimal(cells[$"AF{row}"].Text);
                         }
                         // Main Supplier Import
                         ProductSupplier supplier = new ProductSupplier();
@@ -1503,78 +1320,36 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             //ArticleNumber
-                            var value = cells[$"AH{row}"].Text;
-                            supplier.ArticleNumber = value;
+                            supplier.ArticleNumber = cells[$"AH{row}"].Text;
                         }
                         {
                             //ArticleName
-                            var value = cells[$"AI{row}"].Text;
-                            supplier.ArticleName = value;
+                            supplier.ArticleName = cells[$"AI{row}"].Text;
                         }
                         {
                             //SupplierPrice
-                            var value = cells[$"AJ{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                supplier.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                supplier.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
-                            }
+                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AJ{row}"].Text);
+                            supplier.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                         }
                         {
                             //SupplierDiscount
-                            var value = cells[$"AK{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                supplier.SupplierDiscount = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                supplier.SupplierDiscount = parsedValue;
-                            }
+                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AK{row}"].Text);
+                            supplier.SupplierDiscount = parsedValue;
                         }
                         {
                             //Discounted
-                            var value = cells[$"AL{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                supplier.Discounted = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                supplier.Discounted = parsedValue;
-                            }
+                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AL{row}"].Text);
+                            supplier.Discounted = parsedValue;
                         }
                         {
                             //ShipmentAddon
-                            var value = cells[$"AM{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                supplier.ShipmentAddon = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                supplier.ShipmentAddon = parsedValue;
-                            }
+                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AM{row}"].Text);
+                            supplier.ShipmentAddon = parsedValue;
                         }
                         {
                             //Other
-                            var value = cells[$"AN{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                supplier.Other = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                supplier.Other = parsedValue;
-                            }
+                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AN{row}"].Text);
+                            supplier.Other = parsedValue;
                         }
                         {
                             //CurrencyId
@@ -1592,29 +1367,11 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             //Supplier.RealCost
-                            var value = cells[$"AP{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                supplier.RealCost = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                supplier.RealCost = parsedValue;
-                            }
+                            supplier.RealCost = CommonHelper.ParseStringToDecimal(cells[$"AP{row}"].Text);
                         }
                         {
                             //Supplier.RealCostNOK
-                            var value = cells[$"AQ{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                supplier.RealCostNOK = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                supplier.RealCostNOK = parsedValue;
-                            }
+                            supplier.RealCostNOK = CommonHelper.ParseStringToDecimal(cells[$"AQ{row}"].Text);
                         }
                         {
                             //Supplier unit name
@@ -1631,130 +1388,47 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
-                            /*int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                var unitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == model.Id && x.UnitId == parsedValue);
-                                if (unitMatrixObj != null)
-                                {
-                                    supplier.UnitId = unitMatrixObj.Id;
-                                }
-                            }*/
-                        }
-                        /* Alternate Part number 1 */
-                        {
-                            var value = cells[$"BA{row}"].Text;
-                            supplier.AlternativeProductNumber_1 = value;
-                        }
-                        /* Alternate Part number 2 */
-                        {
-                            var value = cells[$"BB{row}"].Text;
-                            supplier.AlternativeProductNumber_2 = value;
                         }
                         {
                             //StockItem
-                            var value = cells[$"AS{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.StockItem = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.StockItem = parsedIntValue == 1;
-                            }
+                            model.StockItem = CommonHelper.ParseStringToBoolean(cells[$"AS{row}"].Text);
                         }
                         {
                             //InventoryItem
-                            var value = cells[$"AT{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.InventoryItem = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.InventoryItem = parsedIntValue == 1;
-                            }
+                            model.InventoryItem = CommonHelper.ParseStringToBoolean(cells[$"AT{row}"].Text);
                         }
                         {
                             //CertificateRequired
-                            var value = cells[$"AU{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.CertificateRequired = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.CertificateRequired = parsedIntValue == 1;
-                            }
+                            model.CertificateRequired = CommonHelper.ParseStringToBoolean(cells[$"AU{row}"].Text);
                         }
                         {
                             //IsPackage
-                            var value = cells[$"AV{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.IsPackage = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.IsPackage = parsedIntValue == 1;
-                            }
+                            model.IsPackage = CommonHelper.ParseStringToBoolean(cells[$"AV{row}"].Text);
                         }
                         {
                             //BatchRequired
-                            var value = cells[$"AW{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.BatchRequired = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.BatchRequired = parsedIntValue == 1;
-                            }
+                            model.BatchRequired = CommonHelper.ParseStringToBoolean(cells[$"AW{row}"].Text);
                         }
                         {
                             //IsActive
-                            var value = cells[$"AX{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.IsActive = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.IsActive = parsedIntValue == 1;
-                            }
+                            model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"AX{row}"].Text);
                         }
                         {
                             //Barcode
-                            var value = cells[$"AY{row}"].Text;
-                            model.Barcode = value;
+                            model.Barcode = cells[$"AY{row}"].Text;
                         }
                         {
                             //Open Structure
-                            var value = cells[$"AZ{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.OpenStructure = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.OpenStructure = parsedIntValue == 1;
-                            }
+                            model.OpenStructure = CommonHelper.ParseStringToBoolean(cells[$"AZ{row}"].Text);
                         }
-
+                        {
+                            /* Alternate Part number 1 */
+                            supplier.AlternativeProductNumber_1 = cells[$"BA{row}"].Text;
+                        }
+                        {
+                            /* Alternate Part number 2 */
+                            supplier.AlternativeProductNumber_2 = cells[$"BB{row}"].Text;
+                        }
                         // Newly added from Production
                         {
                             //OperationType
@@ -1799,30 +1473,11 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             //Akonto exc.VAT
-                            var value = cells[$"BG{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                                model.AkontoValue = parsedValue;
-                            }
-                            else if (decimal.TryParse(value, NumberStyles.Any, CultureInfo.GetCultureInfo("nb-NO"), out parsedValue))
-                            {
-                                model.AkontoValue = parsedValue;
-                            }
+                            model.AkontoValue = CommonHelper.ParseStringToDecimal(cells[$"BG{row}"].Text);
                         }
                         {
                             //AvailableForChecklist
-                            var value = cells[$"BH{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.AvailableForChecklist = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.AvailableForChecklist = parsedIntValue == 1;
-                            }
+                            model.AvailableForChecklist = CommonHelper.ParseStringToBoolean(cells[$"BH{row}"].Text);
                         }
 
                         // model.IsActive = true;
