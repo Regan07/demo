@@ -45,8 +45,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ChemicalList> chemicalListTemplateRepo = new DBRepository<ChemicalList>(_configuration, templateDBName);
             IDBRepository<Customer> suppliersTemplateRepo = new DBRepository<Customer>(_configuration, templateDBName);
 
-            IDBRepository<SystemLastNumber> systemLastNumberRepo = new DBRepository<SystemLastNumber>(_configuration, templateDBName);
-
             IDBRepository<ChemicalList> chemicalListTargetRepo = new DBRepository<ChemicalList>(_configuration, targetDBName);
             IDBRepository<Customer> suppliersTargetRepo = new DBRepository<Customer>(_configuration, targetDBName);
             IDBRepository<EnabledIntegration> _enabledIntegrationsRepository = new DBRepository<EnabledIntegration>(_configuration, targetDBName);
