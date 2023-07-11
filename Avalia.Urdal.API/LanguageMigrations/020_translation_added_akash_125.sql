@@ -1413,3 +1413,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashb
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboardWidget', N'totalOfferValueCreatedThisYear', N'Total offer value created this year', N'Total offer value created this year', N'Total offer value created this year', N'Total offer value created this year')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'products' AND [Key] = 'importAndAdjustStock')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'products', N'importAndAdjustStock', N'Import & adjust stock', N'Import & adjust stock', N'Import & adjust stock', N'Import & adjust stock')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'continue')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'continue', N'Continue', N'Continue', N'Continue', N'Continue')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'products' AND [Key] = 'notSyncedWith')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'products', N'notSyncedWith', N'Not synced with', N'Not synced with', N'Not synced with', N'Not synced with')
+END;

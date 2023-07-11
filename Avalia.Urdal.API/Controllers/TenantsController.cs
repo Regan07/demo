@@ -169,6 +169,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("execute_migrations")]
+        public async Task<ActionResult<bool>> ExecuteAllMigrations([FromServices] ITenantServices tenantServices)
+        {
+            var tenants = await _dBRepository.GetAll();
+
+            foreach (var tenant in tenants)
+            {
+                await Task.Run(() => tenantServices.ExecuteMigrations(tenant.DBName));
+            }
+
+            return true;
+        }
+
+        [HttpPost]
         [Route("copy_all_checklists_to_another_tenant")]
         public async Task<ActionResult<bool>> CopyAllChecklistsToAnotherTenant(
             [FromServices] IChecklistApiServices checklistApiServices,

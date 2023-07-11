@@ -48,6 +48,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly ICurrencyServices _currencyServices;
+        private readonly IStockServices _stockServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -65,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             IConfiguration configuration,
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
+            IStockServices stockServices,
             ICurrencyServices currencyServices)
         {
             _dBRepository = dBRepository;
@@ -84,6 +86,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyRepository = currencyRepository;
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
+            _stockServices = stockServices;
         }
 
         [HttpGet]
@@ -185,8 +188,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Expense> expenseRepo,
+            [FromServices] IDBRepository<Warehouse> warehousesRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            [FromServices] IWarehouseServices warehouseServices,
             [FromServices] IDBRepository<ExpenseHistory> expenseHistoryRepo,
-            int id, [FromBody] List<OrderProduct> list)
+            int id, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
             string tempStoragePath = CommonHelper.GetTempFolderPath();
@@ -250,7 +257,71 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
+                
+                // 
+                if (adjustStockFromSupplierInvoice)
+                {
+                    var allWarehouses = await warehousesRepository.GetAll();
+                    var allWarehouseLocations = await warehouseLocationRepository.GetAll();
+                    var adjustmentProducts = new List<OrderProduct>();
+                    foreach (var orderProduct in list)
+                    {
+                        if (orderProduct.ProductId != null && orderProduct.ProductId > 0)
+                        {
+                            var orderProductWithWarehouse = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+                            orderProduct.WarehouseId = orderProductWithWarehouse.WarehouseId;
+                            orderProduct.LocationId = orderProduct.LocationId;
+
+                            if (orderProduct.WarehouseId != null && orderProduct.WarehouseId > 0 && orderProduct.LocationId != null && orderProduct.LocationId > 0)
+                            {
+                                adjustmentProducts.Add(orderProduct);
+                            }
+                        }
+                    }
+
+                    if (adjustmentProducts.Count > 0)
+                    {
+                        var adjustmentProductsGroupedByWarehouse = adjustmentProducts.GroupBy(x => x.WarehouseId);
+                        foreach (var item in adjustmentProductsGroupedByWarehouse)
+                        {
+                            var warehouseId = item.FirstOrDefault().WarehouseId;
+                            var warehouseOrderProducts = item.ToList();
+
+                            var warehouseOrder = new WarehouseOrder();
+                            warehouseOrder.WarehouseId = warehouseId ?? 0;
+                            warehouseOrder.Type = Constants.ORDER_TYPE_ADJUSTMENT;
+                            warehouseOrder.OrderDate = DateTime.Now;
+                            warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+                            warehouseOrder.Status = Constants.ORDER_STATE_IN_PROGRESS;
+                            
+                            warehouseOrder.UpdatedBy = _authServices.GetUserId();
+                            warehouseOrder.UpdatedOn = DateTime.Now;
+                            warehouseOrder.Number = await warehouseServices.GetOrderNumber();
+                            var newObj = await warehouseOrderRepository.Add(warehouseOrder);
+
+
+                            var warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
+                            foreach (var orderProduct in warehouseOrderProducts)
+                            {
+                                var warehouseOrderItem = new WarehouseOrderItemSaveModel();
+                                warehouseOrderItem.ProductId = orderProduct.ProductId ?? 0;
+                                warehouseOrderItem.Qty = orderProduct.Qty;
+                                warehouseOrderItem.ReceivedQty = orderProduct.Qty;
+                                
+                                warehouseOrderItem.AdjustOrder = new WarehouseAdjustOrder();
+                                warehouseOrderItem.AdjustOrder.LocationId = orderProduct.LocationId ?? 0;
+
+                                warehouseOrderItems.Add(warehouseOrderItem);
+                            }
+
+                            await _stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, true);
+                        }
+                    }
+                }
+
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
+
+
                 if (list.Count > 0)
                 {
                     int expenseId = list[0].ExpenseId ?? 0;

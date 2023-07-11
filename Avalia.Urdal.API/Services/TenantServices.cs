@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Services
             var newObj = await _tenantsRepository.Add(tenant);
 
             //create the DB
-            await Task.Run(() => createTheTenantDB(tenant.DBName));
+            await Task.Run(() => ExecuteMigrations(tenant.DBName));
 
             //enable integrations
             if (model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
@@ -97,7 +97,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        private void createTheTenantDB(string dbName)
+        public void ExecuteMigrations(string dbName)
         {
             string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "Migrations");
 
