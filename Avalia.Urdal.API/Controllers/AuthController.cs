@@ -5,7 +5,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services.UserAccess;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;

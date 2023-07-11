@@ -8,7 +8,7 @@ using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.Calendar
+namespace Avalia.Urdal.API.Services
 {
     public class CalendarServices : ICalendarServices
     {

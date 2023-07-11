@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ChemicalList> chemicalListTemplateRepo = new DBRepository<ChemicalList>(_configuration, templateDBName);
             IDBRepository<Customer> suppliersTemplateRepo = new DBRepository<Customer>(_configuration, templateDBName);
 
+            IDBRepository<SystemLastNumber> systemLastNumberRepo = new DBRepository<SystemLastNumber>(_configuration, templateDBName);
 
             IDBRepository<ChemicalList> chemicalListTargetRepo = new DBRepository<ChemicalList>(_configuration, targetDBName);
             IDBRepository<Customer> suppliersTargetRepo = new DBRepository<Customer>(_configuration, targetDBName);
@@ -62,6 +63,7 @@ namespace Avalia.Urdal.API.Services
             var allSuppliersFromTargetDBEnum = await suppliersTargetRepo.GetAll();
 
             var allSuppliersFromTargetDB = allSuppliersFromTargetDBEnum.ToList();
+
 
             var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
             List<string> _enabledIntegrations = new List<string>();

@@ -12,7 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.Customers
+namespace Avalia.Urdal.API.Services
 {
     public class CustomerService : ICustomerService
     {
