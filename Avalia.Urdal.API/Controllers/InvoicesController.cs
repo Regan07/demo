@@ -658,7 +658,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
            
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName);
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, htmlContent.Locale);
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
             var orderChecklists = await orderChecklistRepository.GetAll();
@@ -771,7 +771,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderRentalApproval> orderRentalApprovalRepository,
             [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentRepository,
             [FromServices] IDBRepository<OrderOverview> orderOverviewRepository,
-            [FromServices] IAuthServices authServices)
+            [FromServices] IAuthServices authServices, string locale)
         {
             var allRentalApprovals = await orderRentalApprovalRepository.GetAll();
             var rentalApprovalObj = allRentalApprovals.FirstOrDefault(x => x.Id == rental_approval_id);
@@ -807,7 +807,7 @@ namespace Avalia.Urdal.API.Controllers
             var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems);
             string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
 
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName);
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName, locale);
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
@@ -862,7 +862,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName);
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, htmlContent.Locale);
 
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
