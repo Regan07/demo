@@ -827,6 +827,7 @@ namespace Avalia.Urdal.API.Services
             var currencyHistories = await _currencyManipulations.GetAll();
             var allUnitMatrices = await _unitMatrixRepository.GetAll();
             var userId = _authServices.GetUserId();
+            var defaultUnitId = await getDefaultUnit();
             foreach (var productWithSupplier in productsWithSupliers)
             {
                 var product = productWithSupplier.product;
@@ -858,7 +859,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     else
                     {
-                        existingObj.UnitId = await getDefaultUnit();
+                        existingObj.UnitId = defaultUnitId;
                     }
                     existingObj.HS = string.IsNullOrEmpty(product.HS) ? existingObj.HS : product.HS;
                     existingObj.COO = string.IsNullOrEmpty(product.COO) ? existingObj.COO : product.COO;
@@ -1121,12 +1122,7 @@ namespace Avalia.Urdal.API.Services
                         Product model = new Product();
                         {
                             //Id
-                            var value = Id;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                model.Id = parsedValue;
-                            }
+                            model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
                         }
                         {
                             //Number
