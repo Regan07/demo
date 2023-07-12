@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -7,12 +9,14 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
+using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -24,9 +28,16 @@ namespace Avalia.Urdal.API.Controllers
     public class LeadsController : Controller
     {
         private readonly IDBRepository<Lead> _commonManipulations;
-        public LeadsController(IDBRepository<Lead> commonManipulations)
+        private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
+        private readonly IAuthServices _authServices;
+
+        public LeadsController(IDBRepository<Lead> commonManipulations,
+            IDBRepository<LeadHistory> leadHistoryRepo,
+            IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
+            _leadHistoryRepo = leadHistoryRepo;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -61,8 +72,52 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Lead>> Post(Lead obj)
         {
+            if (obj != null)
+            {
+                obj.CreatedOn = DateTime.Now;
+                obj.CreatedBy = _authServices.GetUserId();
+                obj.UpdatedOn = DateTime.Now;
+                obj.UpdatedBy = _authServices.GetUserId();
+            }
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
+        }
+
+        [HttpGet("get_history/{id}")]
+        public async Task<ActionResult<List<LeadHistoryWrapper>>> GetHistoryForLead(int id,
+            [FromServices] IDBRepository<LeadHistory> _leadHistoryRepo,
+            [FromServices] IDBRepository<LeadStatus> _leadStatusRepo,
+            [FromServices] IDBRepository<User> _usersRepo)
+        {
+            if (id > 0)
+            {
+                var alUsers = await _usersRepo.GetAll();
+                var allStatus = await _leadStatusRepo.GetAll();
+                List<LeadHistoryWrapper> leadHistories = new List<LeadHistoryWrapper>();
+                var lists = await _leadHistoryRepo.GetMultiple(x => x.LeadId == id);
+                if (lists != null)
+                {
+                    foreach (var obj in lists)
+                    {
+                        LeadHistoryWrapper leadHistory = new LeadHistoryWrapper();
+                        var stringObj = JsonConvert.SerializeObject(obj);
+                        leadHistory = JsonConvert.DeserializeObject<LeadHistoryWrapper>(stringObj);
+
+                        User createdBy = alUsers.FirstOrDefault(x => x.Id == obj.CreatedBy);
+                        leadHistory.CreatedByName = createdBy != null ? createdBy.Name : string.Empty;
+
+                        LeadStatus oldLeadStatus = allStatus.FirstOrDefault(x => x.Id == leadHistory.OldStatus);
+                        leadHistory.OldStatusName = oldLeadStatus != null ? oldLeadStatus.Name : string.Empty;
+
+                        LeadStatus newLeadStatus = allStatus.FirstOrDefault(x => x.Id == leadHistory.NewStatus);
+                        leadHistory.NewStatusName = newLeadStatus != null ? newLeadStatus.Name : string.Empty;
+
+                        leadHistories.Add(leadHistory);
+                    }
+                    return leadHistories;
+                }
+            }
+            return new List<LeadHistoryWrapper>();
         }
 
         [HttpPost]
@@ -146,9 +201,16 @@ namespace Avalia.Urdal.API.Controllers
                     var updateableRecords = await _commonManipulations.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
                     if (updateableRecords != null && updateableRecords.Count() > 0)
                     {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(Lead.Responsible).ToString(), bulkUpdate.ResponsibleId);
-                        await _commonManipulations.UpdateMultiple(updateableRecords.ToList(), param);
+                        foreach (var model in updateableRecords)
+                        {
+                            var param = new Dictionary<string, object>();
+                            param.Add(nameof(Lead.Responsible).ToString(), bulkUpdate.ResponsibleId);
+                            param.Add(nameof(Lead.UpdatedOn).ToString(), DateTime.Now);
+                            param.Add(nameof(Lead.UpdatedBy).ToString(), _authServices.GetUserId());
+                            var newObj = await _commonManipulations.Update(model, param);
+                            
+                            await addHistoryAsync(newObj, model);
+                        }
                     }
                 }
                 if (bulkUpdate.StatusId != 0)
@@ -157,9 +219,16 @@ namespace Avalia.Urdal.API.Controllers
                     var updateableRecords = await _commonManipulations.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
                     if (updateableRecords != null && updateableRecords.Count() > 0)
                     {
-                        var param = new Dictionary<string, object>();
-                        param.Add(nameof(Lead.Status).ToString(), bulkUpdate.StatusId);
-                        await _commonManipulations.UpdateMultiple(updateableRecords.ToList(), param);
+                        foreach (var model in updateableRecords)
+                        {
+                            var param = new Dictionary<string, object>();
+                            param.Add(nameof(Lead.Status).ToString(), bulkUpdate.StatusId);
+                            param.Add(nameof(Lead.UpdatedOn).ToString(), DateTime.Now);
+                            param.Add(nameof(Lead.UpdatedBy).ToString(), _authServices.GetUserId());
+                            var newObj = await _commonManipulations.Update(model, param);
+                            
+                            await addHistoryAsync(newObj, model);
+                        }
                     }
                 }
                 return true;
@@ -173,8 +242,17 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
+                var oldObj = CommonHelper.Clone(obj);
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                return newObj;
+
+                var updateDataModel = CommonHelper.Clone(newObj);
+                updateDataModel.UpdatedOn = DateTime.Now;
+                updateDataModel.UpdatedBy = _authServices.GetUserId();
+                await _commonManipulations.Update(updateDataModel);
+
+                await addHistoryAsync(newObj, oldObj);
+
+                return updateDataModel;
             }
             else
             {
@@ -208,6 +286,39 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private async Task<bool> addHistoryAsync(Lead newObj, Lead obj)
+        {
+            if (isStatusChanged(newObj, obj))
+            {
+                // Status is changed add History!
+                LeadHistory leadHistory = new LeadHistory();
+                leadHistory.LeadId = newObj.Id;
+                leadHistory.OldStatus = obj.Status;
+                leadHistory.NewStatus = newObj.Status;
+                leadHistory.CreatedOn = DateTime.Now;
+                leadHistory.CreatedBy = _authServices.GetUserId();
+                await _leadHistoryRepo.Add(leadHistory);
+            }
+            return true;
+        }
+
+        private bool isStatusChanged<T>(T model1, T model2)
+        {
+            Type type = typeof(T);
+            PropertyInfo[] properties = type.GetProperties();
+
+            foreach (PropertyInfo property in properties)
+            {
+                Lead toBeUpdated = (Lead)(object)model2;
+                if (property.Name == "Status")
+                {
+                    Lead savedModel = (Lead)(object)model1;
+                    return savedModel.Status != toBeUpdated.Status;
+                }
+            }
+            return false;
         }
     }
 }

@@ -1,12 +1,16 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -18,10 +22,10 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    public class NoteController : Controller
+    public class NotesController : Controller
     {
         private readonly IDBRepository<Note> _commonManipulations;
-        public NoteController(IDBRepository<Note> commonManipulations)
+        public NotesController(IDBRepository<Note> commonManipulations)
         {
             _commonManipulations = commonManipulations;
         }
@@ -56,8 +60,78 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Note>> Post(Note obj)
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<LeadNotePaginationModel>>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            LeadNotePaginationRequest paginationRequest)
         {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            int leadId = 0;
+            if (paginationRequest.LeadId > 0)
+            {
+                leadId = paginationRequest.LeadId;
+            }
+            parameters.Add("@leadId", leadId);
+            parameters.Add("@search", searchTerm);
+
+            PaginationResponse<LeadNotePaginationModel> leadPaginationResult = new PaginationResponse<LeadNotePaginationModel>();
+
+            if (length <= 0)
+            {
+                length = Int32.MaxValue;
+            }
+
+            if (length == 0)
+            {
+                length = 1; // for safety
+            }
+
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", sortOrder);
+            leadPaginationResult.items = await dBProcedureRepository.PaginateNotes(parameters);
+            leadPaginationResult.total = leadPaginationResult.items != null && leadPaginationResult.items.Count() > 0 ? (int)leadPaginationResult.items.FirstOrDefault().Total : 0;
+
+            return leadPaginationResult;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<Note>> Post(Note obj,
+            [FromServices] IAuthServices _authServices)
+        {
+            if (obj != null)
+            {
+                obj.CreatedOn = DateTime.Now;
+                obj.CreatedBy = _authServices.GetUserId();
+                obj.UpdatedOn = DateTime.Now;
+                obj.UpdatedBy = _authServices.GetUserId();
+            }
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }

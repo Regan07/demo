@@ -5211,6 +5211,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("LeadHistory", Schema = "dbo")]
+    public partial class LeadHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int LeadId { get; set; }
+        public virtual int? OldStatus { get; set; }
+        public virtual int? NewStatus { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the LeadStatus table.
     /// </summary>
     [Table("LeadStatus", Schema = "dbo")]
@@ -5254,8 +5271,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Content { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
-        public int? CreatedBy { get; set; }
-        public int? UpdatedBy { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? UpdatedBy { get; set; }
     }
 }
 

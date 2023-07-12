@@ -974,6 +974,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<LeadNotePaginationModel>> PaginateNotes(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<LeadNotePaginationModel>("P_PaginateNotes", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         #endregion WarehouseProcedures
 
         #region Production

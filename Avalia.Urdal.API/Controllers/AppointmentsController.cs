@@ -178,6 +178,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@statusIds", status);
 
+            string leads = string.Empty;
+            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
+            {
+                leads = string.Join(",", paginationRequest.LeadIds);
+            }
+            parameters.Add("@leadIds", leads);
+
             PaginationResponse<AppointmentModel> appointmentPaginationResult = new PaginationResponse<AppointmentModel>();
 
             if (length <= 0)

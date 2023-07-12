@@ -216,5 +216,11 @@ namespace Avalia.Urdal.API.Models
         public List<int> OrderIds { get; set; }
         public List<int> TypeIds { get; set; }
         public List<int> StatusIds { get; set; }
+        public List<int> LeadIds { get; set; }
+    }
+
+    public class LeadNotePaginationRequest : PaginationRequest
+    {
+        public int LeadId { get; set; }
     }
 }

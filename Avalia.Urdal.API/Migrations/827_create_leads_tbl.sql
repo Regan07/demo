@@ -123,3 +123,125 @@ BEGIN
 		offset @offset rows  
 		FETCH NEXT @limit rows only
 END
+
+GO
+
+CREATE TABLE [dbo].[LeadHistory](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[LeadId] int NOT NULL,
+	[OldStatus] [varchar](255),
+	[NewStatus] [varchar](255),
+	[Comments] [varchar](MAX),
+	[CreatedOn] datetime,
+	[CreatedBy] int
+ CONSTRAINT [PK_LeadHistory] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+GO
+
+CREATE PROCEDURE [dbo].[P_PaginateNotes]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),  
+    @order int,
+	@leadId int
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+	WITH Records AS
+    (SELECT  
+        nt.*,
+		cb.Name as CreatedByName,
+		ub.Name as UpdatedByName,
+		count(nt.Id) over() as Total
+        FROM [Note] AS nt
+		LEFT JOIN [User] AS cb On cb.Id = nt.CreatedBy
+		LEFT JOIN [User] AS ub On ub.Id = nt.UpdatedBy
+		WHERE @leadId = 0 OR @leadId = nt.LeadId)
+	
+	SELECT *  From Records
+	Order by Records.UpdatedOn DESC
+	offset @offset rows  
+	FETCH NEXT @limit rows only
+END
+
+GO
+
+ALTER   PROCEDURE [dbo].[P_PaginateAppointments]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),  
+    @order int,
+	@leadIds varchar(max),
+	@orderIds varchar(max),
+	@typeIds varchar(max),
+	@statusIds varchar(MAX)
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+	WITH Records AS
+    (SELECT  
+        ap.*,
+		[Customer].Name AS Customer_Name,
+		ct.Name as TypeName,
+		ct.ShortName as TypeShortName,
+		cs.Name as StatusName,
+		cs.ShortName as StatusShortName,
+		count(ap.Id) over() as Total,
+		IIF(@statusIds = '', 0, ct.Id) AS StatusFilter,
+		IIF(@typeIds = '', 0, cs.Id) AS TypeFilter,
+		IIF(@orderIds = '', 0, o.Id) AS OrderFilter,
+		IIF(@leadIds = '', 0, [Lead].Id) AS LeadFilter
+        FROM Appointment AS ap
+		LEFT JOIN [Order] AS o On o.Id = ap.OrderId
+		LEFT JOIN [Customer] On Customer.Id = o.CustomerId
+		LEFT JOIN [Lead] On [Lead].Id = ap.LeadId
+		LEFT JOIN CalendarMeetingType AS ct On ct.Id = ap.[Type]
+		LEFT JOIN CalendarMeetingState AS cs On cs.Id = ap.[Status])
+	
+	SELECT *  From Records WHERE
+		(StatusFilter IN (SELECT * FROM [dbo].SplitString(@statusIds, ','))) 
+		AND
+		(TypeFilter IN (SELECT * FROM [dbo].SplitString(@typeIds, ','))) 
+		AND
+		(OrderFilter IN (SELECT * FROM [dbo].SplitString(@orderIds, ',')))
+		AND
+		(LeadFilter IN (SELECT * FROM [dbo].SplitString(@leadIds, ','))) 
+		AND
+		( 
+			Id LIKE '%'+@search+'%'
+			OR Name LIKE '%'+@search+'%'
+			OR StartDate LIKE '%'+@search+'%'
+			OR Email LIKE '%'+@search+'%'
+			OR Customer_Name LIKE '%'+@search+'%'
+		)
+		ORDER BY  
+		CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN Id END ASC,  
+		CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN Id END DESC,  
+		CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN Name END ASC,  
+		CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN Name END DESC,
+		CASE WHEN @sortcolumn = 'startdate' AND @order = 0 THEN StartDate END ASC,  
+		CASE WHEN @sortcolumn = 'startdate' AND @order = 1 THEN StartDate END DESC, 
+		CASE WHEN @sortcolumn = 'startat' AND @order = 0 THEN StartAt END ASC,  
+		CASE WHEN @sortcolumn = 'startat' AND @order = 1 THEN StartAt END DESC, 
+		CASE WHEN @sortcolumn = 'endat' AND @order = 0 THEN EndAt END ASC,  
+		CASE WHEN @sortcolumn = 'endat' AND @order = 1 THEN EndAt END DESC, 
+		CASE WHEN @sortcolumn = 'email' AND @order = 0 THEN Email END ASC,  
+		CASE WHEN @sortcolumn = 'email' AND @order = 1 THEN Email END DESC,
+		CASE WHEN @sortcolumn = 'customer_name' AND @order = 0 THEN Customer_Name END ASC,  
+		CASE WHEN @sortcolumn = 'customer_name' AND @order = 1 THEN Customer_Name END DESC
+		offset @offset rows  
+		FETCH NEXT @limit rows only
+END
