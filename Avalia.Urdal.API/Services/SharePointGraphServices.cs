@@ -569,7 +569,7 @@ namespace Avalia.Urdal.API.Services
                         sharePointProperty.Name = property;
                         if (item.ListItem.Fields.AdditionalData.ContainsKey(property))
                         {
-                            sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property];
+                            sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property].ToString();
                         }
                         sharePointItem.Properties.Add(sharePointProperty);
                     }
@@ -1491,6 +1491,181 @@ namespace Avalia.Urdal.API.Services
                 fields = allFields.Where(x => properties.Contains(x.Name)).ToList();
             }
             return fields;
+        }
+
+        public async Task<List<SharepointPermission>> GetSharingPermissionsList(string id)
+        {
+            // id = "01F3PYHQZN54HMDS53SFHJZZNX6VHO5L5Z";
+            var init = await initialize();
+
+            var permissions = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Permissions.Request().GetAsync();
+            var result = new List<SharepointPermission>();
+            if (permissions != null && permissions.CurrentPage.Count > 0)
+            {
+                foreach (var item in permissions.CurrentPage)
+                {
+                    var permissionObj = new SharepointPermission();
+                    permissionObj.Roles = (List<string>)item.Roles;
+                    permissionObj.Id = item.Id;
+                    permissionObj.HasPassword = item.HasPassword != null ? (bool)item.HasPassword : false;
+
+                    if (item.GrantedToV2 != null)
+                    {
+                        permissionObj.GrantedToV2 = new SharepointPermissionGrantedToIdentities();
+
+                        if (permissionObj.GrantedToV2.SiteUser != null)
+                        {
+                            permissionObj.GrantedToV2.SiteUser = new SharepointSiteUser()
+                            {
+                                Id = permissionObj.GrantedToV2.SiteUser.Id,
+                                LoginName = permissionObj.GrantedToV2.SiteUser.LoginName,
+                                DisplayName = permissionObj.GrantedToV2.SiteUser.DisplayName,
+                            };
+                        }
+                        if (item.GrantedToV2.User != null)
+                        {
+                            permissionObj.GrantedToV2.User = new SharePointUser()
+                            {
+                                Id = item.GrantedToV2.User.Id,
+                                Name = item.GrantedToV2.User.DisplayName
+                            };
+                        }
+
+                        if (item.GrantedToV2.SiteGroup != null)
+                        {
+                            permissionObj.GrantedToV2.SiteGroup = new SharepointSiteGroup()
+                            {
+                                Id = item.GrantedToV2.SiteGroup.Id,
+                                LoginName = item.GrantedToV2.SiteGroup.LoginName,
+                                DisplayName = item.GrantedToV2.SiteGroup.DisplayName
+                            };
+                        }
+                    }
+
+
+                    if (item.GrantedToIdentitiesV2 != null && item.GrantedToIdentitiesV2.Count() > 0)
+                    {
+                        permissionObj.GrantedToIdentitiesV2 = new List<SharepointPermissionGrantedToIdentities>();
+                        foreach (var grantedIdentity in item.GrantedToIdentitiesV2)
+                        {
+                            var model = new SharepointPermissionGrantedToIdentities();
+
+                            if (grantedIdentity.User != null)
+                            {
+                                model.User = new SharePointUser()
+                                {
+                                    Id = grantedIdentity.User.Id,
+                                    Name = grantedIdentity.User.DisplayName,
+                                    Email = string.Empty // wiil be implement
+                                };
+                            }
+                            if (grantedIdentity.SiteUser != null)
+                            {
+                                model.SiteUser = new SharepointSiteUser()
+                                {
+                                    Id = grantedIdentity.SiteUser.Id,
+                                    LoginName = grantedIdentity.SiteUser.LoginName,
+                                    DisplayName = grantedIdentity.SiteUser.DisplayName,
+                                };
+                            }
+                            if (grantedIdentity.SiteGroup != null)
+                            {
+                                model.SiteGroup = new SharepointSiteGroup()
+                                {
+                                    Id = grantedIdentity.SiteGroup.Id,
+                                    LoginName = grantedIdentity.SiteGroup.LoginName,
+                                    DisplayName = grantedIdentity.SiteGroup.DisplayName
+                                };
+                            }
+
+                            permissionObj.GrantedToIdentitiesV2.Add(model);
+                        }
+
+                    }
+                    result.Add(permissionObj);
+                }
+            }
+            return result;
+        }
+
+        public async Task<SharepointShareLinkInfoModel> GetShareableLinkInfo(string id)
+        {
+            var init = await initialize();
+
+            var result = new SharepointShareLinkInfoModel();
+            var type = "edit";
+            var scope = "organization";
+            var permission = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].CreateLink(type, scope, null, null, null).Request().PostAsync();
+            result.Permissions = await GetSharingPermissionsList(id);
+            result.SharepointId = id;
+            result.SharedUrl = permission.Link.WebUrl;
+            result.EncodedUrl = generateEncodedSharingUrl(permission.Link.WebUrl);
+            return result;
+        }
+
+        public async Task<bool> AddSharingPermission(SharepointAddPermissionModel model)
+        {
+            if (model.Recepients != null && model.Recepients.Count > 0)
+            {
+                var recipients = new List<DriveRecipient>();
+                foreach (var email in model.Recepients)
+                {
+                    recipients.Add(new DriveRecipient { Email = email });
+                }
+                if (string.IsNullOrEmpty(model.Message)) model.Message = "Here's the file that we're collaborating on.";
+
+                var requireSignIn = true; // model.RequireSignIn;
+
+                var sendInvitation = true; // model.SendInvitation;
+
+                var roles = model.Roles;
+
+                if (roles == null || roles.Count <= 0) roles = new List<string>() { "read" };
+
+                var password = model.Password;
+                var expirationDateTime = DateTime.Now.AddDays(1).ToString("yyyy-MM-ddT23:59:59Z"); // "2018-07-15T14:00:00Z"
+
+                var init = await initialize();
+
+                var test = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[model.SharepointId]
+                    .Invite(recipients, requireSignIn, roles, sendInvitation, model.Message, null, null, null)
+                    .Request()
+                    .PostAsync();
+            }
+            else
+            {
+                throw new Exception("No Recepients found...");
+            }
+            return true;
+        }
+
+        public async Task<bool> UpdateSharingPermission(SharepointUpdatePermissionModel model)
+        {
+            var init = await initialize();
+
+            var permission = new Microsoft.Graph.Permission
+            {
+                Id = model.PermissonId,
+                Roles = model.Roles // read, write
+            };
+
+            var updatedPermisssion = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[model.SharepointId].Permissions[model.PermissonId].Request().UpdateAsync(permission);
+            return true;
+        }
+
+        public async Task<bool> DeleteSharingPermission(SharepointDeletePermissionModel model)
+        {
+            var init = await initialize();
+            await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[model.SharepointId].Permissions[model.PermissonId].Request().DeleteAsync();
+            return true;
+        }
+
+        private string generateEncodedSharingUrl(string url)
+        {
+            string sharingUrl = url;
+            string base64Value = System.Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(sharingUrl));
+            string encodedUrl = "u!" + base64Value.TrimEnd('=').Replace('/', '_').Replace('+', '-');
+            return encodedUrl;
         }
 
         private SharePointFolder mapFolderToModel(DriveItem folder)

@@ -50,5 +50,11 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointField>> GetSelectedFields();
         Task<List<SharePointUser>> GetUsers();
         Task<List<SharePointSite>> GetSites();
+
+        // 
+        Task<SharepointShareLinkInfoModel> GetShareableLinkInfo(string id);
+        Task<bool> AddSharingPermission(SharepointAddPermissionModel model);
+        Task<bool> UpdateSharingPermission(SharepointUpdatePermissionModel model);
+        Task<bool> DeleteSharingPermission(SharepointDeletePermissionModel model);
     }
 }

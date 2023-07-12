@@ -1,5 +1,6 @@
 ﻿using Microsoft.Graph;
 using Microsoft.SharePoint.Client;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 
@@ -300,6 +301,109 @@ namespace Avalia.Urdal.API.Models
     {
         public int Module { get; set; }
         public List<SharePointField> Fields { get; set; }
+    }
+
+    public class SharepointAddPermissionModel
+    {
+        public string SharepointId { get; set; }
+        public List<string> Recepients { get; set; }
+        public List<string> Roles { get; set; }
+        public bool RequireSignIn { get; set; }
+        public string Message { get; set; }
+        public string Password { get; set; }
+        public bool SendInvitation { get; set; }
+        public DateTime ExpirationDateTime { get; set; }
+    }
+
+    public class SharepointUpdatePermissionModel
+    {
+        public string SharepointId { get; set; }
+        public string PermissonId { get; set; }
+        public List<string> Roles { get; set; }
+    }
+
+    public class SharepointDeletePermissionModel
+    {
+        public string SharepointId { get; set; }
+        public string PermissonId { get; set; }
+    }
+
+
+    public class SharepointShareLinkInfoModel
+    {
+        public string SharepointId { get; set; }
+        public string SharedUrl { get; set; }
+        public string EncodedUrl { get; set; }
+        public List<SharepointPermission> Permissions { get; set; }
+    }
+
+    public class SharepointPermission
+    {
+        public List<string> Roles { get; set; }
+        public string Id { get; set; }
+        public bool HasPassword { get; set; }
+        public SharepointPermissionGrantedTo GrantedTo { get; set; }
+        public SharepointPermissionGrantedToIdentities GrantedToV2 { get; set; }
+        public List<SharepointPermissionGrantedTo> GrantedToIdentities { get; set; }
+        public List<SharepointPermissionGrantedToIdentities> GrantedToIdentitiesV2 { get; set; }
+
+    }
+    public class SharepointPermissionGrantedTo
+    {
+        public SharePointUser User { get; set; }
+    }
+
+    public class SharepointPermissionGrantedToIdentities
+    {
+        public SharepointSiteUser SiteUser { get; set; }
+        public SharepointSiteGroup SiteGroup { get; set; }
+        public SharePointUser User { get; set; }
+
+    }
+
+    public class SharepointSiteUser
+    {
+        public string LoginName { get; set; }
+        public string DisplayName { get; set; }
+        public string Id { get; set; }
+        public SharePointUser User { get; set; }
+    }
+    public class SharepointSiteGroup
+    {
+        public string LoginName { get; set; }
+        public string DisplayName { get; set; }
+        public string Id { get; set; }
+    }
+
+    public class SharepointGrantPermissionModel
+    {
+        public string SharedUrl { get; set; }
+        public List<string> Recepients { get; set; }
+        public List<string> Roles { get; set; }
+    }
+
+    public class MicrosoftExceptionModel
+    {
+        public string error { get; set; }
+        public string error_description { get; set; }
+        // public List<int> error_codes { get; set; }
+        public string timestamp { get; set; }
+        public string trace_id { get; set; }
+        public string correlation_id { get; set; }
+        public string error_uri { get; set; }
+    }
+
+    [JsonObject(MemberSerialization.OptIn)]
+    public class MicrosoftAccessTokenResponse
+    {
+        [JsonProperty("expires_in")]
+        public int ExpiresIn { get; set; }
+
+        [JsonProperty("access_token")]
+        public string AccessToken { get; set; }
+
+        [JsonProperty("refresh_token")]
+        public string RefreshToken { get; set; }
     }
 
     public enum SharePointFieldType

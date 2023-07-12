@@ -129,7 +129,7 @@ namespace Avalia.Urdal.API.Controllers
                 User user = null;
                 SystemUser systemUser = null;
                 List<string> listOfDomains = null;
-                OAuthTokenResponse authResult = null;
+                MicrosoftAccessTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
@@ -539,7 +539,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 User user = null;
                 SystemUser systemUser = null;
-                OAuthTokenResponse authResult = null;
+                MicrosoftAccessTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
