@@ -13,6 +13,7 @@ namespace Avalia.Urdal.API.Models
         public string Body { get; set; }
 
         public string FromMailAddress { get; set; }
+        public string Locale { get; set; }
     }
 
     public class OrderPriceRequestShare : ShareAttachment

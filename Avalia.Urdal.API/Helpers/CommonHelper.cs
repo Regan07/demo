@@ -965,5 +965,12 @@ namespace Avalia.Urdal.API.Helpers
 
             return name;
         }
+
+        public static string FirstCharToUpper(string input)
+        {
+            var arr = input.ToCharArray();
+            arr[0] = Char.ToUpperInvariant(arr[0]);
+            return new String(arr);
+        }
     }
 }
