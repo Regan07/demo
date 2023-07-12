@@ -120,6 +120,17 @@ namespace Avalia.Urdal.API.Controllers
             return new List<LeadHistoryWrapper>();
         }
 
+        [HttpGet("has_orgnization_number/{number}")]
+        public async Task<ActionResult<bool>> IsOrgNumberExists(string number,
+            [FromServices] IDBRepository<Customer> _customerRepo)
+        {
+            if (string.IsNullOrEmpty(number)) return false;
+
+            var doeCustomerHaveOrgNumber = await _customerRepo.GetSingle(x => x.OrganizationNumber == number);
+            var doesLeadHaveOrgNumber = await _commonManipulations.GetSingle(x => x.OrganizationNumber == number);
+            return doeCustomerHaveOrgNumber != null && doesLeadHaveOrgNumber != null;
+        }
+
         [HttpPost]
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<LeadPaginationModel>>> PaginateAndFilter(
@@ -159,6 +170,9 @@ namespace Avalia.Urdal.API.Controllers
                 status = string.Join(",", paginationRequest.StatusIds.Select(x => x.ToString()));
             }
             parameters.Add("@statusIds", status);
+
+            parameters.Add("@appointmentFrom", paginationRequest.AppointmentFrom);
+            parameters.Add("@appointmentTill", paginationRequest.AppointmentTill);
 
             PaginationResponse<LeadPaginationModel> leadPaginationResult = new PaginationResponse<LeadPaginationModel>();
 
