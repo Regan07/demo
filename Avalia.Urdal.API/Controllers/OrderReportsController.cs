@@ -507,15 +507,16 @@ namespace Avalia.Urdal.API.Controllers
             // Replace Footer label with placeholders to set label from translation
             // Get translations 
             var invoicePdfFooterTranslations = await getInvoicePDFFooterTranslations(locale, translationRepository);
-            footerText = footerText.Replace("{{sender}}", invoicePdfFooterTranslations != null ? invoicePdfFooterTranslations.sender : "Avsender");
-            footerText = footerText.Replace("{{telePhone}}", invoicePdfFooterTranslations != null ? invoicePdfFooterTranslations.telePhone : "Telefon");
-            footerText = footerText.Replace("{{emailLabel}}", invoicePdfFooterTranslations != null ? invoicePdfFooterTranslations.emailLabel : "E-post");
-            footerText = footerText.Replace("{{website}}", invoicePdfFooterTranslations != null ? invoicePdfFooterTranslations.website : "Web");
-            footerText = footerText.Replace("{{orgNumber}}", invoicePdfFooterTranslations != null ? invoicePdfFooterTranslations.orgNumber : "Orgnr");
-            footerText = footerText.Replace("{{businessRegister}}", invoicePdfFooterTranslations != null ? invoicePdfFooterTranslations.businessRegister : "Foretaksregisteret");
-            footerText = footerText.Replace("{{accountNo}}", invoicePdfFooterTranslations != null ? invoicePdfFooterTranslations.accountNo : "Kontonr");
-            footerText = footerText.Replace("{{iban}}", invoicePdfFooterTranslations != null ? invoicePdfFooterTranslations.iban : "IBAN");
-            footerText = footerText.Replace("{{swift}}", invoicePdfFooterTranslations != null ? invoicePdfFooterTranslations.swift : "SWIFT");
+            footerText = footerText.Replace("{{lang_sender}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.sender != null) ? invoicePdfFooterTranslations.sender : "Avsender");
+            footerText = footerText.Replace("{{lang_telePhone}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.telePhone != null) ? invoicePdfFooterTranslations.telePhone : "Telefon");
+            footerText = footerText.Replace("{{lang_emailLabel}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.emailLabel != null) ? invoicePdfFooterTranslations.emailLabel : "E-post");
+            footerText = footerText.Replace("{{lang_website}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.website != null) ? invoicePdfFooterTranslations.website : "Web");
+            footerText = footerText.Replace("{{lang_orgNumber}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.orgNumber != null) ? invoicePdfFooterTranslations.orgNumber : "Orgnr");
+            footerText = footerText.Replace("{{lang_businessRegister}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.businessRegister != null) ? invoicePdfFooterTranslations.businessRegister : "Foretaksregisteret");
+            footerText = footerText.Replace("{{lang_accountNo}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.accountNo != null) ? invoicePdfFooterTranslations.accountNo : "Kontonr");
+            footerText = footerText.Replace("{{lang_kid}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.kid != null) ? invoicePdfFooterTranslations.kid : "KID");
+            footerText = footerText.Replace("{{lang_iban}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.iban != null) ? invoicePdfFooterTranslations.iban : "IBAN");
+            footerText = footerText.Replace("{{lang_swift}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.swift != null) ? invoicePdfFooterTranslations.swift : "SWIFT");
 
 
             PdfConvert.Convert(new PdfConversionSettings
@@ -638,6 +639,10 @@ namespace Avalia.Urdal.API.Controllers
                     object propertyValue = propertyInfo.GetValue(translatedKey);
 
                     translationValues[transation.Key] = (string)propertyValue;
+                }
+                else
+                {
+                    translationValues[transation.Key] = null;
                 }
             }
 

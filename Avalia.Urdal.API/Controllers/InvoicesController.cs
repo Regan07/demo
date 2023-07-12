@@ -441,8 +441,16 @@ namespace Avalia.Urdal.API.Controllers
             invoiceParams.InvoiceAttachments = await GetInvoiceAttachmentFile(invoiceParams.Id);
             var parameters = new DynamicParameters();
             parameters.Add("@invoice_id", invoiceParams.Id);
+
+            /* Generate invoice pdf and get filename */
+            var invoiceObj = await _dBRepository.GetById(invoiceParams.Id);
+            if (invoiceObj == null)
+            {
+                return NotFound();
+            }
+            string attachmentFileName = await GeneratePdfAndReturnFileName(invoiceObj, invoiceParams.Locale);
             string tempDir = CommonHelper.GetTempFolderPath();
-            string pdfPath = Path.Combine(tempDir, invoiceParams.Attachment_FileName);
+            string pdfPath = Path.Combine(tempDir, attachmentFileName); // This is invoice pdf filename
             if (System.IO.File.Exists(pdfPath))
             {
                 invoiceParams.AttachmentContent = await CommonHelper.ConvertFileToBase64(pdfPath);
@@ -462,7 +470,7 @@ namespace Avalia.Urdal.API.Controllers
                     result.Status = 500;
                 }
                 //update ehf count in invoice
-                var invoiceObj = await _dBRepository.GetById(invoiceParams.Id);
+                // var invoiceObj = await _dBRepository.GetById(invoiceParams.Id);
 
                 //add share activity
                 if (recordsCount.InvoiceEHF != null)
@@ -518,8 +526,15 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 actionResult.InvoiceId = invoice_id;
+                /* Generate invoice pdf and get filename */
+                var invoiceObj = await _dBRepository.GetById(invoice_id);
+                if (invoiceObj == null)
+                {
+                    return NotFound();
+                }
+                string attachmentFileName = await GeneratePdfAndReturnFileName(invoiceObj, share.Locale, is_reminder);
                 string tempDir = CommonHelper.GetTempFolderPath();
-                string filePath = tempDir + share.FileName;
+                string filePath = tempDir + attachmentFileName;
                 if (!System.IO.File.Exists(filePath))
                 {
                     actionResult.Status = 500;
@@ -549,7 +564,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     fromAddress = settingObj.From_Email;
                 }
-                var invoiceObj = await _dBRepository.GetById(invoice_id);
+                // var invoiceObj = await _dBRepository.GetById(invoice_id);
                 // Get cc contacts from customer contacts who have GetInvoiceCopy flag enabled 
                 var ccContacts = await contactsRepository.GetMultiple(x => x.Customer_Id == invoiceObj.Customer_Id && (x.GetInvoiceCopy ?? false) && !string.IsNullOrEmpty(x.Email));
                 if (ccContacts != null && ccContacts.Count() > 0)
@@ -646,7 +661,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_invoice_preview/{id}")]
-        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int id, HtmlContentModel htmlContent,
+        public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int id, string locale,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
@@ -657,8 +672,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-           
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, htmlContent.Locale);
+            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, id);
+            string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
+            if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
+            fileName += ".pdf";
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName, locale);
             var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
             var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
             var orderChecklists = await orderChecklistRepository.GetAll();
@@ -752,7 +771,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 Directory.CreateDirectory(invoidePdfpreviewFilePath);
             }
-            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + htmlContent.FileName;
+            invoidePdfpreviewFilePath = invoidePdfpreviewFilePath + fileName;
 
             if (System.IO.File.Exists(invoidePdfpreviewFilePath))
             {
@@ -948,6 +967,27 @@ namespace Avalia.Urdal.API.Controllers
                 pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
             }
 
+            return Path.GetFileName(pdfPath);
+        }
+
+        [HttpPost]
+        [Route("download_invoice_pdf/{id}")]
+        public async Task<ActionResult<string>> DownloadInvoicePdf(int id, string locale)
+        {
+            var invoiceObj = await _dBRepository.GetById(id);
+            if (invoiceObj == null)
+            {
+                return NotFound();
+            }
+            return await GeneratePdfAndReturnFileName(invoiceObj, locale);
+        }
+        private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
+        {
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, invoiceObj.Id, null, isReminderInvoice);
+            string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
+            string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
+
+            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName, locale);
             return Path.GetFileName(pdfPath);
         }
 
