@@ -972,5 +972,22 @@ namespace Avalia.Urdal.API.Helpers
             arr[0] = Char.ToUpperInvariant(arr[0]);
             return new String(arr);
         }
+        public static string CamelCaseToTitleCase(string input)
+        {
+            string result = input;
+            const string pattern = @"[A-Z][a-z]*|[a-z]+|\d+";
+            var matches = Regex.Matches(input, pattern);
+            List<string> words = new List<string>();
+            foreach (Match match in matches)
+            {
+                words.Add(match.Value.ToString().ToLower());
+            }
+            if (words != null && words.Count > 0)
+            {
+                result = string.Join(" ", words);
+                result = FirstCharToUpper(result);
+            }
+            return result;
+        }
     }
 }
