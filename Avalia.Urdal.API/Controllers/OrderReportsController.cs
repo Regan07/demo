@@ -408,7 +408,8 @@ namespace Avalia.Urdal.API.Controllers
            int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
-            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository)
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            [FromServices] IAuthServices authServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
@@ -493,6 +494,11 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International ?? string.Empty);
             footerText = footerText.Replace("{{SWIFT}}", generalSetting.Swift ?? string.Empty);
             footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(generalSetting.Standard_Invoice_Text) ? string.Empty : "bordertop");
+
+            /*Kontonr Replace for specific tenant*/
+            string domain = authServices.GetDomain();
+            footerText = footerText.Replace("{{label_Kontonr}}", domain == "processdrive" ? "Bankgiro" : "Kontonr");
+            footerText = footerText.Replace("{{label_Foretaksregisteret}}", domain == "processdrive" ? "Företagsregistret" : "Foretaksregisteret");
 
             PdfConvert.Convert(new PdfConversionSettings
             {
