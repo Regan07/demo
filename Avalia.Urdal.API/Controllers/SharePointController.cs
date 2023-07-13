@@ -902,15 +902,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        [Route("get_shareable_link/{sharepoint_id}")]
-        public async Task<ActionResult<SharepointShareLinkInfoModel>> GetShareableLink(string sharepoint_id)//file id
+        [Route("get_permissions/{sharepoint_id}")]
+        public async Task<ActionResult<List<SharepointPermission>>> GetPermissions(string sharepoint_id)//file id
         {
-            var result = await _sharePointGraphServices.GetShareableLinkInfo(sharepoint_id);
+            var result = await _sharePointGraphServices.GetPermissions(sharepoint_id);
             return result;
         }
 
         [HttpPost]
-        [Route("add_permission_to_sharelink")]
+        [Route("add_permission")]
         public async Task<ActionResult<bool>> AddSharingPermission(SharepointAddPermissionModel model)
         {
             var result = await _sharePointGraphServices.AddSharingPermission(model);
@@ -918,7 +918,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("update_permission_to_sharelink")]
+        [Route("update_permission")]
         public async Task<ActionResult<bool> > UpdateSharingPermission(SharepointUpdatePermissionModel model)
         {
             var result = await _sharePointGraphServices.UpdateSharingPermission(model);
@@ -926,7 +926,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("delete_permission_to_sharelink")]
+        [Route("delete_permission")]
         public async Task<ActionResult<bool> > DeleteSharingPermission(SharepointDeletePermissionModel model)
         {
             var result = await _sharePointGraphServices.DeleteSharingPermission(model);
