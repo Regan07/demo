@@ -174,6 +174,8 @@ namespace Avalia.Urdal.API.Models
         public string Id { get; set; }
         public string Name { get; set; }
         public string Email { get; set; }
+        public string LoginName { get; set; }
+        public string DisplayName { get; set; }
     }
 
     public class SharePointUserLookup
@@ -339,15 +341,24 @@ namespace Avalia.Urdal.API.Models
 
     public class SharepointPermission
     {
-        public List<string> Roles { get; set; }
         public string Id { get; set; }
-        public bool HasPassword { get; set; }
-        public SharepointPermissionGrantedTo GrantedTo { get; set; }
+        public string ShareId { get; set; }
+        public bool? HasPassword { get; set; }
+        public List<string> Roles { get; set; }
+        public SharepointPermissionLink Link { get; set; }
         public SharepointPermissionGrantedToIdentities GrantedToV2 { get; set; }
-        public List<SharepointPermissionGrantedTo> GrantedToIdentities { get; set; }
         public List<SharepointPermissionGrantedToIdentities> GrantedToIdentitiesV2 { get; set; }
 
     }
+
+    public class SharepointPermissionLink
+    {
+        public bool? PreventsDownload { get; set; }
+        public string Scope { get; set; }
+        public string Type { get; set; }
+        public string WebUrl { get; set; }
+    }
+
     public class SharepointPermissionGrantedTo
     {
         public SharePointUser User { get; set; }

@@ -1495,95 +1495,12 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<SharepointPermission>> GetSharingPermissionsList(string id)
         {
-            // id = "01F3PYHQZN54HMDS53SFHJZZNX6VHO5L5Z";
             var init = await initialize();
-
             var permissions = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Permissions.Request().GetAsync();
             var result = new List<SharepointPermission>();
             if (permissions != null && permissions.CurrentPage.Count > 0)
             {
-                foreach (var item in permissions.CurrentPage)
-                {
-                    var permissionObj = new SharepointPermission();
-                    permissionObj.Roles = (List<string>)item.Roles;
-                    permissionObj.Id = item.Id;
-                    permissionObj.HasPassword = item.HasPassword != null ? (bool)item.HasPassword : false;
-
-                    if (item.GrantedToV2 != null)
-                    {
-                        permissionObj.GrantedToV2 = new SharepointPermissionGrantedToIdentities();
-
-                        if (permissionObj.GrantedToV2.SiteUser != null)
-                        {
-                            permissionObj.GrantedToV2.SiteUser = new SharepointSiteUser()
-                            {
-                                Id = permissionObj.GrantedToV2.SiteUser.Id,
-                                LoginName = permissionObj.GrantedToV2.SiteUser.LoginName,
-                                DisplayName = permissionObj.GrantedToV2.SiteUser.DisplayName,
-                            };
-                        }
-                        if (item.GrantedToV2.User != null)
-                        {
-                            permissionObj.GrantedToV2.User = new SharePointUser()
-                            {
-                                Id = item.GrantedToV2.User.Id,
-                                Name = item.GrantedToV2.User.DisplayName
-                            };
-                        }
-
-                        if (item.GrantedToV2.SiteGroup != null)
-                        {
-                            permissionObj.GrantedToV2.SiteGroup = new SharepointSiteGroup()
-                            {
-                                Id = item.GrantedToV2.SiteGroup.Id,
-                                LoginName = item.GrantedToV2.SiteGroup.LoginName,
-                                DisplayName = item.GrantedToV2.SiteGroup.DisplayName
-                            };
-                        }
-                    }
-
-
-                    if (item.GrantedToIdentitiesV2 != null && item.GrantedToIdentitiesV2.Count() > 0)
-                    {
-                        permissionObj.GrantedToIdentitiesV2 = new List<SharepointPermissionGrantedToIdentities>();
-                        foreach (var grantedIdentity in item.GrantedToIdentitiesV2)
-                        {
-                            var model = new SharepointPermissionGrantedToIdentities();
-
-                            if (grantedIdentity.User != null)
-                            {
-                                model.User = new SharePointUser()
-                                {
-                                    Id = grantedIdentity.User.Id,
-                                    Name = grantedIdentity.User.DisplayName,
-                                    Email = string.Empty // wiil be implement
-                                };
-                            }
-                            if (grantedIdentity.SiteUser != null)
-                            {
-                                model.SiteUser = new SharepointSiteUser()
-                                {
-                                    Id = grantedIdentity.SiteUser.Id,
-                                    LoginName = grantedIdentity.SiteUser.LoginName,
-                                    DisplayName = grantedIdentity.SiteUser.DisplayName,
-                                };
-                            }
-                            if (grantedIdentity.SiteGroup != null)
-                            {
-                                model.SiteGroup = new SharepointSiteGroup()
-                                {
-                                    Id = grantedIdentity.SiteGroup.Id,
-                                    LoginName = grantedIdentity.SiteGroup.LoginName,
-                                    DisplayName = grantedIdentity.SiteGroup.DisplayName
-                                };
-                            }
-
-                            permissionObj.GrantedToIdentitiesV2.Add(model);
-                        }
-
-                    }
-                    result.Add(permissionObj);
-                }
+                result = JsonConvert.DeserializeObject<List<SharepointPermission>>(JsonConvert.SerializeObject(permissions.CurrentPage));
             }
             return result;
         }
