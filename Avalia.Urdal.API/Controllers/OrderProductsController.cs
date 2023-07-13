@@ -831,10 +831,10 @@ namespace Avalia.Urdal.API.Controllers
                             db = db + dbVal;
                             qty = qty + qtyVal;
                         }
-                        reportPerProduct.UsedQty = (float)qty;
-                        reportPerProduct.Cost = (float)costPrice;
-                        reportPerProduct.Sale_Price = (float)salePrice;
-                        reportPerProduct.Db = (float)db;
+                        reportPerProduct.UsedQty = qty;
+                        reportPerProduct.Cost = costPrice;
+                        reportPerProduct.Sale_Price = salePrice;
+                        reportPerProduct.Db = db;
 
                         resultPerEmployee.Products.Add(reportPerProduct);
                     }

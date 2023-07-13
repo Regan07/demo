@@ -23,10 +23,10 @@ namespace Avalia.Urdal.API.Models
         public string EmployeeName { get; set; }
         public int EmployeeId { get; set; }
         public List<ProductUsageReportPerProduct> Products { get; set; }
-        public float TotalQty { get; set; }
-        public float TotalCost { get; set; }
-        public float TotalSalePrice { get; set; }
-        public float TotalDb { get; set; }
+        public decimal TotalQty { get; set; }
+        public decimal TotalCost { get; set; }
+        public decimal TotalSalePrice { get; set; }
+        public decimal TotalDb { get; set; }
     }
 
     public class ProductUsageReportPerProduct
@@ -34,10 +34,10 @@ namespace Avalia.Urdal.API.Models
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public string ProductType { get; set; }
-        public float UsedQty { get; set; }
-        public float? Cost { get; set; }
-        public float? Sale_Price { get; set; }
-        public float? Db { get; set; }
+        public decimal UsedQty { get; set; }
+        public decimal? Cost { get; set; }
+        public decimal? Sale_Price { get; set; }
+        public decimal? Db { get; set; }
         public int EmployeeId { get; set; }
     }
 
