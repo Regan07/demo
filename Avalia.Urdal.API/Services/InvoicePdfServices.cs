@@ -437,7 +437,7 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{vat}}", generalSetting.VAT);
             footerText = footerText.Replace("{{account_number}}", generalSetting.Financial_Payment_Identifier);
             footerText = footerText.Replace("{{due_date}}", dueDate);
-            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value) : "");
+            footerText = footerText.Replace("{{invoiceTotal}}", invoiceObj.Grand_Total != null ? CommonHelper.FormatNumberToNorwegianFormat((double)invoiceObj.Grand_Total.Value, true) : "");
             if (systemConfig.DontGenerateKidInInvoice == true)
             {
                 footerText = footerText.Replace("{{kidNumber}}", "");
@@ -655,7 +655,6 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "customer", SectionKey = "customer", Key = "customer" });
             translations.Add(new InvoiceReportTranslatons() { Property = "your_ref", SectionKey = "invoice", Key = "yourReference" });
             translations.Add(new InvoiceReportTranslatons() { Property = "invoiced_date", SectionKey = "invoice", Key = "invoicedDate" });
-            translations.Add(new InvoiceReportTranslatons() { Property = "due_date", SectionKey = "invoice", Key = "duedate" });
             translations.Add(new InvoiceReportTranslatons() { Property = "invoice_num", SectionKey = "invoice", Key = "invoiceNumber" });
             translations.Add(new InvoiceReportTranslatons() { Property = "acc_no", SectionKey = "settings", Key = "accountNo" });
             translations.Add(new InvoiceReportTranslatons() { Property = "referencecomment", SectionKey = "invoice", Key = "reference" });
@@ -672,7 +671,7 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "invoiceInformation", SectionKey = "reports", Key = "invoiceInformation" });
             translations.Add(new InvoiceReportTranslatons() { Property = "kid", SectionKey = "reports", Key = "kid" });
             translations.Add(new InvoiceReportTranslatons() { Property = "bankAccount", SectionKey = "reports", Key = "bankAccount" });
-            translations.Add(new InvoiceReportTranslatons() { Property = "dueDate", SectionKey = "reports", Key = "dueDate" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "dueDate", SectionKey = "invoicePdf", Key = "dueDate" });
             translations.Add(new InvoiceReportTranslatons() { Property = "amount", SectionKey = "reports", Key = "amount" });
             translations.Add(new InvoiceReportTranslatons() { Property = "billingInformation", SectionKey = "reports", Key = "billingInformation" });
             translations.Add(new InvoiceReportTranslatons() { Property = "vatRate", SectionKey = "reports", Key = "vatRate" });
@@ -685,6 +684,9 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { Property = "project", SectionKey = "invoice", Key = "project" });
             translations.Add(new InvoiceReportTranslatons() { Property = "reminder_date", SectionKey = "invoice", Key = "reminderDate" });
             translations.Add(new InvoiceReportTranslatons() { Property = "projectAddress", SectionKey = "order", Key = "projectAddress" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "days", SectionKey = "invoice", Key = "days" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "sum", SectionKey = "invoice", Key = "sum" });
+            translations.Add(new InvoiceReportTranslatons() { Property = "uppercaseMVA", SectionKey = "invoice", Key = "MVA" });
 
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
@@ -746,7 +748,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             object propertyValue = propertyInfo.GetValue(item);
                             double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
+                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
                         }
                         else if (head.Value == "Vat")
                         {
@@ -884,7 +886,7 @@ namespace Avalia.Urdal.API.Services
                         </div>
                         <div class='clearfix'></div>
                         <div class='col-xs-5'>
-                            " + translation.due_date + @":
+                            " + translation.dueDate + @":
                         </div>
                         <div class='col-xs-7'>
                             " + dueDate + @"
@@ -894,7 +896,7 @@ namespace Avalia.Urdal.API.Services
                             " + translation.payment_Term + @":
                         </div>
                         <div class='col-xs-7'>
-                            " + payload.Payment_Term + @" dager
+                            " + payload.Payment_Term + @" "+ translation.days + @"
                         </div>
                         <div class='clearfix'></div>
                         <div class='col-xs-5'>
@@ -996,21 +998,21 @@ namespace Avalia.Urdal.API.Services
                           </th>
                         </tr>
                         <tr>
-                          <th width='65%'>Sum:</th>
-                          <td width='35%' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + @"</td>
+                          <th width='65%'>" + translation.sum + @"</th>
+                          <td width='35%' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
                         </tr>
                         <tr>
-                          <th>MVA:</th>
-                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + @"</td>
+                          <th>" + translation.uppercaseMVA + @"</th>
+                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                         </tr>
                         <tr style='margin-top: 5%;'>
                         <th>" + translation.round + @":</th>
-                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue) + @"
+                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + @"
                         </td>
                       </tr>
                         <tr>
-                          <th>" + translation.totalInclVat + @":</th>
-                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + @"</td>
+                          <th>" + translation.totalInclVat + @"</th>
+                          <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</td>
                         </tr>
                       </tbody>
                       </table>
@@ -1063,7 +1065,7 @@ namespace Avalia.Urdal.API.Services
                                 propVal = decimal.ToDouble((decimal)propertyValue);
                             }
                             
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
+                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
                         }
                         else if (head.Value == "Vat")
                         {
@@ -1119,8 +1121,8 @@ namespace Avalia.Urdal.API.Services
                     totalSumOfSumExVat = CommonHelper.Truncate((decimal)totalSumOfSumExVat, 2);
                     vatContent += "<tr>";
                     vatContent += $"<td>{vat}%</td>";
-                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfSumExVat)}</td>";
-                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfMVA)}</td>";
+                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfSumExVat, true)}</td>";
+                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfMVA, true)}</td>";
                     vatContent += "</tr>";
 
                 }
@@ -1265,7 +1267,7 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + invoiceDate + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.due_date + @"</td>
+                                    <td class='fw-bold'>" + translation.dueDate + @"</td>
                                     <td class='text-right'>" + dueDate + @"</td>
                                   </tr>
                                   <tr>
@@ -1309,7 +1311,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.amount + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + " " + payload.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.dueDate + @"</td>
@@ -1362,19 +1364,19 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='text-right'>" + translation.sumExclMva + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + " " + payload.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'>" + translation.sumMva + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + " " + payload.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue) + " " + payload.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'><strong>" + translation.totalPay + @"</strong></td>
-                                    <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + " " + payload.CurrencyName + @"</strong></td>
+                                    <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + " " + payload.CurrencyName + @"</strong></td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -1423,7 +1425,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             object propertyValue = propertyInfo.GetValue(item);
                             double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
+                            getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
                         }
                         else if (head.Value == "Vat")
                         {
@@ -1470,8 +1472,8 @@ namespace Avalia.Urdal.API.Services
                     totalSumOfSumExVat = CommonHelper.Truncate((decimal)totalSumOfSumExVat, 2);
                     vatContent += "<tr>";
                     vatContent += $"<td>{vat}%</td>";
-                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfSumExVat)}</td>";
-                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfMVA)}</td>";
+                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfSumExVat, true)}</td>";
+                    vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfMVA, true)}</td>";
                     vatContent += "</tr>";
 
                 }
@@ -1616,7 +1618,7 @@ namespace Avalia.Urdal.API.Services
                                     <td class='text-right'>" + invoiceDate + @"</td>
                                   </tr>
                                   <tr>
-                                    <td class='fw-bold'>" + translation.due_date + @"</td>
+                                    <td class='fw-bold'>" + translation.dueDate + @"</td>
                                     <td class='text-right'>" + dueDate + @"</td>
                                   </tr>
                                   <tr>
@@ -1664,7 +1666,7 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='fw-bold'>" + translation.amount + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + " " + payload.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='fw-bold'>" + translation.dueDate + @"</td>
@@ -1717,19 +1719,19 @@ namespace Avalia.Urdal.API.Services
                                 <tbody>
                                   <tr>
                                     <td class='text-right'>" + translation.sumExclMva + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + " " + payload.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'>" + translation.sumMva + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + " " + payload.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'>" + translation.rounding + @"</td>
-                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue) + " " + payload.CurrencyName + @"</td>
+                                    <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + " " + payload.CurrencyName + @"</td>
                                   </tr>
                                   <tr>
                                     <td class='text-right'><strong>" + translation.totalPay + @"</strong></td>
-                                    <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + " " + payload.CurrencyName + @"</strong></td>
+                                    <td class='text-right'><strong>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + " " + payload.CurrencyName + @"</strong></td>
                                   </tr>
                                 </tbody>
                               </table>
@@ -1774,7 +1776,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         object propertyValue = propertyInfo.GetValue(item);
                         double propVal = propertyValue == null ? 0 : decimal.ToDouble((decimal)propertyValue);
-                        getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal)}</ td >";
+                        getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
                     }
                     else if (head.Value == "Vat")
                     {
@@ -1948,7 +1950,7 @@ namespace Avalia.Urdal.API.Services
                             </div>
                             <div class='clearfix'></div>
                             <div class='col-xs-5'>
-                                " + translation.due_date + @":
+                                " + translation.dueDate + @":
                             </div>
                             <div class='col-xs-7'>
                                 " + dueDate + @"
@@ -2066,16 +2068,16 @@ namespace Avalia.Urdal.API.Services
                                         </th>
                                     </tr>
                                     <tr>
-                                        <th width='65%'>Sum:</th>
-                                        <td width='35%' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat) + @"</td>
+                                        <th width='65%'>" + translation.sum + @"</th>
+                                        <td width='35%' class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumExVat, true) + @"</td>
                                     </tr>
                                     <tr>
-                                        <th>MVA:</th>
-                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva) + @"</td>
+                                        <th>" + translation.uppercaseMVA + @"</th>
+                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(sumMva, true) + @"</td>
                                     </tr>
                                     <tr style='margin-top: 5%;'>
                                         <th>" + translation.round + @":</th>
-                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue) + @"
+                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(roundValue, true) + @"
                                         </td>
                                     </tr>
                                     </tbody>
@@ -2086,19 +2088,19 @@ namespace Avalia.Urdal.API.Services
                                     <table style='width: 100%'>
                                     <tbody>
                                         <tr class='mt-1'>
-                                        <th>Forfallsdato:</th>
+                                        <th>" + translation.dueDate + @"</th>
                                         <td class='text-right'>" + dueDate + @"</td>
                                         </tr>
                                         <tr class='" + (systemInfo.DontGenerateKidInInvoice != null && (bool)systemInfo.DontGenerateKidInInvoice ? "hide-element" : "mt-1") + @"'>
-                                        <th>KID:</th>
+                                        <th>" + translation.kid + @"</th>
                                         <td class='text-right'>" + payload.KidNumber + @"</td>
                                         </tr>
                                         <tr class='mt-1'>
-                                        <th>Fakturanummer:</th>
+                                        <th>"+ translation.invoice_num + @"</th>
                                         <td class='text-right'>" + payload.Number + @"</td>
                                         </tr>
                                         <tr class='mt-1'>
-                                        <th>Bankkonto</th>
+                                        <th>" + translation.bankAccount + @"</th>
                                         <td class='text-right'>" + payload.CommonSettingObjData.Financial_Payment_Identifier + @"</td>
                                         </tr>
                                     </tbody>
@@ -2108,7 +2110,7 @@ namespace Avalia.Urdal.API.Services
                                     <tbody>
                                     <tr>
                                         <th>" + translation.totalInclVat + @"</th>
-                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue) + @"</td>
+                                        <td class='text-right'>" + CommonHelper.FormatNumberToNorwegianFormat(totalSumRoundedValue, true) + @"</td>
                                     </tr>
                                     </tbody>
                                 </table>
