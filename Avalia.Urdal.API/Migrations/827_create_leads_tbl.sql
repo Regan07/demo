@@ -275,7 +275,7 @@ BEGIN
 		WHERE ld.Id IN (
 			SELECT LeadId
 			FROM Appointment
-			WHERE Appointment.StartDate >= @appointmentFrom AND Appointment.StartDate <= @appointmentTill
+			WHERE ((@appointmentFrom = '1950-01-01 00:00:00' AND @appointmentTill = '9999-01-01 00:00:00') OR Appointment.StartDate >= @appointmentFrom AND Appointment.StartDate <= @appointmentTill)
 		)
 	)
 	
@@ -319,7 +319,7 @@ INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_
 	VALUES ('My customers', 'My customers', 1, '/customers/my', 'my_customers', 'mdi-card-account-details-star', 8, 1, 0, 0)
 GO
 
-UPDATE [WebPage] set Path = '/customers/all' where Module_Id = 'customers' AND Is_Mobile_Page = 1
+UPDATE [WebPage] set Path = '/customers/all' where ModuleId = 'customers' AND Is_Mobile_Page = 1
 GO
 
 ALTER   PROCEDURE [dbo].[P_PaginateAppointments]  
@@ -398,3 +398,163 @@ BEGIN
 		FETCH NEXT @limit rows only
 END
 GO
+
+ALTER  PROCEDURE [dbo].[P_PaginateCustomers]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),  
+    @order int,  
+    @contacttype int,  
+    @status int,
+	@responsibleId int
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+
+ 
+
+    SELECT  
+       [Customer].*,
+       Responsible.Name AS ResponsibleName,
+        count([Customer].Id) over() as Total
+        FROM [Customer]  
+        LEFT JOIN [User] as Responsible ON [Customer].ResponsibleId = Responsible.Id
+        WHERE 
+        (
+            ((@contacttype = -1) OR (@contacttype = 1 AND (Customer.IsCustomer = 1 OR Customer.IsPrivateCustomer = 1)) OR (@contacttype = 2 AND Customer.IsSupplier = 1))
+            AND ((@status = -1) OR (@status = 1 AND Customer.IsActive = 1) OR (@status = 0 AND Customer.IsActive = 0))
+			AND (@responsibleId = 0 OR @responsibleId = Customer.ResponsibleId)
+            AND (  
+                [Customer].Name LIKE '%'+@search+'%'  
+                OR Custom_Number LIKE '%'+@search+'%'  
+                OR Phone LIKE '%'+@search+'%'  
+                OR [Customer].Email LIKE '%'+@search+'%'  
+                OR [Customer].City LIKE '%'+@search+'%'  
+                OR [Customer].Country LIKE '%'+@search+'%'  
+                OR Responsible.Name LIKE '%'+@search+'%'  
+                OR [Customer].Address LIKE '%'+@search+'%'  
+                OR [Customer].PostCode LIKE '%'+@search+'%')
+        )
+        ORDER BY  
+        CASE WHEN @sortcolumn = 'id' AND @order = 0 THEN [Customer].Name END ASC,  
+        CASE WHEN @sortcolumn = 'id' AND @order = 1 THEN [Customer].Name END DESC,  
+        CASE WHEN @sortcolumn = 'custom_number' AND @order = 0 THEN Custom_Number END ASC,  
+        CASE WHEN @sortcolumn = 'custom_number' AND @order = 1 THEN Custom_Number END DESC,  
+        CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN [Customer].Name END ASC,  
+        CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN [Customer].Name END DESC,  
+        CASE WHEN @sortcolumn = 'phone' AND @order = 0 THEN Phone END ASC,  
+        CASE WHEN @sortcolumn = 'phone' AND @order = 1 THEN Phone END DESC,  
+        CASE WHEN @sortcolumn = 'email' AND @order = 0 THEN [Customer].Email END ASC,  
+        CASE WHEN @sortcolumn = 'email' AND @order = 1 THEN [Customer].Email END DESC,  
+        CASE WHEN @sortcolumn = 'postcode' AND @order = 0 THEN PostCode END ASC,  
+        CASE WHEN @sortcolumn = 'postcode' AND @order = 1 THEN PostCode END DESC,
+        CASE WHEN @sortcolumn = 'city' AND @order = 0 THEN [Customer].City END ASC,  
+        CASE WHEN @sortcolumn = 'city' AND @order = 1 THEN [Customer].City END DESC,  
+        CASE WHEN @sortcolumn = 'country' AND @order = 0 THEN [Customer].Country END ASC,  
+        CASE WHEN @sortcolumn = 'country' AND @order = 1 THEN [Customer].Country END DESC, 
+        CASE WHEN @sortcolumn = 'responsiblename' AND @order = 0 THEN Responsible.Name END ASC,  
+        CASE WHEN @sortcolumn = 'responsiblename' AND @order = 1 THEN Responsible.Name END DESC, 
+        CASE WHEN @sortcolumn = 'issupplier' AND @order = 0 THEN IsSupplier END ASC,  
+        CASE WHEN @sortcolumn = 'issupplier' AND @order = 1 THEN IsSupplier END DESC  
+        offset @offset rows  
+        FETCH NEXT @limit rows only
+	EXEC sp_recompile [P_PaginateCustomers]
+END
+
+GO
+
+ALTER PROCEDURE [dbo].[P_PaginateLeads]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),  
+    @order int,
+	@statusIds varchar(MAX),
+	@appointmentFrom datetime,
+	@appointmentTill datetime
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+	WITH Records AS
+    (SELECT  DISTINCT 
+        ld.*,
+		us.Name as ResponsibleName,
+		ls.Name as LeadStatus,
+		count(ld.Id) over() as Total,
+		IIF(@statusIds = '', 0, ls.Id) AS StatusFilter
+        FROM [Lead] AS ld
+		LEFT JOIN [User] AS us On us.Id = ld.[Responsible]
+		LEFT JOIN LeadStatus AS ls On ls.Id = ld.[Status]
+		LEFT JOIN Appointment AS a ON a.LeadId = ld.Id
+		WHERE (a.StartDate >= @appointmentFrom OR @appointmentFrom IS NULL)
+			AND (a.StartDate <= @appointmentTill OR @appointmentTill IS NULL)
+		)
+	
+	SELECT *  From Records WHERE
+		(StatusFilter IN (SELECT * FROM [dbo].SplitString(@statusIds, ','))) 
+		AND
+		( 
+			Name LIKE '%'+@search+'%'
+			OR OrganizationNumber LIKE '%'+@search+'%'
+			OR CompanyFrom LIKE '%'+@search+'%'
+			OR IndustryText LIKE '%'+@search+'%'
+		)
+		ORDER BY 
+		CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN Name END ASC,  
+		CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN Name END DESC,
+		CASE WHEN @sortcolumn = 'organizationnumber' AND @order = 0 THEN OrganizationNumber END ASC,  
+		CASE WHEN @sortcolumn = 'organizationnumber' AND @order = 1 THEN OrganizationNumber END DESC, 
+		CASE WHEN @sortcolumn = 'responsiblename' AND @order = 0 THEN ResponsibleName END ASC,  
+		CASE WHEN @sortcolumn = 'responsiblename' AND @order = 1 THEN ResponsibleName END DESC, 
+		CASE WHEN @sortcolumn = 'email' AND @order = 0 THEN Email END ASC,  
+		CASE WHEN @sortcolumn = 'email' AND @order = 1 THEN Email END DESC,
+		CASE WHEN @sortcolumn = 'leadstatus' AND @order = 0 THEN [Status] END ASC,  
+		CASE WHEN @sortcolumn = 'leadstatus' AND @order = 1 THEN [Status] END DESC,
+		CASE WHEN @sortcolumn = 'companyfrom' AND @order = 0 THEN CompanyFrom END ASC,  
+		CASE WHEN @sortcolumn = 'companyfrom' AND @order = 1 THEN CompanyFrom END DESC
+		offset @offset rows  
+		FETCH NEXT @limit rows only
+END
+
+GO
+ALTER PROCEDURE [dbo].[P_PaginateNotes]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),  
+    @order int,
+	@leadId int,
+	@customerId int
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+	WITH Records AS
+    (SELECT  
+        nt.*,
+		cb.Name as CreatedByName,
+		ub.Name as UpdatedByName,
+		count(nt.Id) over() as Total
+        FROM [Note] AS nt
+		LEFT JOIN [User] AS cb On cb.Id = nt.CreatedBy
+		LEFT JOIN [User] AS ub On ub.Id = nt.UpdatedBy
+		WHERE 
+		(@leadId = 0 OR @leadId = nt.LeadId)
+		AND 
+		(@customerId = 0 OR @customerId = nt.CustomerId)
+	)
+	
+	SELECT *  From Records
+	Order by Records.UpdatedOn DESC
+	offset @offset rows  
+	FETCH NEXT @limit rows only
+END

@@ -90,6 +90,12 @@ namespace Avalia.Urdal.API.Controllers
                 leadId = paginationRequest.LeadId;
             }
             parameters.Add("@leadId", leadId);
+            int customerId = 0;
+            if (paginationRequest.CustomerId > 0)
+            {
+                customerId = paginationRequest.CustomerId;
+            }
+            parameters.Add("@customerid", customerId);
             parameters.Add("@search", searchTerm);
 
             PaginationResponse<LeadNotePaginationModel> leadPaginationResult = new PaginationResponse<LeadNotePaginationModel>();

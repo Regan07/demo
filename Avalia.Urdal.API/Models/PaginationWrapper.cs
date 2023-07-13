@@ -219,12 +219,13 @@ namespace Avalia.Urdal.API.Models
         public List<int> StatusIds { get; set; }
         public List<int> LeadIds { get; set; }
         public List<int> CustomerIds { get; set; }
-        public DateTime AppointmentFrom { get; set; }
-        public DateTime AppointmentTill { get; set; }
+        public DateTime? AppointmentFrom { get; set; }
+        public DateTime? AppointmentTill { get; set; }
     }
 
     public class LeadNotePaginationRequest : PaginationRequest
     {
         public int LeadId { get; set; }
+        public int CustomerId { get; set; }
     }
 }
