@@ -1468,3 +1468,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'links', N'Links', N'Links', N'Links', N'Links')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'peopleYouSpecifiedCanEdit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'peopleYouSpecifiedCanEdit', N'People you specified can edit', N'People you specified can edit', N'People you specified can edit', N'People you specified can edit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'peopleYouSpecifiedCanView')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'peopleYouSpecifiedCanView', N'People you specified can view', N'People you specified can view', N'People you specified can view', N'People you specified can view')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'peopleInOrganizationWithTheLinkCanEdit')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'peopleInOrganizationWithTheLinkCanEdit', N'People in organization with the link can edit', N'People in organization with the link can edit', N'People in organization with the link can edit', N'People in organization with the link can edit')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'peopleInOrganizationWithTheLinkCaView')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'peopleInOrganizationWithTheLinkCaView', N'People in organization with the link can view', N'People in organization with the link can view', N'People in organization with the link can view', N'People in organization with the link can view')
+END;
