@@ -346,7 +346,9 @@ namespace Avalia.Urdal.API.Models
         public bool? HasPassword { get; set; }
         public List<string> Roles { get; set; }
         public SharepointPermissionLink Link { get; set; }
+        public SharepointPermissionGrantedTo GrantedTo { get; set; }
         public SharepointPermissionGrantedToIdentities GrantedToV2 { get; set; }
+        public List<SharepointPermissionGrantedTo> GrantedToIdentities { get; set; }
         public List<SharepointPermissionGrantedToIdentities> GrantedToIdentitiesV2 { get; set; }
 
     }
