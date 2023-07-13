@@ -463,6 +463,11 @@ namespace Avalia.Urdal.API.Services
                 footerText = footerText.Replace("{{hide-element}}", string.Empty);
             }
 
+            /*Kontonr Replace for specific tenant*/
+            string domain = _authServices.GetDomain();
+            footerText = footerText.Replace("{{label_Kontonr}}", domain == "processdrive" ? "Bankgiro" : "Kontonr");
+            footerText = footerText.Replace("{{label_Foretaksregisteret}}", domain == "processdrive" ? "Företagsregistret" : "Foretaksregisteret");
+
             PdfConvert.Convert(new PdfConversionSettings
             {
                 Title = $"{_configuration["SystemName"]} Rapport",
