@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
         }
         #region INVOICE_HTML_GENERATION_LOGIC
-        public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, bool isReminderInvoice = false)
+        public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null , bool isReminderInvoice = false)
         {
             Invoice invoiceObj = null;
             IEnumerable<InvoiceItem> listOfInvoiceItems = null;
@@ -158,7 +158,10 @@ namespace Avalia.Urdal.API.Services
                 var invoiceModel = JsonConvert.SerializeObject(invoiceObj);
                 creationModel = JsonConvert.DeserializeObject<InvoicePayloadForHtmlCreationModel>(invoiceModel);
                 creationModel.IsReminderInvoice = isReminderInvoice;
-                string customerLocale = "En";
+                if (string.IsNullOrEmpty(locale))
+                {
+                    locale = "En";
+                }
                 if (invoiceObj.Customer_Id != null)
                 {
                     var kidObj = await GenerateKidNunmber(invoiceObj.Number.ToString(), (int)invoiceObj.Customer_Id);
@@ -171,12 +174,11 @@ namespace Avalia.Urdal.API.Services
                         creationModel.CustomerObjData = JsonConvert.DeserializeObject<Customer>(creationModel.CustomerData);
                         if (!string.IsNullOrEmpty(creationModel.CustomerObjData.Language))
                         {
-                            string captilizeTheFirstWordInLang = CommonHelper.FirstCharToUpper(creationModel.CustomerObjData.Language);
-                            customerLocale = captilizeTheFirstWordInLang;
+                            locale = creationModel.CustomerObjData.Language;
                         }
                     }
                 }
-                string locale = customerLocale;
+                locale = CommonHelper.FirstCharToUpper(locale);
 
                 bool isCreditNote = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE;
 
@@ -697,6 +699,10 @@ namespace Avalia.Urdal.API.Services
                     object propertyValue = propertyInfo.GetValue(translatedKey);
 
                     translationValues[transation.Property] = (string)propertyValue;
+                }
+                else
+                {
+                    translationValues[transation.Key] = CommonHelper.CamelCaseToTitleCase(transation.Key);
                 }
             }
 

@@ -673,7 +673,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, id);
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, id, null, locale);
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
@@ -823,7 +823,7 @@ namespace Avalia.Urdal.API.Controllers
             var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
             var invoiceObj = invoiceAndInvoiceItems.Invoice;
 
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems);
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems, locale);
             string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
 
             string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName, locale);
@@ -983,7 +983,7 @@ namespace Avalia.Urdal.API.Controllers
         }
         private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
         {
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, invoiceObj.Id, null, isReminderInvoice);
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, invoiceObj.Id, null, locale, isReminderInvoice);
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
 
