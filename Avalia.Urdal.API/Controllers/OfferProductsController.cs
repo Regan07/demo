@@ -520,13 +520,13 @@ namespace Avalia.Urdal.API.Controllers
                     orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
                     orderResult.UsedDate = orderProduct.Created_On;
                     var qty = orderProduct.Qty ?? 0;
-                    orderResult.UsedQty = (float)qty;
+                    orderResult.UsedQty = qty;
                     var cost = orderProduct.Net_Price ?? 0;
-                    orderResult.Cost = (float)qty * (float)cost;
+                    orderResult.Cost = qty * cost;
                     var price = orderProduct.Base_Price ?? 0;
-                    orderResult.Sale_Price = (float)qty * (float)price;
+                    orderResult.Sale_Price = qty * price;
                     var db = orderProduct.DB ?? 0;
-                    orderResult.Db = (float)db;
+                    orderResult.Db = db;
 
                     result.Add(orderResult);
                 }
@@ -630,10 +630,10 @@ namespace Avalia.Urdal.API.Controllers
                             db = db + dbVal;
                             qty = qty + qtyVal;
                         }
-                        reportPerProduct.UsedQty = (float)qty;
-                        reportPerProduct.Cost = (float)costPrice;
-                        reportPerProduct.Sale_Price = (float)salePrice;
-                        reportPerProduct.Db = (float)db;
+                        reportPerProduct.UsedQty = qty;
+                        reportPerProduct.Cost = costPrice;
+                        reportPerProduct.Sale_Price = salePrice;
+                        reportPerProduct.Db = db;
 
                         resultPerEmployee.Products.Add(reportPerProduct);
                     }
