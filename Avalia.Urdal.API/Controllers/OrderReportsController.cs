@@ -442,7 +442,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 headerString = System.IO.File.ReadAllText(headerTemplatepath);
             }
-            string locale = model.Locale ?? "En";
+            string locale = model.Locale ?? "No";
             var orderObj = await _ordersRepository.GetById(id);
             if (!string.IsNullOrEmpty(headerString))
             {
