@@ -217,13 +217,17 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var model in updateableRecords)
                         {
-                            var param = new Dictionary<string, object>();
-                            param.Add(nameof(Lead.Responsible).ToString(), bulkUpdate.ResponsibleId);
-                            param.Add(nameof(Lead.UpdatedOn).ToString(), DateTime.Now);
-                            param.Add(nameof(Lead.UpdatedBy).ToString(), _authServices.GetUserId());
-                            var newObj = await _commonManipulations.Update(model, param);
+                            var oldObj = CommonHelper.Clone(model);
+                            model.Responsible = bulkUpdate.ResponsibleId;
+                            model.UpdatedBy = _authServices.GetUserId();
+                            model.UpdatedOn = DateTime.Now;
+                            //var param = new Dictionary<string, object>();
+                            //param.Add(nameof(Lead.Responsible).ToString(), bulkUpdate.ResponsibleId);
+                            //param.Add(nameof(Lead.UpdatedOn).ToString(), DateTime.Now);
+                            //param.Add(nameof(Lead.UpdatedBy).ToString(), _authServices.GetUserId());
+                            var newObj = await _commonManipulations.Update(model);
                             
-                            await addHistoryAsync(newObj, model);
+                            await addHistoryAsync(newObj, oldObj);
                         }
                     }
                 }
@@ -235,13 +239,17 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         foreach (var model in updateableRecords)
                         {
-                            var param = new Dictionary<string, object>();
-                            param.Add(nameof(Lead.Status).ToString(), bulkUpdate.StatusId);
-                            param.Add(nameof(Lead.UpdatedOn).ToString(), DateTime.Now);
-                            param.Add(nameof(Lead.UpdatedBy).ToString(), _authServices.GetUserId());
-                            var newObj = await _commonManipulations.Update(model, param);
+                            var oldObj = CommonHelper.Clone(model);
+                            model.Status = bulkUpdate.StatusId;
+                            model.UpdatedBy = _authServices.GetUserId();
+                            model.UpdatedOn = DateTime.Now;
+                            //var param = new Dictionary<string, object>();
+                            //param.Add(nameof(Lead.Status).ToString(), bulkUpdate.StatusId);
+                            //param.Add(nameof(Lead.UpdatedOn).ToString(), DateTime.Now);
+                            //param.Add(nameof(Lead.UpdatedBy).ToString(), _authServices.GetUserId());
+                            var newObj = await _commonManipulations.Update(model);
                             
-                            await addHistoryAsync(newObj, model);
+                            await addHistoryAsync(newObj, oldObj);
                         }
                     }
                 }
