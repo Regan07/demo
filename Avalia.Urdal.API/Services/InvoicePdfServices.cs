@@ -465,8 +465,8 @@ namespace Avalia.Urdal.API.Services
 
             /*Kontonr Replace for specific tenant*/
             string domain = _authServices.GetDomain();
-            footerText = footerText.Replace("{{label_Kontonr}}", domain == "processdrive" ? "Bankgiro" : "Kontonr");
-            footerText = footerText.Replace("{{label_Foretaksregisteret}}", domain == "processdrive" ? "Företagsregistret" : "Foretaksregisteret");
+            footerText = footerText.Replace("{{label_Kontonr}}", domain == "ttsweden_se" ? "Bankgiro" : "Kontonr");//hotfix for sweden, has to be removed later
+            footerText = footerText.Replace("{{label_Foretaksregisteret}}", domain == "ttsweden_se" ? "Företagsregistret" : "Foretaksregisteret");//hotfix for sweden, has to be removed later
 
             PdfConvert.Convert(new PdfConversionSettings
             {
