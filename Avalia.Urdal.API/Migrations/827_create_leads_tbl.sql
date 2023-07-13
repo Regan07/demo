@@ -347,7 +347,6 @@ BEGIN
 		ct.ShortName as TypeShortName,
 		cs.Name as StatusName,
 		cs.ShortName as StatusShortName,
-		count(ap.Id) over() as Total,
 		IIF(@statusIds = '', 0, ct.Id) AS StatusFilter,
 		IIF(@typeIds = '', 0, cs.Id) AS TypeFilter,
 		IIF(@orderIds = '', 0, o.Id) AS OrderFilter,
@@ -361,7 +360,8 @@ BEGIN
 		LEFT JOIN CalendarMeetingType AS ct On ct.Id = ap.[Type]
 		LEFT JOIN CalendarMeetingState AS cs On cs.Id = ap.[Status])
 	
-	SELECT *  From Records WHERE
+	SELECT *,
+		count(*) over() as Total From Records WHERE
 		(StatusFilter IN (SELECT * FROM [dbo].SplitString(@statusIds, ','))) 
 		AND
 		(TypeFilter IN (SELECT * FROM [dbo].SplitString(@typeIds, ','))) 
@@ -558,3 +558,10 @@ BEGIN
 	offset @offset rows  
 	FETCH NEXT @limit rows only
 END
+
+GO
+
+ALTER TABLE [Lead]
+	ADD Color varchar(50)
+
+GO

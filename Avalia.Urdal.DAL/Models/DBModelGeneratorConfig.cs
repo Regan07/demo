@@ -5205,6 +5205,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IndustryText { get; set; }
         public virtual string Description { get; set; }
         public virtual bool IsActive { get; set; }
+        public virtual string Color { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
