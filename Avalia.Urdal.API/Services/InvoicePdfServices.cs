@@ -160,7 +160,7 @@ namespace Avalia.Urdal.API.Services
                 creationModel.IsReminderInvoice = isReminderInvoice;
                 if (string.IsNullOrEmpty(locale))
                 {
-                    locale = "En";
+                    locale = "No";
                 }
                 if (invoiceObj.Customer_Id != null)
                 {
@@ -204,7 +204,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (listOfInvoiceItems != null && listOfInvoiceItems.Count() > 0)
                 {
-                    if (invoiceFileType != 3 && invoiceFileType != 4)
+                    if (invoiceFileType != Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH && invoiceFileType != Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL)
                     {
                         bool anyHasDiscount = listOfInvoiceItems.Where(x => x.Discount > 0).Count() > 0;
                         if (!anyHasDiscount)
@@ -275,7 +275,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (invoiceFileType == 3 || invoiceFileType == 4) // or 4 condition since Template 4 created from 3
+                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL) // or 4 condition since Template 4 created from 3
                 {
                     headers = headers.Where(x => !priceAndUnitList.Contains(x.Value)).ToList();
                     foreach (var head in headers)
@@ -308,19 +308,19 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 string base64Content = string.Empty;
-                if (invoiceFileType == 1)
+                if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DEFAULT)
                 {
                     base64Content = defaulInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
-                else if (invoiceFileType == 2)
+                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_URDAL)
                 {
                     base64Content = urdalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
-                else if (invoiceFileType == 3)
+                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH)
                 {
                     base64Content = truckTechInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
-                else if (invoiceFileType == 4)
+                else if (invoiceFileType == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL)
                 {
                     base64Content = dfRentalInvoiceHTML(headers, listOfInvoiceItems.ToList(), creationModel, translationsList, systemInfomation, isCreditNote);
                 }
@@ -336,7 +336,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (string.IsNullOrEmpty(locale))
             {
-                locale = "En";
+                locale = "No";
             }
             var invoiceCustomerData = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
             if (invoiceCustomerData != null && !string.IsNullOrEmpty(invoiceCustomerData.Language))
@@ -528,7 +528,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             totalValues.Mva = calculateMVA;
-            totalValues.DG = Math.Round(((totalValues.DB * 100) / (totalValues.Sum)), 2, MidpointRounding.AwayFromZero);
+            totalValues.DG = Math.Round(((totalValues.DB * 100) / (totalValues.Sum > 0 ? totalValues.Sum : 1)), 2, MidpointRounding.AwayFromZero);
             var grandTotal = Math.Round(totalValues.Sum + totalValues.Mva, 2, MidpointRounding.AwayFromZero);
 
             decimal totalSumRoundedValue = Math.Round(grandTotal, MidpointRounding.AwayFromZero);
@@ -923,7 +923,7 @@ namespace Avalia.Urdal.API.Services
                             " + translation.project + @":
                         </div>
                         <div class='" + (!string.IsNullOrEmpty(translation.project) ? "col-xs-7" : "hide-element") + @"'>
-                           " + payload.ProjectObjData.Number + @" " + payload.ProjectObjData.Name + @"
+                           " + $"{(payload.ProjectObjData.Number > 0 ? payload.ProjectObjData.Number : "")}" + @" " + payload.ProjectObjData.Name + @"
                         </div>
                         <div class='" + (!string.IsNullOrEmpty(translation.project) ? "clearfix" : "hide-element") + @"'></div>
                         <div class='col-xs-5'>
@@ -1801,7 +1801,6 @@ namespace Avalia.Urdal.API.Services
             if (payload.CustomerAddressObjData == null) payload.CustomerAddressObjData = new CustomerAddress();
             if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSetting();
             if (payload.ProjectObjData == null) payload.ProjectObjData = new Project();
-
             decimal sumExVat = payload.TotalValues.Sum;
             sumExVat = CommonHelper.Truncate(sumExVat, 2);
             decimal sumMva = payload.TotalValues.Mva;
@@ -1988,7 +1987,7 @@ namespace Avalia.Urdal.API.Services
                                 " + translation.project + @":
                             </div>
                             <div class='" + (!string.IsNullOrEmpty(translation.project) ? "col-xs-7" : "hide-element") + @"'>
-                                " + payload.ProjectObjData.Number + @" " + payload.ProjectObjData.Name + @"
+                                " + $"{(payload.ProjectObjData.Number > 0 ? payload.ProjectObjData.Number : "")}" + @" " + payload.ProjectObjData.Name + @"
                             </div>
                             <div class='" + (!string.IsNullOrEmpty(translation.project) ? "clearfix" : "hide-element") + @"'></div>
                             <div class='col-xs-5'>
