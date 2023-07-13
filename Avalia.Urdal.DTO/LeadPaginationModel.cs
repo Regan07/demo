@@ -32,7 +32,7 @@ namespace Avalia.Urdal.DTO
 
         public string ResponsibleName { get; set; }
         public string LeadStatus { get; set; }
-        public string Color { get; set;' }
+        public string Color { get; set; }
         public int Total { get; set; }
     }
 
