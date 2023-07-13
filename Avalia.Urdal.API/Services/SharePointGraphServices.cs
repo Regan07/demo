@@ -1493,7 +1493,7 @@ namespace Avalia.Urdal.API.Services
             return fields;
         }
 
-        public async Task<List<SharepointPermission>> GetSharingPermissionsList(string id)
+        public async Task<List<SharepointPermission>> GetPermissions(string id)
         {
             var init = await initialize();
             var permissions = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Permissions.Request().GetAsync();
@@ -1502,21 +1502,6 @@ namespace Avalia.Urdal.API.Services
             {
                 result = JsonConvert.DeserializeObject<List<SharepointPermission>>(JsonConvert.SerializeObject(permissions.CurrentPage));
             }
-            return result;
-        }
-
-        public async Task<SharepointShareLinkInfoModel> GetShareableLinkInfo(string id)
-        {
-            var init = await initialize();
-
-            var result = new SharepointShareLinkInfoModel();
-            var type = "edit";
-            var scope = "organization";
-            var permission = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].CreateLink(type, scope, null, null, null).Request().PostAsync();
-            result.Permissions = await GetSharingPermissionsList(id);
-            result.SharepointId = id;
-            result.SharedUrl = permission.Link.WebUrl;
-            result.EncodedUrl = generateEncodedSharingUrl(permission.Link.WebUrl);
             return result;
         }
 
@@ -1575,14 +1560,6 @@ namespace Avalia.Urdal.API.Services
             var init = await initialize();
             await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[model.SharepointId].Permissions[model.PermissonId].Request().DeleteAsync();
             return true;
-        }
-
-        private string generateEncodedSharingUrl(string url)
-        {
-            string sharingUrl = url;
-            string base64Value = System.Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(sharingUrl));
-            string encodedUrl = "u!" + base64Value.TrimEnd('=').Replace('/', '_').Replace('+', '-');
-            return encodedUrl;
         }
 
         private SharePointFolder mapFolderToModel(DriveItem folder)
