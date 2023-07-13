@@ -351,5 +351,10 @@ namespace Avalia.Urdal.API.Models
 
         public const string APPOINTMENT_NOTIFY_IN_MAIL = "by_email";
         public const string APPOINTMENT_NOTIFY_IN_SMS = "by_sms";
+
+        public const int INVOICE_PDF_TEMPLATE_DEFAULT = 1;
+        public const int INVOICE_PDF_TEMPLATE_URDAL = 2;
+        public const int INVOICE_PDF_TEMPLATE_TRUCKTECH = 3;
+        public const int INVOICE_PDF_TEMPLATE_DF_RENTAL = 4;
     }
 }
