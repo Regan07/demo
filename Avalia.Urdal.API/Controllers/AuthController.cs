@@ -51,11 +51,14 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IHostingEnvironment _hostingEnvironment,
-            [FromServices] ITwentyFourSevenServices twentyFourSevenServices
+            [FromServices] IHostingEnvironment _hostingEnvironment
+           // [FromServices] ITwentyFourSevenServices twentyFourSevenServices
             )//
         {
-            twentyFourSevenServices.GetInvoiceTest();
+            DBRepository<OrderRentalEquipmentProduct> orderRentalEquipmentProductsRepository = new DBRepository<OrderRentalEquipmentProduct>(_configuration, "Urdal");
+            var allRentalEquipmentProducts = await orderRentalEquipmentProductsRepository.GetMultiple(x => x.Id > 0
+                                                );
+           // twentyFourSevenServices.GetInvoiceTest();
 
             List<VoucherType> voucherTypes = new();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
