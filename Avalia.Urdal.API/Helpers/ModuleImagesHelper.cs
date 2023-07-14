@@ -118,5 +118,22 @@ namespace Avalia.Urdal.API.Helpers
                 }
             }
         }
+
+        public static bool RotateImage(string targetPath)
+        {
+            var result = false;
+            byte[] bytes = System.IO.File.ReadAllBytes(targetPath);
+            Image scaleImage;
+            using (MemoryStream ms = new MemoryStream(bytes))
+            {
+                scaleImage = Image.FromStream(ms);
+                scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
+                scaleImage.Save(targetPath);
+                result = true;
+            }
+            scaleImage = null;
+
+            return result;
+        }
     }
 }

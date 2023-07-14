@@ -291,16 +291,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var rootDirectory = _configuration["FilesStorageLocation"];
                     var targetPath = Path.Join(rootDirectory, ordImage.File_Path);
-                    byte[] bytes = System.IO.File.ReadAllBytes(targetPath);
-                    Image scaleImage;
-                    using (MemoryStream ms = new MemoryStream(bytes))
-                    {
-                        scaleImage = Image.FromStream(ms);
-                        scaleImage.RotateFlip(RotateFlipType.Rotate90FlipXY);
-                        scaleImage.Save(targetPath);
-                        _result = true;
-                    }
-                    scaleImage = null;
+                    _result = ModuleImagesHelper.RotateImage(targetPath);
                 }
 
                 return _result;
