@@ -218,21 +218,7 @@ namespace Avalia.Urdal.API.Controllers
 
                                         var scaleImage = Image.FromStream(memStream, false, false);
 
-                                        string taken_With = string.Empty;
-                                        DateTime? dateTaken = null;
-                                        ASCIIEncoding encoding = new ASCIIEncoding();
-                                        PropertyItem[] propItems = scaleImage.PropertyItems;
-                                        if (propItems.Length >= 1)
-                                        {
-                                            taken_With = encoding.GetString(propItems[1].Value);
-                                            try
-                                            {
-                                                PropertyItem propItem = scaleImage.GetPropertyItem(36867);
-                                                string enCode_dateTaken = Encoding.UTF8.GetString(propItem.Value);
-                                                dateTaken = DateTime.ParseExact(enCode_dateTaken.Trim('\0'), "yyyy:MM:dd HH:mm:ss", CultureInfo.InvariantCulture);
-                                            }
-                                            catch { }
-                                        }
+                                        var properties = ModuleImagesHelper.GetImageTakenDateFromStream(scaleImage);
 
                                         var targetPath = Path.Join(rootDirectory, filePath);
                                         scaleImage.Save(targetPath);
@@ -247,13 +233,12 @@ namespace Avalia.Urdal.API.Controllers
                                                 if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
                                                 scaleImage.Save(SourcePath);
                                                 string DestPath = targetPath;
-                                                await Task.Run(() => CompressImage(SourcePath, DestPath));
+                                                await Task.Run(() => ModuleImagesHelper.CompressImage(SourcePath, DestPath));
                                             }
                                             catch { }
                                         }
 
                                         scaleImage.Dispose();
-
 
                                         //save in the database
                                         EquipmentImage ordImage = new EquipmentImage()
@@ -264,9 +249,9 @@ namespace Avalia.Urdal.API.Controllers
                                             File_Path = filePath,
                                             Created_By = userId,
                                             Created_On = DateTime.Now.Date,
-                                            Taken_With = Regex.Replace(taken_With, @"[^0-9a-zA-Z:,]+", " ")
+                                            Taken_Date = properties.TakenAt,
+                                            Taken_With = string.IsNullOrEmpty(properties.TakenWith) ? string.Empty : Regex.Replace(properties.TakenWith, @"[^0-9a-zA-Z:,]+", " ")
                                         };
-                                        if (dateTaken.HasValue) ordImage.Taken_Date = dateTaken;
                                         var newObj = await _equipmentImageRepository.Add(ordImage);
                                     }
 
@@ -293,27 +278,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
                 throw;
-            }
-        }
-
-        private void CompressImage(string SourcePath, string DestPath)
-        {
-            long length = new FileInfo(SourcePath).Length;
-            long compressLevel = 95;
-
-            while (length > 1737598 && compressLevel >= 10)
-            {
-                using (Bitmap bmp1 = new Bitmap(SourcePath))
-                {
-                    var jpgEncoder = ImageCodecInfo.GetImageDecoders().First(codec => codec.FormatID == ImageFormat.Jpeg.Guid);
-                    System.Drawing.Imaging.Encoder QualityEncoder = System.Drawing.Imaging.Encoder.Quality;
-                    EncoderParameters myEncoderParameters = new EncoderParameters(1);
-                    EncoderParameter myEncoderParameter = new EncoderParameter(QualityEncoder, compressLevel);
-                    myEncoderParameters.Param[0] = myEncoderParameter;
-                    bmp1.Save(DestPath, jpgEncoder, myEncoderParameters);
-                    length = new FileInfo(DestPath).Length;
-                    compressLevel = compressLevel - 3;
-                }
             }
         }
 
