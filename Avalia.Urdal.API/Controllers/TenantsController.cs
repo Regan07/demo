@@ -189,7 +189,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IChecklistApiServices checklistApiServices,
             CopyModelFromTenantToTenant model)
         {
-            Task.Run(() => checklistApiServices.CopyChecklistsToAnotherTenant(model));
+            await checklistApiServices.CopyChecklistsToAnotherTenant(model);
             return true;
         }
 

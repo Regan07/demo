@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
             var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
             var resultFileName = Path.GetFileName(await GenerateXlsxStandardReport(filter, hourAdditionsList.ToList(), havingProjectModule));
-            if (filter.SaveReport && filter.Orders != null && filter.Orders.Count() > 0) await uploadReportToStorage(resultFileName, filter.Orders[0]);
+            if (filter.SaveReport && filter.Orders != null && filter.Orders.Count > 0) await uploadReportToStorage(resultFileName, filter.Orders[0]);
             return resultFileName;
         }
 

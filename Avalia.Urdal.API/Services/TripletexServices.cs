@@ -14,6 +14,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Runtime.Serialization.Json;
 using System.Text;
 using System.Threading;
@@ -360,9 +361,9 @@ namespace Avalia.Urdal.API.Services
             else
             {
                 url = url + $"/{tripletexCustomer.id}";
-                var exists = await makeSureTheRecordExists(_sessionToken, url);
+                var exists = await getExistTripletexCustomer(_sessionToken, url);
 
-                if (exists)
+                if (exists != null)
                 {
                     response = MakePOSTORPUTRequest(url, _sessionToken, tripletexCustomer, true);
                 }
@@ -384,43 +385,41 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<bool> makeSureTheRecordExists(string authToken, string url)
+        private async Task<TripletexCustomer> getExistTripletexCustomer(string authToken, string url)
         {
-            try
+            TripletexCustomer tripletexCustomer = null;
+
+            HttpClient httpClient = new HttpClient();
+            httpClient.DefaultRequestHeaders.Add("Authorization", $"Basic {authToken}");
+            
+            var response = await httpClient.GetAsync(url);
+            var contents = await response.Content.ReadAsStringAsync();
+
+            if (response.IsSuccessStatusCode)
             {
-                HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
-                if (!string.IsNullOrEmpty(authToken))
+                var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexCustomer>>(contents);
+                if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
                 {
-                    request.Headers.Add("Authorization", $"Basic {authToken}");
-                }
-                using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-                using (Stream stream = response.GetResponseStream())
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    string responseStr = reader.ReadToEnd();
+                    return tripleTexResponseObj.value;
                 }
             }
-            catch (WebException ex)
+            else
             {
-                string errorMsg = ex.Message;
-                if (ex.Response != null)
+                var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(contents);
+                if (errorResp != null)
                 {
-                    var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
-
-                    if (!string.IsNullOrEmpty(resp))
+                    if (errorResp.status == 404)
                     {
-                        _logger.LogError(resp);
-                        var errorResp = JsonConvert.DeserializeObject<TripletexErrorResponse>(resp);
-                        if (errorResp != null && errorResp.status == 404)
-                        {
-                            return false;
-                        }
+                        return null;
+                    }
+                    else
+                    {
+                        throw new Exception("Tripletex error: " + errorResp.message);
                     }
                 }
-
-                throw new Exception("Tripletex error: " + errorMsg);
             }
-            return true;
+            
+            return tripletexCustomer;
         }
 
 
@@ -1670,8 +1669,8 @@ namespace Avalia.Urdal.API.Services
 
                             //make sure the customer exists
                             string customerGetUrl = tripletexSetting.Api_Url + $"/customer/{customerId}";
-                            bool customerExists = await makeSureTheRecordExists(authToken, customerGetUrl);
-                            if (!customerExists)
+                            var tripletexExistCustomer = await getExistTripletexCustomer(authToken, customerGetUrl);
+                            if (tripletexExistCustomer != null)
                             {
                                 customerObj.Tripletex_Id = null;
                                 customerObj.Tripletex_Url = null;

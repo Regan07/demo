@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Services
 
             AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             var identities = await authServices.GetIdentitiesWithCredentialAsync(cred);
-            if (identities != null && identities.Count() > 0)
+            if (identities != null && identities.Length > 0)
             {
                 foreach (var item in identities)
                 {
@@ -262,11 +262,11 @@ namespace Avalia.Urdal.API.Services
                 var companiesResult = await companyClient.GetCompanySyncListAsync(sp);
                 var items = companiesResult.Items;
 
-                if (items != null && items.Count() > 0)
+                if (items != null && items.Length > 0)
                 {
                     var ids = items.Select(x => x.CompanyId);
                     var companies = await companyClient.GetCompaniesAsync(new CompanySearchParameters() { CompanyIds = ids.ToArray() }, propertiesToReturn);
-                    if (companies != null && companies.Count() > 0)
+                    if (companies != null && companies.Length > 0)
                     {
                         foreach (var company in companies)
                         {
@@ -454,7 +454,7 @@ namespace Avalia.Urdal.API.Services
             sp.DateChanged = new DateTime(2000, 1, 1);
             var productsResult = await productClient.GetProductsAsync(sp, propertiesToReturn);
 
-            if (productsResult != null && productsResult.Count() > 0)
+            if (productsResult != null && productsResult.Length > 0)
             {
                 foreach (var tsProduct in productsResult)
                 {

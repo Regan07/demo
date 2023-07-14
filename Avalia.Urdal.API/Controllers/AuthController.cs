@@ -5,7 +5,6 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -51,11 +50,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IHostingEnvironment _hostingEnvironment,
+            [FromServices] IWebHostEnvironment _hostingEnvironment,
             [FromServices] ITwentyFourSevenServices twentyFourSevenServices
             )//
         {
-            twentyFourSevenServices.GetInvoiceTest();
+            await twentyFourSevenServices.GetInvoiceTest();
 
             List<VoucherType> voucherTypes = new();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");

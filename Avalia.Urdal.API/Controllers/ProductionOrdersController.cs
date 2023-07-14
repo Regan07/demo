@@ -44,7 +44,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<OrderModelYear> _orderModelYearManipulations;
         private readonly IConfiguration _configuration;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         public ProductionOrdersController(IDBRepository<ProductionOrder> commonManipulations,
             IDBRepository<ProductionProduct> productionProductManipulations,
@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
             IDBRepository<OrderModelYear> orderModelYearManipulations,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _commonManipulations = commonManipulations;
             _productionProductManipulations = productionProductManipulations;
@@ -466,7 +466,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_label_pdf_per_win")]
         public async Task<ActionResult<string>> GenerateLabelPdfAsync(
-            [FromServices] IHostingEnvironment hostingEnvironment,
+            [FromServices] IWebHostEnvironment hostingEnvironment,
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<ProductPackage> packagesRepo,
             WinPrintModel printModel)
@@ -483,7 +483,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 productionProducts = new List<ProductionOrderItem> { new ProductionOrderItem() { Product_Id = printModel.ProductId, WIN_Number = printModel.WinNumber } };
             }
-            if (productionProducts.Count() > 0)
+            if (productionProducts.Count > 0)
             {
                 var fontPath = _hostingEnvironment.WebRootPath + "/zrnic_rg.ttf";
 

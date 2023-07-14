@@ -1038,7 +1038,7 @@ namespace Avalia.Urdal.API.Services
                 //sync to shopbox and opencart
                 if (importedProducts != null && importedProducts.Count > 0)
                 {
-                    Task.Run(() => _syncForIntegrations.On_ProductImport(importedProducts));
+                    await _syncForIntegrations.On_ProductImport(importedProducts);
                 }
             }
         }

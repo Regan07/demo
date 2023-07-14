@@ -231,7 +231,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var productAttachmentsObjs = await _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
                         var productAttachmentsObj = productAttachmentsObjs.ToList();
-                        for (int j = 0; j < productAttachmentsObj.Count(); j++)
+                        for (int j = 0; j < productAttachmentsObj.Count; j++)
                         {
                             string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
                             string tempFilePath = Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);

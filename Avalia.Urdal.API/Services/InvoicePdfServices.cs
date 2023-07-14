@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             
-            if (orderEquipments != null && orderEquipments.Count() > 0)
+            if (orderEquipments != null && orderEquipments.Count > 0)
             {
                 var listOfMachineNames = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Machine)).Select(x => x.Equipment_Machine).ToList();
                 var listOfMachineNumbers = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Number)).Select(x => x.Equipment_Number).ToList();

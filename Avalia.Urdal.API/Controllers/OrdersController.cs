@@ -2488,7 +2488,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getOrder != null)
             {
-                if (filePaths != null && filePaths.Count() > 0)
+                if (filePaths != null && filePaths.Count > 0)
                 {
                     var userId = _authServices.GetUserId();
                     Dictionary<string, object> props = new Dictionary<string, object>();
@@ -3099,7 +3099,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await addHistory(getOrder, "Price request sent");
 
-                if (filePaths != null && filePaths.Count() > 0)
+                if (filePaths != null && filePaths.Count > 0)
                 {
                     var userId = _authServices.GetUserId();
 

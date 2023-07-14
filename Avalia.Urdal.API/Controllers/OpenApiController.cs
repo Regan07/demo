@@ -244,7 +244,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<AzureItemsAndCurrentPath>> GetFolderItems(
             int id, OpenApiEquipmentRequestModel model)
         {
-            int module_id = (int)ModuleIdConstants.EQUIPMENT;
+            // int module_id = (int)ModuleIdConstants.EQUIPMENT;
             //if (string.IsNullOrEmpty(current_folder_path))
             //{
             //    //  current_folder_path = await _azureFolderServices.GetRecordsFolderPath(module_id, id);
