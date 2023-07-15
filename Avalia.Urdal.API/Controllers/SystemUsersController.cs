@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -90,8 +91,8 @@ namespace Avalia.Urdal.API.Controllers
             //check for employee
 
             DBRepository<User> usersRepository = new DBRepository<User>(configuration, tenant.DBName);
-            var allUsers = await usersRepository.GetAll();
-            if (allUsers == null || allUsers.Count() == 0)
+            var userExists = await usersRepository.GetSingle(x => x.Id > 0);
+            if (userExists == null)
             {
                 //then add this user as first employee, so he can login
                 User user = new User();
@@ -126,7 +127,7 @@ namespace Avalia.Urdal.API.Controllers
             if (existingObj != null)
             {
                 DBRepository<User> usersRepository = new DBRepository<User>(configuration, tenant.DBName);
-                var allUsers = await usersRepository.GetAll();
+                var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithUserName>();
                 if (!allUsers.Any(x => x.UserName == obj.UserName))
                 {
                     //then add this user as first employee, so he can login

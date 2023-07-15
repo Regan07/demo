@@ -1099,7 +1099,7 @@ namespace Avalia.Urdal.API.Services
             var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
             var allLocations = await _warehouseLocationRepository.GetAll();
-            var allSaleOrders = await _saleOrdersRepository.GetAll();
+            var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
             foreach (var item in orderItems)
             {
                 WarehouseOrderItemsModelForWeb orderItemsModel = new WarehouseOrderItemsModelForWeb();
