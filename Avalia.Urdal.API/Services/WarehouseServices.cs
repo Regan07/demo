@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -578,7 +579,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     commonSettingObj = new CommonSetting();
                 }
-                var allCustomers = await _customerManipulations.GetAll();
+                var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithAndEmailAndCurrencyId>();
                 var allProductSuppliers = await _productSuppliersRepository.GetAll();
                 var allProducts = await _productsRepository.GetAll();
                 var allUnitMatrices = await _unitMatrixManipulations.GetAll();
@@ -907,7 +908,7 @@ namespace Avalia.Urdal.API.Services
             var allUnits = await _unitsRepository.GetAll();
             var allUnitMatrices = await _unitMatrixManipulations.GetAll();
             var allCurrencies = await _currencyListManipulations.GetAll();
-            var allCustomers = await _customerManipulations.GetAll();
+            var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var allProductSuppliers = await _productSuppliersRepository.GetAll();
             var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
             var allLocations = await _warehouseLocationRepository.GetAll();
@@ -1077,7 +1078,7 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _warehouseOrderManipulations.GetSingle(x => x.Id == id);
             var allMaterials = await _orderOverviewManipulations.GetAll();
             var allCurrencies = await _currencyListManipulations.GetAll();
-            var allCustomers = await _customerManipulations.GetAll();
+            var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var allUnits = await _unitMatrixManipulations.GetAll();
             var allWorkflows = await _workFlowManipulations.GetAll();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);

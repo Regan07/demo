@@ -31,6 +31,21 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual string Language { get; set; }
     }
+    public class DTO_CustomerSimplifiedModelWithAndEmailAndCurrencyId : DTO_CustomerSimplifiedModelWithLanguage
+    {
+        public virtual string Email { get; set; }
+        public virtual int? CurrencyId { get; set; }
+    }
+
+    public class DTO_CustomerSimplifiedModelWithTripletexId : DTO_CustomerSimplifiedModel
+    {
+        public virtual string Tripletex_Id { get; set; }
+    }
+
+    public class DTO_CustomerSimplifiedModelWithTwentyFour7Id : DTO_CustomerSimplifiedModel
+    {
+        public virtual long? TwentyFour7Id { get; set; }
+    }
 
     public class DTO_CustomerSimplifiedModelWithShopboxId : DTO_CustomerSimplifiedModel
     {

@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -551,7 +552,7 @@ namespace Avalia.Urdal.API.Services
             if (customer != null && customer.Count > 0)
             {
                 _logger.LogInfo("Total customers count == " + customer.Count);
-                var allCustomers = await _customerRepository.GetAll();
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTripletexId>();
                 foreach (var item in customer)
                 {
                     try
@@ -584,7 +585,7 @@ namespace Avalia.Urdal.API.Services
             if (customer != null && customer.Count > 0)
             {
                 _logger.LogInfo("Total suppliers count = " + customer.Count);
-                var allCustomers = await _customerRepository.GetAll();
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTripletexId>();
                 foreach (var item in customer)
                 {
                     try
@@ -859,7 +860,7 @@ namespace Avalia.Urdal.API.Services
             }
             var projects = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexProjectWithContact>());
 
-            var allCustomers = await _customerRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTripletexId>();
             var allContacts = await _contactRepository.GetAll();
             var allDBProjects = await _projectsRepository.GetAll();
             var allUsers = await _usersRepository.GetAll();
@@ -1150,13 +1151,13 @@ namespace Avalia.Urdal.API.Services
             {
                 throw new Exception("Tripletex authentication failed!");
             }
-            var allCustomers = await _customerRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTripletexId>();
             var products = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexSupplierProduct>());
             if (products != null && products.Count > 0)
             {
                 foreach (var item in products)
                 {
-                    await SyncProductFromTripletex(item, allCustomers.ToList());
+                    await SyncProductFromTripletex(item, allCustomers);
                 }
             }
         }
@@ -1428,7 +1429,7 @@ namespace Avalia.Urdal.API.Services
             return tripletexProduct;
         }
 
-        public async Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, List<Customer> allCustomers)
+        public async Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers)
         {
             var getAllUnitsEnum = await _productUnitsRepository.GetAll();
             var getAllUnits = getAllUnitsEnum.ToList();
