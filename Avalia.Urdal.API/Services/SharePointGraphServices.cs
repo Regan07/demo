@@ -569,7 +569,7 @@ namespace Avalia.Urdal.API.Services
                         sharePointProperty.Name = property;
                         if (item.ListItem.Fields.AdditionalData.ContainsKey(property))
                         {
-                            sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property];
+                            sharePointProperty.Value = item.ListItem.Fields.AdditionalData[property].ToString();
                         }
                         sharePointItem.Properties.Add(sharePointProperty);
                     }
@@ -1491,6 +1491,75 @@ namespace Avalia.Urdal.API.Services
                 fields = allFields.Where(x => properties.Contains(x.Name)).ToList();
             }
             return fields;
+        }
+
+        public async Task<List<SharepointPermission>> GetPermissions(string id)
+        {
+            var init = await initialize();
+            var permissions = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Permissions.Request().GetAsync();
+            var result = new List<SharepointPermission>();
+            if (permissions != null && permissions.CurrentPage.Count > 0)
+            {
+                result = JsonConvert.DeserializeObject<List<SharepointPermission>>(JsonConvert.SerializeObject(permissions.CurrentPage));
+            }
+            return result;
+        }
+
+        public async Task<bool> AddSharingPermission(SharepointAddPermissionModel model)
+        {
+            if (model.Recepients != null && model.Recepients.Count > 0)
+            {
+                var recipients = new List<DriveRecipient>();
+                foreach (var email in model.Recepients)
+                {
+                    recipients.Add(new DriveRecipient { Email = email });
+                }
+                if (string.IsNullOrEmpty(model.Message)) model.Message = "Here's the file that we're collaborating on.";
+
+                var requireSignIn = true; // model.RequireSignIn;
+
+                var sendInvitation = true; // model.SendInvitation;
+
+                var roles = model.Roles;
+
+                if (roles == null || roles.Count <= 0) roles = new List<string>() { "read" };
+
+                var password = model.Password;
+                var expirationDateTime = DateTime.Now.AddDays(1).ToString("yyyy-MM-ddT23:59:59Z"); // "2018-07-15T14:00:00Z"
+
+                var init = await initialize();
+
+                var test = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[model.SharepointId]
+                    .Invite(recipients, requireSignIn, roles, sendInvitation, model.Message, null, null, null)
+                    .Request()
+                    .PostAsync();
+            }
+            else
+            {
+                throw new Exception("No Recepients found...");
+            }
+            return true;
+        }
+
+        public async Task<bool> UpdateSharingPermission(SharepointUpdatePermissionModel model)
+        {
+            var init = await initialize();
+
+            var permission = new Microsoft.Graph.Permission
+            {
+                Id = model.PermissonId,
+                Roles = model.Roles // read, write
+            };
+
+            var updatedPermisssion = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[model.SharepointId].Permissions[model.PermissonId].Request().UpdateAsync(permission);
+            return true;
+        }
+
+        public async Task<bool> DeleteSharingPermission(SharepointDeletePermissionModel model)
+        {
+            var init = await initialize();
+            await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[model.SharepointId].Permissions[model.PermissonId].Request().DeleteAsync();
+            return true;
         }
 
         private SharePointFolder mapFolderToModel(DriveItem folder)

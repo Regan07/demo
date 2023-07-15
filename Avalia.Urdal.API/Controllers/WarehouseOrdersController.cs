@@ -816,7 +816,7 @@ namespace Avalia.Urdal.API.Controllers
                 getOrder.SharedOn = DateTime.Now;
                 getOrder.SharedBy = _authServices.GetUserId();
                 await _commonManipulations.Update(getOrder);
-                if (filePaths != null && filePaths.Count() > 0)
+                if (filePaths != null && filePaths.Count > 0)
                 {
                     var userId = _authServices.GetUserId();
                     Dictionary<string, object> props = new Dictionary<string, object>();

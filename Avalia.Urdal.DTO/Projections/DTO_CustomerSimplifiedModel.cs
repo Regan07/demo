@@ -1,0 +1,26 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.DTO.Projections
+{
+    public class DTO_CustomerSimplifiedModel : DTO_IdEntity
+    {
+        public virtual string Name { get; set; }
+    }
+
+    public class DTO_CustomerSimplifiedModelWithCurrencyId : DTO_IdEntity
+    {
+        public virtual int? CurrencyId { get; set; }
+    }
+
+    public class DTO_CustomerSimplifiedModelWithPhone : DTO_CustomerSimplifiedModel
+    {
+        public virtual string Phone { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+    }
+
+
+}

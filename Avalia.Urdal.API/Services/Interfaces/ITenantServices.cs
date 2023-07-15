@@ -7,5 +7,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface ITenantServices
     {
         Task<Tenant> CreateNew(TenantViewModel model);
+        void ExecuteMigrations(string dbName);
     }
 }

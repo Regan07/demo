@@ -17,7 +17,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
-using Avalia.Urdal.API.Services.Calendar;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Helpers;
 using System.Reflection;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;

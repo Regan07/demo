@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -279,7 +280,7 @@ namespace Avalia.Urdal.API.Controllers
                 List<WarehouseOrderItemsModel> orderItems = new List<WarehouseOrderItemsModel>();
                 var allCcItems = await ccItemsManipulation.GetMultiple(x => x.CCSheetId == obj.Id);
                 var allStocks = await stockManipulation.GetAll();
-                var allProducts = await productManipulation.GetAll();
+                var allProducts = await productManipulation.GetAllWithProjection<DTO_ProductSimplifiedModelWithMinStockAndBatchRequired>();
                 var allLocations = await locationManipulation.GetAll();
                 foreach (var item in allCcItems)
                 {

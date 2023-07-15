@@ -7,6 +7,7 @@ using Avalia.Urdal.API.TimeSheetReportServices;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -98,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
             var systemConfigObj = await _systemConfigRepo.GetSingle(x => x.Id > 0);
             var havingProjectModule = systemConfigObj != null && systemConfigObj.HasProjectModule != null && (bool)systemConfigObj.HasProjectModule ? true : false;
             var resultFileName = Path.GetFileName(await GenerateXlsxStandardReport(filter, hourAdditionsList.ToList(), havingProjectModule));
-            if (filter.SaveReport && filter.Orders != null && filter.Orders.Count() > 0) await uploadReportToStorage(resultFileName, filter.Orders[0]);
+            if (filter.SaveReport && filter.Orders != null && filter.Orders.Count > 0) await uploadReportToStorage(resultFileName, filter.Orders[0]);
             return resultFileName;
         }
 
@@ -161,7 +162,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<HourReportsByWorkType> report = new List<HourReportsByWorkType>();
 
-            var orders = await _dBRepository.GetAll();
+            var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
 
             if (filter.Orders == null || filter.Orders.Count == 0)
             {
@@ -200,7 +201,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<HourReportsByEmployee> report = new List<HourReportsByEmployee>();
 
-            var orders = await _dBRepository.GetAll();
+            var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             var includeNonWorking = true;
             if (filter.Orders == null || filter.Orders.Count == 0)
             {
@@ -211,7 +212,7 @@ namespace Avalia.Urdal.API.Controllers
                 includeNonWorking = false;
             }
             var hours = await FilterHours(filter, includeNonWorking);
-            var users = await _userRepository.GetAll();
+            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var groupedByEmployeeList = hours.GroupBy(x => x.User_Id);
             foreach (var groupedByEmployee in groupedByEmployeeList)
             {
@@ -308,7 +309,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<HourReportsByProject> report = new List<HourReportsByProject>();
 
-            var orders = await _dBRepository.GetAll();
+            var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
             var projects = await _projectRepository.GetAll();
 
             if (filter.Projects != null && filter.Projects.Count > 0)
@@ -379,7 +380,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<HourReportsByCustomer> report = new List<HourReportsByCustomer>();
 
-            var orders = await _dBRepository.GetAll();
+            var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
 
             if (filter.Orders == null || filter.Orders.Count == 0)
             {

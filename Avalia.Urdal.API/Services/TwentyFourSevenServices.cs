@@ -9,6 +9,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -115,7 +116,15 @@ namespace Avalia.Urdal.API.Services
 
         public async Task GetInvoiceTest()
         {
-            string sessionId = "nlfzi5tt2limz0ib5qnk0r4y";
+            string sessionId = "imbxbpb30wyg5bqxoepsq1dr";
+
+            var productClient = new ProductServiceSoapClient(ProductServiceSoapClient.EndpointConfiguration.ProductServiceSoap);
+            productClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, productClient.Endpoint.Address.Uri)));
+
+            var tsCategories = await productClient.GetCategoriesAsync(new string[] { "Id", "No", "Name" });
+
+            var test = JsonConvert.SerializeObject(tsCategories);
+
             var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
             invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
             InvoiceSearchParameters invoiceSearchParameters = new InvoiceSearchParameters();
@@ -149,7 +158,7 @@ namespace Avalia.Urdal.API.Services
 
             AuthenticateSoap authServices = new AuthenticateSoapClient(AuthenticateSoapClient.EndpointConfiguration.AuthenticateSoap);
             var identities = await authServices.GetIdentitiesWithCredentialAsync(cred);
-            if (identities != null && identities.Count() > 0)
+            if (identities != null && identities.Length > 0)
             {
                 foreach (var item in identities)
                 {
@@ -262,11 +271,11 @@ namespace Avalia.Urdal.API.Services
                 var companiesResult = await companyClient.GetCompanySyncListAsync(sp);
                 var items = companiesResult.Items;
 
-                if (items != null && items.Count() > 0)
+                if (items != null && items.Length > 0)
                 {
                     var ids = items.Select(x => x.CompanyId);
                     var companies = await companyClient.GetCompaniesAsync(new CompanySearchParameters() { CompanyIds = ids.ToArray() }, propertiesToReturn);
-                    if (companies != null && companies.Count() > 0)
+                    if (companies != null && companies.Length > 0)
                     {
                         foreach (var company in companies)
                         {
@@ -411,6 +420,7 @@ namespace Avalia.Urdal.API.Services
             }
             //companiesResult.
         }
+
         public async Task SyncAllProductsFrom24_7IntoDigitool()
         {
             var allProducts = await _productsRepository.GetAll();
@@ -454,7 +464,7 @@ namespace Avalia.Urdal.API.Services
             sp.DateChanged = new DateTime(2000, 1, 1);
             var productsResult = await productClient.GetProductsAsync(sp, propertiesToReturn);
 
-            if (productsResult != null && productsResult.Count() > 0)
+            if (productsResult != null && productsResult.Length > 0)
             {
                 foreach (var tsProduct in productsResult)
                 {

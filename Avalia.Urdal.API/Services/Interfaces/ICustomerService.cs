@@ -3,7 +3,7 @@ using Avalia.Urdal.DAL.Models;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.Customers
+namespace Avalia.Urdal.API.Services
 {
     public interface ICustomerService
     {

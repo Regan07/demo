@@ -2,6 +2,8 @@
 using Avalia.Urdal.DAL.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using NLog.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,6 +17,11 @@ namespace Avalia.Urdal.DAL
     {
         private readonly string _connString;
 
+        private static readonly ILoggerFactory loggerFactory = LoggerFactory.Create(builder =>
+        {
+            builder.AddNLog();
+        });
+
         public EFDBContext(string connString)
         {
             _connString = connString;
@@ -24,6 +31,17 @@ namespace Avalia.Urdal.DAL
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             optionsBuilder.UseSqlServer(_connString);
+
+            //// Create a logger factory
+            //var loggerFactory = LoggerFactory.Create(builder =>
+            //{
+            //    builder.AddNLog()
+            //        .AddFilter(DbLoggerCategory.Database.Command.Name, LogLevel.Information)
+            //        ;
+            //});
+
+            // Configure the DbContext to use the logger factory
+            optionsBuilder.UseLoggerFactory(loggerFactory);
 
             base.OnConfiguring(optionsBuilder);
         }

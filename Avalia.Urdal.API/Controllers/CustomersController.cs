@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Customers;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -60,55 +60,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         public async Task<IEnumerable<Customer>> Get(
-          //  [FromServices] IEFDBRepository<Customer> customerEFRepo
             )
         {
-            ////int customerNumber = 320010;
-
-
-            //Stopwatch watchForDapper = new Stopwatch();
-            //watchForDapper.Start();
-            var resultFromDapper = await _dBRepository.GetSingle(x => x.Id == -1);
-            ////List<Customer> recordsForDapper = new List<Customer>();
-            ////for (int i = 10000; i < 20000; i++)
-            ////{
-            ////    var clonedObj = CommonHelper.Clone(resultFromEF);
-            ////    clonedObj.Id = 0;
-            ////    string name = resultFromEF.Name;
-            ////    clonedObj.Name = $"{name} {i}";
-            ////    customerNumber++;
-            ////    clonedObj.Custom_Number = customerNumber;
-            ////    clonedObj.Description = "Adding more content here..sd.fsf.sdf.asdf.sadf.sdfsd.fs <br/> C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\6.0.18\\System.Linq.Queryable.dll' asdkflfjlskd fskladf asjdlkfsdj lfsdjfksdf <br/> sksdklfsdjfkla sdjflksdjf <br/>";
-            ////    recordsForDapper.Add(clonedObj);
-            ////}
-            ////await _dBRepository.AddMultiple(recordsForDapper);
-            //watchForDapper.Stop();
-
-            //Stopwatch watchForEF = new Stopwatch();
-            //watchForEF.Start();
-            //var resultFromEF = await _dBRepository.GetMultipleWithProjection(x =>x.Id < 20000, selector: x => new Customer { Name = x.Name, Address = x.Address, Id = x.Id});// GetSingle(x => x.Id == 143033);
-
-            ////List<Customer> recordsForEF = new List<Customer>();
-            ////for (int i = 0; i < 10000; i++)
-            ////{
-            ////    var clonedObj = CommonHelper.Clone(resultFromEF);
-            ////    clonedObj.Id = 0;
-            ////    string name = resultFromEF.Name;
-            ////    clonedObj.Name = $"{name} {i}";
-            ////    customerNumber++;
-            ////    clonedObj.Custom_Number = customerNumber;
-            ////    clonedObj.Description = "Adding more content here..sd.fsf.sdf.asdf.sadf.sdfsd.fs <br/>  C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\6.0.18\\System.Linq.Queryable.dll' asdkflfjlskd fskladf asjdlkfsdj lfsdjfksdf <br/> sksdklfsdjfkla sdjflksdjf <br/>";
-            ////    recordsForEF.Add(clonedObj);
-            ////}
-            ////await customerEFRepo.AddMultiple(recordsForEF);
-            //watchForEF.Stop();
-
-
-
-            //long dapperTook = watchForDapper.ElapsedMilliseconds;
-
-            //long ehTook = watchForEF.ElapsedMilliseconds;
-
             var result = await _dBRepository.GetAll();
             return result.OrderBy(x => x.Name).ToList();
         }

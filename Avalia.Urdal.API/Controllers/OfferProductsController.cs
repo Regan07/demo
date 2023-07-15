@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Models.Offers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -387,9 +388,9 @@ namespace Avalia.Urdal.API.Controllers
             List<OfferProductReportResult> result = new List<OfferProductReportResult>();
 
             var getAllOrders = await _offerRepository.GetAll();
-            var getAllCustomers = await _customerRepository.GetAll();
-            var getAllProducts = await _productRepository.GetAll();
-            var getAllUsers = await _userRepository.GetAll();
+            var getAllCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+            var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
+            var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             //var getAllOfferProducts = await _dBRepository.GetAll();
             var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
@@ -483,7 +484,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var orderProduct in orderOverviewItems)
                 {
                     var getOrder = getAllOrders.FirstOrDefault(x => x.Id == orderProduct.Offer_Id);
-                    Customer getCustomer = null;
+                    DTO_CustomerSimplifiedModel getCustomer = null;
                     if (getOrder != null)
                     {
                         getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.Customer_Id);
@@ -520,13 +521,13 @@ namespace Avalia.Urdal.API.Controllers
                     orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
                     orderResult.UsedDate = orderProduct.Created_On;
                     var qty = orderProduct.Qty ?? 0;
-                    orderResult.UsedQty = (float)qty;
+                    orderResult.UsedQty = qty;
                     var cost = orderProduct.Net_Price ?? 0;
-                    orderResult.Cost = (float)qty * (float)cost;
+                    orderResult.Cost = qty * cost;
                     var price = orderProduct.Base_Price ?? 0;
-                    orderResult.Sale_Price = (float)qty * (float)price;
+                    orderResult.Sale_Price = qty * price;
                     var db = orderProduct.DB ?? 0;
-                    orderResult.Db = (float)db;
+                    orderResult.Db = db;
 
                     result.Add(orderResult);
                 }
@@ -540,8 +541,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<ProductUsagePerEmployeeReportResult> result = new List<ProductUsagePerEmployeeReportResult>();
 
-            var getAllProducts = await _productRepository.GetAll();
-            var getAllUsers = await _userRepository.GetAll();
+            var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
+            var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             //var getAllOfferProducts = await _dBRepository.GetAll();
             var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
@@ -630,10 +631,10 @@ namespace Avalia.Urdal.API.Controllers
                             db = db + dbVal;
                             qty = qty + qtyVal;
                         }
-                        reportPerProduct.UsedQty = (float)qty;
-                        reportPerProduct.Cost = (float)costPrice;
-                        reportPerProduct.Sale_Price = (float)salePrice;
-                        reportPerProduct.Db = (float)db;
+                        reportPerProduct.UsedQty = qty;
+                        reportPerProduct.Cost = costPrice;
+                        reportPerProduct.Sale_Price = salePrice;
+                        reportPerProduct.Db = db;
 
                         resultPerEmployee.Products.Add(reportPerProduct);
                     }

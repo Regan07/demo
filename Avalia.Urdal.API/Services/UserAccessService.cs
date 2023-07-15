@@ -1,6 +1,5 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Dapper;
@@ -11,7 +10,7 @@ using System.Data.SqlClient;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.UserAccess
+namespace Avalia.Urdal.API.Services
 {
     public class UserAccessService : IUserAccessService
     {

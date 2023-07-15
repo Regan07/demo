@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IInvoicePdfServices _invoicePdfServices;
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
-            IHostingEnvironment hostingEnvironment,
+            IWebHostEnvironment hostingEnvironment,
             IInvoicePdfServices invoicePdfServices)
         {
             _duettConfiguration = duettConfiguration;

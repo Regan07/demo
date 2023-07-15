@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
             int module)
         {
             TemplateVariablesView templateVariablesView = new TemplateVariablesView();
-            int userId = authServices.GetUserId();
+            // int userId = authServices.GetUserId();
             templateVariablesView.SharePointFields = await _documentManagementServices.GetAllFields();
             templateVariablesView.ModuleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             return templateVariablesView;

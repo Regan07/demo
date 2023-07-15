@@ -1,0 +1,43 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.DTO.Projections
+{
+    public class DTO_OrderSimplifiedModel : DTO_IdEntity
+    {
+        public virtual int CustomerId { get; set; }
+        public virtual int? Number { get; set; }
+    }
+
+    public class DTO_OrderSimplifiedModelWithName : DTO_OrderSimplifiedModel
+    {
+        public virtual string Name { get; set; }
+    }
+
+    public class DTO_OrderSimplifiedModelWithProjectId : DTO_OrderSimplifiedModelWithName
+    {
+        public virtual int? Project_Id { get; set; }
+    }
+
+    public class DTO_OrderSimplifiedModelWithProjectIdAndStatus : DTO_OrderSimplifiedModelWithProjectId
+    {
+        public virtual int? Status { get; set; }
+    }
+
+    public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointId : DTO_OrderSimplifiedModelWithProjectIdAndStatus
+    {
+        public virtual int? ProjectLead_Id { get; set; }
+        public virtual int? Responsible_Id { get; set; }
+        public virtual string Participant { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+    }
+
+    public class DTO_OrderSimplifiedModelWithStartAndEndDate : DTO_OrderSimplifiedModel
+    {
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+    }
+}

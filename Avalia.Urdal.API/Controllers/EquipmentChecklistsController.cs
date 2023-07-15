@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -83,15 +84,15 @@ namespace Avalia.Urdal.API.Controllers
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
             var equipments = await equipmentsRepo.GetAll();
-            var allProducts = await productsRepository.GetAll();
+            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
             var orderChecklists = await _dBRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             if (order_id != 0)
             {
                 orderChecklists = orderChecklists.Where(x => x.Order_Id == order_id).ToList();
             }
-            var users = await usersRepository.GetAll();
-            var orders = await orderRepository.GetAll();
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var orders = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
 
 
             foreach (var item in orderChecklists)
@@ -185,9 +186,9 @@ namespace Avalia.Urdal.API.Controllers
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
             var equipments = await equipmentsRepo.GetAll();
-            var users = await usersRepository.GetAll();
-            var orders = await orderRepository.GetAll();
-            var allProducts = await productsRepository.GetAll();
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var orders = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
 
             var lastOrder = orderChecklists.FirstOrDefault(x => x.Order_Id != null);
             if (lastOrder != null)

@@ -431,7 +431,7 @@ namespace Avalia.Urdal.API.Services
             if (getCCSheetsResult != null)
             {
                 var getCCSheets = getCCSheetsResult.ToList();
-                for (int i = 0; i < getCCSheets.Count(); i++)
+                for (int i = 0; i < getCCSheets.Count; i++)
                 {
                     decimal getAllCountedCount = 0;
                     decimal getAllCountOnWarehouse = 0;
@@ -477,7 +477,7 @@ namespace Avalia.Urdal.API.Services
         {
             var obj = await GetSheetStocks(ccsheet_id);
             if (obj == null) return null;
-            if (obj.Stocks != null && obj.Stocks.Count() > 0)
+            if (obj.Stocks != null && obj.Stocks.Count > 0)
             {
                 string tempDir = CommonHelper.GetTempFolderPath();
                 string filePath = tempDir + excel_File_Options.FileName + ".xlsx";
@@ -505,7 +505,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
                     bool productGroupCreatedRow = false;
-                    if (obj.ProductGroupNames != null && obj.ProductGroupNames.Count() > 0)
+                    if (obj.ProductGroupNames != null && obj.ProductGroupNames.Count > 0)
                     {
                         row += 1;
                         productGroupCreatedRow = true;
@@ -514,7 +514,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                     }
 
-                    if (obj.LocationNames != null && obj.LocationNames.Count() > 0)
+                    if (obj.LocationNames != null && obj.LocationNames.Count > 0)
                     {
                         if (!productGroupCreatedRow) row += 1;
                         worksheet.Cells[$"F{row}"].Value = $"Lokasjoner: {String.Join(", ", obj.LocationNames)}";
@@ -532,7 +532,7 @@ namespace Avalia.Urdal.API.Services
 
                     row += 1;
                     decimal totalSum = 0;
-                    if (obj.Stocks != null && obj.Stocks.Count() > 0)
+                    if (obj.Stocks != null && obj.Stocks.Count > 0)
                     {
                         totalSum = obj.Stocks.Sum(x => (x.Counted ?? 0) * (x.SalesPrice ?? 0));
                     }

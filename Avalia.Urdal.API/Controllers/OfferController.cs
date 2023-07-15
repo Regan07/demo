@@ -8,6 +8,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Offer;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -286,7 +287,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var allCustomers = await _customerRepository.GetAll();
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
@@ -505,7 +506,7 @@ namespace Avalia.Urdal.API.Controllers
             var offerIds = offerEquipments.Select(x => x.Offer_Id);
             var offers = await _offerRepository.GetMultiple(x => offerIds.Contains(x.Id));
             var offerTypes = await offerTypeRepository.GetAll();
-            var customers = await customerRepository.GetAll();
+            var customers = await customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
 
             foreach (var item in offers.ToList())
             {

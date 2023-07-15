@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -763,7 +764,7 @@ namespace Avalia.Urdal.API.Controllers
                 orderEquipment = await _orderEquipmentsRepository.Add(orderEquipment);
 
                 //include the equipment products to orderoverview
-                var allProducts = await _productRepo.GetAll();
+                var allProducts = await _productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                 await _orderOverviewServices.AddProductsToOrderFromEquipment(equipment_id, newObj.Id, allProducts.ToList(), userId, isfromequipmentrental);
             }
 
@@ -940,7 +941,6 @@ namespace Avalia.Urdal.API.Controllers
                 var allEquipments = await equipmentsRepository.GetMultiple(x => equipment_ids.Contains(x.Id));
                 var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var allProducts = await _productRepo.GetAll();
                 var allCustomers = await customerRepository.GetAll();
                 var allFabricates = await equipmentFabricateRepository.GetAll();
                 var allModels = await equipmentModelRepository.GetAll();
@@ -1132,6 +1132,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (include_equipment_products && !equipment.AvailableForRental)//add this if only it is not available for rental
                     {
+                        var allProducts = await _productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                         //include the equipment products to orderoverview
                         await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                     }
@@ -1364,7 +1365,6 @@ namespace Avalia.Urdal.API.Controllers
                 var allBuildings = await buildingRepository.GetMultiple(x => building_ids.Contains(x.Id));
                 var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                var allProducts = await _productRepo.GetAll();
                 var allCustomers = await _customerRepository.GetAll();
                 foreach (var item in allBuildings)
                 {
@@ -1536,6 +1536,7 @@ namespace Avalia.Urdal.API.Controllers
                         //
                         if (include_equipment_products)
                         {
+                            var allProducts = await _productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                             //include the equipment products to orderoverview
                             await orderOverviewServices.AddProductsToOrderFromEquipment(equipment.Id, newObj.Id, allProducts.ToList(), userId);
                         }
@@ -2488,7 +2489,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getOrder != null)
             {
-                if (filePaths != null && filePaths.Count() > 0)
+                if (filePaths != null && filePaths.Count > 0)
                 {
                     var userId = _authServices.GetUserId();
                     Dictionary<string, object> props = new Dictionary<string, object>();
@@ -3099,7 +3100,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await addHistory(getOrder, "Price request sent");
 
-                if (filePaths != null && filePaths.Count() > 0)
+                if (filePaths != null && filePaths.Count > 0)
                 {
                     var userId = _authServices.GetUserId();
 

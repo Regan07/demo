@@ -222,7 +222,7 @@ namespace Avalia.Urdal.API.Controllers
                                         DateTime? dateTaken = null;
                                         ASCIIEncoding encoding = new ASCIIEncoding();
                                         PropertyItem[] propItems = scaleImage.PropertyItems;
-                                        if (propItems.Count() >= 1)
+                                        if (propItems.Length >= 1)
                                         {
                                             taken_With = encoding.GetString(propItems[1].Value);
                                             try

@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
 using Azure;
 using Azure.AI.FormRecognizer.DocumentAnalysis;
 using Dapper;
@@ -433,8 +434,8 @@ namespace Avalia.Urdal.API.Controllers
             var allExpenseItems = await _expenseItemRepo.GetAll();
             var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();
             var allProjects = await _projectRepository.GetAll();
-            var allUsers = await _usersRepository.GetAll();
-            var allOrders = await _orderRepository.GetAll();
+            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
             var allSaleAccounts = await _saleAccountRepo.GetAll();
 
             if (request != null)

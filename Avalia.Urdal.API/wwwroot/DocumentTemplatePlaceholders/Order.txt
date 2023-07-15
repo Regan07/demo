@@ -31,4 +31,6 @@
 {"title":"Kontakt navn","name":"contactname"},
 {"title":"Kundens adresse","name":"deliveryaddress"},
 {"title":"Faktura til kunde","name":"invoicetocustomername"},
+{"title":"Customer reference","name":"customerid"},
+{"title":"Invoice to customer reference","name":"invoiceto"}
 ]

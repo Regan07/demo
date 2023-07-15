@@ -7,6 +7,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -105,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var result = JsonConvert.DeserializeObject<HourDetailModel>(JsonConvert.SerializeObject(obj));
 
-                var allUsers = await userRepo.GetAll();
+                var allUsers = await userRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
                 if (result.Order_Id != null && result.Order_Id > 0)
                 {

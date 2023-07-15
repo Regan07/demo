@@ -12,7 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.Customers
+namespace Avalia.Urdal.API.Services
 {
     public class CustomerService : ICustomerService
     {
@@ -116,7 +116,7 @@ namespace Avalia.Urdal.API.Services.Customers
         {
             var allCustomers = await _customerRepository.GetAll();
             List<Customer> customers = new List<Customer>();
-            if (customerIds != null && customerIds.Count() > 0)
+            if (customerIds != null && customerIds.Count > 0)
             {
                 customers = allCustomers.Where(x => customerIds.Contains(x.Id)).ToList();
             }
@@ -494,7 +494,7 @@ namespace Avalia.Urdal.API.Services.Customers
                     }
                 }
             }
-            if (listToUpdate != null && listToUpdate.Count() > 0)
+            if (listToUpdate != null && listToUpdate.Count > 0)
             {
                 await _customerEarningAndDiscountRepository.UpdateMultiple(listToUpdate, new Dictionary<string, object>());
             }

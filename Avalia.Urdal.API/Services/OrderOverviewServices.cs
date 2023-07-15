@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -576,7 +577,7 @@ namespace Avalia.Urdal.API.Services
 
 
                         orderEarningAndDiscounts = orderEarningAndDiscounts.Where(x => !string.IsNullOrEmpty(x.GroupIds)).ToList();
-                        if (orderEarningAndDiscounts.Count() > 0
+                        if (orderEarningAndDiscounts.Count > 0
                             || earningWithoutGroupSelected != null
                             || discountWithoutGroupSelected != null)
                         {
@@ -1417,7 +1418,7 @@ namespace Avalia.Urdal.API.Services
                                 {
                                     comments = comments + $" ({hour.Start_Date.Value.ToString("dd.MM.yyyy")})";
                                 }
-                                comments = comments + $" {hour.Comments}";
+                                comments += $" {hour.Comments}";
                                 orderOverview.Comments = comments;
                                 orderOverview.InternalComments = hour.InternalComments;
                                 orderOverview.Qty = hour.Amount != null ? (decimal)hour.Amount : 0;
@@ -2037,7 +2038,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        public async Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental)
+        public async Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<DTO_ProductSimplifiedModelWithPriceAndSupplierId> allProducts, int userId, bool isFromEquipmentRental)
         {
             var equipmentObj = await _equipmentRepository.GetById(equipmentId);
             if (equipmentObj != null && equipmentObj.AvailableForRental)

@@ -2,7 +2,7 @@
 using Avalia.Urdal.DAL.Models;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.Calendar
+namespace Avalia.Urdal.API.Services
 {
     public interface ICalendarServices
     {

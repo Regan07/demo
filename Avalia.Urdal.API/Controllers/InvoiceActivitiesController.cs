@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -89,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
                     activities = activities.Where(x => x.Date_On.Date <= filter.End.Value.Date).ToList();
                 }
             }
-            var allUsers = await _usersRepository.GetAll();
+            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var allInvoices = await _invoicesRepository.GetAll();
             foreach (var item in activities)
             {

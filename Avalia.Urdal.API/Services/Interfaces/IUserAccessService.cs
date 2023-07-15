@@ -1,7 +1,7 @@
 ﻿using Avalia.Urdal.API.Models;
 using System.Threading.Tasks;
 
-namespace Avalia.Urdal.API.Services.UserAccess
+namespace Avalia.Urdal.API.Services
 {
     public interface IUserAccessService
     {

@@ -1,0 +1,30 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.DTO.Projections
+{
+    public class DTO_EquipmentSimplifiedModel : DTO_IdEntity
+    {
+        public virtual string Number { get; set; }
+        public virtual string Serial_Number { get; set; }
+    }
+
+    public class DTO_EquipmentSimplifiedModelWithPnr : DTO_EquipmentSimplifiedModel
+    {
+        public virtual int? Pnr { get; set; }
+    }
+
+    public class DTO_EquipmentSimplifiedModelWithBarcode : DTO_EquipmentSimplifiedModel
+    {
+        public virtual string Barcode { get; set; }
+    }
+
+    public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId : DTO_EquipmentSimplifiedModelWithBarcode
+    {
+        public virtual int? Fabricate_Id { get; set; }
+        public virtual int? Model_Id { get; set; }
+    }
+}

@@ -18,6 +18,7 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -315,7 +316,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
             RentalEquipmentModelView model)
         {
-            var allProducts = await productsRepository.GetAll();
+            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
             var allWarehouses = await warehouseRepository.GetAll();
             var allWarehouseLocations = await warehouseLocationRepository.GetAll();
 
@@ -490,8 +491,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("exclude_rows")]
-        public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids, string property)
+        [Route("update_rows")]
+        public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids, string property, bool value)
         {
             if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
             {
@@ -500,34 +501,15 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (property == "is_excluded")
                     {
-                        item.Is_Excluded = true;
+                        item.Is_Excluded = value;
                     }
                     else if (property == "is_excluded_from_invoice")
                     {
-                        item.Is_Excluded_From_Invoice = true;
+                        item.Is_Excluded_From_Invoice = value;
                     }
-                    await _dBRepository.Update(item);
-                }
-            }
-            return true;
-        }
-
-        [HttpPost]
-        [Route("include_rows")]
-        public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids, string property)
-        {
-            if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
-            {
-                var records = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
-                foreach (var item in records)
-                {
-                    if (property == "is_excluded")
+                    else if (property == "is_locked")
                     {
-                        item.Is_Excluded = false;
-                    }
-                    else if (property == "is_excluded_from_invoice")
-                    {
-                        item.Is_Excluded_From_Invoice = false;
+                        item.Is_Locked = value;
                     }
                     await _dBRepository.Update(item);
                 }
