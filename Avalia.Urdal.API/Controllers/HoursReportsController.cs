@@ -310,7 +310,7 @@ namespace Avalia.Urdal.API.Controllers
             List<HourReportsByProject> report = new List<HourReportsByProject>();
 
             var orders = await _dBRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
-            var projects = await _projectRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
+            var projects = await _projectRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
 
             if (filter.Projects != null && filter.Projects.Count > 0)
             {

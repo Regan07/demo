@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        private async Task importProjects(List<Project> projects)
+        private async Task importProjects(IEnumerable<Project> projects)
         {
             var existingObjs = await _projectManipulations.GetAll();
             List<Project> resultSet = new List<Project>();
@@ -262,7 +262,7 @@ namespace Avalia.Urdal.API.Services
             //});
         }
 
-        public async Task<string> ExportProjectsAsXlsx(List<Project> records)
+        public async Task<string> ExportProjectsAsXlsx(IEnumerable<Project> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Prosjekter_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";

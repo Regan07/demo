@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -332,6 +333,8 @@ namespace Avalia.Urdal.API.Services
                 var allCustomers = await _customerRepository.GetAll();
                 var allOrders = await _orderRepository.GetAll();
 
+                var allOrdersNumbers = _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>().Result.ToList();
+
                 var pcKasseCustomer = order.Customer;
                 var pcKasseOrder = order.Order;
                 var pcKassesOrderLines = order.OrderProduct;
@@ -409,6 +412,7 @@ namespace Avalia.Urdal.API.Services
                             employeeId = employee.Id;
                         }
                     }
+
                     var orderObj = allOrders.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == pcKasseOrder.Order.PcKasse_Id);
                     if (orderObj != null)
                     {
@@ -428,7 +432,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         var newOrder = new Order();
                         // add new order!
-                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrders);
+                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers);
                         newOrder.CustomerId = pcKasseOrder.Order.CustomerId;
                         newOrder.StartDate = pcKasseOrder.Order.StartDate;
                         newOrder.EndDate = pcKasseOrder.Order.EndDate;
@@ -473,6 +477,9 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         var orderAdded = await _orderRepository.Add(newOrder);
+
+                        allOrdersNumbers.Add(new DTO_OrderSimplifiedModel() { Id = newOrder.Id, Number = newOrder.Number });
+
                         addedOrUpdatedOrderId = orderAdded.Id;
 
                         //add history
@@ -578,8 +585,8 @@ namespace Avalia.Urdal.API.Services
             obj.Updated_On = DateTime.Now;
             obj.Created_On = DateTime.Now;
 
-            IEnumerable<Order> orders = await _orderRepository.GetAll();
-            var allCustomers = await _customerRepository.GetAll();
+            var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             obj.Number = OrderHelper.GetNextOrderNumber(orders);
 
             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);

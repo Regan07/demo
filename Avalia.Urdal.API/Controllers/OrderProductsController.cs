@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -616,11 +617,7 @@ namespace Avalia.Urdal.API.Controllers
 
             result.Orders = new List<OrderOverviewReportOrder>();
 
-            var getAllOrders = await _orderRepository.GetAll();
-            var getAllCustomers = await _customerRepository.GetAll();
-            var getAllProducts = await _productRepository.GetAll();
-            var getAllUsers = await _userRepository.GetAll();
-            var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
+            var getAllOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
             if (request != null)
@@ -660,6 +657,10 @@ namespace Avalia.Urdal.API.Controllers
 
             if (orderOverviewItems != null)
             {
+                var getAllCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var getAllProducts = await _productRepository.GetAll();
+                var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
                 var productTypes = await _productTypeRepository.GetAll();
                 var groupedByOrders = orderOverviewItems.GroupBy(x => x.Order_Id);
                 foreach (var item in groupedByOrders)
@@ -672,16 +673,15 @@ namespace Avalia.Urdal.API.Controllers
                         if (getOrder != null)
                         {
                             OrderOverviewReportOrder orderResult = new OrderOverviewReportOrder();
-                            orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
-                            orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
+                            orderResult.OrderName = getOrder.Name;
+                            orderResult.OrderNumber = getOrder.Number != null ? getOrder.Number.ToString() : string.Empty;
                             orderResult.OrderId = getOrder.Id;
                             orderResult.Status = getOrder.Status ?? 0;
                             orderResult.Responsible_Id = getOrder.Responsible_Id;
                             orderResult.SharePoint_Id = getOrder.SharePoint_Id;
                             orderResult.ProjectLead_Id = getOrder.ProjectLead_Id;
                             orderResult.Participant = getOrder.Participant;
-                            Customer getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.CustomerId);
-                            orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
+                            orderResult.CustomerName = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.CustomerId)?.Name;
 
                             orderResult.OrderProducts = new List<OrderOverviewReportProduct>();
 
@@ -738,8 +738,7 @@ namespace Avalia.Urdal.API.Controllers
             List<ProductUsagePerEmployeeReportResult> result = new List<ProductUsagePerEmployeeReportResult>();
 
             var getAllProducts = await _productRepository.GetAll();
-            var getAllUsers = await _userRepository.GetAll();
-            //var getAllOrderProducts = _dBRepository.GetAll();
+            var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 

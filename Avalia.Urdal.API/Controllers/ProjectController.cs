@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Project;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -183,7 +184,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var allExistingObjs = await _dBRepository.GetAll();
+                var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
                 if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
                 {
                     throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
@@ -242,8 +243,8 @@ namespace Avalia.Urdal.API.Controllers
         {
             int numStarts = 1;
 
-            var allRecords = await _dBRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
+            var allRecords = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
+            if (allRecords != null && allRecords.Any())
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
             }
@@ -274,7 +275,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var allExistingObjs = await _dBRepository.GetAll();
+                var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
                 if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
                 {
                     throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
@@ -319,21 +320,19 @@ namespace Avalia.Urdal.API.Controllers
         [Route("export")]
         public async Task<ActionResult<string>> Export([FromServices] IProjectServices importExportServices, MultipleIntIds ids)
         {
-            var projects = new List<Project>();
             if (ids != null && ids.ids.Count > 0)
             {
-                var multipleProjects = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
-                projects = multipleProjects.ToList();
+                var projects = await _dBRepository.GetMultiple(x => ids.ids.Contains(x.Id));
+                var filePath = await importExportServices.ExportProjectsAsXlsx(projects);
+                return Path.GetFileName(filePath);
 
             }
             else
             {
-                var allProjects = await _dBRepository.GetAll();
-                projects = allProjects.ToList();
+                var projects = await _dBRepository.GetAll();
+                var filePath = await importExportServices.ExportProjectsAsXlsx(projects);
+                return Path.GetFileName(filePath);
             }
-
-            var filePath = await importExportServices.ExportProjectsAsXlsx(projects);
-            return Path.GetFileName(filePath);
         }
 
         [HttpPost, DisableRequestSizeLimit]

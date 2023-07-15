@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -39,7 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var requests = await _orderPriceRequestsRepository.GetMultiple(x => x.OrderId == order_id);
             List<OrderPriceRequestViewModel> result = new List<OrderPriceRequestViewModel>();
-            var allCustomers = await _customersRepository.GetAll();
+            var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithLanguage>();
             var allContacts = await _contactsRepository.GetAll();
 
             foreach (var item in requests)

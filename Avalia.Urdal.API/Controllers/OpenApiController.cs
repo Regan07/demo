@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -60,23 +61,21 @@ namespace Avalia.Urdal.API.Controllers
                         result = JsonConvert.DeserializeObject<OpenApiEquipmentResponseModel>(JsonConvert.SerializeObject(equipmentObj));
 
                         // next visit and last visit calculation logic, later try to move in service
-                        var validOrdersForLastVisit = new List<Order>();
-                        var validOrdersForNextVisit = new List<Order>();
-                        DateTime? Last_Visit = null;
-                        DateTime? Next_Visit = null;
+                        var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+                        var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
                         IDBRepository<OrderEquipment> orderEquipmentRepository = new DBRepository<OrderEquipment>(configuration, tenant.DBName);
                         var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipmentObj.Id);
-                        if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
+                        if (allOrderEquipments != null && allOrderEquipments.Any())
                         {
                             var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
                             IDBRepository<OrderType> orderTypeRepository = new DBRepository<OrderType>(configuration, tenant.DBName);
                             IDBRepository<Order> orderRepository = new DBRepository<Order>(configuration, tenant.DBName);
-                            var allOrderTypes = await orderTypeRepository.GetAll();
-                            var allOrders = await orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
+                            var serviceOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true);
+                            var serviceOrderTypeIds = serviceOrderTypes.Select(x => x.Id);
+                            var allOrders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
                             foreach (var order in allOrders)
                             {
-                                var currentOrderType = allOrderTypes.Where(x => x.Id == order.Type_Id && x.IsServiceType == true);
-                                if (currentOrderType != null)
+                                if (serviceOrderTypeIds.Contains(order.Type_Id ?? 0))
                                 {
                                     if (order.Status == 3 || order.Status == 4 || order.Status == 5)
                                     {
@@ -91,6 +90,8 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
+                        DateTime? Last_Visit = null;
+                        DateTime? Next_Visit = null;
                         if (validOrdersForLastVisit.Count > 0)
                         {
                             validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
@@ -116,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
                         // checklist is approved flag logics
                         IDBRepository<EquipmentChecklist> equipmentChecklistRepository = new DBRepository<EquipmentChecklist>(configuration, tenant.DBName);
                         var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Equipment_Id == result.Id && x.Is_Approved == true);
-                        if (equipmentChecklists != null && equipmentChecklists.Count() > 0)
+                        if (equipmentChecklists != null && equipmentChecklists.Any())
                         {
                             var equipmentChecklistsTemplateIds = equipmentChecklists.Select(x => x.Checklist_Template_Id ?? 0).ToList().Distinct();
                             IDBRepository<CheckList> checklistRepository = new DBRepository<CheckList>(configuration, tenant.DBName);

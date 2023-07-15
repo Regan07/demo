@@ -8,6 +8,7 @@ using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -163,7 +164,7 @@ namespace Avalia.Urdal.API.Controllers
             var allProducts = await productPackageManipulations.GetAll();
             var allProductionOrderItems = await productionOrderItemManipulations.GetAll();
             var allOrderMaterials = await salesOrderMaterialManipulations.GetAll();
-            var allOrders = await salesOrderManipulations.GetAll();
+            var allOrders = await salesOrderManipulations.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             var productionOrders = await productionOrderManipulations.GetAll();
             List<ProductinOrderItemHistoryWrapper> productinOrderItemHistoryWrapper = new List<ProductinOrderItemHistoryWrapper>();
 

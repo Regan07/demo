@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -243,11 +244,11 @@ namespace Avalia.Urdal.API.Controllers
             var allOrders = await _ordersRepository.GetMultiple(x => validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
 
             var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
-            var allUsers = await usersRepository.GetAll();
             var result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(unAssignedOrders));
             if (result.Count > 0)
             {
-                var allCustomers = await _customersRepository.GetAll();
+                var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 foreach (var order in result)
                 {
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);

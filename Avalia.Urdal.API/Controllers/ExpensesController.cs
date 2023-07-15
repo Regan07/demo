@@ -474,7 +474,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getAllExpenses != null)
             {
-                var allProjects = await _projectRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
+                var allProjects = await _projectRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
                 var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
                 var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();

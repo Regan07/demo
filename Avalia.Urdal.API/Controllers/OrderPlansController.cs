@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -33,7 +34,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<OrderPlanViewModel> result = new List<OrderPlanViewModel>();
 
-            var allUsers = await usersRepository.GetAll();
+            var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithColor>();
             var records = await _dBRepository.GetMultiple(x => x.OrderId == order_id);
             foreach (var item in records)
             {
@@ -89,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allRecords = await _dBRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
 
-                if (allRecords == null || allRecords.Count() == 0)
+                if (allRecords == null || !allRecords.Any())
                 {
                     //then this is the first time the plans are added, so check for already existing resourceplanning and delete them
                     var resourcePlannings = await resourcesRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);

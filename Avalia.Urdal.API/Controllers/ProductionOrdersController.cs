@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ProductionDAL;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Production;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -230,11 +231,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_defect_comments")]
         public async Task<ActionResult<bool>> UpdateDefectCommentsAsync(DefectProductModel defectProductModel)
         {
-            var getProductionItems = await _orderItemsManipulations.GetAll();
-            var getProduct = getProductionItems.Where(x => x.Id == defectProductModel.Id && x.ProductionItemId == defectProductModel.ProductionItemId && x.Order_Id == defectProductModel.OrderId && x.Product_Id == defectProductModel.ProductId).ToList();
-            if (getProduct != null)
+            var getProductionItems = await _orderItemsManipulations.GetMultiple(x => x.Id == defectProductModel.Id && x.ProductionItemId == defectProductModel.ProductionItemId && x.Order_Id == defectProductModel.OrderId && x.Product_Id == defectProductModel.ProductId);
+            if (getProductionItems != null && getProductionItems.Any())
             {
-                foreach (var item in getProduct)
+                foreach (var item in getProductionItems)
                 {
                     item.Is_Defect_Product = defectProductModel.Is_Defect_Product;
                     item.Defect_Comments = defectProductModel.Defect_Comments;
@@ -612,10 +612,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<ProductionOrderProductReportResult> result = new List<ProductionOrderProductReportResult>();
 
-            var getAllOrders = await _commonManipulations.GetAll();
             var getAllProducts = await _productsRepository.GetAll();
-            var getAllProductGroups = await _productsGroupRepository.GetAll();
-            var getAllUsers = await _usersRepository.GetAll();
             var getAllOrderProducts = await _orderItemsManipulations.GetAll();
 
             if (request != null)
@@ -648,11 +645,15 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getAllOrderProducts != null)
             {
+                var getAllProductGroups = await _productsGroupRepository.GetAll();
+                var getAllUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var getAllOrders = await _commonManipulations.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+
                 foreach (var orderProduct in getAllOrderProducts)
                 {
-                    var getOrder = getAllOrders.ToList().Find(x => x.Id == orderProduct.Order_Id);
-                    var getProduct = getAllProducts.ToList().Find(x => x.Id == orderProduct.Product_Id);
-                    var getUser = getAllUsers.ToList().Find(x => x.Id == orderProduct.User_Id);
+                    var getOrder = getAllOrders.FirstOrDefault(x => x.Id == orderProduct.Order_Id);
+                    var getProduct = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                    var getUser = getAllUsers.FirstOrDefault(x => x.Id == orderProduct.User_Id);
 
                     ProductionOrderProductReportResult orderResult = new ProductionOrderProductReportResult();
                     if (getProduct != null)
@@ -662,7 +663,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     orderResult.Id = orderProduct.Id;
                     orderResult.OrderId = getOrder != null ? getOrder.Id : 0;
-                    orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
+                    orderResult.OrderNumber = getOrder != null && getOrder.Number != null ? getOrder.Number.ToString() : string.Empty;
                     orderResult.ProductName = getProduct != null ? getProduct.Name : string.Empty;
                     orderResult.ProductNumber = getProduct != null ? getProduct.Number : string.Empty;
                     orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;

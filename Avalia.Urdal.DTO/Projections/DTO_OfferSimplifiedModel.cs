@@ -16,6 +16,16 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Name { get; set; }
     }
 
+    public class DTO_OfferSimplifiedModelWithNameAndStatus : DTO_OfferSimplifiedModelWithName
+    {
+        public virtual int? Status { get; set; }
+    }
+
+    public class DTO_OfferSimplifiedModelWithNameAndStatusAndCustomerId : DTO_OfferSimplifiedModelWithNameAndStatus
+    {
+        public virtual int? Customer_Id { get; set; }
+    }
+
     public class DTO_OfferSimplifiedModelWithProjectId : DTO_OrderSimplifiedModelWithName
     {
         public virtual int? Project_Id { get; set; }

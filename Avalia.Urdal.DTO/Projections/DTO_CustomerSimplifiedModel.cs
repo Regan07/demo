@@ -22,5 +22,10 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Phone_Dialcode { get; set; }
     }
 
+    public class DTO_CustomerSimplifiedModelWithLanguage : DTO_CustomerSimplifiedModel
+    {
+        public virtual string Language { get; set; }
+    }
+
 
 }

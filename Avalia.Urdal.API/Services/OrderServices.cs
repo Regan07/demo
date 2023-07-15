@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -1332,6 +1333,9 @@ namespace Avalia.Urdal.API.Services
         {
             var orderList = await _ordersRepository.GetAll();
             var allOrders = orderList.ToList();
+
+            var allOrdersNumbers = _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>().Result.ToList();
+
             var allCustomers = await _customersRepository.GetAll();
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
@@ -1358,7 +1362,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     if (order.Number == 0)
                     {
-                        order.Number = OrderHelper.GetNextOrderNumber(allOrders.ToList());
+                        order.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers);
                     }
                 }
                 else
@@ -1435,6 +1439,8 @@ namespace Avalia.Urdal.API.Services
 
                     //must add it to allorders list
                     allOrders.Add(newOrder);
+
+                    allOrdersNumbers.Add(new DTO_OrderSimplifiedModel() { Id = newOrder.Id, Number = newOrder.Number });
                 }
                 else
                 {

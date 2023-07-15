@@ -26,4 +26,9 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public string Email { get; set; }
     }
+
+    public class DTO_UserSimplifiedModelWithColor : DTO_UserSimplifiedModel
+    {
+        public virtual string Color { get; set; }
+    }
 }
