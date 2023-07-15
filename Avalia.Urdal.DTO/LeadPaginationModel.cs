@@ -24,7 +24,6 @@ namespace Avalia.Urdal.DTO
         public string IndustryCode { get; set; }
         public string IndustryText { get; set; }
         public string Description { get; set; }
-        public bool IsActive { get; set; }
         public DateTime? CreatedOn { get; set; }
         public int? CreatedBy { get; set; }
         public DateTime? UpdatedOn { get; set; }
@@ -33,6 +32,16 @@ namespace Avalia.Urdal.DTO
         public string ResponsibleName { get; set; }
         public string LeadStatus { get; set; }
         public string StatusColor { get; set; }
+        public int ContactId { get; set; }
+        public string ContactName { get; set; }
+        public string ContactDialCode { get; set; }
+        public string ContactMobile { get; set; }
+        public int? NextAppointmentId { get; set; }
+        public string NextAppointmentName { get; set; }
+        public DateTime? NextAppointmentStartDate { get; set; }
+        public string NextAppointmentStartAt { get; set; }
+        public string NextAppointmentEndAt { get; set; }
+        public bool IsAppointmentToday { get; set; }
         public int Total { get; set; }
     }
 

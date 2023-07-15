@@ -15,7 +15,6 @@
 	[IndustryCode] varchar(100),
 	[IndustryText] varchar(max),
 	[Description] varchar(max),
-	[IsActive] bit NOT NULL,
 	[CreatedOn] datetime,
 	[CreatedBy] int,
 	[UpdatedOn] datetime,
@@ -614,6 +613,90 @@ BEGIN
 		CASE WHEN @sortcolumn = 'leadstatus' AND @order = 1 THEN [Status] END DESC,
 		CASE WHEN @sortcolumn = 'companyfrom' AND @order = 0 THEN CompanyFrom END ASC,  
 		CASE WHEN @sortcolumn = 'companyfrom' AND @order = 1 THEN CompanyFrom END DESC
+		offset @offset rows  
+		FETCH NEXT @limit rows only
+END
+
+GO
+ALTER TABLE [Lead]
+	ADD Contact_Id int
+
+GO
+
+ALTER PROCEDURE [dbo].[P_PaginateLeads]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),  
+    @order int,
+	@statusIds varchar(MAX),
+	@appointmentFrom datetime,
+	@appointmentTill datetime
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+	WITH Records AS
+    (SELECT  DISTINCT 
+        ld.*,
+		CONCAT(co.FirstName , ' ', co.LastName)as ContactName,
+		co.Phone_Dialcode as ContactDialCode,
+		co.MobilePhone as ContactMobile,
+		us.Name as ResponsibleName,
+		ls.Name as LeadStatus,
+		ls.Color as StatusColor,
+		lna.Id as NextAppointmentId,
+		lna.Name as NextAppointmentName,
+		lna.StartDate as NextAppointmentStartDate,
+		CASE
+		WHEN lna.StartDate = CAST(GETDATE() AS Date) THEN 1
+			ELSE 0
+		END AS IsAppointmentToday,
+		lna.StartAt as NextAppointmentStartAt,
+		lna.EndAt as NextAppointmentEndAt,
+		IIF(@statusIds = '', 0, ls.Id) AS StatusFilter
+        FROM [Lead] AS ld
+		OUTER APPLY
+        (
+			SELECT  TOP 1 ldap.Id, ldap.Name, ldap.StartDate, ldap.StartAt, ldap.EndAt
+			FROM Appointment as ldap
+			WHERE ldap.LeadId = ld.Id AND ldap.StartDate >= CAST(GETDATE() As Date)
+			ORDER BY ldap.StartDate ASC
+        ) lna -- LEAD NEXT APPOINTMENT
+		LEFT JOIN [User] AS us On us.Id = ld.[Responsible]
+		LEFT JOIN LeadStatus AS ls On ls.Id = ld.[Status]
+		LEFT JOIN Contact AS co On co.Id = ld.Contact_Id
+		LEFT JOIN Appointment AS a ON a.LeadId = ld.Id
+		WHERE (a.StartDate >= @appointmentFrom OR @appointmentFrom IS NULL)
+			AND (a.StartDate <= @appointmentTill OR @appointmentTill IS NULL)
+		)
+	
+	SELECT *, count(*) over() as Total From Records WHERE
+		(StatusFilter IN (SELECT * FROM [dbo].SplitString(@statusIds, ','))) 
+		AND
+		( 
+			Name LIKE '%'+@search+'%'
+			OR OrganizationNumber LIKE '%'+@search+'%'
+			OR CompanyFrom LIKE '%'+@search+'%'
+			OR IndustryText LIKE '%'+@search+'%'
+		)
+		ORDER BY 
+		CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN Name END ASC,  
+		CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN Name END DESC,
+		CASE WHEN @sortcolumn = 'organizationnumber' AND @order = 0 THEN OrganizationNumber END ASC,  
+		CASE WHEN @sortcolumn = 'organizationnumber' AND @order = 1 THEN OrganizationNumber END DESC, 
+		CASE WHEN @sortcolumn = 'responsiblename' AND @order = 0 THEN ResponsibleName END ASC,  
+		CASE WHEN @sortcolumn = 'responsiblename' AND @order = 1 THEN ResponsibleName END DESC, 
+		CASE WHEN @sortcolumn = 'email' AND @order = 0 THEN Email END ASC,  
+		CASE WHEN @sortcolumn = 'email' AND @order = 1 THEN Email END DESC,
+		CASE WHEN @sortcolumn = 'leadstatus' AND @order = 0 THEN [Status] END ASC,  
+		CASE WHEN @sortcolumn = 'leadstatus' AND @order = 1 THEN [Status] END DESC,
+		CASE WHEN @sortcolumn = 'companyfrom' AND @order = 0 THEN CompanyFrom END ASC,  
+		CASE WHEN @sortcolumn = 'companyfrom' AND @order = 1 THEN CompanyFrom END DESC,
+		CASE WHEN @sortcolumn = 'nextappointmentstartdate' AND @order = 0 THEN NextAppointmentStartDate END ASC,  
+		CASE WHEN @sortcolumn = 'nextappointmentstartdate' AND @order = 1 THEN NextAppointmentStartDate END DESC
 		offset @offset rows  
 		FETCH NEXT @limit rows only
 END

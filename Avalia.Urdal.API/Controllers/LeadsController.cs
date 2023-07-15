@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Customers;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -129,6 +130,57 @@ namespace Avalia.Urdal.API.Controllers
             var doeCustomerHaveOrgNumber = await _customerRepo.GetSingle(x => x.OrganizationNumber == number);
             var doesLeadHaveOrgNumber = await _commonManipulations.GetSingle(x => x.OrganizationNumber == number);
             return doeCustomerHaveOrgNumber != null && doesLeadHaveOrgNumber != null;
+        }
+
+        [HttpPost]
+        [Route("convert_to_customer/{id}")]
+        public async Task<ActionResult<Customer>> ConvertLeadToCustomer(int id,
+            [FromServices] ICustomerService customerServices,
+            [FromServices] IDBRepository<Note> notesRepository,
+            [FromServices] IDBRepository<Appointment> appointmentRepository)
+        {
+            if (id == 0) return NotFound("Lead is not found!");
+
+            var leadObj = await _commonManipulations.GetSingle(x => x.Id == id);
+            if (leadObj != null)
+            {
+                Customer customer = new Customer();
+                customer.Name = leadObj.Name;
+                customer.Email = leadObj.Email;
+                customer.Phone = leadObj.Phone;
+                customer.Phone_Dialcode = leadObj.Phone_Dialcode;
+                customer.Address = leadObj.Address;
+                customer.PostCode = leadObj.PostCode;
+                customer.City = leadObj.City;
+                customer.Contact_Id = leadObj.Contact_Id;
+                customer.OrganizationNumber = leadObj.OrganizationNumber;
+                customer.ResponsibleId = leadObj.Responsible;
+                customer.IsActive = true;
+                customer.IsCustomer = true;
+                customer.CreatedFrom = leadObj.Id.ToString();
+                var newCustomer = await customerServices.CreateAsync(customer);
+
+                var allLeadsNotes = await notesRepository.GetMultiple(x => x.LeadId == id);
+                foreach (var noteObj in allLeadsNotes)
+                {
+                    noteObj.LeadId = 0;
+                    noteObj.CustomerId = newCustomer.Id;
+                    await notesRepository.Update(noteObj);
+                }
+
+                var allLeadsAppointments = await appointmentRepository.GetMultiple(x => x.LeadId == id);
+                foreach (var appointmentObj in allLeadsAppointments)
+                {
+                    appointmentObj.LeadId = 0;
+                    appointmentObj.CustomerId = newCustomer.Id;
+                    await appointmentRepository.Update(appointmentObj);
+                }
+
+                // remove the lead and it's related data
+                await _commonManipulations.Delete(leadObj);
+                return newCustomer;
+            }
+            return null;
         }
 
         [HttpPost]
