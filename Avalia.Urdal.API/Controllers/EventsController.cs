@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -312,9 +313,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             allEvents = allEvents.OrderBy(x => x.Sort_Order);
             var allEventsList = allEvents.ToList();
-            if (allEventsList.Count() > 0)
+            if (allEventsList.Any())
             {
-                var orders = await _orderRepository.GetAll();
+                var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
                 var eventLocations = await _eventLocationRepository.GetAll();
                 var eventCategories = await _eventCategoryRepository.GetAll();
                 var eventTypes = await _eventTypeRepository.GetAll();

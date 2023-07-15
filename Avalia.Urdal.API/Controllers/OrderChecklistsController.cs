@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             var fabricates = await equipmentFabricateRepo.GetAll();
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             var allOrders = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
-            var allOffers = await offerRepository.GetAll();
+            var allOffers = await offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModelWithProjectId>();
             var allDeviations = await eventRepository.GetAll();
 
             foreach (var item in allModuleChecklists)

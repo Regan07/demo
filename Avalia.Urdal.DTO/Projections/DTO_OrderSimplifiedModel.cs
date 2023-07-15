@@ -35,6 +35,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string SharePoint_Id { get; set; }
     }
 
+    public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId : DTO_OrderSimplifiedModelWithParticipantsAndSharePointId
+    {
+        public virtual int? Type_Id { get; set; }
+    }
+
     public class DTO_OrderSimplifiedModelWithStartAndEndDate : DTO_OrderSimplifiedModel
     {
         public virtual DateTime? StartDate { get; set; }

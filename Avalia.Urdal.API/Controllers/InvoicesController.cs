@@ -687,7 +687,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 Directory.CreateDirectory(filesLocation);
             }
-            if (checklists != null && checklists.Count() > 0)
+            if (checklists != null && checklists.Any())
             {
 
                 if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))

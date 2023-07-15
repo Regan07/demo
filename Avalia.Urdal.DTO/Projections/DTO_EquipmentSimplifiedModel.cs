@@ -27,4 +27,14 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Fabricate_Id { get; set; }
         public virtual int? Model_Id { get; set; }
     }
+
+    public class DTO_EquipmentSimplifiedModelWitOnlyCustomerId : DTO_IdEntity
+    {
+        public virtual int? Customer_Id { get; set; }
+    }
+
+    public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId
+    {
+        public virtual int? Customer_Id { get; set; }
+    }
 }
