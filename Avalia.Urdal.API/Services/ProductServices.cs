@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
@@ -304,7 +305,7 @@ namespace Avalia.Urdal.API.Services
             var allUnitMatrixes = await _unitMatrixRepository.GetAll();
             var allProductGroups = await _productGroupsRepository.GetAll();
             var allUnits = await _productUnitRepository.GetAll();
-            var allCustomers = await _customersRepository.GetAll();
+            var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
             var allSaleAccounts = await _saleAccountRepository.GetAll();
             var allOperationTypes = await _workflowStatesRepository.GetAll();
             var allProductWorkFlows = await _productWorkflowStatesRepository.GetAll();
@@ -1096,7 +1097,7 @@ namespace Avalia.Urdal.API.Services
             var allUnitMatrixes = await _unitMatrixRepository.GetAll();
             var allProductGroups = await _productGroupsRepository.GetAll();
             var allUnits = await _productUnitRepository.GetAll();
-            var allCustomers = await _customersRepository.GetAll();
+            var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
             var allSaleAccounts = await _saleAccountRepository.GetAll();
 
             var allOperationTypes = await _workflowStatesRepository.GetAll();

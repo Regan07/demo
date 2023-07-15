@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                IEnumerable<Customer> allCustomers = await _customerRepository.GetAll();
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
 
                 var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
                 List<string> _enabledIntegrations = new List<string>();
@@ -186,8 +186,8 @@ namespace Avalia.Urdal.API.Services
             var defaultProductUnit = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultWarehouse = await _warehouseRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultWarehouseLocation = await _warehouseLocationRepository.GetSingle(x => x.IsDefault);
-            var allCustomers = await _customerRepository.GetMultiple(x => x.IsSupplier != null && (bool)x.IsSupplier);
-            var allCustomerAddresses = await _customerAddressRepository.GetAll();
+            // var allCustomers = await _customerRepository.GetMultiple(x => x.IsSupplier != null && (bool)x.IsSupplier);
+            // var allCustomerAddresses = await _customerAddressRepository.GetAll();
             var defaultSaleAccount = await _salesAccountRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
             if (products == null) return false;
@@ -319,7 +319,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (orders == null) return false;
 
-            var allUsers = await _userRepository.GetAll();
+            var allUsers = await _userRepository.GetAllWithProjection<UserSimplifiedModelWithUserNameAndEmail>();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             var allProducts = await _productRepository.GetAll();
             var allOrderProducts = await _orderProductRepository.GetAll();
@@ -328,12 +328,12 @@ namespace Avalia.Urdal.API.Services
             var categoryList = await _orderCategoryRepository.GetAll();
             var typeList = await _orderTypeRepository.GetAll();
 
+            var allCustomers = await _customerRepository.GetAll();
+            var allOrders = await _orderRepository.GetAll();
+            var allOrdersNumbers = _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>().Result.ToList();
+
             foreach (var order in orders)
             {
-                var allCustomers = await _customerRepository.GetAll();
-                var allOrders = await _orderRepository.GetAll();
-
-                var allOrdersNumbers = _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>().Result.ToList();
 
                 var pcKasseCustomer = order.Customer;
                 var pcKasseOrder = order.Order;

@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -272,7 +273,7 @@ namespace Avalia.Urdal.API.Services
 
                             // status
                             moduleFieldValues["status"] = getOrderStatusTextById(obj.Status ?? 0);
-                            var allUsers = await _usersRepo.GetAll();
+                            var allUsers = await _usersRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
                             // cusotmer
                             string customerName = string.Empty;

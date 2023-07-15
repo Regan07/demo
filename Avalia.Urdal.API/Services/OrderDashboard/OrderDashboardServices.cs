@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -70,7 +71,7 @@ namespace Avalia.Urdal.API.Services
                 dashboardPrefferedColumns = JsonConvert.DeserializeObject<List<string>>(systemConfig.DashboardColumns);
             }
 
-            var allUsers = await _usersRepository.GetAll();
+            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithCostPerHour>();
             var allWorkTypes = await _workTypeRepository.GetAll();
 
             decimal totalBalanceCost = 0;

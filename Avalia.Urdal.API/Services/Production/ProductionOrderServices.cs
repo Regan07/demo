@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -250,6 +251,8 @@ namespace Avalia.Urdal.API.Services.Production
             List<ProductionOrderViewByProduct> result = new List<ProductionOrderViewByProduct>();
             var allProducts = await _productManipulations.GetAll();
             var allProductionProducts = await _productionProductManipulations.GetAll();
+            var allProductionProductOrderIds = allProductionProducts.Select(x => x.Order_Id).ToList();
+
             var allProductionItems = await _orderItemsManipulations.GetAll();
             var allOrders = await _orderManipulations.GetAll();
 
@@ -299,7 +302,7 @@ namespace Avalia.Urdal.API.Services.Production
             var allProductionProducts = await _productionProductManipulations.GetAll();
             var allProductionItems = await _orderItemsManipulations.GetAll();
             var allOrders = await _orderManipulations.GetAll();
-            var allUsers = await _userManipulations.GetAll();
+            var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var allWorkflowStates = await _workflowStateManipulations.GetAll();
 
             var firstState = allWorkflowStates.FirstOrDefault(x => x.IsFirstStep);
@@ -490,7 +493,7 @@ namespace Avalia.Urdal.API.Services.Production
                 }
             }
             var allProducts = await _productManipulations.GetAll();
-            var allUsers = await _userManipulations.GetAll();
+            var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
             foreach (var item in allProductionItems)
             {
                 DailyProductionReport productionReport = new DailyProductionReport();

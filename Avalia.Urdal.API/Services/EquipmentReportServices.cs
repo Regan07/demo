@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -78,11 +79,11 @@ namespace Avalia.Urdal.API.Services
         {
             List<EquipmentOverAllReportResult> equipmentOverAllReportResults = new List<EquipmentOverAllReportResult>();
             var allEquipments = await _equipmentRepository.GetAll();
-            var allOrders = await _orderRepository.GetAll();
+            var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
             var allBuildings = await _buildingRepository.GetAll();
-            var allCustomers = await _customerRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             var allOrderEquipments = await _orderEquipmentRepository.GetAll();
-            var allUsers = await _userRepository.GetAll();
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             if (filter != null)
             {
                 if (filter.Customer_Id != 0)
@@ -360,7 +361,7 @@ namespace Avalia.Urdal.API.Services
             List<EquipmentSerialReportResult> results = new List<EquipmentSerialReportResult>();
             var equipments = await _equipmentRepository.GetAll();
             var allEquipmentParts = await _equipmentPartsRepository.GetAll();
-            var allCustomers = await _customerRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             var allFabricates = await _equipmentFabricateRepository.GetAll();
 
             if (filter != null)
@@ -642,8 +643,8 @@ namespace Avalia.Urdal.API.Services
                 bool read = true;
                 int row = 1;//start from the 2nd row
 
-                var allCustomers = await _customerRepository.GetAll();
-                var allEquipments = await _equipmentRepository.GetAll();
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                // var allEquipments = await _equipmentRepository.GetAll();
                 var allEquipmentTypes = await _equipmentTypeRepository.GetAll();
                 var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
                 var allEquipmentModels = await _equipmentModelRepository.GetAll();
@@ -739,42 +740,17 @@ namespace Avalia.Urdal.API.Services
                     }
                     {
                         // ServiceInterval
-                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        int parsedValue = 0;
-                        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                        {
-                        }
-                        model.ServiceInterval = parsedValue;
+                        model.ServiceInterval = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                     }
                     {
                         // IsActive
-                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        bool parsedValue = false;
-                        int parsedIntValue = 0;
-                        if (bool.TryParse(value, out parsedValue))
-                        {
-                            model.IsActive = parsedValue;
-                        }
-                        else if (int.TryParse(value, out parsedIntValue))
-                        {
-                            model.IsActive = parsedIntValue == 1;
-                        }
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                     }
                     {
                         // AvailableForRental
-                        var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                        bool parsedValue = false;
-                        int parsedIntValue = 0;
-                        if (bool.TryParse(value, out parsedValue))
-                        {
-                            model.AvailableForRental = parsedValue;
-                        }
-                        else if (int.TryParse(value, out parsedIntValue))
-                        {
-                            model.AvailableForRental = parsedIntValue == 1;
-                        }
+                        model.AvailableForRental = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         columnIndex++;
                     }
                     {
@@ -813,12 +789,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         {
                             // Pnr
-                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.Pnr = parsedValue;
+                            model.Pnr = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
                         {
@@ -846,22 +817,12 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             // HourMeter
-                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            decimal parsedValue = 0;
-                            if (decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.HourMeter = parsedValue;
+                            model.HourMeter = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
                         {
                             // ServiceInterval
-                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.Year = parsedValue;
+                            model.Year = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
                         {
@@ -871,17 +832,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             // DeactivateNotification
-                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.DeactivateNotification = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.DeactivateNotification = parsedIntValue == 1;
-                            }
+                            model.DeactivateNotification = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
 
@@ -964,12 +915,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             // LeakInterval
-                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.LeakInterval = parsedValue;
+                            model.LeakInterval = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
                         {
@@ -979,17 +925,7 @@ namespace Avalia.Urdal.API.Services
                         }
                         {
                             // IsServiceAgreement
-                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            bool parsedValue = false;
-                            int parsedIntValue = 0;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                                model.IsServiceAgreement = parsedValue;
-                            }
-                            else if (int.TryParse(value, out parsedIntValue))
-                            {
-                                model.IsServiceAgreement = parsedIntValue == 1;
-                            }
+                            model.IsServiceAgreement = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                             columnIndex++;
                         }
                     }

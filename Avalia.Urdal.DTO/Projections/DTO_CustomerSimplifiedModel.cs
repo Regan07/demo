@@ -16,6 +16,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? CurrencyId { get; set; }
     }
 
+    public class DTO_CustomerSimplifiedModelWithCustomNumber : DTO_IdEntity
+    {
+        public virtual int? Custom_Number { get; set; }
+    }
+
     public class DTO_CustomerSimplifiedModelWithPhone : DTO_CustomerSimplifiedModel
     {
         public virtual string Phone { get; set; }
@@ -25,6 +30,16 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_CustomerSimplifiedModelWithLanguage : DTO_CustomerSimplifiedModel
     {
         public virtual string Language { get; set; }
+    }
+
+    public class DTO_CustomerSimplifiedModelWithShopboxId : DTO_CustomerSimplifiedModel
+    {
+        public virtual int? Shopbox_Id { get; set; }
+    }
+
+    public class DTO_CustomerSimplifiedModelWithPriority : DTO_IdEntity
+    {
+        public virtual int? Priority { get; set; }
     }
 
 

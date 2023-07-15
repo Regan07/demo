@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Graph;
 using Newtonsoft.Json;
 using System;
@@ -248,8 +249,8 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync()
         {
-            var allCustomers = await _customersRepository.GetAll();
-            var allOrders = await _ordersRepository.GetAll();
+            var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+            var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethod>();
             var allFabricates = await _equipmentFabricateRepository.GetAll();
             var rentalTypes = await _rentalTypeRepository.GetAll();
             var allRentalTypesOneTime = rentalTypes.ToList().Where(x => x.IsRecurring == null || !(bool)x.IsRecurring).OrderBy(x => x.Name).ToList();

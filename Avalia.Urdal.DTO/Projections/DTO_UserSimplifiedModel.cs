@@ -31,4 +31,9 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual string Color { get; set; }
     }
+
+    public class DTO_UserSimplifiedModelWithCostPerHour : DTO_UserSimplifiedModel
+    {
+        public virtual decimal? Cost_Per_Hour { get; set; }
+    }
 }

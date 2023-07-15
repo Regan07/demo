@@ -142,10 +142,9 @@ namespace Avalia.Urdal.API.Services
                 var getAllHours = await _hoursRepository.GetAll();
                 var workTypes = await _workTypesRepository.GetAll();
                 var allInvoices = await _invoicesRepository.GetAll();
-                // var allInvoiceItems = await _invoiceItemsRepository.GetAll();
-                var allCustomers = await _customersRepository.GetAll();
+                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 var orderOverviewItems = await _orderOverviewRepository.GetAll();
-                var allUsers = await _usersRepository.GetAll();
+                var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithCostPerHour>();
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
@@ -185,7 +184,6 @@ namespace Avalia.Urdal.API.Services
                             reportItem.ProjectLeadName = leadUserObj.Name;
                         }
                     }
-                    //reportItem.Participant = project.Participant;
 
                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == project.Customer_Id);
                     if (customerObj != null)
@@ -193,7 +191,6 @@ namespace Avalia.Urdal.API.Services
                         reportItem.Customer_Name = customerObj.Name;
                     }
 
-                    // reportItem.Products = new List<ProductView>();
                     var currentOrders = allOrders.Where(x => x.Project_Id != null && x.Project_Id == project.Id);
 
                     foreach (var order in currentOrders)
@@ -231,18 +228,6 @@ namespace Avalia.Urdal.API.Services
             List<OrderReportResult> results = new List<OrderReportResult>();
 
             var getAllOrders = await _ordersRepository.GetAll();
-            var getAllHours = await _hoursRepository.GetAll();
-            var workTypes = await _workTypesRepository.GetAll();
-            var allInvoices = await _invoicesRepository.GetAll();
-            // var allInvoiceItems = await _invoiceItemsRepository.GetAll();
-            var allCustomers = await _customersRepository.GetAll();
-            var orderOverviewItems = await _orderOverviewRepository.GetAll();
-            var allUsers = await _usersRepository.GetAll();
-            var allOrderBalances = await _orderBalanceRepository.GetAll();
-            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
-            bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
-            var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
-
             if (request != null)
             {
 
@@ -307,6 +292,17 @@ namespace Avalia.Urdal.API.Services
 
             if (getAllOrders != null)
             {
+                var getAllHours = await _hoursRepository.GetAll();
+                var workTypes = await _workTypesRepository.GetAll();
+                var allInvoices = await _invoicesRepository.GetAll();
+                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var orderOverviewItems = await _orderOverviewRepository.GetAll();
+                var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithCostPerHour>();
+                var allOrderBalances = await _orderBalanceRepository.GetAll();
+                var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
+                bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+                var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
+
                 foreach (var order in getAllOrders)
                 {
                     OrderReportResult reportItem = new OrderReportResult();
@@ -342,8 +338,6 @@ namespace Avalia.Urdal.API.Services
                                                             allSupplierInvoices, allInvoices,
                                                             allOrderBalances, false, request);
 
-                    // reportItem.Products = new List<ProductView>();
-
                     results.Add(reportItem);
                 }
             }
@@ -351,7 +345,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<OrderOverview> orderOverviewItems, IEnumerable<Hour> getAllHours,
-                                                            bool getHourCostFromEmployee, IEnumerable<User> allUsers, IEnumerable<WorkType> workTypes,
+                                                            bool getHourCostFromEmployee, IEnumerable<DTO_UserSimplifiedModelWithCostPerHour> allUsers, IEnumerable<WorkType> workTypes,
                                                             IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices,
                                                             IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
@@ -1336,7 +1330,7 @@ namespace Avalia.Urdal.API.Services
 
             var allOrdersNumbers = _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>().Result.ToList();
 
-            var allCustomers = await _customersRepository.GetAll();
+            var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var defaultCategory = await _orderCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultType = await _orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 

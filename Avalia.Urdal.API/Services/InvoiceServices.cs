@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using CsvHelper;
 using CsvHelper.Configuration;
 using Microsoft.Extensions.Configuration;
@@ -1741,7 +1742,7 @@ namespace Avalia.Urdal.API.Services
                 var invoices = await _invoiceRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (invoices != null && invoices.Count() > 0)
                 {
-                    var allOrders = await _orderRepository.GetAll();
+                    var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
                     if (File.Exists(filePath))
                     {
                         File.Delete(filePath);

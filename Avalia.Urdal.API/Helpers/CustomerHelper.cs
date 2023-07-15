@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -7,7 +8,7 @@ namespace Avalia.Urdal.API.Helpers
 {
     public class CustomerHelper
     {
-        public static int GetNextCustomerNumber(List<string> enabledIntegrations, IEnumerable<Customer> allRecords)
+        public static int GetNextCustomerNumber(List<string> enabledIntegrations, IEnumerable<DTO_CustomerSimplifiedModelWithCustomNumber> allRecords)
         {
             int numStarts = 200000;
 
@@ -17,10 +18,9 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             int maxNumber = 0;
-            if (allRecords != null && allRecords.Count() > 0)
+            if (allRecords != null && allRecords.Any())
             {
-                var lastRecord = allRecords.OrderByDescending(x => x.Custom_Number).FirstOrDefault();
-                maxNumber = lastRecord.Custom_Number ?? 0;
+                maxNumber = allRecords.Max(x => x.Custom_Number ?? 0);
             }
             if (maxNumber < numStarts)
             {
