@@ -372,7 +372,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderIds = orderEquipments.Select(x => x.Order_Id);
             var orders = await _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
             var orderTypes = await _orderTypeRepository.GetAll();
-            var users = await _userRepository.GetAll();
+            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var customers = await _customerRepository.GetAll();
             var orderStatusList = await _orderStatusRepository.GetAll();
 
@@ -459,7 +459,7 @@ namespace Avalia.Urdal.API.Controllers
             var orders = await _dBRepository.GetMultiple(x => orderIds.Contains(x.Id));
             var orderTypes = await _orderTypeRepository.GetAll();
             var orderStatusList = await _orderStatusRepository.GetAll();
-            var users = await _userRepository.GetAll();
+            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var customers = await _customerRepository.GetAll();
 
             foreach (var item in orders.ToList())

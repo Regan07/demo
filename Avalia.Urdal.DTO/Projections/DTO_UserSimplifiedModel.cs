@@ -22,8 +22,30 @@ namespace Avalia.Urdal.DTO.Projections
         public string UserName { get; set; }
     }
 
-    public class UserSimplifiedModelWithUserNameAndEmail : DTO_UserSimplifiedModelWithUserName
+    public class DTO_UserSimplifiedModelWithUserNameAndEmail : DTO_UserSimplifiedModelWithUserName
     {
         public string Email { get; set; }
+    }
+
+    public class DTO_UserSimplefiedModelWithColor : DTO_UserSimplifiedModel
+    {
+        public string Color { get; set; }
+    }
+
+    public class DTO_UserSimplefiedModelWithCostPerHour : DTO_UserSimplifiedModel
+    {
+        public virtual decimal? Cost_Per_Hour { get; set; }
+    }
+    public class DTO_UserSimplefiedModelWithCordelId : DTO_UserSimplifiedModel
+    {
+        public virtual int? Cordel_Id { get; set; }
+    }
+    public class DTO_UserSimplefiedModelWithTripletexId : DTO_UserSimplifiedModel
+    {
+        public virtual string Tripletex_Id { get; set; }
+    }
+    public class DTO_UserSimplefiedModelWithExtEmpNumber : DTO_UserSimplifiedModel
+    {
+        public virtual string Ext_Employee_Number { get; set; }
     }
 }

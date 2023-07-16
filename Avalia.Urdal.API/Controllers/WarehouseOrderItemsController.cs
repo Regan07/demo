@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -98,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
             var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
             var pickedItems = await _adjustOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
             var allStocks = await _stockManipulations.GetAll();
-            var allProducts = await productsRepo.GetAll();
+            var allProducts = await productsRepo.GetAllWithProjection<DTO_ProductSimplifiedModeForOrderPWA>();
             foreach (var item in orderItems)
             {
                 WarehouseOrderItemsModelForPwa orderItemsModel = new WarehouseOrderItemsModelForPwa();
@@ -299,7 +300,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<SystemConfiguration> systemConfirRepo)
         {
             List<ProductWithLocations> result = new List<ProductWithLocations>();
-            var allProducts = await productsRepo.GetAll();
+            var allProducts = await productsRepo.GetAllWithProjection<DTO_ProductSimplifiedModelWithWorkflowId>();
             var allLocations = await locationsRepo.GetAll();
             var orderItems = await _commonManipulations.GetMultiple(x => x.OrderId == order_id);
             var orderObj = await _orderManipulations.GetById(order_id);
@@ -511,7 +512,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductSupplier> productSuppliersRepo,
             [FromServices] IDBRepository<UnitMatrix> unitMatrixRepo)
         {
-            var products = await productRepo.GetAll();
+            var products = await productRepo.GetAllWithProjection<DTO_ProductSimplifiedModelWithType>();
             var defaultWarehouse = await warehouseRepo.GetSingle(x => x.IsActive && x.Id > 0);
             var getCustomerOrder = await customerOrderRepo.GetById(id);
             var orderMaterials = await customerOrderMaterialsRepo.GetMultiple(x => x.Order_Id == id && x.Product_Id != null);
@@ -598,7 +599,7 @@ namespace Avalia.Urdal.API.Controllers
             return getItemObj;
         }
 
-        private bool getProductsNotOnStock(Product product)
+        private bool getProductsNotOnStock(DTO_ProductSimplifiedModelWithType product)
         {
             if (product.StockItem != null && (bool)product.StockItem) return false;
             else return true;

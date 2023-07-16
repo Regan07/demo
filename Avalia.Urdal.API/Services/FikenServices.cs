@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -290,7 +291,7 @@ namespace Avalia.Urdal.API.Services
                 fikenInvoice.yourReference = invoice.Your_Reference;
                 fikenInvoice.lines = new List<FikenInvoiceLine>();
 
-                var allProducts = await _productsRepository.GetAll();
+                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedFikenId>();
 
                 foreach (var invoiceItem in invoiceItems)
                 {

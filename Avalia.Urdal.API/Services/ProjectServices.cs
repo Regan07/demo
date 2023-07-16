@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
@@ -63,7 +64,7 @@ namespace Avalia.Urdal.API.Services
 
                 var allCustomers = await _customerRepo.GetAll();
                 var allContacts = await _contactRepo.GetAll();
-                var allUsers = await _userRepo.GetAll();
+                var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
                 var allOrderStatuses = await _orderStatusRepo.GetAll();
                 var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
@@ -299,7 +300,7 @@ namespace Avalia.Urdal.API.Services
 
                 var allCustomers = await _customerRepo.GetAll();
                 var allContacts = await _contactRepo.GetAll();
-                var allUsers = await _userRepo.GetAll();
+                var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
                 var allOrderStaus = await _orderStatusRepo.GetAll();
                 var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));

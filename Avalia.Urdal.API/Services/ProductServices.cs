@@ -1820,7 +1820,11 @@ namespace Avalia.Urdal.API.Services
             if (currency.ExchangeRate != 0)
             {
                 var allProductSuppliers = await _productSupplierRepository.GetMultiple(x => x.CurrencyId != null && x.CurrencyId == currency.CurrencyId);
-                var allProducts = await _productRepository.GetAll();
+
+                IEnumerable<int?> productSuppliersId = allProductSuppliers.Select(x => x.ProductId);
+                if (productSuppliersId == null) productSuppliersId = new List<int?>();
+
+                var allProducts = await _productRepository.GetMultiple(x => productSuppliersId.Contains(x.Id));
 
                 foreach (var item in allProductSuppliers)
                 {
@@ -2002,7 +2006,10 @@ namespace Avalia.Urdal.API.Services
         private async Task<bool> saveWithSupplierForProduct(int supplierId, List<ProductSupplierImport> allProductSuppliers, List<Currency> currencies)
         {
             var allSupplierProducts = await _productSupplierRepository.GetMultiple(x => x.SupplierId == supplierId);
-            var getProducts = await _productRepository.GetAll();
+
+            IEnumerable<int?> productSuppliersId = allSupplierProducts.Select(x => x.ProductId);
+            if (productSuppliersId == null) productSuppliersId = new List<int?>();
+            var getProducts = await _productRepository.GetMultiple(x => productSuppliersId.Contains(x.Id));
 
             foreach (var supplier in allProductSuppliers)
             {

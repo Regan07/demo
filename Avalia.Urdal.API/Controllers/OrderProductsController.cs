@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -618,8 +619,6 @@ namespace Avalia.Urdal.API.Controllers
 
             var getAllOrders = await _orderRepository.GetAll();
             var getAllCustomers = await _customerRepository.GetAll();
-            var getAllProducts = await _productRepository.GetAll();
-            var getAllUsers = await _userRepository.GetAll();
             var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
@@ -660,6 +659,8 @@ namespace Avalia.Urdal.API.Controllers
 
             if (orderOverviewItems != null)
             {
+                var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
                 var productTypes = await _productTypeRepository.GetAll();
                 var groupedByOrders = orderOverviewItems.GroupBy(x => x.Order_Id);
                 foreach (var item in groupedByOrders)
@@ -737,8 +738,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<ProductUsagePerEmployeeReportResult> result = new List<ProductUsagePerEmployeeReportResult>();
 
-            var getAllProducts = await _productRepository.GetAll();
-            var getAllUsers = await _userRepository.GetAll();
+            var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
             //var getAllOrderProducts = _dBRepository.GetAll();
             var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
@@ -773,6 +773,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (orderOverviewItems != null)
             {
+                var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var productTypes = await _productTypeRepository.GetAll();
                 var groupedByEmployeeList = orderOverviewItems.GroupBy(x => x.Created_By);
                 foreach (var groupedByEmployee in groupedByEmployeeList)

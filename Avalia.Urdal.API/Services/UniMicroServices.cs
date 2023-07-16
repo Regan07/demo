@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -830,7 +831,9 @@ namespace Avalia.Urdal.API.Services
 
             uniMicroInvoice.Items = new List<UniMicroInvoiceItem>();
 
-            var allProducts = await _productsRepository.GetAll();
+            IEnumerable<int?> allInvoiceableIds = invoiceItems.Select(x => x.Product_Id);
+            if (allInvoiceableIds == null) allInvoiceableIds = new List<int?>();
+            var allProducts = await _productsRepository.GetMultiple(x => allInvoiceableIds.Contains(x.Id));
             var allUnits = await _productUnitsRepository.GetAll();
             var allWorkTypes = await _workTypesRepository.GetAll();
             var allHours = await _hoursRepository.GetAll();
@@ -971,7 +974,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<UniMicroInvoiceResponse> createInvoiceUsingOrderPostMethod (Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedWithUniMicro_Id>();
             var allUnits = await _productUnitsRepository.GetAll();
             int sortOrder = 1;
 

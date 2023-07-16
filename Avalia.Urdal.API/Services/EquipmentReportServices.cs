@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -82,7 +83,7 @@ namespace Avalia.Urdal.API.Services
             var allBuildings = await _buildingRepository.GetAll();
             var allCustomers = await _customerRepository.GetAll();
             var allOrderEquipments = await _orderEquipmentRepository.GetAll();
-            var allUsers = await _userRepository.GetAll();
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             if (filter != null)
             {
                 if (filter.Customer_Id != 0)

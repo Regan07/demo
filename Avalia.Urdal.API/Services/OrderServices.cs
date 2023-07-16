@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -144,7 +145,7 @@ namespace Avalia.Urdal.API.Services
                 // var allInvoiceItems = await _invoiceItemsRepository.GetAll();
                 var allCustomers = await _customersRepository.GetAll();
                 var orderOverviewItems = await _orderOverviewRepository.GetAll();
-                var allUsers = await _usersRepository.GetAll();
+                var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
                 var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
@@ -236,7 +237,7 @@ namespace Avalia.Urdal.API.Services
             // var allInvoiceItems = await _invoiceItemsRepository.GetAll();
             var allCustomers = await _customersRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetAll();
-            var allUsers = await _usersRepository.GetAll();
+            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
             var allOrderBalances = await _orderBalanceRepository.GetAll();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
             bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
@@ -350,7 +351,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<OrderOverview> orderOverviewItems, IEnumerable<Hour> getAllHours,
-                                                            bool getHourCostFromEmployee, IEnumerable<User> allUsers, IEnumerable<WorkType> workTypes,
+                                                            bool getHourCostFromEmployee, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, IEnumerable<WorkType> workTypes,
                                                             IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices,
                                                             IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
@@ -1650,7 +1651,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<ProductWrapper> GetProductDetails(string barCode)
         {
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithBarcode>();
             if (!string.IsNullOrEmpty(barCode))
             {
                 var getProduct = allProducts.FirstOrDefault(x => x.Barcode == barCode || x.Number == barCode);

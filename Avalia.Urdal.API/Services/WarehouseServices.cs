@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -580,7 +581,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 var allCustomers = await _customerManipulations.GetAll();
                 var allProductSuppliers = await _productSuppliersRepository.GetAll();
-                var allProducts = await _productsRepository.GetAll();
+                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithBarcode>();
                 var allUnitMatrices = await _unitMatrixManipulations.GetAll();
                 var allUnits = await _unitsRepository.GetAll();
                 var allCurrencies = await _currencyListManipulations.GetAll();
@@ -903,7 +904,7 @@ namespace Avalia.Urdal.API.Services
                 orderItemIds = orderItems.Select(x => x.Id).ToList();
             }
             var allStocks = await _stockManipulations.GetAll();
-            var allProducts = await _productRepository.GetAll();
+            var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithBarcode>();
             var allUnits = await _unitsRepository.GetAll();
             var allUnitMatrices = await _unitMatrixManipulations.GetAll();
             var allCurrencies = await _currencyListManipulations.GetAll();
@@ -1436,7 +1437,7 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrEmpty(value))
             {
                 var getWarehouseOrders = await _warehouseOrderManipulations.GetAll();
-                var getProducts = await _productRepository.GetAll();
+                var getProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithBarcode>();
                 var warehouseSupplierOrder = getWarehouseOrders.FirstOrDefault(x => x.Number == value && x.Type == Constants.ORDER_TYPE_SUPPLIER && (x.Status != Constants.ORDER_STATE_DRAFT && x.Status != Constants.ORDER_STATE_RECEIVED));
                 if (warehouseSupplierOrder != null)
                 {

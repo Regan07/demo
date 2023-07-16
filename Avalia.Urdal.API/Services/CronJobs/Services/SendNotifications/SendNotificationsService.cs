@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ReminderDAL;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Enum;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -180,7 +181,7 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services.SendNotifications
 
             if (expertiseObj != null)
             {
-                var allUsers = await _userRepo.GetAll();
+                var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>();
                 if (expertiseObj.UserId > 0)
                 {
                     var userObj = allUsers.FirstOrDefault(x => x.Id == expertiseObj.UserId);

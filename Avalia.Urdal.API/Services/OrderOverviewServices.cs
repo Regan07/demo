@@ -1126,7 +1126,7 @@ namespace Avalia.Urdal.API.Services
             if (checklistOrderOverviews != null)
             {
                 var allOrderProducts = await _orderProductsRepository.GetAll();
-                var allProducts = await _productsRepository.GetAll();
+                var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndGroup>();
                 foreach (var checklistFormProp in checklistOrderOverviews)
                 {
                     if (checklistFormProp.ProductIds == null) checklistFormProp.ProductIds = new List<int>();
@@ -2284,7 +2284,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task CalculateTotalStockOfProduct(List<OrderOverview> orders)
         {
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
             var allWorkflows = await _productWorkflowRepository.GetAll();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
             foreach (var order in orders)
@@ -2325,8 +2325,9 @@ namespace Avalia.Urdal.API.Services
 
                             if (productStockObj != null)
                             {
-                                productObj.Available = productStockObj.Sum(x => x.OnStock);
-                                await _productsRepository.Update(productObj);
+                                var updateProductObj = await _productsRepository.GetSingle(x => x.Id == order.Product_Id);
+                                updateProductObj.Available = productStockObj.Sum(x => x.OnStock);
+                                await _productsRepository.Update(updateProductObj);
                             }
 
                             // order.StockAdjusted = true;
@@ -2339,7 +2340,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task downAdjustStocksAccordingToFIFO(Product productObj, OrderOverview item, decimal qtyToAdjust,
+        private async Task downAdjustStocksAccordingToFIFO(DTO_ProductSimplifiedManageReturnAndTakeOut productObj, OrderOverview item, decimal qtyToAdjust,
              List<ProductWorkFlow> allWorkflows, SystemConfiguration systemConfig)
         {
             WarehouseReceivedOrder getExistingItem = null;
@@ -2422,7 +2423,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task<bool> upAdjustStocksAccordingToFIFOAndConfirmStockAdjustment(Product productObj, OrderOverview item, decimal qtyToAdjust)
+        private async Task<bool> upAdjustStocksAccordingToFIFOAndConfirmStockAdjustment(OrderOverview item, decimal qtyToAdjust)
         {
             bool stocksAdjusted = false;
             var trackedItems = await _orderMaterialStockPickTrackRepository.GetMultiple(x => x.OrderMaterialId == item.Id);
@@ -2513,7 +2514,7 @@ namespace Avalia.Urdal.API.Services
                     var pickedMaterials = orderMaterials.Where(x => x.Qty > 0 && x.Product_Id != null && x.Product_Id != 0).ToList();
                     if (pickedMaterials != null && pickedMaterials.Count > 0)
                     {
-                        var allProducts = await _productsRepository.GetAll();
+                        var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
                         foreach (var order in pickedMaterials)
                         {
                             bool stockWasAdjusted = false;
@@ -2527,7 +2528,7 @@ namespace Avalia.Urdal.API.Services
                                 var productObj = allProducts.FirstOrDefault(x => x.Id == order.Product_Id);
                                 try
                                 {
-                                    stockWasAdjusted = await upAdjustStocksAccordingToFIFOAndConfirmStockAdjustment(productObj, order, order.Qty ?? 0);
+                                    stockWasAdjusted = await upAdjustStocksAccordingToFIFOAndConfirmStockAdjustment(order, order.Qty ?? 0);
                                 }
                                 catch (Exception ex)
                                 {
@@ -2556,8 +2557,9 @@ namespace Avalia.Urdal.API.Services
                                     var productStockObj = productStockObjAsync.ToList();
                                     if (productStockObj != null)
                                     {
-                                        productObj.Available = productStockObj.Sum(x => x.OnStock);
-                                        await _productsRepository.Update(productObj);
+                                        var updateProductObj = await _productsRepository.GetSingle(x => x.Id == order.Product_Id);
+                                        updateProductObj.Available = productStockObj.Sum(x => x.OnStock);
+                                        await _productsRepository.Update(updateProductObj);
                                     }
                                 }
                                 
@@ -2583,7 +2585,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private async Task AddProductStockHistory(OrderOverview order, decimal receivedQty, List<Product> allProducts)
+        private async Task AddProductStockHistory(OrderOverview order, decimal receivedQty, List<DTO_ProductSimplifiedManageReturnAndTakeOut> allProducts)
         {
             ProductStockHistory stock = new ProductStockHistory();
             stock.OrderId = order.Order_Id;

@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -328,7 +329,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
         {
             var moduleFieldValues = new Dictionary<string, object>();
-            var allUsers = await _usersRepo.GetAll();
+            var allUsers = await _usersRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER: //Order

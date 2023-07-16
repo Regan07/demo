@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ProductionDAL;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -235,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             bool canLoop = true;
-            var allProducts = await _dBRepository.GetAll();
+            var allProducts = await _dBRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
 
             string number = $"{prefix}{nextNumber}";
             while (canLoop)
@@ -433,7 +434,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var allCurrencies = await currencyRepository.GetAll();
-                var allProducts = await _dBRepository.GetAll();
+
+                IEnumerable<int?> supplierProductIds = suppliers.Select(x => x.ProductId);
+                if (supplierProductIds == null) supplierProductIds = new List<int?>();
+
+                var allProducts = await _dBRepository.GetMultiple(x => x.Group_Id != null && model.ProductGroups.Contains(x.Group_Id ?? 0) && supplierProductIds.Contains(x.Id));
+
                 var allGrossMargins = await _grossMarginRepository.GetAll();
                 foreach (var supplier in suppliers)
                 {
@@ -948,10 +954,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_product/{barcode}")]
         public async Task<ActionResult<Product>> GetProduct(string barcode)
         {
-            var allProducts = await _dBRepository.GetAll();
             if (!string.IsNullOrEmpty(barcode))
             {
-                var getProduct = allProducts.ToList().Find(x => x.Barcode == barcode || x.Number == barcode);
+                var getProduct = await _dBRepository.GetSingle(x => x.Barcode == barcode || x.Number == barcode);
                 return getProduct;
             }
             else return null;

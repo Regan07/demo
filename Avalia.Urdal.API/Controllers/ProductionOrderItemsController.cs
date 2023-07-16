@@ -8,6 +8,7 @@ using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -44,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<ProductionOrderItemViewModel> result = new List<ProductionOrderItemViewModel>();
 
-            var allProducts = await productPackageManipulations.GetAll();
+            var allProducts = await productPackageManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             var orderItems = await _commonManipulations.GetMultiple(x => x.Order_Id == id);
             var orderObj = productionOrderManipulations.GetSingle(x => x.Id == id);
             var workflowList = await workflowManipulations.GetAll();
@@ -98,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductionOrderItem> productOrderItemsManipulations,
             int id)//Order item id
         {
-            var allProducts = await productPackageManipulations.GetAll();
+            var allProducts = await productPackageManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             List<ProductinOrderItemHistoryWrapper> productinOrderItemHistoryWrapper = new List<ProductinOrderItemHistoryWrapper>();
 
             var productionHistories = await productionHistory.GetMultiple(x => x.ProductionOrderItem_Id == id);
@@ -160,7 +161,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Order> salesOrderManipulations,
             string winNumber)
         {
-            var allProducts = await productPackageManipulations.GetAll();
+            var allProducts = await productPackageManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             var allProductionOrderItems = await productionOrderItemManipulations.GetAll();
             var allOrderMaterials = await salesOrderMaterialManipulations.GetAll();
             var allOrders = await salesOrderManipulations.GetAll();

@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -159,7 +160,7 @@ namespace Avalia.Urdal.API.Services
             var orderHours = await _hourRepository.GetMultiple(x => (x.Order_Id ?? 0) == order.Id && !string.IsNullOrEmpty(x.State) && x.State == Constants.HOUR_STATE_APPROVED && string.IsNullOrEmpty(x.Cordel_Id));
             if (orderHours != null && orderHours.Count() > 0)
             {
-                var allUsers = await _userRepository.GetAll();
+                var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCordelId>();
                 var allWorktypes = await _workTypesRepository.GetAll();
                 foreach (var hour in orderHours)
                 {
@@ -173,7 +174,7 @@ namespace Avalia.Urdal.API.Services
             return cordelOrder;
         }
 
-        private CordelWorkingHourWithoutId mapCordelWorkingHour(Hour hour, IEnumerable<User> allUsers, IEnumerable<WorkType> allWorktypes, string uniqueId)
+        private CordelWorkingHourWithoutId mapCordelWorkingHour(Hour hour, IEnumerable<DTO_UserSimplefiedModelWithCordelId> allUsers, IEnumerable<WorkType> allWorktypes, string uniqueId)
         {
             var cordelWorkingHour = new CordelWorkingHourWithoutId();
             cordelWorkingHour.Quantity = (double)(hour.Amount ?? 0);

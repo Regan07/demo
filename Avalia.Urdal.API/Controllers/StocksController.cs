@@ -603,7 +603,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 getProductSuppliers = getProductSuppliers.Where(x => x.IsMain).ToList();
             }
-            var allProducts = await productsRepository.GetAll();
             var allWorkflows = await productWorkflowRepository.GetAll();
             List<int> allProductIds = new List<int>();
             if (getProductSuppliers != null && getProductSuppliers.Count() > 0)
@@ -628,7 +627,8 @@ namespace Avalia.Urdal.API.Controllers
             var getAllSupplierProducts = new List<Product>();
             if (allProductIds != null && allProductIds.Count > 0)
             {
-                getAllSupplierProducts = allProducts.Where(x => (x.StockItem != null && (bool)x.StockItem) && allProductIds.Contains(x.Id) && !x.IsPackage).ToList();
+                var listOfProducts = await productsRepository.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) && allProductIds.Contains(x.Id) && !x.IsPackage);
+                getAllSupplierProducts = listOfProducts.ToList();
             }
 
             var allWarehouseOrders = await _warehouseOrdersRepository.GetMultiple(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&

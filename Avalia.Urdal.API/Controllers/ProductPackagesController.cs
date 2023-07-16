@@ -4,6 +4,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Production;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -91,13 +92,13 @@ namespace Avalia.Urdal.API.Controllers
             List<NestedPackageView> listOfProducts = new List<NestedPackageView>();
             var objs = await _dBRepository.GetAll();
             var customers = await customerRepo.GetAll();
-            var products = await _productsManipulation.GetAll();
+            var products = await _productsManipulation.GetAllWithProjection<DTO_ProductSimplifiedModelWithIsPackage>();
             int paddingIndex = 1;
             NestedPackaeges(listOfProducts, customers.ToList(), products.ToList(), objs.ToList(), id, paddingIndex, true);
             return listOfProducts;
         }
 
-        private void NestedPackaeges(List<NestedPackageView> listOfProducts, List<Customer> customers, List<Product> products,
+        private void NestedPackaeges(List<NestedPackageView> listOfProducts, List<Customer> customers, List<DTO_ProductSimplifiedModelWithIsPackage> products,
             List<ProductPackage> productPackage, int packageId, int paddingIndex, bool isMain)
         {
             var contents = productPackage.Where(x => x.PackageId == packageId).ToList();
@@ -149,7 +150,11 @@ namespace Avalia.Urdal.API.Controllers
             List<PackageProduct> listOfProducts = new List<PackageProduct>();
             var objsEnum = await _dBRepository.GetMultiple(x => x.PackageId == id);
             var objs = objsEnum.ToList();
-            var products = await _productsManipulation.GetAll();
+
+            IEnumerable<int> productIds = objs.Select(x => x.ProductId);
+            if (productIds == null) productIds = new List<int>();
+
+            var products = await _productsManipulation.GetMultiple(x => productIds.Contains(x.Id));
             var productSuppliersObj = await productSuppliers.GetAll();
             var currencyListsObj = await currencyList.GetAll();
             var allWorkflows = await productWorkflowRepository.GetAll();
@@ -230,7 +235,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (list != null && list.Count > 0)
             {
-                var allProducts = await productsRepository.GetAll();
+                var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithIsPackage>();
                 var package = allProducts.FirstOrDefault(x => x.Id == id);
                 if (package != null && package.IsPackage)
                 {

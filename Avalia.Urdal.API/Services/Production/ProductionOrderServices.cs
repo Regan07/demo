@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -131,7 +132,7 @@ namespace Avalia.Urdal.API.Services.Production
                     }
                 }
 
-                var products = await _productManipulations.GetAll();
+                var products = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithWorkflowAndIsPackage>();
                 var allWorkFlows = await _workFlowManipulations.GetAll();
                 var allWorkFlowStates = await _workFlowStatesManipulations.GetAll();
                 var allWarehouses = await _wareHouseManipulations.GetAll();
@@ -248,7 +249,7 @@ namespace Avalia.Urdal.API.Services.Production
         public async Task<List<ProductionOrderViewByProduct>> GetProductionOrderViewByProducts()
         {
             List<ProductionOrderViewByProduct> result = new List<ProductionOrderViewByProduct>();
-            var allProducts = await _productManipulations.GetAll();
+            var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             var allProductionProducts = await _productionProductManipulations.GetAll();
             var allProductionItems = await _orderItemsManipulations.GetAll();
             var allOrders = await _orderManipulations.GetAll();
@@ -295,11 +296,11 @@ namespace Avalia.Urdal.API.Services.Production
         public async Task<List<ProductionOrderViewByInProduction>> GetProductionOrderViewByInProductions()
         {
             List<ProductionOrderViewByInProduction> result = new List<ProductionOrderViewByInProduction>();
-            var allProducts = await _productManipulations.GetAll();
+            var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             var allProductionProducts = await _productionProductManipulations.GetAll();
             var allProductionItems = await _orderItemsManipulations.GetAll();
             var allOrders = await _orderManipulations.GetAll();
-            var allUsers = await _userManipulations.GetAll();
+            var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var allWorkflowStates = await _workflowStateManipulations.GetAll();
 
             var firstState = allWorkflowStates.FirstOrDefault(x => x.IsFirstStep);
@@ -489,8 +490,8 @@ namespace Avalia.Urdal.API.Services.Production
                     allProductionItems = allProductionItems.Where(x => x.Date_On != null && x.Date_On >= filter.Start).ToList();
                 }
             }
-            var allProducts = await _productManipulations.GetAll();
-            var allUsers = await _userManipulations.GetAll();
+            var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
+            var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
             foreach (var item in allProductionItems)
             {
                 DailyProductionReport productionReport = new DailyProductionReport();
@@ -520,7 +521,7 @@ namespace Avalia.Urdal.API.Services.Production
             var productionProducts = await _productionProductManipulations.GetMultiple(x => x.Order_Id == orderId);
             var allProductionItems = await _orderItemsManipulations.GetMultiple(x => x.Order_Id == orderId);
             var allPackageItems = await _packageItemsManipulations.GetAll();
-            var allProducts = await _productManipulations.GetAll();
+            var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnit>();
             var allUnits = await _productUnitTypeManipulations.GetAll();
             var allStocks = await _stockManipulations.GetAll();
             foreach (var item in productionProducts)
@@ -710,7 +711,7 @@ namespace Avalia.Urdal.API.Services.Production
         {
             List<ProductionOrderItem> resultItems = new List<ProductionOrderItem>();
             var existingItems = await _orderItemsManipulations.GetMultiple(x => x.Order_Id == orderId);
-            var allProducts = await _productManipulations.GetAll();
+            var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
             var allWareHouse = await _wareHouseManipulations.GetAll();
             var allPackageItems = await _packageItemsManipulations.GetAll();
             var allStocks = await _stockManipulations.GetAll();
@@ -1065,7 +1066,7 @@ namespace Avalia.Urdal.API.Services.Production
             return number;
         }
 
-        private async Task AddProductToStockAsync(ProductionOrderItem item, List<Product> allProducts,
+        private async Task AddProductToStockAsync(ProductionOrderItem item, List<DTO_ProductSimplifiedManageReturnAndTakeOut> allProducts,
             List<Warehouse> allWareHouse, List<Stock> allStocks,
             List<WarehouseLocation> warehouseLocations,
             int warehouseId, int locationId, string batchNumber)
@@ -1157,7 +1158,7 @@ namespace Avalia.Urdal.API.Services.Production
             }
         }
 
-        private async Task updateProductStockHistoryAsync(ProductionOrderItem orderItem, Product productObj)
+        private async Task updateProductStockHistoryAsync(ProductionOrderItem orderItem, DTO_ProductSimplifiedManageReturnAndTakeOut productObj)
         {
             ProductStockHistory stock = new ProductStockHistory();
             stock.OrderId = orderItem.Order_Id;
@@ -1191,15 +1192,19 @@ namespace Avalia.Urdal.API.Services.Production
             await _productStockHistoryManipulations.Add(stock);
         }
 
-        private async Task calculateTotalStockOfProductAsync(Product productObj)
+        private async Task calculateTotalStockOfProductAsync(DTO_ProductSimplifiedManageReturnAndTakeOut productObj)
         {
             var products = await _stockManipulations.GetMultiple(x => x.ProductId == productObj.Id);
             if (products != null)
             {
                 if (productObj != null)
                 {
-                    productObj.Available = products.Sum(x => x.OnStock);
-                    await _productManipulations.Update(productObj);
+                    var productModelObj = await _productManipulations.GetSingle(x => x.Id == productObj.Id);
+                    if (productModelObj != null)
+                    {
+                        productModelObj.Available = products.Sum(x => x.OnStock);
+                        await _productManipulations.Update(productModelObj);
+                    }
                 }
             }
         }

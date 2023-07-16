@@ -9,6 +9,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -423,7 +424,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncAllProductsFrom24_7IntoDigitool()
         {
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedWithTwentyFour7Id>();
             var allGroups = await _productGroupsRepository.GetAll();
 
             string sessionId = await getTwenty4SevenSessionId();
@@ -471,28 +472,28 @@ namespace Avalia.Urdal.API.Services
                     var product = allProducts.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsProduct.Id);
                     if (product == null)
                     {
-                        product = new DAL.Models.Product();
-                        product.TwentyFour7Id = tsProduct.Id;
-                        product.Name = tsProduct.Name;
-                        product.Number = tsProduct.No;
-                        product.CostPrice = tsProduct.Cost;
-                        product.SalesPrice = tsProduct.Price;
-                        product.VATId = (int)tsProduct.TaxRate;
-                        product.Description = tsProduct.Description;
-                        product.Weight = tsProduct.Weight;
+                        DAL.Models.Product productObj = new DAL.Models.Product();
+                        productObj.TwentyFour7Id = tsProduct.Id;
+                        productObj.Name = tsProduct.Name;
+                        productObj.Number = tsProduct.No;
+                        productObj.CostPrice = tsProduct.Cost;
+                        productObj.SalesPrice = tsProduct.Price;
+                        productObj.VATId = (int)tsProduct.TaxRate;
+                        productObj.Description = tsProduct.Description;
+                        productObj.Weight = tsProduct.Weight;
 
-                        if (product.VATId != 0)
+                        if (productObj.VATId != 0)
                         {
-                            product.SalesPriceIncVat = product.SalesPrice + (product.SalesPrice * product.VATId / 100);
+                            productObj.SalesPriceIncVat = productObj.SalesPrice + (productObj.SalesPrice * productObj.VATId / 100);
                         }
 
                         var groupObj = allGroups.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == tsProduct.CategoryId);
                         if (groupObj != null)
                         {
-                            product.Group_Id = groupObj.Id;
+                            productObj.Group_Id = groupObj.Id;
                         }
-                        product.IsActive = true;
-                        await _productsRepository.Add(product);
+                        productObj.IsActive = true;
+                        await _productsRepository.Add(productObj);
                     }
                 }
             }
@@ -880,7 +881,9 @@ namespace Avalia.Urdal.API.Services
 
                 List<InvoiceRow> invoiceRows = new List<InvoiceRow>();
 
-                var allProducts = await _productsRepository.GetAll();
+                IEnumerable<int?> allInvoiceableIds = invoiceItems.Select(x => x.Product_Id);
+                if (allInvoiceableIds == null) allInvoiceableIds = new List<int?>();
+                var allProducts = await _productsRepository.GetMultiple(x => allInvoiceableIds.Contains(x.Id));
                 var allWorkTypes = await _workTypesRepository.GetAll();
                 var allHours = await _hoursRepository.GetAll();
 

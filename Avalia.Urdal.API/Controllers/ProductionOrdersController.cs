@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ProductionDAL;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Production;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -471,7 +472,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<ProductPackage> packagesRepo,
             WinPrintModel printModel)
         {
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithWINPrefix>();
             var contents = await packagesRepo.GetAll();
             var productionProducts = new List<ProductionOrderItem>();
             if (printModel.OrderId > 0)
@@ -517,14 +518,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var winPrefix = string.Empty;
                     var productObj = allProducts.FirstOrDefault(x => x.Id == product.Product_Id);
-                    if (productObj == null) productObj = new Product();
+                    if (productObj == null) productObj = new DTO_ProductSimplifiedModelWithWINPrefix();
                     winPrefix = productObj.WIN_Prefix;
                     var packageContent = contents.FirstOrDefault(x => x.PackageId == product.Product_Id && x.IsCopyWin != null && (bool)x.IsCopyWin);
                     // if it is package then, get the win prefix from package content with COPY_WIN
                     if (packageContent != null && productObj.IsPackage)
                     {
                         var copyWinProduct = allProducts.FirstOrDefault(x => x.Id == packageContent.ProductId);
-                        if (copyWinProduct == null) copyWinProduct = new Product();
+                        if (copyWinProduct == null) copyWinProduct = new DTO_ProductSimplifiedModelWithWINPrefix();
                         winPrefix = copyWinProduct.WIN_Prefix;
                     }
 
@@ -613,9 +614,7 @@ namespace Avalia.Urdal.API.Controllers
             List<ProductionOrderProductReportResult> result = new List<ProductionOrderProductReportResult>();
 
             var getAllOrders = await _commonManipulations.GetAll();
-            var getAllProducts = await _productsRepository.GetAll();
             var getAllProductGroups = await _productsGroupRepository.GetAll();
-            var getAllUsers = await _usersRepository.GetAll();
             var getAllOrderProducts = await _orderItemsManipulations.GetAll();
 
             if (request != null)
@@ -648,6 +647,8 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getAllOrderProducts != null)
             {
+                var getAllUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var getAllProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
                 foreach (var orderProduct in getAllOrderProducts)
                 {
                     var getOrder = getAllOrders.ToList().Find(x => x.Id == orderProduct.Order_Id);

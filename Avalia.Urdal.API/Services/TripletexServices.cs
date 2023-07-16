@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -862,7 +863,7 @@ namespace Avalia.Urdal.API.Services
             var allCustomers = await _customerRepository.GetAll();
             var allContacts = await _contactRepository.GetAll();
             var allDBProjects = await _projectsRepository.GetAll();
-            var allUsers = await _usersRepository.GetAll();
+            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithTripletexId>();
 
             foreach (var item in projects)
             {
@@ -1875,7 +1876,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        private TripletexOrderLine mapOrderProductToOrderLine(Invoice invoice, InvoiceItem orderProduct, Product product, List<VatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
+        private TripletexOrderLine mapOrderProductToOrderLine(Invoice invoice, InvoiceItem orderProduct, DTO_ProductSimplifiedModelWithUnitAndTripletex product, List<VatIdAndPercentageMapping> tripletexVatIdAndPercentageMappings)
         {
             TripletexOrderLine line = new TripletexOrderLine();
             //if (!string.IsNullOrEmpty(orderProduct.Tripletex_Id))
@@ -2032,7 +2033,7 @@ namespace Avalia.Urdal.API.Services
 
             List<OrderOverview> orderProducts = new List<OrderOverview>();
 
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnitAndTripletex>();
             if (tripletexOrder.orderLines != null && tripletexOrder.orderLines.Count > 0)
             {
                 foreach (var item in tripletexOrder.orderLines)
@@ -2196,7 +2197,7 @@ namespace Avalia.Urdal.API.Services
             var tripletexOrderWithLines = _mapper.Map<TripletexOrderWithOrderLines>(tripletexOrder);
 
             var orderLines = new List<TripletexOrderLine>();
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnitAndTripletex>();
 
             foreach (var orderProduct in invoiceItems)
             {
@@ -2333,7 +2334,10 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Tripletex authentication failed!");
             }
             var employees = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexEmployee>());
-            var users = await _usersRepository.GetAll();
+
+            IEnumerable<string> employeesEmail = employees.Where(x => !string.IsNullOrEmpty(x.email)).Select(x => x.email.Trim().ToLower());
+            if (employeesEmail == null) employeesEmail = new List<string>();
+            var users = await _usersRepository.GetMultiple(x => x.Email != null && employeesEmail.Contains(x.Email.Trim().ToLower()));
             foreach (var employee in employees)
             {
                 if (employee.email != null)

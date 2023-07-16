@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
@@ -221,7 +222,7 @@ namespace Avalia.Urdal.API.Services
                 wrapper.Stocks = new List<CCSheetItemModel>();
 
                 var allStocks = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheetObj.Id);
-                var allProducts = await _productManipulations.GetAll();
+                var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnitIdAndGroupId>();
                 var allProductUnits = await _productUnitManipulations.GetAll();
 
                 bool havingConflict = false;
@@ -341,7 +342,7 @@ namespace Avalia.Urdal.API.Services
                 var userId = _authServices.GetUserId();
                 sheetObj.Status = status;
                 sheetObj.HavingConflict = false;
-                var allProducts = await _productManipulations.GetAll();
+                var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>();
                 foreach (var item in model.Stocks)
                 {
                     if (item.OnStock.Equals(null)) item.OnStock = 0;
