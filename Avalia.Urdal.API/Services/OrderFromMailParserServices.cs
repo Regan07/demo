@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                IEnumerable<Customer> allCustomers = await _customerRepository.GetAll();
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
 
                 var integrationsObj = await _enabledIntegrationsRepository.GetSingle(x => x.Id != 0);
                 List<string> _enabledIntegrations = new List<string>();
@@ -190,8 +190,8 @@ namespace Avalia.Urdal.API.Services
             var defaultProductUnit = await _productUnitRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultWarehouse = await _warehouseRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
             var defaultWarehouseLocation = await _warehouseLocationRepository.GetSingle(x => x.IsDefault);
-            var allCustomers = await _customerRepository.GetMultiple(x => x.IsSupplier != null && (bool)x.IsSupplier);
-            var allCustomerAddresses = await _customerAddressRepository.GetAll();
+            // var allCustomers = await _customerRepository.GetMultiple(x => x.IsSupplier != null && (bool)x.IsSupplier);
+            // var allCustomerAddresses = await _customerAddressRepository.GetAll();
             var defaultSaleAccount = await _salesAccountRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
             if (products == null) return false;
@@ -332,10 +332,12 @@ namespace Avalia.Urdal.API.Services
             var categoryList = await _orderCategoryRepository.GetAll();
             var typeList = await _orderTypeRepository.GetAll();
 
+            var allCustomers = await _customerRepository.GetAll();
+            var allOrders = await _orderRepository.GetAll();
+            var allOrdersNumbers = _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>().Result.ToList();
+
             foreach (var order in orders)
             {
-                var allCustomers = await _customerRepository.GetAll();
-                var allOrders = await _orderRepository.GetAll();
 
                 var pcKasseCustomer = order.Customer;
                 var pcKasseOrder = order.Order;
@@ -414,6 +416,7 @@ namespace Avalia.Urdal.API.Services
                             employeeId = employee.Id;
                         }
                     }
+
                     var orderObj = allOrders.ToList().Find(x => x.PcKasse_Id != null && x.PcKasse_Id == pcKasseOrder.Order.PcKasse_Id);
                     if (orderObj != null)
                     {
@@ -433,7 +436,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         var newOrder = new Order();
                         // add new order!
-                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrders);
+                        newOrder.Number = OrderHelper.GetNextOrderNumber(allOrdersNumbers);
                         newOrder.CustomerId = pcKasseOrder.Order.CustomerId;
                         newOrder.StartDate = pcKasseOrder.Order.StartDate;
                         newOrder.EndDate = pcKasseOrder.Order.EndDate;
@@ -478,6 +481,9 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         var orderAdded = await _orderRepository.Add(newOrder);
+
+                        allOrdersNumbers.Add(new DTO_OrderSimplifiedModel() { Id = newOrder.Id, Number = newOrder.Number });
+
                         addedOrUpdatedOrderId = orderAdded.Id;
 
                         //add history
@@ -583,8 +589,8 @@ namespace Avalia.Urdal.API.Services
             obj.Updated_On = DateTime.Now;
             obj.Created_On = DateTime.Now;
 
-            IEnumerable<Order> orders = await _orderRepository.GetAll();
-            var allCustomers = await _customerRepository.GetAll();
+            var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             obj.Number = OrderHelper.GetNextOrderNumber(orders);
 
             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);

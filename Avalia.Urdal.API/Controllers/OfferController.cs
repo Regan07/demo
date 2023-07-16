@@ -375,13 +375,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             int numStarts = 0;
 
-            var allRecords = await _offerRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
+            var allRecords = await _offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModel>();
+            if (allRecords != null && allRecords.Any())
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
             }
 
-            numStarts = numStarts + 1;
+            numStarts += 1;
 
             return numStarts;
         }
@@ -391,7 +391,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var allExistingObjs = await _offerRepository.GetAll();
+                var allExistingObjs = await _offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModel>();
                 if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
                 {
                     throw new Exception("Offer med samme nummer eksisterer allerede!");

@@ -387,11 +387,10 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<OfferProductReportResult> result = new List<OfferProductReportResult>();
 
-            var getAllOrders = await _offerRepository.GetAll();
+            var getAllOffers = await _offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModelWithNameAndStatusAndCustomerId>();
             var getAllCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
             var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            //var getAllOfferProducts = await _dBRepository.GetAll();
             var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
@@ -399,7 +398,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (request.Products != null && request.Products.Count > 0)
                 {
-                    //  getAllOfferProducts = getAllOfferProducts.Where(x => x.ProductId != null && request.Products.Contains((int)x.ProductId)).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && request.Products.Contains((int)x.Product_Id)).ToList();
                 }
                 if (request.ProductTypes != null && request.ProductTypes.Count > 0)
@@ -410,80 +408,32 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (request.Order != 0)
                 {
-                    //  getAllOfferProducts = getAllOfferProducts.Where(x => x.OrderId == request.Order).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Offer_Id == request.Order).ToList();
                 }
                 if (request.Customer != 0)
                 {
-                    var customerOrders = getAllOrders.Where(x => x.Customer_Id == request.Customer);
+                    var customerOrders = getAllOffers.Where(x => x.Customer_Id == request.Customer);
                     var orderIds = customerOrders.Select(x => x.Id);
-                    //  getAllOfferProducts = getAllOfferProducts.Where(x => orderIds.Contains(x.OrderId)).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => orderIds.Contains(x.Offer_Id)).ToList();
                 }
 
                 if (request.Start != null)
                 {
-                    //  getAllOfferProducts = getAllOfferProducts.Where(x => x.DateUsed != null && x.DateUsed >= request.Start).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On >= request.Start).ToList();
                 }
 
                 if (request.End != null)
                 {
-                    // getAllOfferProducts = getAllOfferProducts.Where(x => x.DateUsed != null && x.DateUsed <= request.End).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Created_On != null && x.Created_On <= request.End).ToList();
                 }
             }
-
-            //if (getAllOfferProducts != null)
-            //{
-            //    foreach (var orderProduct in getAllOfferProducts)
-            //    {
-            //        var getOrder = getAllOrders.Find(x => x.Id == orderProduct.OrderId);
-            //        Customer getCustomer = null;
-            //        if(getOrder != null)
-            //        {
-            //            getCustomer = getAllCustomers.Find(x => x.Id == getOrder.CustomerId);
-            //        }
-
-            //        var getProduct = getAllProducts.Find(x => x.Id == orderProduct.ProductId);
-            //        var getUser = getAllUsers.Find(x => x.Id == orderProduct.UserId);
-
-            //        OfferProductReportResult orderResult = new OfferProductReportResult();
-            //        orderResult.Id = orderProduct.Id;
-            //        orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
-            //        orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
-            //        orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
-            //        orderResult.ProductName = getProduct != null ? getProduct.Name : orderProduct.Product_Text;
-            //        orderResult.ProductNumber = getProduct != null ? getProduct.Number : string.Empty;
-            //        orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
-            //        orderResult.UsedDate = orderProduct.DateUsed;
-            //        orderResult.UsedQty = orderProduct.Qty;
-            //        orderResult.Cost = orderProduct.Qty * orderProduct.Cost;
-            //        orderResult.Sale_Price = orderProduct.Qty * orderProduct.Price;
-            //        if(orderProduct.Invoice_Item_Id != null)
-            //        {
-            //            var invoiceItemObj = getAllInvoiceItems.FirstOrDefault(x => x.Id == orderProduct.Invoice_Item_Id);
-            //            if(invoiceItemObj != null)
-            //            {
-            //                orderResult.Db = (float)invoiceItemObj.DB;
-            //            }
-            //        }
-
-            //        if(orderResult.Db == null)
-            //        {
-            //            orderResult.Db = orderResult.Sale_Price - orderResult.Cost;
-            //        }
-
-            //        result.Add(orderResult);
-            //    }
-            //}
 
             if (orderOverviewItems != null)
             {
                 var productTypes = await _productTypeRepository.GetAll();
                 foreach (var orderProduct in orderOverviewItems)
                 {
-                    var getOrder = getAllOrders.FirstOrDefault(x => x.Id == orderProduct.Offer_Id);
+                    var getOrder = getAllOffers.FirstOrDefault(x => x.Id == orderProduct.Offer_Id);
                     DTO_CustomerSimplifiedModel getCustomer = null;
                     if (getOrder != null)
                     {
@@ -543,7 +493,6 @@ namespace Avalia.Urdal.API.Controllers
 
             var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
             var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            //var getAllOfferProducts = await _dBRepository.GetAll();
             var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
@@ -624,12 +573,12 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             var qtyVal = orderProduct.Qty ?? 0;
                             var cost = orderProduct.Net_Price ?? 0;
-                            costPrice = costPrice + (qtyVal * cost);
+                            costPrice += (qtyVal * cost);
                             var price = orderProduct.Base_Price ?? 0;
-                            salePrice = salePrice + (qtyVal * price);
+                            salePrice += (qtyVal * price);
                             var dbVal = orderProduct.DB ?? 0;
-                            db = db + dbVal;
-                            qty = qty + qtyVal;
+                            db += dbVal;
+                            qty += qtyVal;
                         }
                         reportPerProduct.UsedQty = qty;
                         reportPerProduct.Cost = costPrice;

@@ -245,7 +245,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncAllCustomersFrom24_7IntoDigitool()
         {
-            var allCustomers = await _customerRepository.GetAll();
+            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTwentyFour7Id>();
 
             string sessionId = await getTwenty4SevenSessionId();
             var companyClient = new CompanyServiceSoapClient(CompanyServiceSoapClient.EndpointConfiguration.CompanyServiceSoap);
@@ -280,10 +280,10 @@ namespace Avalia.Urdal.API.Services
                     {
                         foreach (var company in companies)
                         {
-                            Customer customer = allCustomers.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == company.Id);
-                            if (customer == null)
+                            var customerExists = allCustomers.FirstOrDefault(x => x.TwentyFour7Id != null && x.TwentyFour7Id == company.Id);
+                            if (customerExists == null)
                             {
-                                customer = new Customer();
+                                var customer = new Customer();
                                 customer.TwentyFour7Id = company.Id;
                                 customer.Custom_Number = company.Id;
                                 customer.Name = company.Name;

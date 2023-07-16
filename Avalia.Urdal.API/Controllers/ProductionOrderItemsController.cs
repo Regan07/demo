@@ -164,7 +164,7 @@ namespace Avalia.Urdal.API.Controllers
             var allProducts = await productPackageManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             var allProductionOrderItems = await productionOrderItemManipulations.GetAll();
             var allOrderMaterials = await salesOrderMaterialManipulations.GetAll();
-            var allOrders = await salesOrderManipulations.GetAll();
+            var allOrders = await salesOrderManipulations.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             var productionOrders = await productionOrderManipulations.GetAll();
             List<ProductinOrderItemHistoryWrapper> productinOrderItemHistoryWrapper = new List<ProductinOrderItemHistoryWrapper>();
 

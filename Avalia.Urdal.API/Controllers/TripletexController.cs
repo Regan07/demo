@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -360,7 +361,8 @@ namespace Avalia.Urdal.API.Controllers
                     if (!string.IsNullOrEmpty(strVal))
                     {
                         ITripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _loggerManager, tenant.DBName);
-                        await tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), new List<Customer>());
+                        IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> customers = new List<DTO_CustomerSimplifiedModelWithTripletexId>();
+                        await tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), customers);
                     }
                 }
             }

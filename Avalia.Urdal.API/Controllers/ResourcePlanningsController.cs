@@ -241,42 +241,36 @@ namespace Avalia.Urdal.API.Controllers
 
             var allOrderTypes = await _orderTypesRepository.GetAll();
             var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = await _ordersRepository.GetMultiple(x => validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
+            var allOrders = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED && validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0));
 
             var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
-            var allUsers = await usersRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
-            var result = JsonConvert.DeserializeObject<List<OrderWithEquipments>>(JsonConvert.SerializeObject(unAssignedOrders));
-            if (result.Count > 0)
+            var result = new List<OrderWithEquipments>();
+            if (allOrders.Any())
             {
-                var allCustomers = await _customersRepository.GetAll();
-                foreach (var order in result)
+                var allUsers = await usersRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
+                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                foreach (var order in allOrders)
                 {
-                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
-                    if (customerObj != null)
-                    {
-                        order.OrderCustomerName = customerObj.Name;
-                    }
+                    var unassignedOrder = new OrderWithEquipments();
+                    unassignedOrder.Id = order.Id;
+                    unassignedOrder.StartDate = order.StartDate;
+                    unassignedOrder.EndDate = order.EndDate;
+                    unassignedOrder.Number = order.Number;
+                    unassignedOrder.Name = order.Name;
+                    
+                    unassignedOrder.CustomerId = order.CustomerId;
+                    unassignedOrder.OrderCustomerName = allCustomers.FirstOrDefault(x => x.Id == unassignedOrder.CustomerId)?.Name;
+                    
+                    unassignedOrder.Type_Id = order.Type_Id;
+                    unassignedOrder.OrderTypeName = allOrderTypes.FirstOrDefault(x => x.Id == unassignedOrder.Type_Id)?.Name;
+                    
+                    unassignedOrder.Responsible_Id = order.Responsible_Id;
+                    unassignedOrder.ResponsibleName = allUsers.FirstOrDefault(x => x.Id == unassignedOrder.Responsible_Id)?.Name;
+                    
+                    unassignedOrder.ProjectLead_Id = order.ProjectLead_Id;
+                    unassignedOrder.ProjectLeaderName = allUsers.FirstOrDefault(x => x.Id == unassignedOrder.ProjectLead_Id)?.Name;
 
-                    // Order type Set
-                    var orderTypeObj = allOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
-                    if (orderTypeObj != null)
-                    {
-                        order.OrderTypeName = orderTypeObj.Name;
-                    }
-
-                    //Responsible name set
-                    var responsibleObj = allUsers.FirstOrDefault(x => x.Id == order.Responsible_Id);
-                    if (responsibleObj != null)
-                    {
-                        order.ResponsibleName = responsibleObj.Name;
-                    }
-
-                    //Project lead name set
-                    var projectLeadObj = allUsers.FirstOrDefault(x => x.Id == order.ProjectLead_Id);
-                    if (projectLeadObj != null)
-                    {
-                        order.ProjectLeaderName = projectLeadObj.Name;
-                    }
+                    result.Add(unassignedOrder);
                 }
             }
 

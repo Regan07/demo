@@ -65,7 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await _dBProcedureRepository.GetEquipmentImages(filter);
 
-            if (result != null && result.Count() > 0)
+            if (result != null && result.Any())
             {
                 result = result.OrderByDescending(x => x.Id).ToList();
             }

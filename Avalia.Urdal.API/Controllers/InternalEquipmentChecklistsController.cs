@@ -79,7 +79,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
-            var equipments = await equipmentsRepo.GetAll();
+            var equipments = await equipmentsRepo.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId>();
             var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
             var orderChecklists = await _dBRepository.GetMultiple(x => x.InternalEquipment_Id == equipment_id);

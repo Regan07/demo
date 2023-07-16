@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -62,7 +63,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<CustomerBuildingViewModel> result = new List<CustomerBuildingViewModel>();
             var objs = await _dBRepository.GetMultiple(x => x.Building_Id == id);
-            var customers = await customerRepo.GetAll();
+            var customers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             var contacts = await contactRepo.GetAll();
             foreach (var obj in objs)
             {
@@ -81,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (!string.IsNullOrEmpty(model.Contacts))
                 {
                     var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
-                    if (ids != null && ids.Count() > 0)
+                    if (ids != null && ids.Count > 0)
                     {
                         var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x => x.FirstName).ToList();
                         model.Contacts_List = contactsList;
@@ -101,15 +102,17 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<CustomerBuildingViewModel> result = new List<CustomerBuildingViewModel>();
             var objs = await _dBRepository.GetMultiple(x => x.Customer_Id == id);
-            var customers = await customerRepo.GetAll();
+            var customers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             var contacts = await contactRepo.GetAll();
             foreach (var obj in objs)
             {
-                CustomerBuildingViewModel model = new CustomerBuildingViewModel();
-                model.Id = obj.Id;
-                model.Building_Id = obj.Building_Id;
-                model.Contacts = obj.Contacts;
-                model.Contacts_List = new List<Contact>();
+                CustomerBuildingViewModel model = new CustomerBuildingViewModel
+                {
+                    Id = obj.Id,
+                    Building_Id = obj.Building_Id,
+                    Contacts = obj.Contacts,
+                    Contacts_List = new List<Contact>()
+                };
                 var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
                 if (customerObj != null)
                 {

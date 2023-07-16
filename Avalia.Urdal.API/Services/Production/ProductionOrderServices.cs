@@ -251,6 +251,8 @@ namespace Avalia.Urdal.API.Services.Production
             List<ProductionOrderViewByProduct> result = new List<ProductionOrderViewByProduct>();
             var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             var allProductionProducts = await _productionProductManipulations.GetAll();
+            var allProductionProductOrderIds = allProductionProducts.Select(x => x.Order_Id).ToList();
+
             var allProductionItems = await _orderItemsManipulations.GetAll();
             var allOrders = await _orderManipulations.GetAll();
 

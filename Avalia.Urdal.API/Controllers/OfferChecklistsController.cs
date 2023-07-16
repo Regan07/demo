@@ -146,7 +146,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var offerEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offer_id);
-            if (offerEquipments != null && offerEquipments.Count() > 0)
+            if (offerEquipments != null && offerEquipments.Any())
             {
                 var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Offer_Id == offer_id);
                 var offerEquipmentIds = offerEquipments.Select(x => x.Equipment_Id).ToList();

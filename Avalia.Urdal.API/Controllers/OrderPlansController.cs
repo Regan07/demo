@@ -90,7 +90,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allRecords = await _dBRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
 
-                if (allRecords == null || allRecords.Count() == 0)
+                if (allRecords == null || !allRecords.Any())
                 {
                     //then this is the first time the plans are added, so check for already existing resourceplanning and delete them
                     var resourcePlannings = await resourcesRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);

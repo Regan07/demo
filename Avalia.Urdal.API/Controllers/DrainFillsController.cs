@@ -376,7 +376,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 List<DrainFill> customerDrainAndFill = new List<DrainFill>();
                 var allEquipmentChecklist = await _equipmentChecklistRepository.GetAll();
-                var allEquipments = await _equipmentRepository.GetAll();
+                var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWitOnlyCustomerId>();
 
                 var allOrdersChecklist = await _orderChecklistRepository.GetAll();
                 var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();

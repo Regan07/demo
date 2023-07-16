@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
@@ -427,23 +428,23 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<int> GetNextCustomerNumber()
         {
-            var allRecords = await _customerRepository.GetAll();
+            var allRecords = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
             var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
             return CustomerHelper.GetNextCustomerNumber(enabledIntegrations, allRecords);
         }
 
         public async Task UpdateDiscountAndEarning(List<ProdcutHourDiscountEarningCommonModel> listOfItems, string moduleType)
         {
-            var allCustomers = await _customerRepository.GetMultiple(x => x.Priority > 0);
+            var allCustomers = await _customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPriority>(x => x.Priority > 0);
             var allCustomerEarningAndDiscounts = await _customerEarningAndDiscountRepository.GetAll();
             List<CustomerEearningAndDiscount> listToUpdate = new List<CustomerEearningAndDiscount>();
             foreach (var discountAndEarning in listOfItems)
             {
                 var customerIdsWithCustomerTypesSelected = allCustomers.Where(x => x.Priority == discountAndEarning.CustomerPriority_Id).Select(x => x.Id);
-                if (customerIdsWithCustomerTypesSelected != null && customerIdsWithCustomerTypesSelected.Count() > 0)
+                if (customerIdsWithCustomerTypesSelected != null && customerIdsWithCustomerTypesSelected.Any())
                 {
                     var earningAndDiscountByCustomerType = allCustomerEarningAndDiscounts.Where(x => customerIdsWithCustomerTypesSelected.Contains(x.CustomerId) && (x.ModuleType == moduleType));
-                    if (earningAndDiscountByCustomerType != null && earningAndDiscountByCustomerType.Count() > 0)
+                    if (earningAndDiscountByCustomerType != null && earningAndDiscountByCustomerType.Any())
                     {
                         var discountsList = earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
                         foreach (var discountItem in discountsList)

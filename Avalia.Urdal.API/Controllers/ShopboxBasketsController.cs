@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -106,12 +107,11 @@ namespace Avalia.Urdal.API.Controllers
             List<ShopboxTransactionCustomerView> result = new List<ShopboxTransactionCustomerView>();
             var records = await _shopboxBasketManipulations.GetAll();
             var groupedByCustomer = records.GroupBy(x => x.Customer);
-            var allCustomers = await companyRepository.GetAll();
+            var allCustomers = await companyRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithShopboxId>();
             foreach (var item in groupedByCustomer)
             {
                 ShopboxTransactionCustomerView view = new ShopboxTransactionCustomerView();
-                var customerObj = allCustomers.FirstOrDefault(x => x.Shopbox_Id != null &&
-                                    x.Shopbox_Id.ToString() == item.Key);
+                var customerObj = allCustomers.FirstOrDefault(x => x.Shopbox_Id != null && x.Shopbox_Id.ToString() == item.Key);
                 if (customerObj != null)
                 {
                     view.Customer_Id = customerObj.Id.ToString();

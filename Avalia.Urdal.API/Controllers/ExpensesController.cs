@@ -432,11 +432,6 @@ namespace Avalia.Urdal.API.Controllers
 
             var getAllExpenses = await _commonManipulations.GetAll();
             var allExpenseItems = await _expenseItemRepo.GetAll();
-            var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();
-            var allProjects = await _projectRepository.GetAll();
-            var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
-            var allSaleAccounts = await _saleAccountRepo.GetAll();
 
             if (request != null)
             {
@@ -479,6 +474,12 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getAllExpenses != null)
             {
+                var allProjects = await _projectRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
+                var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
+                var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();
+                var allSaleAccounts = await _saleAccountRepo.GetAll();
+
                 foreach (var expense in getAllExpenses)
                 {
                     ExpensesReportResult reportItem = new ExpensesReportResult();

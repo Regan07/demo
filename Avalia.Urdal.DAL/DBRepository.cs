@@ -94,6 +94,12 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> GetTotalCount(Expression<Func<T, bool>> condition)
+        {
+            using var dbContext = CreateDbContext();
+            return await dbContext.Set<T>().Where(condition).CountAsync();
+        }
+
         public async Task<bool> Delete(T obj)
         {
             using (var _con = new SqlConnection(_connString))
@@ -150,6 +156,7 @@ namespace Avalia.Urdal.DAL
             using var dbContext = CreateDbContext();
             return await dbContext.Set<T>().Where(condition).ToListAsync();
         }
+
 
         public async Task<IEnumerable<TResult>> GetMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
         {

@@ -202,7 +202,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
@@ -249,7 +249,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id == customer_id);
@@ -337,7 +337,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
 
                 if (!show_all)
                 {
@@ -345,7 +345,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var relatedObjs = await offerEquipmentsRepo.GetMultiple(x => x.Offer_Id == offer_id);
-                if (relatedObjs != null && relatedObjs.Count() > 0)
+                if (relatedObjs != null && relatedObjs.Any())
                 {
                     var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
                     equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
@@ -922,9 +922,6 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<IEnumerable<OrderWithRentalEquipments>> getRentalOrders(EquipmentResourceViewFilter filter, IEnumerable<Equipment> allEquipments)
         {
-            var allOrders = await _orderRepository.GetAll();
-            var orderStatusList = await _orderStatusListRepository.GetAll();
-            var rentalOrderType = await _orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
             var allOrderRentalEquipments = await _orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null);
             if(allOrderRentalEquipments != null)
@@ -953,8 +950,11 @@ namespace Avalia.Urdal.API.Controllers
             }*/
 
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
-            if (orderRentalEquipment.Count() > 0)
+            if (orderRentalEquipment.Any())
             {
+                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId>();
+                var orderStatusList = await _orderStatusListRepository.GetAll();
+                var rentalOrderType = await _orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
                 var userId = _authServices.GetUserId();
                 var allOrderEquipmetns = await _orderEquipmentsRepository.GetAll();
                 var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
@@ -971,7 +971,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderRental.EquipmentIds = new List<int>();
                         orderRental.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
                         var orderEquipments = allOrderEquipmetns.Where(x => x.Order_Id == orderObj.Id);
-                        if (orderEquipments.Count() > 0)
+                        if (orderEquipments.Any())
                         {
                             orderRental.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
                         }
@@ -991,7 +991,7 @@ namespace Avalia.Urdal.API.Controllers
             return rentalEquipmentsOnOrder;
         }
 
-        private bool checkUserIncludedInOrder(Order order, int userId)
+        private bool checkUserIncludedInOrder(DTO_OrderSimplifiedModelWithParticipantsAndSharePointId order, int userId)
         {
             if (order.Responsible_Id == userId)
             {

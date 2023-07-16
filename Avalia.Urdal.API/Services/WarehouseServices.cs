@@ -579,7 +579,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     commonSettingObj = new CommonSetting();
                 }
-                var allCustomers = await _customerManipulations.GetAll();
+                var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithAndEmailAndCurrencyId>();
                 var allProductSuppliers = await _productSuppliersRepository.GetAll();
                 var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithBarcode>();
                 var allUnitMatrices = await _unitMatrixManipulations.GetAll();
@@ -908,7 +908,7 @@ namespace Avalia.Urdal.API.Services
             var allUnits = await _unitsRepository.GetAll();
             var allUnitMatrices = await _unitMatrixManipulations.GetAll();
             var allCurrencies = await _currencyListManipulations.GetAll();
-            var allCustomers = await _customerManipulations.GetAll();
+            var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var allProductSuppliers = await _productSuppliersRepository.GetAll();
             var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
             var allLocations = await _warehouseLocationRepository.GetAll();
@@ -1078,7 +1078,7 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _warehouseOrderManipulations.GetSingle(x => x.Id == id);
             var allMaterials = await _orderOverviewManipulations.GetAll();
             var allCurrencies = await _currencyListManipulations.GetAll();
-            var allCustomers = await _customerManipulations.GetAll();
+            var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var allUnits = await _unitMatrixManipulations.GetAll();
             var allWorkflows = await _workFlowManipulations.GetAll();
             var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
@@ -1099,7 +1099,7 @@ namespace Avalia.Urdal.API.Services
             var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
             var allLocations = await _warehouseLocationRepository.GetAll();
-            var allSaleOrders = await _saleOrdersRepository.GetAll();
+            var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
             foreach (var item in orderItems)
             {
                 WarehouseOrderItemsModelForWeb orderItemsModel = new WarehouseOrderItemsModelForWeb();

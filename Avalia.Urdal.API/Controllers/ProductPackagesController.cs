@@ -91,14 +91,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<NestedPackageView> listOfProducts = new List<NestedPackageView>();
             var objs = await _dBRepository.GetAll();
-            var customers = await customerRepo.GetAll();
             var products = await _productsManipulation.GetAllWithProjection<DTO_ProductSimplifiedModelWithIsPackage>();
+            var customers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             int paddingIndex = 1;
-            NestedPackaeges(listOfProducts, customers.ToList(), products.ToList(), objs.ToList(), id, paddingIndex, true);
+            NestedPackaeges(listOfProducts, customers, products.ToList(), objs.ToList(), id, paddingIndex, true);
             return listOfProducts;
         }
 
-        private void NestedPackaeges(List<NestedPackageView> listOfProducts, List<Customer> customers, List<DTO_ProductSimplifiedModelWithIsPackage> products,
+        private void NestedPackaeges(List<NestedPackageView> listOfProducts, IEnumerable<DTO_CustomerSimplifiedModel> customers, List<DTO_ProductSimplifiedModelWithIsPackage> products,
             List<ProductPackage> productPackage, int packageId, int paddingIndex, bool isMain)
         {
             var contents = productPackage.Where(x => x.PackageId == packageId).ToList();
@@ -126,7 +126,7 @@ namespace Avalia.Urdal.API.Controllers
                     product.Qty = contents[i].Qty;
                     product.Comments = contents[i].Comments;
                     product.PaddingIndex = paddingIndex;
-                    var customerObj = customers.Find(x => x.Id == contents[i].SupplierId);
+                    var customerObj = customers.FirstOrDefault(x => x.Id == contents[i].SupplierId);
                     if (customerObj != null)
                     {
                         product.SupplierName = customerObj.Name;
