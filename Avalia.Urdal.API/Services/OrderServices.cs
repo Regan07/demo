@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var getAllHours = await _hoursRepository.GetAll();
                 var workTypes = await _workTypesRepository.GetAll();
-                var allInvoices = await _invoicesRepository.GetAll();
+                var allInvoices = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModelWithGrandTotalAndTotalSumAndInvoiceDateAndStatus>();
                 var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 var orderOverviewItems = await _orderOverviewRepository.GetAllWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>();
                 var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
@@ -295,7 +295,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var getAllHours = await _hoursRepository.GetAll();
                 var workTypes = await _workTypesRepository.GetAll();
-                var allInvoices = await _invoicesRepository.GetAll();
+                var allInvoices = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModelWithGrandTotalAndTotalSumAndInvoiceDateAndStatus>();
                 var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 var orderOverviewItems = await _orderOverviewRepository.GetAllWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>();
                 var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
@@ -348,7 +348,7 @@ namespace Avalia.Urdal.API.Services
         private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,
                                                             IEnumerable<Hour> getAllHours,
                                                             bool getHourCostFromEmployee, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, IEnumerable<WorkType> workTypes,
-                                                            IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices,
+                                                            IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<DTO_InvoiceSimplifiedModelWithGrandTotalAndTotalSumAndInvoiceDateAndStatus> allInvoices,
                                                             IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
             decimal materialCost = 0;

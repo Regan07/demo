@@ -63,7 +63,7 @@ namespace Avalia.Urdal.API.Services
                 int row = 1;//start from the 2nd row
 
                 var allCustomers = await _customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-                var allContacts = await _contactRepo.GetAll();
+                var allContacts = await _contactRepo.GetAllWithProjection<DTO_ContactSimplifiedModel>();
                 var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
                 var allOrderStatuses = await _orderStatusRepo.GetAll();
@@ -275,7 +275,7 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
 
                 var allCustomers = await _customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-                var allContacts = await _contactRepo.GetAll();
+                var allContacts = await _contactRepo.GetAllWithProjection<DTO_ContactSimplifiedModel>();
                 var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
                 var allOrderStaus = await _orderStatusRepo.GetAll();

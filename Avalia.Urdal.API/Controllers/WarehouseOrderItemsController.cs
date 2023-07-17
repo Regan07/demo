@@ -301,14 +301,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<ProductWithLocations> result = new List<ProductWithLocations>();
             var allProducts = await productsRepo.GetAllWithProjection<DTO_ProductSimplifiedModelWithWorkflowId>();
-            var allLocations = await locationsRepo.GetAll();
+            var allLocations = await locationsRepo.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var orderItems = await _commonManipulations.GetMultiple(x => x.OrderId == order_id);
             var orderObj = await _orderManipulations.GetById(order_id);
             var allWorkflows = await productWorkFlowRepo.GetAll();
             var systemConfig = await systemConfirRepo.GetSingle(x => x.Id != 0);
 
             List<int> orderItemIds = new List<int>();
-            if (orderObj != null && orderItems != null && orderItems.Count() > 0)
+            if (orderObj != null && orderItems != null && orderItems.Any())
             {
                 orderItemIds = orderItems.Select(x => x.Id).ToList();
             }

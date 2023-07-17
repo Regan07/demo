@@ -31,8 +31,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         public async Task<IEnumerable<DiscountGroup>> Get()
         {
-            var result = await _commonManipulations.GetAll();
-            return result.ToList();
+            return await _commonManipulations.GetAll();
         }
 
         [HttpGet("{id}")]
@@ -124,10 +123,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<DiscountGroup>> Post(DiscountGroup obj)
         {
-            var existingObjs = await _commonManipulations.GetAll();
             if (obj.Id == 0)
             {
-                if (existingObjs.Any(x => x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
+                var existingObjs = await _commonManipulations.GetSingle(x => x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id);
+                if (existingObjs != null)
                 {
                     throw new Exception("This combination of group and customer already exists!");
                 }
@@ -136,7 +135,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                if (existingObjs.Any(x => x.Id != obj.Id && x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
+                var existingObjs = await _commonManipulations.GetSingle(x => x.Id != obj.Id && x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id);
+                if (existingObjs != null)
                 {
                     throw new Exception("This combination of group and customer already exists!");
                 }
@@ -202,8 +202,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<DiscountGroup>> Put(int id, DiscountGroup obj)
         {
-            var existingObjs = await _commonManipulations.GetAll();
-            if (existingObjs.Any(x => x.Id != id && x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
+            var existingObjs = await _commonManipulations.GetSingle(x => x.Id != id && x.Group_Id == obj.Group_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id);
+            if (existingObjs != null)
             {
                 throw new Exception("This combination of group and customer already exists!");
             }

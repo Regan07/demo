@@ -861,7 +861,7 @@ namespace Avalia.Urdal.API.Services
             var projects = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexProjectWithContact>());
 
             var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTripletexId>();
-            var allContacts = await _contactRepository.GetAll();
+            var allContacts = await _contactRepository.GetAllWithProjection<DTO_ContactSimplifiedModelWithTripletexIdOnly>();
             var allDBProjects = await _projectsRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithTripletexId>();
 

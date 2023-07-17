@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Services
         {
             CCSheetWrapper wrapper = new CCSheetWrapper();
             var allProductGroups = await _productGroupRepo.GetAll();
-            var allLocations = await _warehouseLocationManipulations.GetAll();
+            var allLocations = await _warehouseLocationManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var allWorkflows = await _workFlowManipulations.GetAll();
             var systemConfig = await _systemConfigRepo.GetSingle(x => x.Id != 0);
 
