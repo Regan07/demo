@@ -495,7 +495,6 @@ namespace Avalia.Urdal.API.Controllers
                             string projectName = !string.IsNullOrEmpty(projectObj.Name) ? " - " + projectObj.Name : string.Empty;
                             reportItem.Project_Name = $"{projectObj.Number} {projectName}";
                         }
-
                     }
                     reportItem.Order_Id = expense.Order_Id;
                     if (expense.Order_Id > 0)

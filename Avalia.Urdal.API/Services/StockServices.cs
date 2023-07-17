@@ -447,7 +447,7 @@ namespace Avalia.Urdal.API.Services
 
             var getCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             var getWarehouse = await _warehouseManipulations.GetAll();
-            var getLocations = await _warehouseLocationsManipulations.GetAll();
+            var getLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var getGroups = await _productGroupManipulations.GetAll();
             var getProductSupplier = await _productSupplierManipulations.GetAll();
 
@@ -893,7 +893,7 @@ namespace Avalia.Urdal.API.Services
             var productObj = await _productManipulations.GetById(productId);
             var allReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => x.ProductId == productId);
             var getAllOrderMaterials = await _orderMaterialManipulations.GetMultiple(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null);
-            var getAllOrders = await _customerOrderManipulations.GetAll();
+            var getAllOrders = await _customerOrderManipulations.GetAllWithProjection<DTO_OrderSimplifiedModelWithStartAndEndDate>();
             var getAllWarehouseOrders = await _orderManipulations.GetAll();
             var getAllCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
 

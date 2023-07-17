@@ -492,8 +492,8 @@ namespace Avalia.Urdal.API.Services
             string number = string.Empty;
             var prefix = _configuration["OrderNumberPrefix"];
             int numStarts = 1000;
-            var allOrders = await _warehouseOrderManipulations.GetAll();
-            if (allOrders != null && allOrders.Count() > 0)
+            var allOrders = await _warehouseOrderManipulations.GetAllWithProjection<DTO_WarehouseOrderSimplifiedModel>();
+            if (allOrders != null && allOrders.Any())
             {
                 List<int> numbersList = new List<int>();
                 foreach (var item in allOrders)
@@ -573,8 +573,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (orders != null && orders.Count > 0)
             {
-                var obj = await _commonSettingManipulations.GetAll(); ;
-                var commonSettingObj = obj.FirstOrDefault();
+                var commonSettingObj = await _commonSettingManipulations.GetSingle(x => x.Id != 0);
                 if (commonSettingObj == null)
                 {
                     commonSettingObj = new CommonSetting();
@@ -911,7 +910,7 @@ namespace Avalia.Urdal.API.Services
             var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var allProductSuppliers = await _productSuppliersRepository.GetAll();
             var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
-            var allLocations = await _warehouseLocationRepository.GetAll();
+            var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             foreach (var item in orderItems)
             {
                 WarehouseOrderItemViewModel orderItemsModel = new WarehouseOrderItemViewModel();
@@ -1098,7 +1097,7 @@ namespace Avalia.Urdal.API.Services
             var allStocks = await _stockManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
             var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
-            var allLocations = await _warehouseLocationRepository.GetAll();
+            var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
             foreach (var item in orderItems)
             {
