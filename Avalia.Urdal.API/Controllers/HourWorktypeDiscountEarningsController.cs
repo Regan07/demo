@@ -62,10 +62,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<HourWorktypeDiscountEarning>> Post(HourWorktypeDiscountEarning obj)
         {
-            var existingObjs = await _commonManipulations.GetAll();
             if (obj.Id == 0)
             {
-                if (existingObjs.Any(x => x.Worktype_Id == obj.Worktype_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
+                var existingObjs = await _commonManipulations.GetSingle(x => x.Worktype_Id == obj.Worktype_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id);
+
+                if (existingObjs != null)
                 {
                     throw new Exception("This combination of group and customer already exists!");
                 }
@@ -74,10 +75,12 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                if (existingObjs.Any(x => x.Id != obj.Id && x.Worktype_Id == obj.Worktype_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
+                var existingObjs = await _commonManipulations.GetSingle(x => x.Id != obj.Id && x.Worktype_Id == obj.Worktype_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id);
+                if (existingObjs != null)
                 {
                     throw new Exception("This combination of group and customer already exists!");
                 }
+
                 var existingObj = await _commonManipulations.GetById(obj.Id);
                 if (existingObj != null)
                 {
@@ -142,8 +145,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<HourWorktypeDiscountEarning>> Put(int id, HourWorktypeDiscountEarning obj)
         {
-            var existingObjs = await _commonManipulations.GetAll();
-            if (existingObjs.Any(x => x.Id != id && x.Worktype_Id == obj.Worktype_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id))
+            var existingObjs = await _commonManipulations.GetSingle(x => x.Id != id && x.Worktype_Id == obj.Worktype_Id && x.CustomerPriority_Id == obj.CustomerPriority_Id);
+            if (existingObjs != null)
             {
                 throw new Exception("This combination of group and customer already exists!");
             }

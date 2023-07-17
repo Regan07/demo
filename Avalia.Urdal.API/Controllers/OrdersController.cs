@@ -3164,7 +3164,7 @@ namespace Avalia.Urdal.API.Controllers
             //need to set the orderlines as price request sent
             if (share.SelectedOrderLineIds != null && share.SelectedOrderLineIds.Count > 0)
             {
-                var allOrderLines = await orderOverviewRepository.GetAll();
+                var allOrderLines = await orderOverviewRepository.GetMultiple(x => share.SelectedOrderLineIds.Contains(x.Id));
                 foreach (var item in share.SelectedOrderLineIds)
                 {
                     var orderlineObj = allOrderLines.FirstOrDefault(x => x.Id == item);

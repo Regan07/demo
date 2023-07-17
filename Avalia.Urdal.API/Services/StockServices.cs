@@ -1035,7 +1035,8 @@ namespace Avalia.Urdal.API.Services
         {
             if (order.Status == Constants.ORDER_STATE_ORDERED || order.Status == Constants.ORDER_STATE_READY)
             {
-                var allOrderOverviews = await _orderMaterialManipulations.GetAll();
+                var saleOrderLineIds = orderItems.Where(x => x.SaleOrderId != null && x.SaleOrderId != 0).Select(x => x.SaleOrderId ?? 0).ToList();
+                var allOrderOverviews = await _orderMaterialManipulations.GetMultiple(x => saleOrderLineIds.Contains(x.Id));
                 var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>();
                 foreach (var item in orderItems)
                 {

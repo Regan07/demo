@@ -163,13 +163,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             var allProducts = await productPackageManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
             var allProductionOrderItems = await productionOrderItemManipulations.GetAll();
-            var allOrderMaterials = await salesOrderMaterialManipulations.GetAll();
             var allOrders = await salesOrderManipulations.GetAllWithProjection<DTO_OrderSimplifiedModel>();
             var productionOrders = await productionOrderManipulations.GetAll();
             List<ProductinOrderItemHistoryWrapper> productinOrderItemHistoryWrapper = new List<ProductinOrderItemHistoryWrapper>();
 
             var productionHistories = await productionHistory.GetMultiple(x => x.WIN_Number == winNumber);
-            var getSalesOrderMaterial = allOrderMaterials.ToList().Find(x => x.WIN_Number == winNumber && x.Qty > 0);
+            var getSalesOrderMaterial = await salesOrderMaterialManipulations.GetSingle(x => x.WIN_Number == winNumber && x.Qty > 0);
+            // var getSalesOrderMaterial = allOrderMaterials.ToList().Find(x => x.WIN_Number == winNumber && x.Qty > 0);
             foreach (var item in productionHistories)
             {
                 ProductinOrderItemHistoryWrapper historyWrapper = new ProductinOrderItemHistoryWrapper();

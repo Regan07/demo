@@ -466,8 +466,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_label_pdf_per_win")]
         public async Task<ActionResult<string>> GenerateLabelPdfAsync(
-            [FromServices] IWebHostEnvironment hostingEnvironment,
-            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<ProductPackage> packagesRepo,
             WinPrintModel printModel)
         {
@@ -619,7 +617,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (request.Products != null && request.Products.Count > 0)
                 {
-                    getAllOrderProducts = getAllOrderProducts.Where(x => request.Products.Contains((int)x.Product_Id)).ToList();
+                    getAllOrderProducts = getAllOrderProducts.Where(x => request.Products.Contains(x.Product_Id)).ToList();
                 }
                 if (request.ProductGroups != null && request.ProductGroups.Count > 0)
                 {

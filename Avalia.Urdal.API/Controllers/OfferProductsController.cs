@@ -386,12 +386,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<List<OfferProductReportResult>> GetReportResult(OfferProductRequest request)
         {
             List<OfferProductReportResult> result = new List<OfferProductReportResult>();
-
             var getAllOffers = await _offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModelWithNameAndStatusAndCustomerId>();
-            var getAllCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-            var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
-            var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
             if (request != null)
@@ -431,6 +426,10 @@ namespace Avalia.Urdal.API.Controllers
             if (orderOverviewItems != null)
             {
                 var productTypes = await _productTypeRepository.GetAll();
+                var getAllCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
+                var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+
                 foreach (var orderProduct in orderOverviewItems)
                 {
                     var getOrder = getAllOffers.FirstOrDefault(x => x.Id == orderProduct.Offer_Id);
