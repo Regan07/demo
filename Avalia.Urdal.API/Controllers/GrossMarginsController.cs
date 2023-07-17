@@ -62,7 +62,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<GrossMargin>> Post(GrossMargin obj,
             [FromServices] IProductServices productsRepository)
         {
-            var sameGroupAnsSupplierGross = await _commonManipulations.GetSingle(x => x.Id != id && x.Group_Id == obj.Group_Id && x.Supplier_Id == obj.Supplier_Id);
+            var sameGroupAnsSupplierGross = await _commonManipulations.GetSingle(x => x.Group_Id == obj.Group_Id && x.Supplier_Id == obj.Supplier_Id);
             if (sameGroupAnsSupplierGross != null)
             {
                 throw new Exception("This combination of group and supplier already exists!");
