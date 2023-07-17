@@ -118,8 +118,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var validOrdersForLastVisit = new List<Order>();
-                var validOrdersForNextVisit = new List<Order>();
+                var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+                var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
                 DateTime? Last_Visit = null;
                 DateTime? Next_Visit = null;
                 var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
                     var serviceBasedOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true && x.HasNextServiceCalculation == true);
-                    var allOrders = await orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
+                    var allOrders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
                     foreach (var order in allOrders)
                     {
                         var currentOrderType = serviceBasedOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
@@ -337,7 +337,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
+                var equipments = await _dBRepository.GetAll();//not changing this, since this might require some changes in front-end as well
 
                 if (!show_all)
                 {

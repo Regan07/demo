@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using GenFu;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -174,7 +175,7 @@ namespace Avalia.Urdal.API.Controllers
                 var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
                 var orderEquipments = await orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                 var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
-                var equipments = await equipmentsRepo.GetMultiple(x => orderEquipmentIds.Contains(x.Id));
+                var equipments = await equipmentsRepo.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithOnlyBuildingId>(x => orderEquipmentIds.Contains(x.Id));
                 if (equipments != null && equipments.Count() > 0)
                 {
                     var relatedIds = equipments.Select(x => x.Building_Id);

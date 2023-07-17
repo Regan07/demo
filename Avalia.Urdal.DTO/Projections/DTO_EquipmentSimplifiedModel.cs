@@ -34,9 +34,19 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string SharePoint_Id { get; set; }
     }
 
+    public class DTO_EquipmentSimplifiedModelWithMachineAndHourMeter : DTO_EquipmentSimplifiedModelWithMachineAndSharePointId
+    {
+        public virtual decimal? HourMeter { get; set; }
+    }
+
     public class DTO_EquipmentSimplifiedModelWitOnlyCustomerId : DTO_IdEntity
     {
         public virtual int? Customer_Id { get; set; }
+    }
+
+    public class DTO_EquipmentSimplifiedModelWithOnlyBuildingId : DTO_IdEntity
+    {
+        public virtual int? Building_Id { get; set; }
     }
 
     public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId

@@ -150,7 +150,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Offer_Id == offer_id);
                 var offerEquipmentIds = offerEquipments.Select(x => x.Equipment_Id).ToList();
-                var equipments = await equipmentRepository.GetMultiple(x => offerEquipmentIds.Contains(x.Id));
+                var equipments = await equipmentRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithMachineAndHourMeter>(x => offerEquipmentIds.Contains(x.Id));
                 foreach (var equipment in equipments)
                 {
                     var currentEquipmentChecklists = equipmentChecklists.Where(x => x.Equipment_Id == equipment.Id);
