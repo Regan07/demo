@@ -5204,7 +5204,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IndustryCode { get; set; }
         public virtual string IndustryText { get; set; }
         public virtual string Description { get; set; }
-        public virtual int Contact_Id { get; set; }
+        public virtual int? Contact_Id { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
