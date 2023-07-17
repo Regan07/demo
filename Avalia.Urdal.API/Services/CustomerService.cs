@@ -224,11 +224,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task ImportCustomers(string filePath)
         {
-            var customers = await ExtractDataFromXlsx(filePath);
-            await importCustomers(customers);
+            var existingCustomers = await _customerRepository.GetAll();
+
+            var customers = await ExtractDataFromXlsx(filePath, existingCustomers);
+            await importCustomers(customers, existingCustomers);
         }
 
-        private async Task<List<Customer>> ExtractDataFromXlsx(string filePath)
+        private async Task<List<Customer>> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
         {
             List<Customer> models = new List<Customer>();
             FileInfo file = new FileInfo(filePath);
@@ -239,7 +241,6 @@ namespace Avalia.Urdal.API.Services
                 bool read = true;
                 int row = 1;//start from the 2nd row
 
-                var allCustomers = await _customerRepository.GetAll();
 
                 while (read)
                 {
@@ -310,15 +311,14 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task importCustomers(List<Customer> customers)
+        private async Task importCustomers(List<Customer> customers, IEnumerable<Customer> existingCustomers)
         {
-            var existingObjs = await _customerRepository.GetAll();
             foreach (var item in customers)
             {
 
                 try
                 {
-                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                    var existingObj = existingCustomers.FirstOrDefault(x => x.Id == item.Id);
 
                     if (existingObj == null) existingObj = new Customer();
 

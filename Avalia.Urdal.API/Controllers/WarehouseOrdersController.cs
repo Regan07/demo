@@ -662,7 +662,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                var orderMaterials = await _orderMaterialsManipulations.GetAll();
+                var orderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.SupplierOrderId != null && ids.ids.Contains(x.SupplierOrderId ?? 0));
                 foreach (var id in ids.ids)
                 {
                     var orderItems = orderMaterials.Where(x => x.SupplierOrderId == id);

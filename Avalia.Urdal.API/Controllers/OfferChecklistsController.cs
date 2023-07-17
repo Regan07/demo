@@ -263,7 +263,7 @@ namespace Avalia.Urdal.API.Controllers
             List<OfferChecklistViewModel> checklists = new List<OfferChecklistViewModel>();
             var offerChecklists = await _dBRepository.GetMultiple(x => x.Offer_Id == offer_id);
             var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var offers = await offerRepository.GetAll();
+            var offers = await offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModelWithNameAndSharepointId>();
 
 
             foreach (var item in offerChecklists)

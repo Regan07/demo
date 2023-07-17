@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
 
-                if (chemicalLists.Count() > 0)
+                if (chemicalLists.Any())
                 {
                     var allRisks = await _chemicalListRisksRepository.GetAll();
                     var allCategories = await _chemicalListCategoryRepository.GetAll();
