@@ -254,7 +254,7 @@ namespace Avalia.Urdal.API.Services
             var allFabricates = await _equipmentFabricateRepository.GetAll();
             var rentalTypes = await _rentalTypeRepository.GetAll();
             var allRentalTypesOneTime = rentalTypes.ToList().Where(x => x.IsRecurring == null || !(bool)x.IsRecurring).OrderBy(x => x.Name).ToList();
-            var allEquipments = await _equipmentRepository.GetAll();
+            var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithMachineAndSharePointId>();
 
             var allOrderEquipmentRental = await _orderRentalEquipmentRepository.GetAll();
             var rentalEquipmentIds = allOrderEquipmentRental.Select(x => x.Id).ToList();

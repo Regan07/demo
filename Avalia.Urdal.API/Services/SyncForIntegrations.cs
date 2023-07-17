@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -1377,7 +1378,7 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 int numStarts_fromDB = 0;
-                var allRecords = await _invoicesRepository.GetAll();
+                var allRecords = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModel>();
                 if (allRecords != null && allRecords.Count() > 0)
                 {
                     numStarts_fromDB = allRecords.Max(x => x.Number ?? 0);

@@ -28,6 +28,12 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Model_Id { get; set; }
     }
 
+    public class DTO_EquipmentSimplifiedModelWithMachineAndSharePointId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId
+    {
+        public virtual string Machine { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+    }
+
     public class DTO_EquipmentSimplifiedModelWitOnlyCustomerId : DTO_IdEntity
     {
         public virtual int? Customer_Id { get; set; }
