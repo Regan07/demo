@@ -245,9 +245,9 @@ namespace Avalia.Urdal.API.Controllers
 
             var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
             var result = new List<OrderWithEquipments>();
-            if (allOrders.Any())
+            if (allOrders != null && allOrders.Count() > 0)
             {
-                var allUsers = await usersRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
+                var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 foreach (var order in allOrders)
                 {
