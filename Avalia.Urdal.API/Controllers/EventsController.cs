@@ -369,7 +369,6 @@ namespace Avalia.Urdal.API.Controllers
                 await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
 
                 var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
-                var noti = await _notificationSettingRepository.GetAll();
                 if (notificationObj != null)
                 {
                     if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))

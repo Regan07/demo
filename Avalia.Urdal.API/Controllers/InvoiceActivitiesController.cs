@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var allInvoices = await _invoicesRepository.GetAll();
+            var allInvoices = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModel>();
             foreach (var item in activities)
             {
                 var record = _mapper.Map<InvoiceActivityReportResult>(item);
