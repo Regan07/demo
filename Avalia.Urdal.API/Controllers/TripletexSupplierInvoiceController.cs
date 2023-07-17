@@ -78,13 +78,14 @@ namespace Avalia.Urdal.API.Controllers
 
             if (invoice_ids != null && invoice_ids.Count > 0)
             {
-                var allOrderLines = await _orderOverviewRepository.GetAll();
                 var invoices = await _commonManipulations.GetMultiple(x => invoice_ids.Contains(x.SupplierInvoiceId));
+                var supplierInvoiceIds = invoices.Select(x => x.SupplierInvoiceId).ToList();
                 var orderObj = await orderRepository.GetById(new_order_id);
                 if (orderObj == null)
                 {
                     throw new Exception("No such order found!");
                 }
+                var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Supplier_InvoiceId != null && supplierInvoiceIds.Contains(x.Supplier_InvoiceId ?? 0));
                 foreach (var invoice in invoices)
                 {
                     invoice.OrderId = orderObj.Id;

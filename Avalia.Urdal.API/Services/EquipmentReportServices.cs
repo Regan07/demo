@@ -432,12 +432,12 @@ namespace Avalia.Urdal.API.Services
         {
             List<EquipmentStatusReportResult> results = new List<EquipmentStatusReportResult>();
             var orderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == filter.OrderId);
-            if (orderEquipments != null && orderEquipments.Count() > 0)
+            if (orderEquipments != null && orderEquipments.Any())
             {
                 var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
                 var equipments = await _equipmentRepository.GetMultiple(x => orderEquipmentIds.Contains(x.Id));
 
-                if (equipments != null && equipments.Count() > 0)
+                if (equipments != null && equipments.Any())
                 {
                     var allFabricates = await _equipmentFabricateRepository.GetAll();
                     var allModels = await _equipmentModelRepository.GetAll();

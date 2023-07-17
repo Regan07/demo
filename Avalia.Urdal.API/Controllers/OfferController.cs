@@ -292,8 +292,8 @@ namespace Avalia.Urdal.API.Controllers
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
 
-                var allExistingObjs = await _offerRepository.GetAll();
-                if (allExistingObjs.Any(x => x.Number == obj.Number))
+                var sameNumberedOffer = await _offerRepository.GetSingle(x => x.Number == obj.Number);
+                if (sameNumberedOffer != null)
                 {
                     throw new Exception("Offer med samme nummer eksisterer allerede!");
                 }
