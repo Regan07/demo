@@ -15,4 +15,12 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual int WarehouseId { get; set; }
     }
+
+    public class DTO_WarehouseOrderSimplifiedModelWithMinimalRequiredFields : DTO_WarehouseOrderSimplifiedModelWithWarehouseId
+    {
+        public virtual DateTime OrderDate { get; set; }
+        public virtual int SupplierId { get; set; }
+        public virtual DateTime? Estimated_Date { get; set; }
+        public virtual string Type { get; set; }
+    }
 }

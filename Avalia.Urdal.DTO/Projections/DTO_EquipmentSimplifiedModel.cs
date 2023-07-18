@@ -12,6 +12,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Serial_Number { get; set; }
     }
 
+    public class DTO_EquipmentSimplifiedModelWithMachine: DTO_EquipmentSimplifiedModel
+    {
+        public virtual string Machine { get; set; }
+    }
+
     public class DTO_EquipmentSimplifiedModelWithPnr : DTO_EquipmentSimplifiedModel
     {
         public virtual int? Pnr { get; set; }

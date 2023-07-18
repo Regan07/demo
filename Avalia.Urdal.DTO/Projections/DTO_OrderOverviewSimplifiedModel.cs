@@ -47,6 +47,7 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_OrderOverviewSimplifiedModelForOrderReport : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatAndCreatedOn
     {
+        public virtual int? Product_Id { get; set; }
         public virtual int? Invoice_Id { get; set; }
         public virtual int? Parent_Row { get; set; }
         public virtual int? Invoice_Item_Id { get; set; }

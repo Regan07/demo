@@ -431,7 +431,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<InventoryResponseModel> InventoryReportData(InventoryRequestModel requestModel)
         {
             var getRecords = await _stockManipulations.GetAll();
-            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultiple(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice>(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
             var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             if (requestModel.WarehouseIds != null && requestModel.WarehouseIds.Count > 0)
             {
@@ -496,7 +496,7 @@ namespace Avalia.Urdal.API.Services
                                                                             && x.LocationId == item.LocationId).ToList();
                     if (currentReceivedItems == null)
                     {
-                        currentReceivedItems = new List<WarehouseReceivedOrder> { };
+                        currentReceivedItems = new List<DTO_WarehouseReceivedOrderSimplifiedModelWithPrice> { };
                     }
                     decimal costValue = 0;
                     decimal productStock = 0;
@@ -566,10 +566,10 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<ProductUsageResponse>> GetProductUsageData(List<int> groupIds)
         {
             var unitMatrices = await _unitMatrixManipulations.GetAll();
-            var getProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
+            var getProducts = await _productManipulations.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>(x => x.StockItem != null && (bool)x.StockItem);
             var allStockProductsAsync = await _stockManipulations.GetMultiple(x => x.OnStock > 0);
             var allStockProducts = allStockProductsAsync.GroupBy(x => x.ProductId).ToList();
-            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultiple(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
+            var allReceivedOrderItems = await _receivedOrdersManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => (x.ReceivedQty + (x.AdjustedQty ?? 0)) > 0);
             DateTime last12MonthDate = DateTime.Now;
             last12MonthDate = last12MonthDate.AddMonths(-12);
             var unitsList = await _unitManipulations.GetAll();
@@ -615,7 +615,7 @@ namespace Avalia.Urdal.API.Services
                     var currentReceivedItems = allReceivedOrderItems.Where(x => x.ProductId == productId).ToList();
                     if (currentReceivedItems == null)
                     {
-                        currentReceivedItems = new List<WarehouseReceivedOrder> { };
+                        currentReceivedItems = new List<DTO_WarehouseReceivedOrderSimplifiedModel> { };
                     }
                     decimal productStock = 0;
                     foreach (var currentReceivedItem in currentReceivedItems)
@@ -895,15 +895,13 @@ namespace Avalia.Urdal.API.Services
         {
             List<OpenOrder> openOrders = new List<OpenOrder>();
             List<OpenOrderData> customerOrders = new List<OpenOrderData>();
-            var availableStocks = await _stockManipulations.GetMultiple(x => x.ProductId == productId);
             var productObj = await _productManipulations.GetById(productId);
-            var allReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => x.ProductId == productId);
-            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultiple(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null);
+            var getAllOrderMaterials = await _orderMaterialManipulations.GetMultipleWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>(x => x.Product_Id != null && x.Product_Id == productId && x.Invoice_Id == null);
             var getAllOrders = await _customerOrderManipulations.GetAllWithProjection<DTO_OrderSimplifiedModelWithStartAndEndDate>();
-            var getAllWarehouseOrders = await _orderManipulations.GetAll();
+            var getAllWarehouseOrders = await _orderManipulations.GetAllWithProjection<DTO_WarehouseOrderSimplifiedModelWithMinimalRequiredFields>();
             var getAllCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
 
-            var allOrders = await _orderManipulations.GetMultiple(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
+            var allOrders = await _orderManipulations.GetMultipleWithProjection<DTO_WarehouseOrderSimplifiedModel>(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
             (x.Status.Equals(Constants.ORDER_STATE_ORDERED) || x.Status.Equals(Constants.ORDER_STATE_READY) || x.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS) || x.Status.Equals(Constants.ORDER_STATE_PARTIALLY_RECEIVED)));
 
             //warehouse filter
@@ -959,7 +957,6 @@ namespace Avalia.Urdal.API.Services
                 //calculate on_order with all ordered or partially received items
                 if (allOrderItems != null && allOrderItems.Count() > 0)
                 {
-
                     var groupedByOrderList = allOrderItems.GroupBy(x => x.OrderId);
                     foreach (var groupedByOrder in groupedByOrderList)
                     {

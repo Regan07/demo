@@ -909,7 +909,7 @@ namespace Avalia.Urdal.API.Services
             var allCurrencies = await _currencyListManipulations.GetAll();
             var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var allProductSuppliers = await _productSuppliersRepository.GetAll();
-            var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
+            var receivedItems = await _receivedOrderManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => orderItemIds.Contains(x.OrderItemId));
             var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             foreach (var item in orderItems)
             {
@@ -1039,7 +1039,7 @@ namespace Avalia.Urdal.API.Services
 
                 orderItemsModel.ReceivedLocations = new List<WarehouseItemsReceivedAt>();
 
-                List<WarehouseReceivedOrder> receivedOrders = new List<WarehouseReceivedOrder>();
+                List<DTO_WarehouseReceivedOrderSimplifiedModel> receivedOrders = new List<DTO_WarehouseReceivedOrderSimplifiedModel>();
                 receivedOrders = receivedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
                 foreach (var receivedOrder in receivedOrders)
                 {

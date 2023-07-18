@@ -19,6 +19,7 @@ namespace Avalia.Urdal.DTO.Projections
     public class DTO_ProductSimplifiedModelWithNameAndGroupId : DTO_ProductSimplifiedModelWithName
     {
         public virtual int? Group_Id { get; set; }
+        public virtual bool? StockItem { get; set; }
     }
     public class DTO_ProductSimplifiedModelWithNameAndGroupAndPcKasseId : DTO_ProductSimplifiedModelWithNameAndGroupId
     {
