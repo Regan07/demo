@@ -2123,30 +2123,30 @@ namespace Avalia.Urdal.API.Services
             //}
         }
 
-        private async Task deleteOrderMaterialsIfDeletedOnTripletex(int orderId, List<string> existingLineIds)
-        {
-            //clear the deleted lines from ordermaterials
-            var deletedItemsIds = new List<string>();
-            var existingOrderMaterials = await _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderId);
-            foreach (var materialObj in existingOrderMaterials)
-            {
-                if (!existingLineIds.Contains(materialObj.Tripletex_Id))
-                {
-                    deletedItemsIds.Add(materialObj.Tripletex_Id);
-                }
-            }
-            if (deletedItemsIds != null && deletedItemsIds.Count > 0)
-            {
-                foreach (var item in deletedItemsIds)
-                {
-                    var materialObj = existingOrderMaterials.FirstOrDefault(x => x.Tripletex_Id == item);
-                    if (materialObj != null)
-                    {
-                        await _orderMaterialRepository.Delete(materialObj);
-                    }
-                }
-            }
-        }
+        //private async Task deleteOrderMaterialsIfDeletedOnTripletex(int orderId, List<string> existingLineIds)
+        //{
+        //    //clear the deleted lines from ordermaterials
+        //    var deletedItemsIds = new List<string>();
+        //    var existingOrderMaterials = await _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderId);
+        //    foreach (var materialObj in existingOrderMaterials)
+        //    {
+        //        if (!existingLineIds.Contains(materialObj.Tripletex_Id))
+        //        {
+        //            deletedItemsIds.Add(materialObj.Tripletex_Id);
+        //        }
+        //    }
+        //    if (deletedItemsIds != null && deletedItemsIds.Count > 0)
+        //    {
+        //        foreach (var item in deletedItemsIds)
+        //        {
+        //            var materialObj = existingOrderMaterials.FirstOrDefault(x => x.Tripletex_Id == item);
+        //            if (materialObj != null)
+        //            {
+        //                await _orderMaterialRepository.Delete(materialObj);
+        //            }
+        //        }
+        //    }
+        //}
         #endregion
 
 

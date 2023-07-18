@@ -20,6 +20,26 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual decimal? Cost { get; set; }
     }
 
+    public class DTO_OrderOverviewSimplifiedModelForStockListPage : DTO_IdEntity
+    {
+        public virtual int Order_Id { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual int? Product_Id { get; set; }
+        public virtual int? WarehouseId { get; set; }
+        public virtual int? LocationId { get; set; }
+    }
+
+    //public class DTO_OrderOverviewSimplifiedModelWithNecessaryFields : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat
+    //{
+    //    public virtual string Number { get; set; }
+    //    public virtual string Description { get; set; }
+    //    public virtual int? Product_Id { get; set; }
+    //    public virtual int? Unit_Id { get; set; }
+    //    public virtual int? WarehouseId { get; set; }
+    //    public virtual int? LocationId { get; set; }
+    //    public virtual int? SupplierId { get; set; }
+    //}
+
     public class DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVatAndCreatedOn : DTO_OrderOverviewSimplifiedModelWithQtyAndCostAndSumExVat
     {
         public virtual DateTime? Created_On { get; set; }
