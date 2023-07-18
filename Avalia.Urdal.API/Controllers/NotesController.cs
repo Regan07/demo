@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -34,7 +35,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<Note>>> Get()
         {
             var listOfLeads = await _commonManipulations.GetAll();
-            return listOfLeads.OrderBy(x => x.Title).ToList();
+            return listOfLeads.OrderBy(x => x.Date).ToList();
         }
 
         [HttpGet("{id}")]
@@ -143,13 +144,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Note>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Note>> Put(int id, [FromBody] Dictionary<string, object> parameters,
+            [FromServices] IAuthServices _authServices)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 var newObj = await _commonManipulations.Update(obj, parameters);
-                return newObj;
+
+                var updateDataModel = CommonHelper.Clone(newObj);
+                updateDataModel.UpdatedOn = DateTime.Now;
+                updateDataModel.UpdatedBy = _authServices.GetUserId();
+                await _commonManipulations.Update(updateDataModel);
+                
+                return updateDataModel;
             }
             else
             {

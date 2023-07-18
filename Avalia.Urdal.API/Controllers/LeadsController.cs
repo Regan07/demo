@@ -137,7 +137,9 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Customer>> ConvertLeadToCustomer(int id,
             [FromServices] ICustomerService customerServices,
             [FromServices] IDBRepository<Note> notesRepository,
-            [FromServices] IDBRepository<Appointment> appointmentRepository)
+            [FromServices] IDBRepository<Appointment> appointmentRepository,
+            [FromServices] IDBRepository<LeadContact> leadContactRepository,
+            [FromServices] IDBRepository<Contact> contactRepository)
         {
             if (id == 0) return NotFound("Lead is not found!");
 
@@ -174,6 +176,27 @@ namespace Avalia.Urdal.API.Controllers
                     appointmentObj.LeadId = 0;
                     appointmentObj.CustomerId = newCustomer.Id;
                     await appointmentRepository.Update(appointmentObj);
+                }
+
+                // Move all the contacts!
+                var leadContacts = await leadContactRepository.GetMultiple(x => x.LeadId == id);
+                if (leadContacts != null)
+                {
+                    foreach (var contact in leadContacts)
+                    {
+                        Contact customerContact = new Contact();
+                        customerContact.Customer_Id = newCustomer.Id;
+                        customerContact.FirstName = contact.FirstName;
+                        customerContact.LastName = contact.LastName;
+                        customerContact.Email = contact.Email;
+                        customerContact.MobilePhone = contact.MobilePhone;
+                        customerContact.Phone_Dialcode = contact.Phone_Dialcode;
+                        customerContact.IsActive = true;
+                        await contactRepository.Add(customerContact);
+
+                        // remove from lead contact!
+                        await leadContactRepository.Delete(contact);
+                    }
                 }
 
                 // remove the lead and it's related data
