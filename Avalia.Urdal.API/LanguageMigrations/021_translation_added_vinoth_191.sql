@@ -1775,3 +1775,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'verticalAlignment', N'Vertical alignment', N'Vertical alignment', N'Vertical alignment', N'Vertical alignment')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'mappingText')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'mappingText', N'Mapping text', N'Mapping text', N'Mapping text', N'Mapping text')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'productsMappingInformation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'productsMappingInformation', N'Products mapping information', N'Products mapping information', N'Products mapping information', N'Products mapping information')
+END;
