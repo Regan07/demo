@@ -11,7 +11,7 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Name { get; set; }
     }
 
-    public class DTO_WarehouseLocationSimplifiedModelWithWarehouseId : DTO_IdEntity
+    public class DTO_WarehouseLocationSimplifiedModelWithWarehouseId : DTO_WarehouseLocationSimplifiedModel
     {
         public virtual int WarehouseId { get; set; }
     }

@@ -120,22 +120,26 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<StockWrapper>> GetStockIndex(StockListFilter filter, List<StockPaginationResult> procedureStocks)
         {
             List<StockWrapper> stocks = new List<StockWrapper>();
-            var allStocks = await _stockManipulations.GetAll();
+            IEnumerable<Stock> allStocks = new List<Stock>();
             //filter stocks
 
             if (filter.Warehouse != null && filter.Warehouse != 0)
             {
-                allStocks = allStocks.Where(x => x.WarehouseId == filter.Warehouse).ToList();
+                allStocks = await _stockManipulations.GetMultiple(x => x.WarehouseId == filter.Warehouse);
+            }
+            else
+            {
+                allStocks = await _stockManipulations.GetAll();
             }
 
-            var allWarehouse = await _warehouseManipulations.GetAll();
+            var allWarehouse = await _warehouseManipulations.GetAllWithProjection<DTO_WarehouseSimplifiedModel>();
 
-            var allReceivedOrders = await _receivedOrdersManipulations.GetAll();
+            var allReceivedOrders = await _receivedOrdersManipulations.GetAllWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>();
 
             var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
 
-            var allWareHouseLocations = await _warehouseLocationsManipulations.GetAll();
-            var allOrders = await _orderManipulations.GetMultiple(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
+            var allWareHouseLocations = await _warehouseLocationsManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModelWithWarehouseId>();
+            var allOrders = await _orderManipulations.GetMultipleWithProjection<DTO_WarehouseOrderSimplifiedModelWithWarehouseId>(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
                 (x.Status.Equals(Constants.ORDER_STATE_ORDERED) || x.Status.Equals(Constants.ORDER_STATE_READY) ||
                 x.Status.Equals(Constants.ORDER_STATE_IN_PROGRESS) || x.Status.Equals(Constants.ORDER_STATE_PARTIALLY_RECEIVED)));
 
@@ -150,7 +154,7 @@ namespace Avalia.Urdal.API.Services
             {
                 allOrderIds = allOrders.Select(x => x.Id).ToList();
             }
-            var allOrderItems = await _orderItemsManipulations.GetMultiple(x => allOrderIds.Contains(x.OrderId));
+            var allOrderItems = await _orderItemsManipulations.GetMultipleWithProjection<DTO_WarehouseOrderItemSimplifiedModel>(x => allOrderIds.Contains(x.OrderId));
 
             var availableStocks = procedureStocks;
             if (availableStocks != null && availableStocks.Count > 0)
@@ -172,7 +176,7 @@ namespace Avalia.Urdal.API.Services
                     foreach (var itemByLocation in groupedByLocation)
                     {
                         var locationObj = allWareHouseLocations.FirstOrDefault(x => x.Id == itemByLocation.Key);
-                        var listOfBatches = new List<WarehouseReceivedOrder>();
+                        var listOfBatches = new List<DTO_WarehouseReceivedOrderSimplifiedModel>();
                         if (locationObj != null)
                         {
                             listOfBatches = allReceivedOrders.Where(x => x.ProductId == product.ProductId && x.WarehouseId == locationObj.WarehouseId && x.LocationId == locationObj.Id).ToList();
@@ -240,7 +244,7 @@ namespace Avalia.Urdal.API.Services
             //calculate on_order with all ordered or partially received items
             if (allOrderItems != null && allOrderItems.Count() > 0)
             {
-                var allProductSuppliers = await _productSupplierManipulations.GetAll();
+                var allProductSuppliers = await _productSupplierManipulations.GetAllWithProjection<DTO_ProductSupplierSimplifiedModel>();
                 var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
 
                 var productIds = availableStocks.Select(x => x.ProductId);
@@ -538,7 +542,8 @@ namespace Avalia.Urdal.API.Services
                     if (string.IsNullOrEmpty(item.Key) && (inventory.CostPrice <= 0 && inventory.TotalInventory <= 0))
                     {
 
-                    } else groupedByInventoryRecords.Add(inventory);
+                    }
+                    else groupedByInventoryRecords.Add(inventory);
                 }
                 inventoryRecord.InventoryRecords = groupedByInventoryRecords;
                 inventoryRecord.TotalInventory = inventoryRecord.InventoryRecords.Sum(x => x.TotalInventory);
@@ -719,7 +724,8 @@ namespace Avalia.Urdal.API.Services
                 if (filterModel.GroupByProductGroup != null && (bool)filterModel.GroupByProductGroup)
                 {
                     worksheet = ConstructInventoryReportGroupedByProductGroup(worksheet, row, inventory);
-                } else
+                }
+                else
                 {
                     worksheet = ConstructInventoryReport(worksheet, row, inventory);
                 }
@@ -1602,7 +1608,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             receivedOrder.Is_WIN = false;
                         }
-                        
+
                         await _receivedOrdersManipulations.Add(receivedOrder);
                     }
                     else if (item.ReceivedQty != null && item.ReceivedQty <= 0)//if the qty is down adjusted need to follow FIFO
@@ -2110,7 +2116,7 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
-        private async Task<WarehouseOrderItem> AddOrUpdateOrderItem(WarehouseOrder order, WarehouseOrderItemSaveModel orderItem, 
+        private async Task<WarehouseOrderItem> AddOrUpdateOrderItem(WarehouseOrder order, WarehouseOrderItemSaveModel orderItem,
             List<DTO_ProductSimplifiedManageReturnAndTakeOut> allProducts, List<ProductWorkFlow> allWorkflows, SystemConfiguration systemConfig)
         {
             List<WarehouseOrderItem> result = new List<WarehouseOrderItem>();

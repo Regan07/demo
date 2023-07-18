@@ -10,4 +10,9 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual string Number { get; set; }
     }
+
+    public class DTO_WarehouseOrderSimplifiedModelWithWarehouseId : DTO_WarehouseOrderSimplifiedModel
+    {
+        public virtual int WarehouseId { get; set; }
+    }
 }

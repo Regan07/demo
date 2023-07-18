@@ -1095,7 +1095,7 @@ namespace Avalia.Urdal.API.Services
             var allAdjustedItems = await _adjustOrderManipulations.GetAll();
             var pickedItems = allAdjustedItems.Where(x => orderItemIds.Contains(x.OrderItemId));
             var allStocks = await _stockManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
-            var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+            var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModeForOrderPWA>(x => productIds.Contains(x.Id));
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
             var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
@@ -1306,7 +1306,8 @@ namespace Avalia.Urdal.API.Services
                     if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
                     {
                         orderItemsModel.IsBatch = product.BatchRequired || (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN));
-                    } else
+                    }
+                    else
                     {
                         orderItemsModel.IsBatch = product.BatchRequired;
                     }
