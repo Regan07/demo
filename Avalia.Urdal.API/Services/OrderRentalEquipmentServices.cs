@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Services
                 if (equipmentProducts != null)
                 {
                     var productIds = equipmentProducts.Select(x => x.ProductId).ToList();
-                    var allProducts = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+                    var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => productIds.Contains(x.Id));
                     decimal? totalPriceMonthly = 0;
                     decimal? totalPriceOneTime = 0;
                     List<OrderRentalEquipmentProduct> rentalProducts = new List<OrderRentalEquipmentProduct>();

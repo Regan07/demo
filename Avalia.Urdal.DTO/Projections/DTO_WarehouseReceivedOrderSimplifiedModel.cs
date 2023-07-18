@@ -14,5 +14,13 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int LocationId { get; set; }
         public virtual decimal ReceivedQty { get; set; }
         public virtual decimal? AdjustedQty { get; set; }
+        public virtual decimal? UnitQty { get; set; }
+        public virtual int OrderItemId { get; set; }
+        public virtual DateTime ReceivedOn { get; set; }
+    }
+
+    public class DTO_WarehouseReceivedOrderSimplifiedModelWithPrice : DTO_WarehouseReceivedOrderSimplifiedModel
+    {
+        public virtual decimal? CostPriceNOK { get; set; }
     }
 }

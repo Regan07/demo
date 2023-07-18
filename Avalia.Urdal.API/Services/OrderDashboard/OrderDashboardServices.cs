@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Helpers;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -27,6 +28,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<WorkType> _workTypeRepository;
         private readonly IDBRepository<Budget> _budgetRepository;
+        private readonly IMapper _mapper;
+
         public OrderDashboardServices(
             IAuthServices authServices,
             IDBRepository<Hour> hoursRepository,
@@ -40,7 +43,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<WorkType> workTypeRepository,
-            IDBRepository<Budget> budgetRepository)
+            IDBRepository<Budget> budgetRepository,
+            IMapper mapper)
         {
             _orderOverviewRepository = orderOverviewRepository;
             _authServices = authServices;
@@ -55,6 +59,7 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = usersRepository;
             _workTypeRepository = workTypeRepository;
             _budgetRepository = budgetRepository;
+            _mapper = mapper;
         }
 
         public async Task<OrderDashboardWidgetChartResult> GetOrderWidgetChartResult(OrderDashboardRequest model)
@@ -81,7 +86,7 @@ namespace Avalia.Urdal.API.Services
             decimal expectedEarning = 0;
 
             var orderIds = new List<int>();
-            var ordersList = new List<Order>();
+            var ordersList = new List<DTO_OrderSimplifiedModelForOrderReport>();
 
             if (model.OrderId > 0)
             {
@@ -89,7 +94,7 @@ namespace Avalia.Urdal.API.Services
                 var orderObj = await _orderRepository.GetById(model.OrderId);
                 if (orderObj != null)
                 {
-                    ordersList.Add(orderObj);
+                    ordersList.Add(_mapper.Map<DTO_OrderSimplifiedModelForOrderReport>(orderObj));
                     expectedCost = (decimal)(orderObj.ExpectedCost ?? 0);
                     expectedSale = (decimal)(orderObj.ExpectedSale ?? 0);
                     expectedEarning = (decimal)(orderObj.ExpectedEarning ?? 0);
@@ -97,7 +102,7 @@ namespace Avalia.Urdal.API.Services
             }
             else if (model.ProjectId > 0)
             {
-                var ordersResult = await _orderRepository.GetMultiple(x => x.Project_Id == model.ProjectId);
+                var ordersResult = await _orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelForOrderReport>(x => x.Project_Id == model.ProjectId);
                 ordersList = ordersResult.ToList();
                 orderIds = ordersList.Select(x => x.Id).ToList();
 
@@ -347,7 +352,7 @@ namespace Avalia.Urdal.API.Services
 
 
                 // Sale Price Calculation
-                var invoices = await _invoiceRepository.GetMultiple(x => orderIds.Contains(x.Order_Id) && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+                var invoices = await _invoiceRepository.GetMultipleWithProjection<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus>(x => orderIds.Contains(x.Order_Id) && x.Status == Constants.INVOICE_STATUS_COMPLETED);
 
                 if (model.StartDate != null && model.EndDate != null)
                 {
