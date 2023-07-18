@@ -373,7 +373,7 @@ BEGIN
 		( 
 			Id LIKE '%'+@search+'%'
 			OR Name LIKE '%'+@search+'%'
-			OR StartDate LIKE '%'+@search+'%'
+			OR StartDate = @search
 			OR Email LIKE '%'+@search+'%'
 			OR Customer_Name LIKE '%'+@search+'%'
 		)
