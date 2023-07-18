@@ -80,7 +80,7 @@ namespace Avalia.Urdal.API.Services
             List<EquipmentOverAllReportResult> equipmentOverAllReportResults = new List<EquipmentOverAllReportResult>();
             var allEquipments = await _equipmentRepository.GetAll();
             var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-            var allBuildings = await _buildingRepository.GetAll();
+            var allBuildings = await _buildingRepository.GetAllWithProjection<DTO_BuildingSimplifiedModel>();
             var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             var allOrderEquipments = await _orderEquipmentRepository.GetAll();
             var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();

@@ -861,7 +861,7 @@ namespace Avalia.Urdal.API.Services
             var projects = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexProjectWithContact>());
 
             var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTripletexId>();
-            var allContacts = await _contactRepository.GetAll();
+            var allContacts = await _contactRepository.GetAllWithProjection<DTO_ContactSimplifiedModelWithTripletexIdOnly>();
             var allDBProjects = await _projectsRepository.GetAll();
             var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithTripletexId>();
 
@@ -2123,30 +2123,30 @@ namespace Avalia.Urdal.API.Services
             //}
         }
 
-        private async Task deleteOrderMaterialsIfDeletedOnTripletex(int orderId, List<string> existingLineIds)
-        {
-            //clear the deleted lines from ordermaterials
-            var deletedItemsIds = new List<string>();
-            var existingOrderMaterials = await _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderId);
-            foreach (var materialObj in existingOrderMaterials)
-            {
-                if (!existingLineIds.Contains(materialObj.Tripletex_Id))
-                {
-                    deletedItemsIds.Add(materialObj.Tripletex_Id);
-                }
-            }
-            if (deletedItemsIds != null && deletedItemsIds.Count > 0)
-            {
-                foreach (var item in deletedItemsIds)
-                {
-                    var materialObj = existingOrderMaterials.FirstOrDefault(x => x.Tripletex_Id == item);
-                    if (materialObj != null)
-                    {
-                        await _orderMaterialRepository.Delete(materialObj);
-                    }
-                }
-            }
-        }
+        //private async Task deleteOrderMaterialsIfDeletedOnTripletex(int orderId, List<string> existingLineIds)
+        //{
+        //    //clear the deleted lines from ordermaterials
+        //    var deletedItemsIds = new List<string>();
+        //    var existingOrderMaterials = await _orderMaterialRepository.GetMultiple(x => x.Order_Id == orderId);
+        //    foreach (var materialObj in existingOrderMaterials)
+        //    {
+        //        if (!existingLineIds.Contains(materialObj.Tripletex_Id))
+        //        {
+        //            deletedItemsIds.Add(materialObj.Tripletex_Id);
+        //        }
+        //    }
+        //    if (deletedItemsIds != null && deletedItemsIds.Count > 0)
+        //    {
+        //        foreach (var item in deletedItemsIds)
+        //        {
+        //            var materialObj = existingOrderMaterials.FirstOrDefault(x => x.Tripletex_Id == item);
+        //            if (materialObj != null)
+        //            {
+        //                await _orderMaterialRepository.Delete(materialObj);
+        //            }
+        //        }
+        //    }
+        //}
         #endregion
 
 

@@ -57,10 +57,12 @@ namespace Avalia.Urdal.API.Controllers
             
             )//
         {
-            await twentyFourSevenServices.GetInvoiceTest();
-           // DBRepository<Customer> customersRepository = new DBRepository<Customer>(_configuration, "Urdal");
-            //var allRentalEquipmentProducts = await customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => x.Id > 0
-            //                                    );
+            //await twentyFourSevenServices.GetInvoiceTest();
+            DBRepository<OrderRentalEquipment> orderRentalEquipmentRepository = new DBRepository<OrderRentalEquipment>(_configuration, "Urdal");
+            var allRentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.RentStart != null && x.RentStart.Value.Date <= DateTime.Now.Date &&
+                                                    (x.RentEnd == null
+                                                        || (x.RentEnd != null && x.RentEnd.Value.Date <= DateTime.Now.Date && (x.IsInvoiced == null || !(bool)x.IsInvoiced))
+                                                        || (x.RentEnd != null && x.RentEnd.Value.Date >= DateTime.Now.Date)));
 
             List<VoucherType> voucherTypes = new();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");

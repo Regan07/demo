@@ -1488,3 +1488,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'docum
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'peopleInOrganizationWithTheLinkCaView', N'People in organization with the link can view', N'People in organization with the link can view', N'People in organization with the link can view', N'People in organization with the link can view')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderlinesLockConfirmation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderlinesLockConfirmation', N'Are you sure you want to lock the selected order lines? Once locked, they cannot be unlocked again.', N'Are you sure you want to lock the selected order lines? Once locked, they cannot be unlocked again.', N'Are you sure you want to lock the selected order lines? Once locked, they cannot be unlocked again.', N'Are you sure you want to lock the selected order lines? Once locked, they cannot be unlocked again.')
+END;

@@ -1175,7 +1175,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             int numStarts_fromDB = 0;
-            var allRecords = await _invoiceRepository.GetAll();
+            var allRecords = await _invoiceRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModel>();
             if (allRecords != null && allRecords.Count() > 0)
             {
                 numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);

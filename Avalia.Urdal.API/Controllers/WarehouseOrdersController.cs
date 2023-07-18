@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -385,7 +386,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await warehouseorderRepository.GetById(supplier_order_id);
             if (orderObj != null && orderObj.WarehouseId > 0)
             {
-                var warehouseLocations = await warehouseLocationRepository.GetAll();
+                var warehouseLocations = await warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
                 var productDefaultLocation = await productDefaultRepository.GetAll();
                 if (orderItems.Count() > 0)
                 {

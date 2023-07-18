@@ -17,4 +17,13 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual decimal? Grand_Total { get; set; }
     }
+
+    public class DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus : DTO_InvoiceSimplifiedModel
+    {
+        public virtual decimal? Total_Sum { get; set; }
+        public virtual decimal? Grand_Total { get; set; }
+        public virtual DateTime? Invoice_Date { get; set; }
+
+        public virtual string Status { get; set; }
+    }
 }

@@ -2146,7 +2146,7 @@ namespace Avalia.Urdal.API.Services
             if (margin != null)
             {
                 var allProductsByGroup = await _productRepository.GetMultiple(x => x.Group_Id != null && x.Group_Id == margin.Group_Id);
-                var productSuppliersAsync = await _productSupplierRepository.GetMultiple(x => x.IsMain && x.SupplierId == margin.Supplier_Id);
+                var productSuppliersAsync = await _productSupplierRepository.GetMultipleWithProjection<DTO_ProductSupplierSimplifiedModel>(x => x.IsMain && x.SupplierId == margin.Supplier_Id);
                 var allProductSuppliers = productSuppliersAsync.Select(x => x.ProductId);
                 products = allProductsByGroup.Where(x => allProductSuppliers.Contains(x.Id)).ToList();
                 var productIds = JsonConvert.SerializeObject(products.Select(x => x.Id).ToList());

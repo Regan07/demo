@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -1377,7 +1378,7 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 int numStarts_fromDB = 0;
-                var allRecords = await _invoicesRepository.GetAll();
+                var allRecords = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModel>();
                 if (allRecords != null && allRecords.Count() > 0)
                 {
                     numStarts_fromDB = allRecords.Max(x => x.Number ?? 0);
@@ -1400,8 +1401,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
-                    var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
-                    if (invoices != null && invoices.Count() > 0)
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Tripletex_Id));
+                    if (invoicesCount > 0)
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Tripletex. They need to be synced first.");
                     }
@@ -1415,8 +1416,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
-                    var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.External_Id));
-                    if (invoices != null && invoices.Count() > 0)
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.External_Id));
+                    if (invoicesCount > 0)
                     {
                        throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
                     }
@@ -1429,8 +1430,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
-                    var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.UniMicro_Id == 0);
-                    if (invoices != null && invoices.Count() > 0)
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.UniMicro_Id == 0);
+                    if (invoicesCount > 0)
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
                     }
@@ -1449,8 +1450,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
-                    var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Fiken_Id));
-                    if (invoices != null && invoices.Count() > 0)
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.Fiken_Id));
+                    if (invoicesCount > 0)
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Fiken. They need to be synced first.");
                     }
@@ -1463,8 +1464,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
-                    var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.VismaBusiness_Id == 0);
-                    if (invoices != null && invoices.Count() > 0)
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.VismaBusiness_Id == 0);
+                    if (invoicesCount > 0)
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
                     }
@@ -1494,8 +1495,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
-                    var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
-                    if (invoices != null && invoices.Count() > 0)
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
+                    if (invoicesCount > 0)
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with 24Seven. They need to be synced first.");
                     }
@@ -1508,8 +1509,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
-                    var invoices = await _invoicesRepository.GetMultiple(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
-                    if (invoices != null && invoices.Count() > 0)
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
+                    if (invoicesCount > 0)
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Duett. They need to be synced first.");
                     }
@@ -1534,16 +1535,16 @@ namespace Avalia.Urdal.API.Services
             var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
             {
-                var invoices = await _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Tripletex_Id));
-                if (invoices != null && invoices.Count() > 0)
+                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Tripletex_Id));
+                if (invoicesCount > 0)
                 {
                     return true;
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
-                var invoices = await _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.External_Id));
-                if (invoices != null && invoices.Count() > 0)
+                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.External_Id));
+                if (invoicesCount > 0)
                 {
                     return true;
                 }
@@ -1551,8 +1552,8 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
             {
-                var invoices = await _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && x.UniMicro_Id == 0);
-                if (invoices != null && invoices.Count() > 0)
+                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && x.UniMicro_Id == 0);
+                if (invoicesCount > 0)
                 {
                     return true;
                 }
@@ -1560,8 +1561,8 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.FIKEN))
             {
-                var invoices = await _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Fiken_Id));
-                if (invoices != null && invoices.Count() > 0)
+                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && string.IsNullOrEmpty(x.Fiken_Id));
+                if (invoicesCount > 0)
                 {
                     return true;
                 }
@@ -1573,8 +1574,8 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
             {
-                var invoices = await _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
-                if (invoices != null && invoices.Count() > 0)
+                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && (x.TwentyFour7Id == null || x.TwentyFour7Id == 0));
+                if (invoicesCount > 0)
                 {
                     return true;
                 }
@@ -1582,8 +1583,8 @@ namespace Avalia.Urdal.API.Services
 
             if (_enabledIntegrations.Contains(Integrations.DUETT))
             {
-                var invoices = await _invoicesRepository.GetMultiple(x => x.Number != null && x.Number > 0 && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
-                if (invoices != null && invoices.Count() > 0)
+                var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Number != null && x.Number > 0 && (x.Duett_Voucher_Id == null || x.Duett_Voucher_Id == 0));
+                if (invoicesCount > 0)
                 {
                     return true;
                 }

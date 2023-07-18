@@ -492,8 +492,8 @@ namespace Avalia.Urdal.API.Services
             string number = string.Empty;
             var prefix = _configuration["OrderNumberPrefix"];
             int numStarts = 1000;
-            var allOrders = await _warehouseOrderManipulations.GetAll();
-            if (allOrders != null && allOrders.Count() > 0)
+            var allOrders = await _warehouseOrderManipulations.GetAllWithProjection<DTO_WarehouseOrderSimplifiedModel>();
+            if (allOrders != null && allOrders.Any())
             {
                 List<int> numbersList = new List<int>();
                 foreach (var item in allOrders)
@@ -573,8 +573,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (orders != null && orders.Count > 0)
             {
-                var obj = await _commonSettingManipulations.GetAll(); ;
-                var commonSettingObj = obj.FirstOrDefault();
+                var commonSettingObj = await _commonSettingManipulations.GetSingle(x => x.Id != 0);
                 if (commonSettingObj == null)
                 {
                     commonSettingObj = new CommonSetting();
@@ -897,7 +896,7 @@ namespace Avalia.Urdal.API.Services
             List<WarehouseOrderItemViewModel> orderItemsModels = new List<WarehouseOrderItemViewModel>();
             var orderItems = await _warehouseOrderItemManipulations.GetMultiple(x => x.OrderId == orderId);
             var orderObj = await _orderManipulations.GetSingle(x => x.Id == orderId);
-            var allMaterials = await _orderOverviewManipulations.GetAll();
+            //var allMaterials = await _orderOverviewManipulations.GetAll();
             List<int> orderItemIds = new List<int>();
             if (orderObj != null && orderItems != null && orderItems.Count() > 0)
             {
@@ -910,8 +909,8 @@ namespace Avalia.Urdal.API.Services
             var allCurrencies = await _currencyListManipulations.GetAll();
             var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var allProductSuppliers = await _productSuppliersRepository.GetAll();
-            var receivedItems = await _receivedOrderManipulations.GetMultiple(x => orderItemIds.Contains(x.OrderItemId));
-            var allLocations = await _warehouseLocationRepository.GetAll();
+            var receivedItems = await _receivedOrderManipulations.GetMultipleWithProjection<DTO_WarehouseReceivedOrderSimplifiedModel>(x => orderItemIds.Contains(x.OrderItemId));
+            var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             foreach (var item in orderItems)
             {
                 WarehouseOrderItemViewModel orderItemsModel = new WarehouseOrderItemViewModel();
@@ -1040,7 +1039,7 @@ namespace Avalia.Urdal.API.Services
 
                 orderItemsModel.ReceivedLocations = new List<WarehouseItemsReceivedAt>();
 
-                List<WarehouseReceivedOrder> receivedOrders = new List<WarehouseReceivedOrder>();
+                List<DTO_WarehouseReceivedOrderSimplifiedModel> receivedOrders = new List<DTO_WarehouseReceivedOrderSimplifiedModel>();
                 receivedOrders = receivedItems.Where(x => x.OrderItemId == item.Id).OrderBy(x => x.ReceivedOn).ToList();
                 foreach (var receivedOrder in receivedOrders)
                 {
@@ -1076,7 +1075,7 @@ namespace Avalia.Urdal.API.Services
             List<WarehouseOrderItemsModelForWeb> orderItemsModels = new List<WarehouseOrderItemsModelForWeb>();
             var orderItems = await _warehouseOrderItemManipulations.GetMultiple(x => x.OrderId == id);
             var orderObj = await _warehouseOrderManipulations.GetSingle(x => x.Id == id);
-            var allMaterials = await _orderOverviewManipulations.GetAll();
+            //var allMaterials = await _orderOverviewManipulations.GetAll();
             var allCurrencies = await _currencyListManipulations.GetAll();
             var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var allUnits = await _unitMatrixManipulations.GetAll();
@@ -1096,9 +1095,9 @@ namespace Avalia.Urdal.API.Services
             var allAdjustedItems = await _adjustOrderManipulations.GetAll();
             var pickedItems = allAdjustedItems.Where(x => orderItemIds.Contains(x.OrderItemId));
             var allStocks = await _stockManipulations.GetMultiple(x => productIds.Contains(x.ProductId));
-            var allProducts = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+            var allProducts = await _productRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModeForOrderPWA>(x => productIds.Contains(x.Id));
             var allProductSuppliers = await _productSuppliersRepository.GetMultiple(x => x.ProductId != null && productIds.Contains(x.ProductId ?? 0));
-            var allLocations = await _warehouseLocationRepository.GetAll();
+            var allLocations = await _warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var allSaleOrders = await _saleOrdersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
             foreach (var item in orderItems)
             {
@@ -1307,7 +1306,8 @@ namespace Avalia.Urdal.API.Services
                     if (systemConfig.HasProductionModule != null && (bool)systemConfig.HasProductionModule)
                     {
                         orderItemsModel.IsBatch = product.BatchRequired || (getWorkFlow != null && (getWorkFlow.Is_Generate_WIN != null && (bool)getWorkFlow.Is_Generate_WIN));
-                    } else
+                    }
+                    else
                     {
                         orderItemsModel.IsBatch = product.BatchRequired;
                     }

@@ -12,6 +12,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Serial_Number { get; set; }
     }
 
+    public class DTO_EquipmentSimplifiedModelWithMachine: DTO_EquipmentSimplifiedModel
+    {
+        public virtual string Machine { get; set; }
+    }
+
     public class DTO_EquipmentSimplifiedModelWithPnr : DTO_EquipmentSimplifiedModel
     {
         public virtual int? Pnr { get; set; }
@@ -28,9 +33,25 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Model_Id { get; set; }
     }
 
+    public class DTO_EquipmentSimplifiedModelWithMachineAndSharePointId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId
+    {
+        public virtual string Machine { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+    }
+
+    public class DTO_EquipmentSimplifiedModelWithMachineAndHourMeter : DTO_EquipmentSimplifiedModelWithMachineAndSharePointId
+    {
+        public virtual decimal? HourMeter { get; set; }
+    }
+
     public class DTO_EquipmentSimplifiedModelWitOnlyCustomerId : DTO_IdEntity
     {
         public virtual int? Customer_Id { get; set; }
+    }
+
+    public class DTO_EquipmentSimplifiedModelWithOnlyBuildingId : DTO_IdEntity
+    {
+        public virtual int? Building_Id { get; set; }
     }
 
     public class DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId : DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateId

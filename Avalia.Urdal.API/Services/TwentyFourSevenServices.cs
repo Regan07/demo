@@ -885,7 +885,7 @@ namespace Avalia.Urdal.API.Services
                 if (allInvoiceableIds == null) allInvoiceableIds = new List<int?>();
                 var allProducts = await _productsRepository.GetMultiple(x => allInvoiceableIds.Contains(x.Id));
                 var allWorkTypes = await _workTypesRepository.GetAll();
-                var allHours = await _hoursRepository.GetAll();
+                var allHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
 
                 foreach (var item in invoiceItems)
                 {

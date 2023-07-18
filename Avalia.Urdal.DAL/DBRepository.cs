@@ -157,7 +157,6 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().Where(condition).ToListAsync();
         }
 
-
         public async Task<IEnumerable<TResult>> GetMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
         {
             using var dbContext = CreateDbContext();

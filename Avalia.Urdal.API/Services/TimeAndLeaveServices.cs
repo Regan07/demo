@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -86,7 +87,7 @@ namespace Avalia.Urdal.API.Services
                 var userIds = JsonConvert.DeserializeObject<List<int>>(userObj.HR_ResponsibleIds);
                 if (userIds != null && userIds.Count > 0)
                 {
-                    var users = await _usersRepository.GetMultiple(x => userIds.Contains(x.Id));
+                    var users = await _usersRepository.GetMultipleWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>(x => userIds.Contains(x.Id));
                     foreach (var hrUserObj in users)
                     {
                         if (!string.IsNullOrEmpty(hrUserObj.Email))

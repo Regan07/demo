@@ -95,39 +95,28 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_customer/{id}")]
-        public async Task<IEnumerable<CustomerBuildingViewModel>> GetByCustomer(
-            [FromServices] IDBRepository<Customer> customerRepo,
-            [FromServices] IDBRepository<Contact> contactRepo,
-            int id)
+        public async Task<IEnumerable<CustomerBuildingViewModel>> GetByCustomer([FromServices] IDBRepository<Customer> customerRepo, int id)
         {
             List<CustomerBuildingViewModel> result = new List<CustomerBuildingViewModel>();
-            var objs = await _dBRepository.GetMultiple(x => x.Customer_Id == id);
-            var customers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-            var contacts = await contactRepo.GetAll();
-            foreach (var obj in objs)
+            var customerObj = await customerRepo.GetSingle(x => x.Id == id);
+            if (customerObj != null)
             {
-                CustomerBuildingViewModel model = new CustomerBuildingViewModel
+                var objs = await _dBRepository.GetMultiple(x => x.Customer_Id == id);
+                foreach (var obj in objs)
                 {
-                    Id = obj.Id,
-                    Building_Id = obj.Building_Id,
-                    Contacts = obj.Contacts,
-                    Contacts_List = new List<Contact>()
-                };
-                var customerObj = customers.FirstOrDefault(x => x.Id == obj.Customer_Id);
-                if (customerObj != null)
-                {
-                    model.Customer_Name = customerObj.Name;
-                }
-                if (!string.IsNullOrEmpty(model.Contacts))
-                {
-                    var ids = JsonConvert.DeserializeObject<List<int>>(model.Contacts);
-                    if (ids != null && ids.Count() > 0)
+                    CustomerBuildingViewModel model = new CustomerBuildingViewModel
                     {
-                        var contactsList = contacts.Where(x => ids.Contains(x.Id)).OrderBy(x => x.FirstName).ToList();
-                        model.Contacts_List = contactsList;
+                        Id = obj.Id,
+                        Building_Id = obj.Building_Id,
+                        Contacts = obj.Contacts,
+                        Contacts_List = new List<Contact>()
+                    };
+                    if (customerObj != null)
+                    {
+                        model.Customer_Name = customerObj.Name;
                     }
+                    result.Add(model);
                 }
-                result.Add(model);
             }
             return result;
         }

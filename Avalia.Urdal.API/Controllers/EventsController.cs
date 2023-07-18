@@ -388,7 +388,7 @@ namespace Avalia.Urdal.API.Controllers
                         var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
                         if (to != null && to.Count > 0)
                         {
-                            var users = await userRepository.GetMultiple(x => to.Contains(x.Email));
+                            var users = await userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
                             if (users != null && users.Count() > 0)
                             {
                                 var subject = "New Event Registered";

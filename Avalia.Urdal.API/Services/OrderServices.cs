@@ -99,7 +99,7 @@ namespace Avalia.Urdal.API.Services
         {
             List<OrderReportResult> results = new List<OrderReportResult>();
 
-            var allProjects = await _projectsRepository.GetAll();
+            var allProjects = await _projectsRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithAllRequiredMinimumFields>();
 
             if (request != null)
             {
@@ -139,20 +139,20 @@ namespace Avalia.Urdal.API.Services
             }
             if (allProjects != null && allProjects.Count() > 0)
             {
-                var getAllHours = await _hoursRepository.GetAll();
+                var getAllHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
                 var workTypes = await _workTypesRepository.GetAll();
-                var allInvoices = await _invoicesRepository.GetAll();
+                var allInvoices = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus>();
                 var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 var orderOverviewItems = await _orderOverviewRepository.GetAllWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>();
                 var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
-                var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
+                var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                 var allOrderBalances = await _orderBalanceRepository.GetAll();
 
 
                 var projectIds = allProjects.Select(x => x.Id).ToList();
-                var allOrders = await _ordersRepository.GetMultiple(x => x.Project_Id != null && projectIds.Contains((int)x.Project_Id));
+                var allOrders = await _ordersRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelForOrderReport>(x => x.Project_Id != null && projectIds.Contains((int)x.Project_Id));
 
                 foreach (var project in allProjects)
                 {
@@ -227,7 +227,7 @@ namespace Avalia.Urdal.API.Services
         {
             List<OrderReportResult> results = new List<OrderReportResult>();
 
-            var getAllOrders = await _ordersRepository.GetAll();
+            var getAllOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelForOrderReport>();
 
             if (request != null)
             {
@@ -293,16 +293,16 @@ namespace Avalia.Urdal.API.Services
 
             if (getAllOrders != null)
             {
-                var getAllHours = await _hoursRepository.GetAll();
+                var getAllHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
                 var workTypes = await _workTypesRepository.GetAll();
-                var allInvoices = await _invoicesRepository.GetAll();
+                var allInvoices = await _invoicesRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus>();
                 var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 var orderOverviewItems = await _orderOverviewRepository.GetAllWithProjection<DTO_OrderOverviewSimplifiedModelForOrderReport>();
                 var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
                 var allOrderBalances = await _orderBalanceRepository.GetAll();
                 var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                 bool getHourCostFromEmployee = systemConfig != null && systemConfig.Get_Hour_Cost_From_Employee;
-                var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAll();
+                var allSupplierInvoices = await _tripletexSupplierInvoicesRepository.GetAllWithProjection<DTO_TripletexSupplierInvoiceSimplifiedModel>();
 
                 foreach (var order in getAllOrders)
                 {
@@ -345,10 +345,10 @@ namespace Avalia.Urdal.API.Services
             return results;
         }
 
-        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, Order order, IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,
-                                                            IEnumerable<Hour> getAllHours,
+        private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, DTO_OrderSimplifiedModelForOrderReport order, IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,
+                                                            IEnumerable<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId> getAllHours,
                                                             bool getHourCostFromEmployee, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, IEnumerable<WorkType> workTypes,
-                                                            IEnumerable<TripletexSupplierInvoice> allSupplierInvoices, IEnumerable<Invoice> allInvoices,
+                                                            IEnumerable<DTO_TripletexSupplierInvoiceSimplifiedModel> allSupplierInvoices, IEnumerable<DTO_InvoiceSimplifiedModelWithOrderAndGrandTotalAndTotalSumAndStatus> allInvoices,
                                                             IEnumerable<OrderBalance> allOrderBalances, bool isFromProjectAndDontCalculateSupplierInvCost, OrderReportRequestModel request)
         {
             decimal materialCost = 0;
@@ -463,7 +463,7 @@ namespace Avalia.Urdal.API.Services
 
                     if (request.StartDate != null || request.EndDate != null)
                     {
-                        IEnumerable<TripletexSupplierInvoice> filteredSupplierInvoices = Enumerable.Empty<TripletexSupplierInvoice>();
+                        IEnumerable<DTO_TripletexSupplierInvoiceSimplifiedModel> filteredSupplierInvoices = Enumerable.Empty<DTO_TripletexSupplierInvoiceSimplifiedModel>();
                         foreach (var supplier in supplierInvoices)
                         {
                             if (!string.IsNullOrEmpty(supplier.InvoiceDate))
@@ -1420,7 +1420,8 @@ namespace Avalia.Urdal.API.Services
                     if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                     {
                         order.InvoiceCurrencyId = customerObj.CurrencyId;
-                    } else
+                    }
+                    else
                     {
                         var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                         var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);

@@ -660,7 +660,6 @@ namespace Avalia.Urdal.API.Controllers
                 var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
                 var getAllCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-                var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
                 var productTypes = await _productTypeRepository.GetAll();
                 var groupedByOrders = orderOverviewItems.GroupBy(x => x.Order_Id);
                 foreach (var item in groupedByOrders)
@@ -731,7 +730,6 @@ namespace Avalia.Urdal.API.Controllers
 
             return result;
         }
-
 
         private async Task<List<ProductUsagePerEmployeeReportResult>> GetProductUsagePerEmployeeReportResult(ProductUsagePerEmployeeReportFilter request)
         {

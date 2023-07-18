@@ -170,7 +170,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var equipmentChecklists = await equipmentChecklistRepository.GetAll();
-            var equipments = await equipmentRepository.GetAll();
+            var equipments = await equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithMachineAndSharePointId>();
             foreach (var item in equipmentChecklists)
             {
                 AllModulesChecklists checklist = new AllModulesChecklists();

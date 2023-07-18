@@ -171,7 +171,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await ordersRepository.GetById(order_id);
             if (orderObj != null)
             {
-                var hours = await _dBRepository.GetMultiple(x => x.Order_Id == order_id && x.Start_Date != null);
+                var hours = await _dBRepository.GetMultipleWithProjection<DTO_HourSimplifiedModelWithDates>(x => x.Order_Id == order_id && x.Start_Date != null);
                 if (hours != null && hours.Count() > 0)
                 {
                     var firstLoggedDateObj = hours.OrderBy(x => x.Start_Date).FirstOrDefault();
@@ -435,7 +435,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("not_delivered_or_approved_hours_available/{order_id}")]
         public async Task<ActionResult<bool>> FindIfHoursAvailable(int order_id)
         {
-            var hours = await _dBRepository.GetMultiple(x => x.Order_Id != null && x.Order_Id == order_id &&
+            var hours = await _dBRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Order_Id != null && x.Order_Id == order_id &&
                         x.Invoice_Id == null &&
                         (x.State == null || x.State == Constants.HOUR_STATE_NOT_DELIVERED ||
                         x.State == Constants.HOUR_STATE_DELIVERED));
@@ -450,8 +450,8 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_break_hours_of_the_day")]
         public async Task<ActionResult<decimal>> GetBreakHours(int userId, DateTime date)
         {
-            var _toatlWorrkingHours = await _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == date.Date);
-            var _breakHours = _toatlWorrkingHours.Sum(x => x.Break_Hr);
+            var _toatlWorkingHours = await _dBRepository.GetMultipleWithProjection<DTO_HourSimplifiedModelWithBreakHr>(x => x.User_Id == userId && x.Start_Date.Value.Date == date.Date);
+            var _breakHours = _toatlWorkingHours.Sum(x => x.Break_Hr);
             if (_breakHours == null)
             {
                 _breakHours = 0;
@@ -509,17 +509,6 @@ namespace Avalia.Urdal.API.Controllers
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
                 await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
-
-                // sync approved hours in cordel
-                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-                if (enabledIntegrations.Contains(Integrations.CORDEL))
-                {
-                    var orderObj = await orderRepo.GetById(newObj.Order_Id ?? 0);
-                    if (orderObj != null)
-                    {
-                        var cordelOrder = await _syncForIntegrations.On_OrderUpdate(orderObj);
-                    }
-                }
             }
 
             return newObj;
@@ -590,14 +579,13 @@ namespace Avalia.Urdal.API.Controllers
         [Route("check_record")]
         public async Task<ActionResult<ResultBase>> CheckRecord(Hour obj)
         {
-            Hour existingRecord = new Hour();
             var userId = obj.User_Id;
             DateTime startDate = (DateTime)obj.Start_Date;
             DateTime endDate = (DateTime)obj.End_Date;
-            IEnumerable<Hour> oldHours = new List<Hour>();
+            IEnumerable<DTO_HourSimplifiedModelWithDatesAndOrderAndWorkIdAndUserId> oldHours = new List<DTO_HourSimplifiedModelWithDatesAndOrderAndWorkIdAndUserId>();
             if (obj.AbsenceType_Id != null && obj.AbsenceType_Id != 0)
             {
-                oldHours = await _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.AddMonths(-1).Month);
+                oldHours = await _dBRepository.GetMultipleWithProjection<DTO_HourSimplifiedModelWithDatesAndOrderAndWorkIdAndUserId>(x => x.User_Id == userId && x.Start_Date.Value.Date.Year >= startDate.Date.Year && x.Start_Date.Value.Date.Month >= startDate.Date.AddMonths(-1).Month);
                 if (oldHours == null)
                 {
                     var _days = (obj.End_Date.Value.Date - obj.Start_Date.Value.Date).Days;
@@ -642,13 +630,13 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                oldHours = await _dBRepository.GetMultiple(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
-                existingRecord = oldHours.Where(x => x.Work_Id == obj.Work_Id && x.Order_Id == obj.Order_Id).FirstOrDefault();
+                oldHours = await _dBRepository.GetMultipleWithProjection<DTO_HourSimplifiedModelWithDatesAndOrderAndWorkIdAndUserId>(x => x.User_Id == userId && x.Start_Date.Value.Date == startDate.Date && x.End_Date.Value.Date == endDate.Date);
+                var existingRecord = await _dBRepository.GetSingle(x => x.Work_Id == obj.Work_Id && x.Order_Id == obj.Order_Id);
                 if (existingRecord != null)
                 {
                     if (existingRecord.Start_Date == obj.Start_Date && existingRecord.End_Date == obj.End_Date)
                     {
-                        return new ResultBase { status = false, errorCode = 3, errorMessage = Newtonsoft.Json.JsonConvert.SerializeObject(existingRecord) };
+                        return new ResultBase { status = false, errorCode = 3, errorMessage = JsonConvert.SerializeObject(existingRecord) };
                     }
                 }
             }
