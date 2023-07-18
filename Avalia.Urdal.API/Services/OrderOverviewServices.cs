@@ -1225,16 +1225,12 @@ namespace Avalia.Urdal.API.Services
             orderProduct = await getProductEarningAndDiscount(orderProduct);
 
             var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == orderProduct.ProductId);
-            int defaultWarehouseId = 0;
-            int defaultLocationId = 0;
-
             if (productWarehouseLocation != null)
             {
-                defaultWarehouseId = productWarehouseLocation.WarehouseId;
-                defaultLocationId = productWarehouseLocation.LocationId;
+                orderProduct.WarehouseId = productWarehouseLocation.WarehouseId;
+                orderProduct.LocationId = productWarehouseLocation.LocationId;
             } else
             {
-
                 //set default warehouse and location
                 if (allWarehouses != null)
                 {
