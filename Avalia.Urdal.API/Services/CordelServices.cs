@@ -15,12 +15,16 @@ using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
 {
+    // Documentation Link 
+    // https://info.cordel.no/apidocs/CPA/
+
     public class CordelServices : ICordelServices
     {
         private readonly IDBRepository<CordelConfiguration> _cordelConfigRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Hour> _hourRepository;
+        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<OrderOverview> _orderOverViewRepository;
@@ -32,6 +36,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Hour> hourRepository,
+            IDBRepository<Product> productRepository,
             IDBRepository<User> userRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<OrderOverview> orderOverViewRepository,
@@ -41,6 +46,7 @@ namespace Avalia.Urdal.API.Services
             _workTypesRepository = workTypesRepository;
             _customerRepository = customerRepository;
             _hourRepository = hourRepository;
+            _productRepository = productRepository;
             _userRepository = userRepository;
             _orderOverViewRepository = orderOverViewRepository;
             _customerAddressRepository = customerAddressRepository;
@@ -105,37 +111,22 @@ namespace Avalia.Urdal.API.Services
             var cordelOrder = JsonConvert.DeserializeObject<CordelOrder>(response);
             if (cordelOrder != null)
             {
-                if (cordelOrder.WorkingHours != null && cordelOrder.WorkingHours.Count > 0)
+                var materialRef = new Dictionary<int, string>();
+                if (cordelOrder.WorkingHours != null && cordelOrder.WorkingHours.Any())
                 {
-                    var hourRefs = new Dictionary<int, string>();
-                    foreach (var workingHour in cordelOrder.WorkingHours)
+                    foreach (var material in cordelOrder.WorkingHours)
                     {
-                        var hourIdStr = workingHour.ExternalId.Replace($"{uniqueId}_", "");
-                        var hourId = CommonHelper.ParseStringToInt(hourIdStr);
-                        if (hourId > 0)
+                        var orderOverViewIdStr = material.ExternalId.Replace($"{uniqueId}_", "");
+                        var orderOverViewId = CommonHelper.ParseStringToInt(orderOverViewIdStr);
+                        if (orderOverViewId > 0)
                         {
-                            hourRefs.Add(hourId, workingHour.Id);
-                        }
-                    }
-
-                    var hourEntryIds = hourRefs.Select(x => x.Key);
-                    var hours = await _hourRepository.GetMultiple(x => hourEntryIds.Contains(x.Id));
-                    if (hours != null && hours.Any())
-                    {
-                        foreach(var hour in hours)
-                        {
-                            if (hourRefs.ContainsKey(hour.Id))
-                            {
-                                hour.Cordel_Id = hourRefs[hour.Id];
-                                await _hourRepository.Update(hour);
-                            }
+                            materialRef.Add(orderOverViewId, material.Id);
                         }
                     }
                 }
 
                 if (cordelOrder.Materials != null && cordelOrder.Materials.Any())
                 {
-                    var materialRef = new Dictionary<int, string>();
                     foreach (var material in cordelOrder.Materials)
                     {
                         var orderOverViewIdStr = material.ExternalId.Replace($"{uniqueId}_", "");
@@ -146,17 +137,18 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    var hourEntryIds = materialRef.Select(x => x.Key);
-                    var orderOverviews = await _orderOverViewRepository.GetMultiple(x => hourEntryIds.Contains(x.Id));
-                    if (orderOverviews != null && orderOverviews.Any())
+                }
+
+                var orderOverviewIds = materialRef.Select(x => x.Key);
+                var orderOverviews = await _orderOverViewRepository.GetMultiple(x => orderOverviewIds.Contains(x.Id));
+                if (orderOverviews != null && orderOverviews.Any())
+                {
+                    foreach (var orderOverview in orderOverviews)
                     {
-                        foreach (var orderOverview in orderOverviews)
+                        if (materialRef.ContainsKey(orderOverview.Id))
                         {
-                            if (materialRef.ContainsKey(orderOverview.Id))
-                            {
-                                orderOverview.Cordel_Id = materialRef[orderOverview.Id];
-                                await _orderOverViewRepository.Update(orderOverview);
-                            }
+                            orderOverview.Cordel_Id = materialRef[orderOverview.Id];
+                            await _orderOverViewRepository.Update(orderOverview);
                         }
                     }
                 }
@@ -164,6 +156,7 @@ namespace Avalia.Urdal.API.Services
 
             return cordelOrder;
         }
+
         private async Task<CordelOrderCreate> mapCordelOrder(Order order, string uniqueId)
         {
             CordelOrderCreate cordelOrder = new CordelOrderCreate();
@@ -209,30 +202,31 @@ namespace Avalia.Urdal.API.Services
             {
                 // save hours
                 var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCordelId>();
-                
+
                 var hourEntries = lockedLines.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR);
                 if (hourEntries != null && hourEntries.Any())
                 {
                     var hourEntryIds = hourEntries.Select(x => x.Entry_Id).ToList();
-                    var hours = await _hourRepository.GetMultiple(x => (x.Order_Id ?? 0) == order.Id && hourEntryIds.Contains(x.Id));
-                    if (hours != null && hours.Any())
+                    var hours = await _hourRepository.GetMultiple(x => hourEntryIds.Contains(x.Id));
+                    var allWorktypes = await _workTypesRepository.GetAll();
+                    foreach (var entry in hourEntries)
                     {
-                        var allWorktypes = await _workTypesRepository.GetAll();
-                        foreach (var hour in hours)
-                        {
-                            // cordel will not allow update hours
-                            var corderlWorkingHour = mapCordelWorkingHour(hour, allUsers, allWorktypes, uniqueId);
-                            cordelOrder.WorkingHours.Add(corderlWorkingHour);
-                        }
+                        var hourObj = hours.FirstOrDefault(x => x.Id == entry.Entry_Id);
+                        var cordelMaterial = mapCordelWorkingHour(entry, hourObj, allUsers, allWorktypes, uniqueId);
+                        cordelOrder.WorkingHours.Add(cordelMaterial);
                     }
                 }
+
                 // save materials
                 var productEntries = lockedLines.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
                 if (productEntries != null && productEntries.Any())
                 {
+                    var productIds = productEntries.Select(x => x.Product_Id);
+                    var products = await _productRepository.GetMultiple(x => productIds.Contains(x.Id));
+                    
                     foreach (var entry in productEntries)
                     {
-                        var cordelMaterial = mapCordelMaterial(entry, allUsers, uniqueId);
+                        var cordelMaterial = mapCordelMaterial(entry, allUsers, products, uniqueId);
                         cordelOrder.Materials.Add(cordelMaterial);
                     }
                 }
@@ -241,9 +235,10 @@ namespace Avalia.Urdal.API.Services
             return cordelOrder;
         }
 
-        private CordelMaterial mapCordelMaterial(OrderOverview orderOverview, IEnumerable<DTO_UserSimplefiedModelWithCordelId> allUsers, string uniqueId)
+        private CordelMaterial mapCordelMaterial(OrderOverview orderOverview, IEnumerable<DTO_UserSimplefiedModelWithCordelId> allUsers, IEnumerable<Product> products, string uniqueId)
         {
             var cordelMaterial = new CordelMaterial();
+
             // Employee is required field
             var userObj = allUsers.FirstOrDefault(x => x.Id == orderOverview.Created_By);
             if (userObj != null && userObj.Cordel_Id != null && userObj.Cordel_Id > 0)
@@ -256,6 +251,18 @@ namespace Avalia.Urdal.API.Services
             cordelMaterial.Date = orderOverview.Created_On != null ? orderOverview.Created_On.Value.ToString(_cordelDateFormat) : string.Empty;
             cordelMaterial.MaterialSheetDate = cordelMaterial.Date;
 
+            // there is no end point to save products on cordel
+            if (orderOverview.Product_Id != null && orderOverview.Product_Id > 0)
+            {
+                var productObj = products.FirstOrDefault(x => x.Id == orderOverview.Product_Id);
+                if (productObj != null && !string.IsNullOrEmpty(productObj.Cordel_Id))
+                {
+                    cordelMaterial.Product = new CordelProduct();
+                    cordelMaterial.Product.ProductNumber = productObj.Cordel_Id;
+                    cordelMaterial.Product.ProductCatalogId = 0; // which is required by cordel, set it as 0
+                }
+            }
+
             cordelMaterial.Description = orderOverview.Description;
             cordelMaterial.Price = orderOverview.Price ?? 0;
             cordelMaterial.Quantity = (double)(orderOverview.To_Invoice ?? 0);
@@ -264,13 +271,9 @@ namespace Avalia.Urdal.API.Services
             return cordelMaterial;
         }
 
-        private CordelWorkingHour mapCordelWorkingHour(Hour hour, IEnumerable<DTO_UserSimplefiedModelWithCordelId> allUsers, IEnumerable<WorkType> allWorktypes, string uniqueId)
+        private CordelWorkingHour mapCordelWorkingHour(OrderOverview orderOverview, Hour hour, IEnumerable<DTO_UserSimplefiedModelWithCordelId> allUsers, IEnumerable<WorkType> allWorktypes, string uniqueId)
         {
             var cordelWorkingHour = new CordelWorkingHour();
-            cordelWorkingHour.Quantity = (double)(hour.Amount ?? 0);
-            cordelWorkingHour.Date = hour.Start_Date != null ? hour.Start_Date.Value.ToString(_cordelDateFormat) : string.Empty;
-            cordelWorkingHour.Note = hour.Comments;
-            cordelWorkingHour.InternalNote = hour.InternalComments;
 
             // Employee is required field
             var userObj = allUsers.FirstOrDefault(x => x.Id == hour.User_Id);
@@ -280,6 +283,12 @@ namespace Avalia.Urdal.API.Services
                 cordelWorkingHour.Employee.EmployeeNumber = userObj.Cordel_Id ?? 0;
                 cordelWorkingHour.Employee.Name = userObj.Name;
             }
+
+            cordelWorkingHour.Quantity = orderOverview.Qty ?? 0;
+            cordelWorkingHour.Note = orderOverview.Comments;
+            cordelWorkingHour.Date = hour.Start_Date != null ? hour.Start_Date.Value.ToString(_cordelDateFormat) : string.Empty;
+            cordelWorkingHour.InternalNote = hour.InternalComments;
+
 
             // worktype is required field
             if (hour.Work_Id != null && hour.Work_Id > 0)
@@ -292,7 +301,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            cordelWorkingHour.ExternalId = $"{uniqueId}_{hour.Id}";
+            cordelWorkingHour.ExternalId = $"{uniqueId}_{orderOverview.Id}";
             return cordelWorkingHour;
         }
 

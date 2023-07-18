@@ -210,7 +210,7 @@ namespace Avalia.Urdal.API.Models
     public class CordelWorkingHour
     {
         public string ExternalId { get; set; }
-        public double Quantity { get; set; }
+        public decimal Quantity { get; set; }
         public CordelWorkingHourCategory WorkingHourCategory { get; set; }
         public CordelEmployee Employee { get; set; }
         public string Task { get; set; }

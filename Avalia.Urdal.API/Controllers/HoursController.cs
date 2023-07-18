@@ -509,17 +509,6 @@ namespace Avalia.Urdal.API.Controllers
             if (newObj.State == Constants.HOUR_STATE_APPROVED)
             {
                 await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
-
-                // sync approved hours in cordel
-                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
-                if (enabledIntegrations.Contains(Integrations.CORDEL))
-                {
-                    var orderObj = await orderRepo.GetById(newObj.Order_Id ?? 0);
-                    if (orderObj != null)
-                    {
-                        var cordelOrder = await _syncForIntegrations.On_OrderUpdate(orderObj);
-                    }
-                }
             }
 
             return newObj;
