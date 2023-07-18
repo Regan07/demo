@@ -513,6 +513,22 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     await _dBRepository.Update(item);
                 }
+
+                var orderId = records.FirstOrDefault().Order_Id;
+
+                if (orderId > 0 && property == "is_locked" && value)
+                {
+                    // When lock the items, we should sync it to cordel
+                    var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                    if (enabledIntegrations.Contains(Integrations.CORDEL))
+                    {
+                        var orderObj = await _ordersRepository.GetById(orderId);
+                        if (orderObj != null)
+                        {
+                            await _syncForIntegrations.On_OrderUpdate(orderObj);
+                        }
+                    }
+                }
             }
             return true;
         }
