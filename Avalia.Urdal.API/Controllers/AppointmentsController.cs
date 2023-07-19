@@ -115,10 +115,12 @@ namespace Avalia.Urdal.API.Controllers
                         IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(backgroundJobClient,
                             configuration, smtpConfiguration);
                         var noticationView = await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER);
-                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, authServices.GetDbName());
-
-                        newObj.HangfireJobId = jobId;
-                        newObj = await _commonManipulations.Update(newObj);
+                        if (noticationView != null)
+                        {
+                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, authServices.GetDbName());
+                            newObj.HangfireJobId = jobId;
+                            newObj = await _commonManipulations.Update(newObj);
+                        }
                     }
                     else
                     {
