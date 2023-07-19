@@ -331,7 +331,7 @@ namespace Avalia.Urdal.API.Services
 
                     } else
                     {
-                        if (item.Id == 0 || item.Custom_Number == null || item.Custom_Number == 0)
+                        if (item.Id == 0 && (item.Custom_Number == null || item.Custom_Number == 0))
                         {
                             item.Custom_Number = lastCustomNumber;
                             lastCustomNumber++;
