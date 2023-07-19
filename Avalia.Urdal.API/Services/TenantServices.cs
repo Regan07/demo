@@ -157,5 +157,43 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public void ExecuteMigrationsOnAdminDB()
+        {
+            try
+            {
+               
+                //do migration for the admin table
+                string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "AdminMigrations");
+                string connectionString = _configuration.GetConnectionString("AdminConnString");
+                //do DB migration here
+                {
+
+                    EnsureDatabase.For.SqlDatabase(connectionString);
+                    var upgrader =
+                        DeployChanges.To
+                            .SqlDatabase(connectionString)
+                            .WithScriptsFromFileSystem(scriptsPath)
+                            .LogToAutodetectedLog()
+                            .Build();
+                    if (upgrader.IsUpgradeRequired())
+                    {
+                        var result = upgrader.PerformUpgrade();
+                        if (!result.Successful)
+                        {
+                            // _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired", ErrorPriority.Severe);
+                            //check error
+                            //result.Error
+                        }
+                    }
+                }
+             }
+            catch(Exception ex)
+            {
+                //log the error with tenant infor with _logger
+                _logger.LogError($"Error in AdminDB ExecuteMigrations -Error: {ex.ToString}");
+            }    
+        }
+
+
     }
 }
