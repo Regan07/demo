@@ -41,7 +41,7 @@ namespace Avalia.Urdal.DAL
             //});
 
             // Configure the DbContext to use the logger factory
-            optionsBuilder.UseLoggerFactory(loggerFactory);
+           // optionsBuilder.UseLoggerFactory(loggerFactory); //disabling the logging for now
 
             base.OnConfiguring(optionsBuilder);
         }
