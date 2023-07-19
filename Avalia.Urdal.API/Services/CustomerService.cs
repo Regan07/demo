@@ -313,6 +313,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task importCustomers(List<Customer> customers, IEnumerable<Customer> existingCustomers)
         {
+            var lastCustomNumber = await GetNextCustomerNumber();
             foreach (var item in customers)
             {
 
@@ -324,7 +325,20 @@ namespace Avalia.Urdal.API.Services
 
                     existingObj.Name = item.Name;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
-                    existingObj.Custom_Number = item.Custom_Number == null || item.Custom_Number == 0 ? await GetNextCustomerNumber() : item.Custom_Number;
+
+                    if (existingObj.Custom_Number != null && existingObj.Custom_Number > 0)
+                    {
+
+                    } else
+                    {
+                        if (item.Id == 0 || item.Custom_Number == null || item.Custom_Number == 0)
+                        {
+                            item.Custom_Number = lastCustomNumber;
+                            lastCustomNumber++;
+                        }
+                        existingObj.Custom_Number = item.Custom_Number;
+                    }
+
                     existingObj.Agreement_Number = item.Agreement_Number;
                     existingObj.Industry = item.Industry;
                     existingObj.Phone = item.Phone;
@@ -346,7 +360,7 @@ namespace Avalia.Urdal.API.Services
                     if (existingObj.Id == 0)
                     {
                         existingObj = await _customerRepository.Add(existingObj);
-
+                        
                         await CreateMainAddressAndFacilityAddress(existingObj);
                     }
                     else
