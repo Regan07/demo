@@ -25,6 +25,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
