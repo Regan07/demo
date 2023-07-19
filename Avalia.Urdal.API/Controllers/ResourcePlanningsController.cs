@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
+            [FromServices] IDBRepository<Lead> leadRepository,
             ResourcePlanningFilter filter)
         {
             CalendarView calendarView = new CalendarView();
@@ -204,7 +205,28 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             calendarView.OrdersView = resourcePlanningViewModels;
-            calendarView.AppointmentsView = allAppointments.ToList();
+            calendarView.AppointmentsView = new List<AppointmentView>();
+            if (allAppointments != null)
+            {
+                var customerIds = allAppointments.Select(x => x.CustomerId);
+                var leadIds = allAppointments.Select(x => x.LeadId);
+                var leads = await leadRepository.GetMultiple(x => leadIds.Contains(x.Id));
+                var customers = await _customersRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                foreach (var appointment in allAppointments)
+                {
+                    AppointmentView view = new AppointmentView();
+                    var objClone = JsonConvert.SerializeObject(appointment);
+                    view = JsonConvert.DeserializeObject<AppointmentView>(objClone);
+                    Lead leadObj = leads.FirstOrDefault(x => x.Id == view.LeadId);
+                    Customer customerObj = customers.FirstOrDefault(x => x.Id == view.CustomerId);
+
+                    view.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
+                    view.LeadName = leadObj != null ? leadObj.Name : string.Empty;
+
+                    calendarView.AppointmentsView.Add(view);
+                }
+            }
+            
             return calendarView;
         }
 
