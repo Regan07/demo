@@ -562,6 +562,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
                 {
+                    if (!properties.Contains("CheckoutUserLookupId")) properties.Add("CheckoutUserLookupId"); // checkout info will be shown by default
                     sharePointItem.Properties = new List<SharePointProperty>();
                     foreach (var property in properties)
                     {
@@ -1328,6 +1329,20 @@ namespace Avalia.Urdal.API.Services
             return searchResults;
         }
 
+        public async Task<bool> CheckinCheckoutDocument(string itemId, bool isCheckIn)
+        {
+            var init = await initialize();
+            if (isCheckIn)
+            {
+                await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[itemId].Checkin().Request().PostAsync();
+            }
+            else
+            {
+                await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[itemId].Checkout().Request().PostAsync();
+            }
+            return true;
+        }
+
         public async Task<List<SharePointSearchResult>> GetRecentlyEditedDocuments(int limit)
         {
             var init = await initialize();
@@ -1378,6 +1393,8 @@ namespace Avalia.Urdal.API.Services
 
             return searchResults;
         }
+
+
 
         public async Task<SharePointDocument> UploadFile_FromStream(string parent_id, MemoryStream fileStream, string fileName)//incomplete
         {
