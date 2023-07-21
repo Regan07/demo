@@ -196,6 +196,38 @@ namespace Avalia.Urdal.API.Controllers
             return drainAndFillView;
         }
 
+        [HttpPost("with_product_numbers")]
+        public async Task<ActionResult<List<DrainFillViewModel>>> GetWithProductNumbers(
+            [FromServices] IDBRepository<Product> productsRepository,
+            List<int> ids)
+        {
+            List<DrainFillViewModel> listOfDrainFills = new List<DrainFillViewModel>();
+            if (ids != null && ids.Count > 0)
+            {
+                var drainFills = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
+                if (drainFills != null && drainFills.Count() > 0)
+                {
+                    foreach (var drainFill in drainFills)
+                    {
+                        var drainAndFill = _mapper.Map<DrainFillViewModel>(drainFill);
+                        var drainProduct = await productsRepository.GetById(drainFill.DrainProductId);
+                        if (drainProduct != null)
+                        {
+                            drainAndFill.DrainProductNumber = drainProduct.Number;
+                        }
+                        var fillProduct = await productsRepository.GetById(drainFill.FillProductId);
+                        if (fillProduct != null)
+                        {
+                            drainAndFill.FillProductNumber = fillProduct.Number;
+                        }
+                        listOfDrainFills.Add(drainAndFill);
+                    }
+                }
+            }
+           
+            return listOfDrainFills;
+        }
+
         [HttpGet]
         [Route("get_histories/{id}")]
         public async Task<IEnumerable<DrainFillHistory>> GetHistories(int id)
