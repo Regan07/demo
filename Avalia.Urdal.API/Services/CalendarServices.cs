@@ -33,37 +33,40 @@ namespace Avalia.Urdal.API.Services
             string notificationType = appointment.NotificationType;
             if (!string.IsNullOrEmpty(notificationType))
             {
-                AppointmentNotificationView notificationView = new AppointmentNotificationView();
-                notificationView.Appointment = new Appointment();
-                notificationView.Appointment = appointment;
                 var typesToSendNotification = JsonConvert.DeserializeObject<List<string>>(notificationType);
-                if (typesToSendNotification != null)
+                if (typesToSendNotification != null && typesToSendNotification.Count > 0)
                 {
-                    foreach (var type in typesToSendNotification)
+                    AppointmentNotificationView notificationView = new AppointmentNotificationView();
+                    notificationView.Appointment = new Appointment();
+                    notificationView.Appointment = appointment;
+                    if (typesToSendNotification != null)
                     {
-                        if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
+                        foreach (var type in typesToSendNotification)
                         {
-                            var emailModelObj = await EmailForAppointment(appointment, action);
-                            notificationView.Attendees = emailModelObj.Attendees;
-                            notificationView.Subject = emailModelObj.Subject;
-                            notificationView.Body = emailModelObj.Body;
-                            if (action != Constants.APPOINTMENT_REMINDER)
+                            if (type == Constants.APPOINTMENT_NOTIFY_IN_MAIL)
                             {
-                                await SendMail(notificationView);
+                                var emailModelObj = await EmailForAppointment(appointment, action);
+                                notificationView.Attendees = emailModelObj.Attendees;
+                                notificationView.Subject = emailModelObj.Subject;
+                                notificationView.Body = emailModelObj.Body;
+                                if (action != Constants.APPOINTMENT_REMINDER)
+                                {
+                                    await SendMail(notificationView);
+                                }
                             }
-                        }
-                        if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
-                        {
-                            var smsView = await SmsForAppointment(appointment, action);
-                            notificationView.SmsSendModels = smsView.SmsSendModels;
-                            if (action != Constants.APPOINTMENT_REMINDER)
+                            if (type == Constants.APPOINTMENT_NOTIFY_IN_SMS)
                             {
-                                await SendSms(notificationView);
+                                var smsView = await SmsForAppointment(appointment, action);
+                                notificationView.SmsSendModels = smsView.SmsSendModels;
+                                if (action != Constants.APPOINTMENT_REMINDER)
+                                {
+                                    await SendSms(notificationView);
+                                }
                             }
                         }
                     }
+                    return notificationView;
                 }
-                return notificationView;
             }
             return null;
         }

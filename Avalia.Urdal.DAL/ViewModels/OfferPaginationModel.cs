@@ -20,6 +20,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? Total_Incl_Vat { get; set; }
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
+        public string LeadName { get; set; }
 
         public int? Total { get; set; }
     }
