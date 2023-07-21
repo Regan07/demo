@@ -6,6 +6,8 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -117,8 +119,8 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var validOrdersForLastVisit = new List<Order>();
-                var validOrdersForNextVisit = new List<Order>();
+                var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
+                var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
                 DateTime? Last_Visit = null;
                 DateTime? Next_Visit = null;
                 var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
@@ -126,7 +128,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
                     var serviceBasedOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true && x.HasNextServiceCalculation == true);
-                    var allOrders = await orderRepository.GetMultiple(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
+                    var allOrders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
                     foreach (var order in allOrders)
                     {
                         var currentOrderType = serviceBasedOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
@@ -201,7 +203,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
@@ -248,7 +250,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id == customer_id);
@@ -336,7 +338,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetAll();
+                var equipments = await _dBRepository.GetAll();//not changing this, since this might require some changes in front-end as well
 
                 if (!show_all)
                 {
@@ -344,7 +346,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var relatedObjs = await offerEquipmentsRepo.GetMultiple(x => x.Offer_Id == offer_id);
-                if (relatedObjs != null && relatedObjs.Count() > 0)
+                if (relatedObjs != null && relatedObjs.Any())
                 {
                     var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
                     equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
@@ -389,7 +391,7 @@ namespace Avalia.Urdal.API.Controllers
             PaginationResponse<EquipmentViewWithChecklists> paginationResponse = new PaginationResponse<EquipmentViewWithChecklists>();
             List<EquipmentViewWithChecklists> listOfEquipmentViewWithChecklists = new List<EquipmentViewWithChecklists>();
 
-            var users = await usersRepository.GetAll();
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             /*Take all checklist template items*/
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var orderChecklists = await equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == paginationRequest.Order_Id);
@@ -468,7 +470,7 @@ namespace Avalia.Urdal.API.Controllers
             int order_id, string search_term)
         {
             List<EquipmentViewWithChecklists> result = new List<EquipmentViewWithChecklists>();
-            var users = await usersRepository.GetAll();
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             /*Take all checklist template items*/
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var orderChecklists = await equipmentChecklistsRepo.GetMultiple(x => x.Order_Id == order_id);
@@ -675,7 +677,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             int numStarts = 1000;
 
-            var allRecords = await _dBRepository.GetAll();
+            var allRecords = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithPnr>();
             if (allRecords != null && allRecords.Count() > 0)
             {
                 numStarts = (int)allRecords.Max(x => x.Pnr ?? 0);
@@ -866,7 +868,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<IEnumerable<EquipmentViewForRental>> getEquipmentsForRental(IEnumerable<Equipment> rentalEquipments)
         {
             var allEquipmentProducts = await _equipmentProductRepository.GetAll();
-            var allProducts = await _productRepository.GetAll();
+            var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithSalePriceAndVatAndInsuranceRate>();
 
             var allEquipmentFabricates = await _equipmentFabricateRepository.GetAll();
             var allEquipmentModels = await _equipmentModelRepository.GetAll();
@@ -921,9 +923,6 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<IEnumerable<OrderWithRentalEquipments>> getRentalOrders(EquipmentResourceViewFilter filter, IEnumerable<Equipment> allEquipments)
         {
-            var allOrders = await _orderRepository.GetAll();
-            var orderStatusList = await _orderStatusListRepository.GetAll();
-            var rentalOrderType = await _orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
             List<OrderWithRentalEquipments> result = new List<OrderWithRentalEquipments>();
             var allOrderRentalEquipments = await _orderRentalEquipmentsRepository.GetMultiple(x => x.RentStart != null);
             if(allOrderRentalEquipments != null)
@@ -952,11 +951,14 @@ namespace Avalia.Urdal.API.Controllers
             }*/
 
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
-            if (orderRentalEquipment.Count() > 0)
+            if (orderRentalEquipment.Any())
             {
+                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId>();
+                var orderStatusList = await _orderStatusListRepository.GetAll();
+                var rentalOrderType = await _orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
                 var userId = _authServices.GetUserId();
                 var allOrderEquipmetns = await _orderEquipmentsRepository.GetAll();
-                var allCustomers = await _customersRepository.GetAll();
+                var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 result = JsonConvert.DeserializeObject<List<OrderWithRentalEquipments>>(JsonConvert.SerializeObject(orderRentalEquipment));
 
 
@@ -970,7 +972,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderRental.EquipmentIds = new List<int>();
                         orderRental.Is_User_Included_In_Order = checkUserIncludedInOrder(orderObj, userId);
                         var orderEquipments = allOrderEquipmetns.Where(x => x.Order_Id == orderObj.Id);
-                        if (orderEquipments.Count() > 0)
+                        if (orderEquipments.Any())
                         {
                             orderRental.EquipmentIds = orderEquipments.Select(x => x.Equipment_Id).Distinct().ToList();
                         }
@@ -990,7 +992,7 @@ namespace Avalia.Urdal.API.Controllers
             return rentalEquipmentsOnOrder;
         }
 
-        private bool checkUserIncludedInOrder(Order order, int userId)
+        private bool checkUserIncludedInOrder(DTO_OrderSimplifiedModelWithParticipantsAndSharePointId order, int userId)
         {
             if (order.Responsible_Id == userId)
             {
@@ -1158,18 +1160,15 @@ namespace Avalia.Urdal.API.Controllers
             var orderEquipment = await orderEquipmentRepository.GetSingle(x => x.Order_Id == order_id);
             if (orderEquipment != null)
             {
-                var models = await equipmentModelRepo.GetAll();
-                var fabricates = await equipmentFabricateRepo.GetAll();
-
                 var equipment = await _dBRepository.GetById(orderEquipment.Equipment_Id);
                 EquipmentViewModel model = new EquipmentViewModel();
                 model = _mapper.Map<EquipmentViewModel>(equipment);
-                var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);
+                var modelObj = await equipmentModelRepo.GetSingle(x => x.Id == equipment.Model_Id);
                 if (modelObj != null)
                 {
                     model.Model_Name = modelObj.Name;
                 }
-                var fabObj = fabricates.FirstOrDefault(x => x.Id == equipment.Fabricate_Id);
+                var fabObj = await equipmentFabricateRepo.GetSingle(x => x.Id == equipment.Fabricate_Id);
                 if (fabObj != null)
                 {
                     model.Fabricate_Name = fabObj.Name;
@@ -1192,18 +1191,18 @@ namespace Avalia.Urdal.API.Controllers
                 var objs = await _dBRepository.GetMultiple(x => model.ids.Contains(x.Id));
                 if (objs != null && objs.Count() > 0)
                 {
-                    var allCustomers = await customerRepo.GetAll();
+                    var allCustomers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModelWithPhone>();
                     var smsList = new List<SmsSendModel>();
                     foreach (var obj in objs)
                     {
                         if (obj.Customer_Id != null)
                         {
-                            var custoemrObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
-                            if (custoemrObj != null && !string.IsNullOrEmpty(custoemrObj.Phone))
+                            var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                            if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
                             {
-                                var dialCode = string.IsNullOrEmpty(custoemrObj.Phone_Dialcode) ? "+47" : custoemrObj.Phone_Dialcode;
+                                var dialCode = string.IsNullOrEmpty(customerObj.Phone_Dialcode) ? "+47" : customerObj.Phone_Dialcode;
                                 var smsModel = new SmsSendModel();
-                                smsModel.To = $"{dialCode}{custoemrObj.Phone}";
+                                smsModel.To = $"{dialCode}{customerObj.Phone}";
                                 smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
                                 smsList.Add(smsModel);
                             }

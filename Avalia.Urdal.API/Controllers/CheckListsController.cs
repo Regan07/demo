@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -306,8 +307,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         templateIds = JsonConvert.DeserializeObject<List<int>>(alWorkflowStates.Checklist_Template_Ids);
                     }
-                    var allTemplates = await _dBRepository.GetAll();
-                    return allTemplates.Where(x => x.Status == Constants.CHECKLIST_STATUS_COMPLETED && templateIds.Contains(x.Id)).ToList();
+                    var allTemplates = await _dBRepository.GetMultiple(x => x.Status == Constants.CHECKLIST_STATUS_COMPLETED && templateIds.Contains(x.Id));
+                    return allTemplates.ToList();
                 }
                 else return new List<CheckList>();
             }

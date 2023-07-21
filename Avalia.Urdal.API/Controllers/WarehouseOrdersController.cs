@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -385,7 +386,7 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await warehouseorderRepository.GetById(supplier_order_id);
             if (orderObj != null && orderObj.WarehouseId > 0)
             {
-                var warehouseLocations = await warehouseLocationRepository.GetAll();
+                var warehouseLocations = await warehouseLocationRepository.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
                 var productDefaultLocation = await productDefaultRepository.GetAll();
                 if (orderItems.Count() > 0)
                 {
@@ -662,7 +663,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (ids != null && ids.ids != null)
             {
-                var orderMaterials = await _orderMaterialsManipulations.GetAll();
+                var orderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.SupplierOrderId != null && ids.ids.Contains(x.SupplierOrderId ?? 0));
                 foreach (var id in ids.ids)
                 {
                     var orderItems = orderMaterials.Where(x => x.SupplierOrderId == id);
@@ -816,7 +817,7 @@ namespace Avalia.Urdal.API.Controllers
                 getOrder.SharedOn = DateTime.Now;
                 getOrder.SharedBy = _authServices.GetUserId();
                 await _commonManipulations.Update(getOrder);
-                if (filePaths != null && filePaths.Count() > 0)
+                if (filePaths != null && filePaths.Count > 0)
                 {
                     var userId = _authServices.GetUserId();
                     Dictionary<string, object> props = new Dictionary<string, object>();

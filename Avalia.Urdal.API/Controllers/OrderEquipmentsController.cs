@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -83,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             if (!dont_add_orderlines)
             {
                 //include the equipment products to orderoverview
-                var allProducts = await productsRepository.GetAll();
+                var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndSupplierId>();
                 var userId = authServices.GetUserId();
                 await orderOverviewServices.AddProductsToOrderFromEquipment(newObj.Equipment_Id, newObj.Order_Id, allProducts.ToList(), userId);
             }

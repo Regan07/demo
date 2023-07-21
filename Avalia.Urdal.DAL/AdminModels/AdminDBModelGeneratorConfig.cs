@@ -14,6 +14,24 @@ namespace Avalia.Urdal.DAL.AdminModels
     using System;
     using System.ComponentModel.DataAnnotations;
     using System.ComponentModel.DataAnnotations.Schema;
+    using System.Collections.Generic;
+
+    /// <summary>
+    /// A class which represents the DigiCareApiConfiguration table.
+    /// </summary>
+    [Table("DigiCareApiConfiguration", Schema = "dbo")]
+    public partial class DigiCareApiConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string AuthUrl { get; set; }
+        public virtual string BaseUrl { get; set; }
+        public virtual string ResponsiblePersonEmails { get; set; }
+        public virtual DateTime? LastEhfStatusNotifiedAt { get; set; }
+    }
 
     /// <summary>
     /// A class which represents the SchemaVersions table.

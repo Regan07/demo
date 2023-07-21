@@ -19,7 +19,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
 
             //EF Entities
-            services.AddScoped<IEFDBRepository<Customer>, EFDBRepository<Customer>>();
+         //   services.AddScoped<IEFDBRepository<Customer>, EFDBRepository<Customer>>();
 
             //Tenant DB entities
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();

@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Services
             IConfiguration configuration, IDocumentManagementServices documentManagementServices,
             IDBRepository<EhfConfiguration> ehfConfigurationRepository,
             IAuthServices authServices,
-            IHostingEnvironment hostingEnvironment,
+            IWebHostEnvironment hostingEnvironment,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             ICurrencyServices currencyServices)

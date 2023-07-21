@@ -5,6 +5,7 @@ using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Offer;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
+using Avalia.Urdal.DTO.Projections;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using System.Collections.Generic;
@@ -31,8 +32,9 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<HoursInDetail>> GetHoursWithFiltersForReport(DynamicParameters parameters);
         Task<decimal> GetTotalHoursBetweenDates(DynamicParameters parameters);
         Task<IEnumerable<UniMicroReportViewModel>> GetExternalReportViewModels();
-        Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters);
-        Task<IEnumerable<ExpertisePaginationModel>> PaginateExpertise(DynamicParameters parameters);
+        // Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters);
+        Task<PaginationResponse<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters);
+         Task<IEnumerable<ExpertisePaginationModel>> PaginateExpertise(DynamicParameters parameters);
         Task<IEnumerable<DeviationMeasurePaginationModel>> PaginateDeviationMeasure(DynamicParameters parameters);
         Task<IEnumerable<ChemicalListPaginationModel>> PaginateChemicalList(DynamicParameters parameters);
         Task<IEnumerable<ContactPaginationModel>> PaginateContacts(DynamicParameters parameters);
@@ -76,7 +78,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<IEnumerable<InvoiceItemsForERPSync>> GetInvoiceItemsForERPSync(DynamicParameters parameters);
 
-        Task<IEnumerable<OrderOverview>> GetOrderOverviewForStockListPage();
+        Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage();
 
         #region WarehouseProcedures
 

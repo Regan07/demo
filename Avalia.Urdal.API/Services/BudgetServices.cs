@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Charts;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using System;
 using System.Collections.Generic;
@@ -159,7 +160,7 @@ namespace Avalia.Urdal.API.Services
                         // Calculate hours cost that are not added into order overview yet
                         var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
                         bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
-                        var allUsers = await _usersRepository.GetAll();
+                        var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
                         var allWorkTypes = await _workTypeRepository.GetAll();
                         var ordersHours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
                         if (ordersHours != null && ordersHours.Count() > 0)
@@ -329,7 +330,7 @@ namespace Avalia.Urdal.API.Services
             
             return viewModel;
         }
-        private decimal GetHoursTotalCosts(IEnumerable<Hour> allHours, IEnumerable<WorkType> allWorkTypes, IEnumerable<User> allUsers, bool getHourCostFromEmployee, IEnumerable<Order> orders)
+        private decimal GetHoursTotalCosts(IEnumerable<Hour> allHours, IEnumerable<WorkType> allWorkTypes, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, bool getHourCostFromEmployee, IEnumerable<Order> orders)
         {
             double hoursCost = 0;
             if (allHours != null && allHours.Count() > 0)

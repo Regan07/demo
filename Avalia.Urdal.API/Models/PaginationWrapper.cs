@@ -9,11 +9,6 @@ namespace Avalia.Urdal.API.Models
 
     }
 
-    public class PaginationResponse<T>
-    {
-        public IEnumerable<T> items { get; set; }
-        public int total { get; set; }
-    }
 
     public class PaginationRequest
     {

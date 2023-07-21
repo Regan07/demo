@@ -23,16 +23,19 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IConfiguration _configuration;
         private readonly IMapper _mapper;
+        private readonly ILoggerManager _logger;
         public TenantServices(
             IWebHostEnvironment hostingEnvironment,
             IAdminDBRepository<Tenant> tenantsRepository,
             IConfiguration configuration,
-            IMapper mapper)
+            IMapper mapper,
+            ILoggerManager logger)
         {
             _hostingEnvironment = hostingEnvironment;
             _tenantsRepository = tenantsRepository;
             _configuration = configuration;
             _mapper = mapper;
+            _logger = logger;
         }
 
         public async Task<Tenant> CreateNew(TenantViewModel model)
@@ -73,7 +76,7 @@ namespace Avalia.Urdal.API.Services
             var newObj = await _tenantsRepository.Add(tenant);
 
             //create the DB
-            await Task.Run(() => createTheTenantDB(tenant.DBName));
+            await Task.Run(() => ExecuteMigrations(tenant.DBName));
 
             //enable integrations
             if (model.EnabledIntegrations != null && model.EnabledIntegrations.Count > 0)
@@ -97,54 +100,100 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        private void createTheTenantDB(string dbName)
+        public void ExecuteMigrations(string dbName)
         {
-            string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "Migrations");
-
-            string connectionString = _configuration.GetConnectionString("DatabaseConnString");
-            connectionString = String.Format(connectionString, dbName);
+            try
             {
-                //do DB migration here
-                EnsureDatabase.For.SqlDatabase(connectionString);
-                var upgrader =
-                    DeployChanges.To
-                        .SqlDatabase(connectionString)
-                        .WithScriptsFromFileSystem(scriptsPath)
-                        .LogToAutodetectedLog()
-                        .Build();
-                if (upgrader.IsUpgradeRequired())
+                string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "Migrations");
+
+                string connectionString = _configuration.GetConnectionString("DatabaseConnString");
+                connectionString = String.Format(connectionString, dbName);
                 {
-                    var result = upgrader.PerformUpgrade();
-                    //if (!result.Successful)
-                    //{
-                    //    _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired", ErrorPriority.Severe);
-                    //    //check error
-                    //    //result.Error
-                    //}
+                    //do DB migration here
+                    EnsureDatabase.For.SqlDatabase(connectionString);
+                    var upgrader =
+                        DeployChanges.To
+                            .SqlDatabase(connectionString)
+                            .WithScriptsFromFileSystem(scriptsPath)
+                            .LogToAutodetectedLog()
+                            .Build();
+                    if (upgrader.IsUpgradeRequired())
+                    {
+                        var result = upgrader.PerformUpgrade();
+                        //if (!result.Successful)
+                        //{
+                        //    _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired", ErrorPriority.Severe);
+                        //    //check error
+                        //    //result.Error
+                        //}
+                    }
+                }
+                string languageMigrationsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "LanguageMigrations");
+                //do language migration
+                {
+                    EnsureDatabase.For.SqlDatabase(connectionString);
+                    var upgrader =
+                        DeployChanges.To
+                            .SqlDatabase(connectionString)
+                            .WithScriptsFromFileSystem(languageMigrationsPath)
+                            .LogToAutodetectedLog()
+                            .Build();
+                    if (upgrader.IsUpgradeRequired())
+                    {
+                        var result = upgrader.PerformUpgrade();
+                        //if (!result.Successful)
+                        //{
+                        //    _errorTrackerService.LogError(result.Error.Message, $"IsUpgradeRequired - Lang - Tenant : {tenant.Domain}", ErrorPriority.Severe);
+                        //    //check error
+                        //    //result.Error
+                        //}
+                    }
                 }
             }
-            string languageMigrationsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "LanguageMigrations");
-            //do language migration
+            catch(Exception ex)
             {
-                EnsureDatabase.For.SqlDatabase(connectionString);
-                var upgrader =
-                    DeployChanges.To
-                        .SqlDatabase(connectionString)
-                        .WithScriptsFromFileSystem(languageMigrationsPath)
-                        .LogToAutodetectedLog()
-                        .Build();
-                if (upgrader.IsUpgradeRequired())
-                {
-                    var result = upgrader.PerformUpgrade();
-                    //if (!result.Successful)
-                    //{
-                    //    _errorTrackerService.LogError(result.Error.Message, $"IsUpgradeRequired - Lang - Tenant : {tenant.Domain}", ErrorPriority.Severe);
-                    //    //check error
-                    //    //result.Error
-                    //}
-                }
+                //log the error with tenant infor with _logger
+                _logger.LogError($"Error in ExecuteMigrations - Tenant : {dbName}, Error: {ex.ToString}");
             }
         }
+
+        public void ExecuteMigrationsOnAdminDB()
+        {
+            try
+            {
+               
+                //do migration for the admin table
+                string scriptsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "AdminMigrations");
+                string connectionString = _configuration.GetConnectionString("AdminConnString");
+                //do DB migration here
+                {
+
+                    EnsureDatabase.For.SqlDatabase(connectionString);
+                    var upgrader =
+                        DeployChanges.To
+                            .SqlDatabase(connectionString)
+                            .WithScriptsFromFileSystem(scriptsPath)
+                            .LogToAutodetectedLog()
+                            .Build();
+                    if (upgrader.IsUpgradeRequired())
+                    {
+                        var result = upgrader.PerformUpgrade();
+                        if (!result.Successful)
+                        {
+                            // _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired", ErrorPriority.Severe);
+                            //check error
+                            //result.Error
+                        }
+                    }
+                }
+             }
+            catch(Exception ex)
+            {
+                //log the error with tenant infor with _logger
+                _logger.LogError($"Error in AdminDB ExecuteMigrations -Error: {ex.ToString}");
+            }    
+        }
+
 
     }
 }

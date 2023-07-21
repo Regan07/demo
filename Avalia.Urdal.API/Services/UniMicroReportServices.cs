@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using OfficeOpenXml;
 using System;
@@ -67,7 +68,7 @@ namespace Avalia.Urdal.API.Services
                 filter.Start = reportObj.From_Date;
                 filter.End = reportObj.Till_Date;
                 var hours = await FilterHours(filter);
-                var allUsers = await _userManipulations.GetAll();
+                var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplefiedModelWithExtEmpNumber>();
                 var integrationSetting = await _integrationSettings.GetSingle(x => x.Id > 0);
                 var workTypes = await _workTypeManipulations.GetAll();
 
@@ -139,7 +140,7 @@ namespace Avalia.Urdal.API.Services
         {
             List<UniMicroReportResult> result = new List<UniMicroReportResult>();
             var hours = await FilterHours(filter);
-            var allUsers = await _userManipulations.GetAll();
+            var allUsers = await _userManipulations.GetAllWithProjection<DTO_UserSimplefiedModelWithExtEmpNumber>();
             var workTypes = await _workTypeManipulations.GetAll();
 
             var integrationSetting = await _integrationSettings.GetSingle(x => x.Id > 0);

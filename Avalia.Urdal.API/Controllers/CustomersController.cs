@@ -1,11 +1,13 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Customers;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using GenFu;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -60,55 +62,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         public async Task<IEnumerable<Customer>> Get(
-          //  [FromServices] IEFDBRepository<Customer> customerEFRepo
             )
         {
-            ////int customerNumber = 320010;
-
-
-            //Stopwatch watchForDapper = new Stopwatch();
-            //watchForDapper.Start();
-            var resultFromDapper = await _dBRepository.GetSingle(x => x.Id == -1);
-            ////List<Customer> recordsForDapper = new List<Customer>();
-            ////for (int i = 10000; i < 20000; i++)
-            ////{
-            ////    var clonedObj = CommonHelper.Clone(resultFromEF);
-            ////    clonedObj.Id = 0;
-            ////    string name = resultFromEF.Name;
-            ////    clonedObj.Name = $"{name} {i}";
-            ////    customerNumber++;
-            ////    clonedObj.Custom_Number = customerNumber;
-            ////    clonedObj.Description = "Adding more content here..sd.fsf.sdf.asdf.sadf.sdfsd.fs <br/> C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\6.0.18\\System.Linq.Queryable.dll' asdkflfjlskd fskladf asjdlkfsdj lfsdjfksdf <br/> sksdklfsdjfkla sdjflksdjf <br/>";
-            ////    recordsForDapper.Add(clonedObj);
-            ////}
-            ////await _dBRepository.AddMultiple(recordsForDapper);
-            //watchForDapper.Stop();
-
-            //Stopwatch watchForEF = new Stopwatch();
-            //watchForEF.Start();
-            //var resultFromEF = await _dBRepository.GetMultipleWithProjection(x =>x.Id < 20000, selector: x => new Customer { Name = x.Name, Address = x.Address, Id = x.Id});// GetSingle(x => x.Id == 143033);
-
-            ////List<Customer> recordsForEF = new List<Customer>();
-            ////for (int i = 0; i < 10000; i++)
-            ////{
-            ////    var clonedObj = CommonHelper.Clone(resultFromEF);
-            ////    clonedObj.Id = 0;
-            ////    string name = resultFromEF.Name;
-            ////    clonedObj.Name = $"{name} {i}";
-            ////    customerNumber++;
-            ////    clonedObj.Custom_Number = customerNumber;
-            ////    clonedObj.Description = "Adding more content here..sd.fsf.sdf.asdf.sadf.sdfsd.fs <br/>  C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App\\6.0.18\\System.Linq.Queryable.dll' asdkflfjlskd fskladf asjdlkfsdj lfsdjfksdf <br/> sksdklfsdjfkla sdjflksdjf <br/>";
-            ////    recordsForEF.Add(clonedObj);
-            ////}
-            ////await customerEFRepo.AddMultiple(recordsForEF);
-            //watchForEF.Stop();
-
-
-
-            //long dapperTook = watchForDapper.ElapsedMilliseconds;
-
-            //long ehTook = watchForEF.ElapsedMilliseconds;
-
             var result = await _dBRepository.GetAll();
             return result.OrderBy(x => x.Name).ToList();
         }
@@ -150,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> BulkInsertDummyData(int count = 50)
         {
             var dummyCustomers = A.ListOf<Customer>(count);
-            var allCustomers = await _dBRepository.GetMultiple(x => x.Custom_Number != null && x.Custom_Number > 0);
+            var allCustomers = await _dBRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>(x => x.Custom_Number != null && x.Custom_Number > 0);
             var lastCustomNumber = allCustomers.Max(x => x.Custom_Number);
             lastCustomNumber += 1;
             foreach (var customer in dummyCustomers)
@@ -303,7 +258,7 @@ namespace Avalia.Urdal.API.Controllers
                 searchTerm = paginationRequest.search;
             }
 
-            PaginationResponse<CustomerPaginationModel> customerPaginationResult = new PaginationResponse<CustomerPaginationModel>();
+           // PaginationResponse<CustomerPaginationModel> customerPaginationResult = new PaginationResponse<CustomerPaginationModel>();
 
             if (length <= 0) length = Int32.MaxValue;
             if (length == 0) length = 1;//for safety
@@ -323,9 +278,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@status", paginationRequest.Status);
             parameters.Add("@responsibleId", paginationRequest.ResponsibleId);
 
-            customerPaginationResult.items = await dBProcedureRepository.PaginateCustomers(parameters);
-            customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count() > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
-            return customerPaginationResult;
+            return await dBProcedureRepository.PaginateCustomers(parameters);
+           // customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count() > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
+           // return customerPaginationResult;
         }
 
         [HttpPost]

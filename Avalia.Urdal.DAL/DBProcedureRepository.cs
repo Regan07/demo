@@ -6,6 +6,7 @@ using Avalia.Urdal.DTO.DashbaordCalender;
 using Avalia.Urdal.DTO.Offer;
 using Avalia.Urdal.DTO.Production;
 using Avalia.Urdal.DTO.Project;
+using Avalia.Urdal.DTO.Projections;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
 using Microsoft.Extensions.Configuration;
@@ -182,12 +183,18 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
+        public async Task<PaginationResponse<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
+                var result = await _con.QueryMultipleAsync($"P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
+                var customerRecords = await result.ReadAsync<CustomerPaginationModel>();
+                var totalCount = await result.ReadSingleAsync<int>();
+                PaginationResponse<CustomerPaginationModel> paginationResponse = new PaginationResponse<CustomerPaginationModel>();
+                paginationResponse.items = customerRecords;
+                paginationResponse.total = totalCount;
+                return paginationResponse;
             }
         }
 
@@ -453,12 +460,12 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<OrderOverview>> GetOrderOverviewForStockListPage()
+        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage()
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<OrderOverview>("P_GetOrderOverviewsForStockListPage", commandType: CommandType.StoredProcedure);
+                return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", commandType: CommandType.StoredProcedure);
             }
         }
 

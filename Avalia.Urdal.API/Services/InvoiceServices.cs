@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using CsvHelper;
 using CsvHelper.Configuration;
 using Microsoft.Extensions.Configuration;
@@ -147,7 +148,7 @@ namespace Avalia.Urdal.API.Services
 
                 List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
                 var allUnits = await _unitsRepository.GetAll();
-                var allProducts = await _productRepository.GetAll();
+                var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
 
                 var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
                 //add akonto rows
@@ -496,7 +497,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        private InvoiceItem constructInvoiceItem(OrderOverview item, Invoice invoice, IEnumerable<ProductUnit> allUnits, IEnumerable<Product> allProducts, List<string> enabledIntegrations)
+        private InvoiceItem constructInvoiceItem(OrderOverview item, Invoice invoice, IEnumerable<ProductUnit> allUnits, IEnumerable<DTO_ProductSimplifiedModel> allProducts, List<string> enabledIntegrations)
         {
             var invoiceItem = _mapper.Map<InvoiceItem>(item);
             invoiceItem.Qty = item.To_Invoice ?? 0;
@@ -600,7 +601,7 @@ namespace Avalia.Urdal.API.Services
 
             List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
             var allUnits = await _unitsRepository.GetAll();
-            var allProducts = await _productRepository.GetAll();
+            var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
 
             var invoice = await constructNewInvoiceObj(orderObj, invoiceDate);
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
@@ -1174,7 +1175,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             int numStarts_fromDB = 0;
-            var allRecords = await _invoiceRepository.GetAll();
+            var allRecords = await _invoiceRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModel>();
             if (allRecords != null && allRecords.Count() > 0)
             {
                 numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);
@@ -1605,7 +1606,7 @@ namespace Avalia.Urdal.API.Services
             List<InvoiceUniInvoiceInfo> invoiceUniInvoiceInfos = new List<InvoiceUniInvoiceInfo>();
             List<InvoiceUniLine> invoiceUniLines = new List<InvoiceUniLine>();
             var productTaxes = await _productTaxRepository.GetAll();
-            var products = await _productRepository.GetAll();
+            var products = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             foreach (var invoice_id in invoiceIds)
             {
                 var invoiceObj = await _invoiceRepository.GetById(invoice_id);
@@ -1741,7 +1742,7 @@ namespace Avalia.Urdal.API.Services
                 var invoices = await _invoiceRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (invoices != null && invoices.Count() > 0)
                 {
-                    var allOrders = await _orderRepository.GetAll();
+                    var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
                     if (File.Exists(filePath))
                     {
                         File.Delete(filePath);

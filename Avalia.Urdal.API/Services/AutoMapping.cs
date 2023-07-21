@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Project;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -13,6 +14,7 @@ namespace Avalia.Urdal.API.Services
         public AutoMapping()
         {
             CreateMap<Equipment, EquipmentViewModel>();
+            CreateMap<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId, EquipmentViewModel>();
             CreateMap<Equipment, EquipmentViewWithBuilding>();
             CreateMap<Invoice, InvoiceHistory>();
             CreateMap<InvoiceItem, InvoiceItemHistory>();
@@ -72,6 +74,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Appointment, AppointmentViewModel>();
             CreateMap<Appointment, AppointmentView>();
             CreateMap<AppointmentView, Appointment>();
+            CreateMap<Order, DTO_OrderSimplifiedModelForOrderReport>();
         }
     }
 }

@@ -7,7 +7,9 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Offer;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -286,13 +288,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var allCustomers = await _customerRepository.GetAll();
+                var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
                 var defaultCurrency = await _currencyServices.GetDefaultCurrency();
                 var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
                 if (nokCurrency == null) nokCurrency = new CurrencyList();
 
-                var allExistingObjs = await _offerRepository.GetAll();
-                if (allExistingObjs.Any(x => x.Number == obj.Number))
+                var sameNumberedOffer = await _offerRepository.GetSingle(x => x.Number == obj.Number);
+                if (sameNumberedOffer != null)
                 {
                     throw new Exception("Offer med samme nummer eksisterer allerede!");
                 }
@@ -374,13 +376,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             int numStarts = 0;
 
-            var allRecords = await _offerRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
+            var allRecords = await _offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModel>();
+            if (allRecords != null && allRecords.Any())
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
             }
 
-            numStarts = numStarts + 1;
+            numStarts += 1;
 
             return numStarts;
         }
@@ -390,7 +392,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             try
             {
-                var allExistingObjs = await _offerRepository.GetAll();
+                var allExistingObjs = await _offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModel>();
                 if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
                 {
                     throw new Exception("Offer med samme nummer eksisterer allerede!");
@@ -505,7 +507,7 @@ namespace Avalia.Urdal.API.Controllers
             var offerIds = offerEquipments.Select(x => x.Offer_Id);
             var offers = await _offerRepository.GetMultiple(x => offerIds.Contains(x.Id));
             var offerTypes = await offerTypeRepository.GetAll();
-            var customers = await customerRepository.GetAll();
+            var customers = await customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
 
             foreach (var item in offers.ToList())
             {

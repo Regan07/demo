@@ -6,6 +6,7 @@ using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -603,7 +604,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 getProductSuppliers = getProductSuppliers.Where(x => x.IsMain).ToList();
             }
-            var allProducts = await productsRepository.GetAll();
             var allWorkflows = await productWorkflowRepository.GetAll();
             List<int> allProductIds = new List<int>();
             if (getProductSuppliers != null && getProductSuppliers.Count() > 0)
@@ -628,7 +628,8 @@ namespace Avalia.Urdal.API.Controllers
             var getAllSupplierProducts = new List<Product>();
             if (allProductIds != null && allProductIds.Count > 0)
             {
-                getAllSupplierProducts = allProducts.Where(x => (x.StockItem != null && (bool)x.StockItem) && allProductIds.Contains(x.Id) && !x.IsPackage).ToList();
+                var listOfProducts = await productsRepository.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) && allProductIds.Contains(x.Id) && !x.IsPackage);
+                getAllSupplierProducts = listOfProducts.ToList();
             }
 
             var allWarehouseOrders = await _warehouseOrdersRepository.GetMultiple(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
@@ -711,10 +712,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] List<int> supplierIds)
         {
             var currencyListObj = await currencyListRepository.GetAll();
-            var allCustomerOrders = await _ordersRepository.GetAll();
+            // var allCustomerOrders = await _ordersRepository.GetAll();
             var getProductSuppliers = await productSuppliersRepository.GetMultiple(x => x.IsMain);
             var getAllProductSuppliers = CommonHelper.Clone(getProductSuppliers);
-            var allCustomers = await customerRepository.GetAll();
+            var allCustomers = await customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             if (supplierIds != null && supplierIds.Count > 0)
             {
                 getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();

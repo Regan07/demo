@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -147,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             result.DrainFills = new List<DrainFillViewModel>();
-            var users = await _userRepository.GetAll();
+            var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
             var checklists = await equipmentChecklistsRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             var checklistIds = checklists.Select(x => x.Id).ToList();
@@ -375,10 +376,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 List<DrainFill> customerDrainAndFill = new List<DrainFill>();
                 var allEquipmentChecklist = await _equipmentChecklistRepository.GetAll();
-                var allEquipments = await _equipmentRepository.GetAll();
+                var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWitOnlyCustomerId>();
 
                 var allOrdersChecklist = await _orderChecklistRepository.GetAll();
-                var allOrders = await _orderRepository.GetAll();
+                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
 
                 for (int i = 0; i < alldrainFills.Count(); i++)
                 {
@@ -434,7 +435,7 @@ namespace Avalia.Urdal.API.Controllers
                 alldrainFills = alldrainFills.Where(x => x.DateOn <= request.TillDate);
             }
 
-            var allUsers = await _userRepository.GetAll();
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var allGasTypeProducts = await _productRepository.GetMultiple(x => x.Type == Constants.PRODUCT_TYPE_GAS);
             var result = new List<DrainFillReportsResult>();
             foreach (var fills in alldrainFills)

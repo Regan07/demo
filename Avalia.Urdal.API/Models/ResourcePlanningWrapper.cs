@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using System;
 using System.Collections.Generic;
 
@@ -78,7 +79,7 @@ namespace Avalia.Urdal.API.Models
     }
 
 
-    public class OrderWithEquipments : Order
+    public class OrderWithEquipments : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate
     {
         public bool Is_User_Included_In_Order { get; set; }
         public List<int> EquipmentIds { get; set; }

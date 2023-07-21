@@ -94,6 +94,12 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> GetTotalCount(Expression<Func<T, bool>> condition)
+        {
+            using var dbContext = CreateDbContext();
+            return await dbContext.Set<T>().Where(condition).CountAsync();
+        }
+
         public async Task<bool> Delete(T obj)
         {
             using (var _con = new SqlConnection(_connString))
@@ -151,21 +157,19 @@ namespace Avalia.Urdal.DAL
             return await dbContext.Set<T>().Where(condition).ToListAsync();
         }
 
-        public async Task<IEnumerable<T>> GetMultipleWithProjection(Expression<Func<T, bool>> condition, Expression<Func<T, T>> selector)
+        public async Task<IEnumerable<TResult>> GetMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
         {
             using var dbContext = CreateDbContext();
+            var parameter = Expression.Parameter(typeof(T), "t");
+            var properties = typeof(TResult).GetProperties();
+
+            var propertyBindings = properties
+                .Select(property => Expression.Bind(property, Expression.Property(parameter, property.Name)));
+
+            var selector = Expression.Lambda<Func<T, TResult>>(
+                Expression.MemberInit(Expression.New(typeof(TResult)), propertyBindings), parameter);
             return await dbContext.Set<T>().Where(condition).Select(selector).ToListAsync();
         }
-
-        //public async Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition)
-        //{
-        //    using (var _con = new SqlConnection(_connString))
-        //    {
-        //        _con.Open();
-        //        var results = await _con.FindAsync<T>();
-        //        return results.Where(condition);
-        //    }
-        //}
 
         public async Task<IEnumerable<T>> GetAll()
         {
@@ -176,9 +180,17 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<T>> GetAllWithProjection(Expression<Func<T, T>> selector)
+        public async Task<IEnumerable<TResult>> GetAllWithProjection<TResult>()
         {
             using var dbContext = CreateDbContext();
+            var parameter = Expression.Parameter(typeof(T), "t");
+            var properties = typeof(TResult).GetProperties();
+
+            var propertyBindings = properties
+                .Select(property => Expression.Bind(property, Expression.Property(parameter, property.Name)));
+
+            var selector = Expression.Lambda<Func<T, TResult>>(
+                Expression.MemberInit(Expression.New(typeof(TResult)), propertyBindings), parameter);
             return await dbContext.Set<T>().Select(selector).ToListAsync();
         }
 

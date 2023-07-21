@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -48,6 +49,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly ICurrencyServices _currencyServices;
+        private readonly IStockServices _stockServices;
         private readonly List<string> _excelColumns = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z" };
         public OrderProductsController(IDBRepository<OrderProduct> dBRepository,
             IDBRepository<Product> productRepository,
@@ -65,6 +67,7 @@ namespace Avalia.Urdal.API.Controllers
             IConfiguration configuration,
             IAuthServices authServices,
             IDocumentManagementServices documentManagementServices,
+            IStockServices stockServices,
             ICurrencyServices currencyServices)
         {
             _dBRepository = dBRepository;
@@ -84,6 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyRepository = currencyRepository;
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
+            _stockServices = stockServices;
         }
 
         [HttpGet]
@@ -185,8 +189,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderOverviewServices orderOverviewServices,
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Expense> expenseRepo,
+            [FromServices] IDBRepository<Warehouse> warehousesRepository,
+            [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
+            [FromServices] IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            [FromServices] IWarehouseServices warehouseServices,
             [FromServices] IDBRepository<ExpenseHistory> expenseHistoryRepo,
-            int id, [FromBody] List<OrderProduct> list)
+            int id, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
             string tempStoragePath = CommonHelper.GetTempFolderPath();
@@ -224,7 +232,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         var productAttachmentsObjs = await _productAttachmentRepository.GetMultiple(x => x.ProductId == list[i].ProductId);
                         var productAttachmentsObj = productAttachmentsObjs.ToList();
-                        for (int j = 0; j < productAttachmentsObj.Count(); j++)
+                        for (int j = 0; j < productAttachmentsObj.Count; j++)
                         {
                             string sourcefullPath = Path.Combine(storagePath, productAttachmentsObj[j].FileGuid);
                             string tempFilePath = Path.Combine(tempStoragePath, productAttachmentsObj[j].FileOriginalName);
@@ -250,7 +258,71 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
+                
+                // 
+                if (adjustStockFromSupplierInvoice)
+                {
+                    var allWarehouses = await warehousesRepository.GetAll();
+                    var allWarehouseLocations = await warehouseLocationRepository.GetAll();
+                    var adjustmentProducts = new List<OrderProduct>();
+                    foreach (var orderProduct in list)
+                    {
+                        if (orderProduct.ProductId != null && orderProduct.ProductId > 0)
+                        {
+                            var orderProductWithWarehouse = await orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+                            orderProduct.WarehouseId = orderProductWithWarehouse.WarehouseId;
+                            orderProduct.LocationId = orderProduct.LocationId;
+
+                            if (orderProduct.WarehouseId != null && orderProduct.WarehouseId > 0 && orderProduct.LocationId != null && orderProduct.LocationId > 0)
+                            {
+                                adjustmentProducts.Add(orderProduct);
+                            }
+                        }
+                    }
+
+                    if (adjustmentProducts.Count > 0)
+                    {
+                        var adjustmentProductsGroupedByWarehouse = adjustmentProducts.GroupBy(x => x.WarehouseId);
+                        foreach (var item in adjustmentProductsGroupedByWarehouse)
+                        {
+                            var warehouseId = item.FirstOrDefault().WarehouseId;
+                            var warehouseOrderProducts = item.ToList();
+
+                            var warehouseOrder = new WarehouseOrder();
+                            warehouseOrder.WarehouseId = warehouseId ?? 0;
+                            warehouseOrder.Type = Constants.ORDER_TYPE_ADJUSTMENT;
+                            warehouseOrder.OrderDate = DateTime.Now;
+                            warehouseOrder.Priority = Constants.ORDER_PRIORITY_MEDIUM;
+                            warehouseOrder.Status = Constants.ORDER_STATE_IN_PROGRESS;
+                            
+                            warehouseOrder.UpdatedBy = _authServices.GetUserId();
+                            warehouseOrder.UpdatedOn = DateTime.Now;
+                            warehouseOrder.Number = await warehouseServices.GetOrderNumber();
+                            var newObj = await warehouseOrderRepository.Add(warehouseOrder);
+
+
+                            var warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
+                            foreach (var orderProduct in warehouseOrderProducts)
+                            {
+                                var warehouseOrderItem = new WarehouseOrderItemSaveModel();
+                                warehouseOrderItem.ProductId = orderProduct.ProductId ?? 0;
+                                warehouseOrderItem.Qty = orderProduct.Qty;
+                                warehouseOrderItem.ReceivedQty = orderProduct.Qty;
+                                
+                                warehouseOrderItem.AdjustOrder = new WarehouseAdjustOrder();
+                                warehouseOrderItem.AdjustOrder.LocationId = orderProduct.LocationId ?? 0;
+
+                                warehouseOrderItems.Add(warehouseOrderItem);
+                            }
+
+                            await _stockServices.UpdateStockAndAddItems(newObj.Id, warehouseOrderItems, false, true);
+                        }
+                    }
+                }
+
                 await orderOverviewServices.AddOrUpdateFromProduct(list);
+
+
                 if (list.Count > 0)
                 {
                     int expenseId = list[0].ExpenseId ?? 0;
@@ -545,11 +617,7 @@ namespace Avalia.Urdal.API.Controllers
 
             result.Orders = new List<OrderOverviewReportOrder>();
 
-            var getAllOrders = await _orderRepository.GetAll();
-            var getAllCustomers = await _customerRepository.GetAll();
-            var getAllProducts = await _productRepository.GetAll();
-            var getAllUsers = await _userRepository.GetAll();
-            var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
+            var getAllOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             orderOverviewItems = orderOverviewItems.OrderBy(x => x.Order_Index);
             if (request != null)
@@ -589,6 +657,9 @@ namespace Avalia.Urdal.API.Controllers
 
             if (orderOverviewItems != null)
             {
+                var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
+                var getAllCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 var productTypes = await _productTypeRepository.GetAll();
                 var groupedByOrders = orderOverviewItems.GroupBy(x => x.Order_Id);
                 foreach (var item in groupedByOrders)
@@ -601,16 +672,15 @@ namespace Avalia.Urdal.API.Controllers
                         if (getOrder != null)
                         {
                             OrderOverviewReportOrder orderResult = new OrderOverviewReportOrder();
-                            orderResult.OrderName = getOrder != null ? getOrder.Name : string.Empty;
-                            orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
+                            orderResult.OrderName = getOrder.Name;
+                            orderResult.OrderNumber = getOrder.Number != null ? getOrder.Number.ToString() : string.Empty;
                             orderResult.OrderId = getOrder.Id;
                             orderResult.Status = getOrder.Status ?? 0;
                             orderResult.Responsible_Id = getOrder.Responsible_Id;
                             orderResult.SharePoint_Id = getOrder.SharePoint_Id;
                             orderResult.ProjectLead_Id = getOrder.ProjectLead_Id;
                             orderResult.Participant = getOrder.Participant;
-                            Customer getCustomer = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.CustomerId);
-                            orderResult.CustomerName = getCustomer != null ? getCustomer.Name : string.Empty;
+                            orderResult.CustomerName = getAllCustomers.FirstOrDefault(x => x.Id == getOrder.CustomerId)?.Name;
 
                             orderResult.OrderProducts = new List<OrderOverviewReportProduct>();
 
@@ -661,15 +731,11 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-
         private async Task<List<ProductUsagePerEmployeeReportResult>> GetProductUsagePerEmployeeReportResult(ProductUsagePerEmployeeReportFilter request)
         {
             List<ProductUsagePerEmployeeReportResult> result = new List<ProductUsagePerEmployeeReportResult>();
 
-            var getAllProducts = await _productRepository.GetAll();
-            var getAllUsers = await _userRepository.GetAll();
-            //var getAllOrderProducts = _dBRepository.GetAll();
-            var getAllInvoiceItems = await _invoiceItemRepository.GetAll();
+            var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
             var orderOverviewItems = await _orderOverviewRepository.GetMultiple(x => x.Entry_Type == 0 || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
 
             if (request != null)
@@ -702,6 +768,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (orderOverviewItems != null)
             {
+                var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var productTypes = await _productTypeRepository.GetAll();
                 var groupedByEmployeeList = orderOverviewItems.GroupBy(x => x.Created_By);
                 foreach (var groupedByEmployee in groupedByEmployeeList)
@@ -760,10 +827,10 @@ namespace Avalia.Urdal.API.Controllers
                             db = db + dbVal;
                             qty = qty + qtyVal;
                         }
-                        reportPerProduct.UsedQty = (float)qty;
-                        reportPerProduct.Cost = (float)costPrice;
-                        reportPerProduct.Sale_Price = (float)salePrice;
-                        reportPerProduct.Db = (float)db;
+                        reportPerProduct.UsedQty = qty;
+                        reportPerProduct.Cost = costPrice;
+                        reportPerProduct.Sale_Price = salePrice;
+                        reportPerProduct.Db = db;
 
                         resultPerEmployee.Products.Add(reportPerProduct);
                     }

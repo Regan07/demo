@@ -5,11 +5,11 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services.UserAccess;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -47,20 +47,25 @@ namespace Avalia.Urdal.API.Controllers
             _systemUsersRepository = systemUsersRepository;
         }
 
-        // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+       // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
             [FromServices] IHostingEnvironment _hostingEnvironment,
             [FromServices] ITwentyFourSevenServices twentyFourSevenServices
+            //[FromServices] IDBRepository<Customer> customersRepository
+            
             )//
         {
-            twentyFourSevenServices.GetInvoiceTest();
+            //await twentyFourSevenServices.GetInvoiceTest();
+            DBRepository<OrderRentalEquipment> orderRentalEquipmentRepository = new DBRepository<OrderRentalEquipment>(_configuration, "Urdal");
+            var allRentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.RentStart != null && x.RentStart.Value.Date <= DateTime.Now.Date &&
+                                                    (x.RentEnd == null
+                                                        || (x.RentEnd != null && x.RentEnd.Value.Date <= DateTime.Now.Date && (x.IsInvoiced == null || !(bool)x.IsInvoiced))
+                                                        || (x.RentEnd != null && x.RentEnd.Value.Date >= DateTime.Now.Date)));
 
             List<VoucherType> voucherTypes = new();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
-
-
 
             if (System.IO.File.Exists(voucherTypeJsonFiles))
             {
@@ -129,7 +134,7 @@ namespace Avalia.Urdal.API.Controllers
                 User user = null;
                 SystemUser systemUser = null;
                 List<string> listOfDomains = null;
-                OAuthTokenResponse authResult = null;
+                MicrosoftAccessTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
@@ -202,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                             user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
                             if (user == null)
                             {
-                                var allUsers = await _commonManipulations.GetAll();
+                                var allUsers = await _commonManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
                                 if ((tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin) && allUsers != null && allUsers.Count() > 0)//cannot perform this validation for first logging in user
                                 {
                                     throw new Exception("New user login is restricted by your admin!");
@@ -341,7 +346,7 @@ namespace Avalia.Urdal.API.Controllers
                         user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Equals(sp_user.UserPrincipalName.ToLower()));
                         if (user == null)
                         {
-                            var allUsers = await _commonManipulations.GetAll();
+                            var allUsers = await _commonManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
                             if ((tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin) && allUsers != null && allUsers.Count() > 0)//cannot perform this validation for the first user
                             {
                                 throw new Exception("New user login is restricted by your admin!");
@@ -486,8 +491,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var EmployeesIdWhomIamHR = new List<int>();
-                var allEmployees = await usersRepository.GetAll();
-                foreach (User employee in allEmployees)
+                var allEmployees = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithOnlyHrResponsible>();
+                foreach (var employee in allEmployees)
                 {
                     if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
                     {
@@ -539,7 +544,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 User user = null;
                 SystemUser systemUser = null;
-                OAuthTokenResponse authResult = null;
+                MicrosoftAccessTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
@@ -757,8 +762,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var EmployeesIdWhomIamHR = new List<int>();
-                var allEmployees = await usersRepository.GetAll();
-                foreach (User employee in allEmployees)
+                var allEmployees = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithOnlyHrResponsible>();
+                foreach (var employee in allEmployees)
                 {
                     if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
                     {

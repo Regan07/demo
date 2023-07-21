@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -312,9 +313,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             allEvents = allEvents.OrderBy(x => x.Sort_Order);
             var allEventsList = allEvents.ToList();
-            if (allEventsList.Count() > 0)
+            if (allEventsList.Any())
             {
-                var orders = await _orderRepository.GetAll();
+                var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
                 var eventLocations = await _eventLocationRepository.GetAll();
                 var eventCategories = await _eventCategoryRepository.GetAll();
                 var eventTypes = await _eventTypeRepository.GetAll();
@@ -368,7 +369,6 @@ namespace Avalia.Urdal.API.Controllers
                 await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
 
                 var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
-                var noti = await _notificationSettingRepository.GetAll();
                 if (notificationObj != null)
                 {
                     if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
@@ -388,7 +388,7 @@ namespace Avalia.Urdal.API.Controllers
                         var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
                         if (to != null && to.Count > 0)
                         {
-                            var users = await userRepository.GetMultiple(x => to.Contains(x.Email));
+                            var users = await userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
                             if (users != null && users.Count() > 0)
                             {
                                 var subject = "New Event Registered";
