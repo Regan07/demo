@@ -244,10 +244,10 @@ namespace Avalia.Urdal.API.Controllers
          CustomerPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
-            int sortOrder = 0;//0 - ASC , 1 - DESC
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
             if (paginationRequest.descending)
             {
-                sortOrder = 1;
+                sortOrder = "DESC";
             }
 
             int start = paginationRequest.page;
@@ -272,7 +272,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
 
             parameters.Add("@contacttype", paginationRequest.ContactType);
             parameters.Add("@status", paginationRequest.Status);

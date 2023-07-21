@@ -60,4 +60,6 @@ BEGIN
 
 	SET @SqlQuery = @SqlQuery + '; ' + @CountQuery
 	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn varchar(255), @order varchar(4), @contactType INT, @status INT', @offset, @limit, @search, @SortColumn, @order, @contacttype, @status
+
+	EXEC sp_recompile P_PaginateCustomers
 END
