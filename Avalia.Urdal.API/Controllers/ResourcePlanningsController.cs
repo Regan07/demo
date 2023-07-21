@@ -205,28 +205,48 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             calendarView.OrdersView = resourcePlanningViewModels;
-            calendarView.AppointmentsView = new List<AppointmentView>();
+
+            List<AppointmentView> appointmentViewModels = new List<AppointmentView>();
             if (allAppointments != null)
             {
                 var customerIds = allAppointments.Select(x => x.CustomerId);
                 var leadIds = allAppointments.Select(x => x.LeadId);
                 var leads = await leadRepository.GetMultiple(x => leadIds.Contains(x.Id));
                 var customers = await _customersRepository.GetMultiple(x => customerIds.Contains(x.Id));
+
+                // Add events for appointments based on the responsbile
                 foreach (var appointment in allAppointments)
                 {
-                    AppointmentView view = new AppointmentView();
-                    var objClone = JsonConvert.SerializeObject(appointment);
-                    view = JsonConvert.DeserializeObject<AppointmentView>(objClone);
-                    Lead leadObj = leads.FirstOrDefault(x => x.Id == view.LeadId);
-                    Customer customerObj = customers.FirstOrDefault(x => x.Id == view.CustomerId);
+                    List<User> employees = new List<User>();
+                    if (!string.IsNullOrEmpty(appointment.Responsible))
+                    {
+                        var responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                        if (responsibles != null && responsibles.Count > 0)
+                        {
+                            var users = allUsers.Where(x => responsibles.Contains(x.Id)).ToList();
+                            if (users != null && users.Count > 0)
+                            {
+                                employees.AddRange(users);
+                            }
+                        }
 
-                    view.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
-                    view.LeadName = leadObj != null ? leadObj.Name : string.Empty;
+                        Lead leadObj = leads.FirstOrDefault(x => x.Id == appointment.LeadId);
+                        Customer customerObj = customers.FirstOrDefault(x => x.Id == appointment.CustomerId);
 
-                    calendarView.AppointmentsView.Add(view);
+                        foreach (var user in employees)
+                        {
+                            AppointmentView appointmentView = new AppointmentView();
+                            appointmentView = _mapper.Map<AppointmentView>(appointment);
+                            appointmentView.EmployeeColor = user.Color;
+                            appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
+                            appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
+                            appointmentViewModels.Add(appointmentView);
+                        }
+                    }
                 }
             }
-            
+
+            calendarView.AppointmentsView = appointmentViewModels;
             return calendarView;
         }
 

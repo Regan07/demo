@@ -25,8 +25,9 @@ namespace Avalia.Urdal.API.Models
 
     public class AppointmentView : Appointment
     {
-        public string LeadName { get; set; }
         public string CustomerName { get; set; }
+        public string LeadName { get; set; }
+        public string EmployeeColor { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning

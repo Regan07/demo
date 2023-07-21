@@ -139,8 +139,6 @@ CREATE TABLE [dbo].[LeadHistory](
 ) ON [PRIMARY]
 GO
 
-GO
-
 CREATE PROCEDURE [dbo].[P_PaginateNotes]  
     -- Add the parameters for the stored procedure here  
     @offset int,  
@@ -313,8 +311,8 @@ ALTER TABLE [Note]
 	ADD CustomerId int
 GO
 
-INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page)
-	VALUES ('My customers', 'My customers', 1, '/customers/my', 'my_customers', 'mdi-card-account-details-star', 8, 1, 0, 0)
+INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, Name_PO, Name_SW)
+	VALUES ('My customers', 'My customers', 1, '/customers/my', 'my_customers', 'mdi-card-account-details-star', 8, 1, 0, 0, 'My customers', 'My customers')
 GO
 
 UPDATE [WebPage] set Path = '/customers/all' where ModuleId = 'customers' AND Is_Mobile_Page = 1
@@ -701,6 +699,7 @@ BEGIN
 END
 
 GO
+
 CREATE TABLE [dbo].[LeadContact](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
 	[LeadId] int NOT NULL,
@@ -720,6 +719,7 @@ CREATE TABLE [dbo].[LeadContact](
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY]
+
 GO
 
 ALTER PROCEDURE [dbo].[P_PaginateLeads]  
@@ -805,8 +805,25 @@ BEGIN
 		FETCH NEXT @limit rows only
 END
 
-INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page)
-	VALUES ('Leads', 'Leads', 1, '/leads', 'leads', 'mdi-account-alert', 7, 1, 0, 0)
+GO
+
+INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, Name_PO, Name_SW)
+	VALUES ('Leads', 'Leads', 1, '/leads', 'leads', 'mdi-account-alert', 7, 1, 0, 0, 'Leads', 'Leads')
+GO
+
+INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, Name_PO, Name_SW)
+	VALUES('Leads', 'Leads', 1, '/leads_settings', 'leadsettings', 'mdi-account-alert', 63, 0, 0, 1, 'Leads', 'Leads')
+
+GO
+
+INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, Name_PO, Name_SW)
+	VALUES('Lead status', 'Lead status', 1, '/lead_status', 'leadstatus', 'mdi-list-status', 64, 0, (select Id from [WebPage] where ModuleId = 'leadsettings'), 1, 'Lead status', 'Lead status')
+
+GO
+
+INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, Name_PO, Name_SW)
+	VALUES('Lead outcome', 'Lead outcome', 1, '/lead_outcome', 'leadstatus', 'mdi-location-exit', 65, 0, (select Id from [WebPage] where ModuleId = 'leadsettings'), 1, 'Lead outcome', 'Lead outcome')
+
 GO
 
 ALTER TABLE [Offer]
@@ -924,7 +941,7 @@ BEGIN
     CASE WHEN @sortcolumn = 'enddate' AND @order = 1 THEN EndDate END DESC,
     CASE WHEN @sortcolumn = 'status_name' AND @order = 0 THEN Status END ASC,  
     CASE WHEN @sortcolumn = 'status_name' AND @order = 1 THEN Status END DESC,
-	 CASE WHEN @sortcolumn = 'type_name' AND @order = 0 THEN Type_Name END ASC,  
+	CASE WHEN @sortcolumn = 'type_name' AND @order = 0 THEN Type_Name END ASC,  
     CASE WHEN @sortcolumn = 'type_name' AND @order = 1 THEN Type_Name END DESC,
 	CASE WHEN @sortcolumn = 'child_ordernumber' AND @order = 0 THEN Child_OrderNumber END ASC,  
     CASE WHEN @sortcolumn = 'child_ordernumber' AND @order = 1 THEN Child_OrderNumber END DESC,  
@@ -944,3 +961,5 @@ BEGIN
 EXEC sp_recompile P_PaginateOffers
 
 END
+
+GO
