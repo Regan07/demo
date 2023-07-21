@@ -21,7 +21,14 @@ namespace Avalia.Urdal.API.Models
     public class CalendarView
     {
         public List<ResourcePlanningViewModel> OrdersView { get; set; }
-        public List<Appointment> AppointmentsView { get; set; }
+        public List<AppointmentView> AppointmentsView { get; set; }
+    }
+
+    public class AppointmentView : Appointment
+    {
+        public string CustomerName { get; set; }
+        public string LeadName { get; set; }
+        public string EmployeeColor { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning
