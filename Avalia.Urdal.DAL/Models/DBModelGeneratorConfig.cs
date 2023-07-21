@@ -797,6 +797,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Reminder { get; set; }
         public virtual bool IsReminderSent { get; set; }
         public virtual string HangfireJobId { get; set; }
+        public virtual int? LeadId { get; set; }
+        public virtual int? OutcomeId { get; set; }
+        public virtual string OutcomeComments { get; set; }
+        public virtual int? CustomerId { get; set; }
     }
 
     /// <summary>
@@ -2128,6 +2132,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual int? Type { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
+        public virtual int? LeadId { get; set; }
     }
 
     /// <summary>
@@ -2612,6 +2617,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsInvoiced { get; set; }
         public virtual DateTime? InvoiceDate { get; set; }
         public virtual int? Days { get; set; }
+        public virtual int? RecurringPeriodCount { get; set; }
     }
 
     /// <summary>
@@ -5176,5 +5182,123 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FilePath { get; set; }
     }
 
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("Lead", Schema = "dbo")]
+    public partial class Lead
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string OrganizationNumber { get; set; }
+        public virtual int? Responsible { get; set; }
+        public virtual string Email { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual string Phone { get; set; }
+        public virtual string Address { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
+        public virtual int? NoOfEmployees { get; set; }
+        public virtual string CompanyFrom { get; set; }
+        public virtual string IndustryCode { get; set; }
+        public virtual string IndustryText { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int? Contact_Id { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("LeadHistory", Schema = "dbo")]
+    public partial class LeadHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int LeadId { get; set; }
+        public virtual int? OldStatus { get; set; }
+        public virtual int? NewStatus { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("LeadStatus", Schema = "dbo")]
+    public partial class LeadStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("LeadAppointmentOutcome", Schema = "dbo")]
+    public partial class LeadAppointmentOutcome
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("Note", Schema = "dbo")]
+    public partial class Note
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? LeadId { get; set; }
+        public virtual int? CustomerId { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadContact table.
+    /// </summary>
+    [Table("LeadContact", Schema = "dbo")]
+    public partial class LeadContact
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int LeadId { get; set; }
+        public virtual string FirstName { get; set; }
+        public virtual string LastName { get; set; }
+        public virtual string Email { get; set; }
+        public virtual string MobilePhone { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual bool IsMain { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
 }
 
