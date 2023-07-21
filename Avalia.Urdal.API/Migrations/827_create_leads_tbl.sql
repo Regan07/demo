@@ -806,6 +806,9 @@ BEGIN
 END
 
 GO
+INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, Name_PO, Name_SW)
+	VALUES ('Leads', 'Leads', 1, '/leads', 'leads', 'mdi-account-alert', 3, 0, 0, 0, 'Leads', 'Leads')
+GO
 
 INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, Name_PO, Name_SW)
 	VALUES ('Leads', 'Leads', 1, '/leads', 'leads', 'mdi-account-alert', 7, 1, 0, 0, 'Leads', 'Leads')
