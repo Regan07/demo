@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Spire.Pdf;
 using Spire.Pdf.Fields;
@@ -34,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
 
         //NO DB REFERENCE SHOULD BE ADDED HERE
         public ChecklistServices(
@@ -46,7 +48,8 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
                                         IChecklistApiServices checklistApiServices,
                                         IAuthServices authServices,
-                                        IDBRepository<CheckList> checklistFormsRepository)
+                                        IDBRepository<CheckList> checklistFormsRepository,
+                                        IConfiguration configuration)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -58,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
             _checklistFormsRepository = checklistFormsRepository;
+            _configuration = configuration;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -242,6 +246,14 @@ namespace Avalia.Urdal.API.Services
                 foreach (var checklistForm in checklistFormsForCopy)
                 {
                     var newChecklistForm = await _checklistApiServices.CopyChecklistsForms(checklistForm.Form_Id);
+                    if (checklistForm.PdfTemplatePath != null)
+                    {
+                        var newTemplatePath = CopyChecklistPdfTemplate(checklistForm.PdfTemplatePath);
+                        if (!string.IsNullOrEmpty(newTemplatePath))
+                        {
+                            checklistForm.PdfTemplatePath = newTemplatePath;
+                        }
+                    }
                     if (newChecklistForm != null)
                     {
                         checklistForm.Id = 0;
@@ -258,7 +270,20 @@ namespace Avalia.Urdal.API.Services
             });
         }
 
-
+        private string CopyChecklistPdfTemplate (string pdfTemplatePath)
+        {
+            var newPdftemplatePath = string.Empty;
+            var domain = _authServices.GetDomain();
+            string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+            var filePath = Path.Combine(templatePath, pdfTemplatePath);
+            if (File.Exists(filePath))
+            {
+                newPdftemplatePath = Guid.NewGuid() + Path.GetExtension(pdfTemplatePath);
+                var newPdfTemplate = Path.Combine(templatePath, newPdftemplatePath);
+                File.Copy(filePath, newPdfTemplate);
+            }
+            return newPdftemplatePath;
+        }
         private string mapChecklistToPdf(string pdfTemplatePath,
             string destMappedPdfPath,
             List<ChecklistPdfTemplateFieldDataSet> fields

@@ -51,6 +51,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointUser>> GetUsers();
         Task<List<SharePointSite>> GetSites();
 
+        Task<bool> CheckinCheckoutDocument(string itemId, bool isCheckIn);
+
         // 
         Task<List<SharepointPermission>> GetPermissions(string id);
         Task<bool> AddSharingPermission(SharepointAddPermissionModel model);

@@ -8,5 +8,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<Tenant> CreateNew(TenantViewModel model);
         void ExecuteMigrations(string dbName);
+        void ExecuteMigrationsOnAdminDB();
     }
 }

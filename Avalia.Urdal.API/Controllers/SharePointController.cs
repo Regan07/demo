@@ -371,6 +371,14 @@ namespace Avalia.Urdal.API.Controllers
             return await _sharePointGraphServices.RenameFolder(model.Id, model.Name);
         }
 
+        [HttpPost]
+        [Route("checkin_or_checkout_document/{id}")]
+        public async Task<ActionResult<bool>> CheckInOrCheckOutDocument(string id, bool isCheckIn)
+        {
+            return await _sharePointGraphServices.CheckinCheckoutDocument(id, isCheckIn);
+        }
+
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
         public async Task<ActionResult<List<SharePointDocument>>> Upload(

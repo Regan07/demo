@@ -276,6 +276,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@contacttype", paginationRequest.ContactType);
             parameters.Add("@status", paginationRequest.Status);
+            parameters.Add("@responsibleId", paginationRequest.ResponsibleId);
 
             return await dBProcedureRepository.PaginateCustomers(parameters);
            // customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count() > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
