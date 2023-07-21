@@ -202,7 +202,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-
             }
 
             calendarView.OrdersView = resourcePlanningViewModels;
@@ -218,7 +217,7 @@ namespace Avalia.Urdal.API.Controllers
                 // Add events for appointments based on the responsbile
                 foreach (var appointment in allAppointments)
                 {
-                    List<User> employees = new List<User>();
+                    List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
                     if (!string.IsNullOrEmpty(appointment.Responsible))
                     {
                         var responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
