@@ -966,3 +966,8 @@ EXEC sp_recompile P_PaginateOffers
 END
 
 GO
+
+INSERT [dbo].[ListConfiguration] ([VisibleColumns], [Module]) VALUES
+('["organizationnumber","name","contactname","email","leadstatus","responsiblename","nextappointmentstartdate","actions"]', 'lead_list')
+
+GO
