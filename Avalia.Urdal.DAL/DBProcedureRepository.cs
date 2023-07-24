@@ -68,14 +68,35 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<HourDetailModel>($"P_GetHoursWithFiltersInDetails_Report", parameters, commandType: CommandType.StoredProcedure);
             }
         }
-        public async Task<IEnumerable<OrderPaginationModel>> PaginateOrders(DynamicParameters parameters)
+        public async Task<PaginationResponse<OrderPaginationModel>> PaginateOrders(DynamicParameters parameters, bool returnCount)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure);
+                if(returnCount)
+                {
+                    var totalCountTask = _con.QueryAsync<int>("P_GetOrderPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                    var orderRecordsTask = _con.QueryAsync<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure);
+
+                    await Task.WhenAll(totalCountTask, orderRecordsTask);
+
+                    PaginationResponse<OrderPaginationModel> paginationResponse = new PaginationResponse<OrderPaginationModel>();
+                    paginationResponse.items = orderRecordsTask.Result;
+                    paginationResponse.total = totalCountTask.Result.FirstOrDefault();
+                    return paginationResponse;
+                }
+                else
+                {
+                    var orderRecordsTask = await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure);
+
+                    PaginationResponse<OrderPaginationModel> paginationResponse = new PaginationResponse<OrderPaginationModel>();
+                    paginationResponse.items = orderRecordsTask;
+                    paginationResponse.total = 60000;
+                    return paginationResponse;
+                }
             }
         }
+
 
         public async Task<IEnumerable<OrderPaginationModel>> PaginateOrdersForPWA(DynamicParameters parameters)
         {

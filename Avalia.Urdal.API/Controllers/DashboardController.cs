@@ -132,8 +132,8 @@ namespace Avalia.Urdal.API.Controllers
 
                 parameters.Add("@fromdate", "1950-01-01 00:00:00");
                 parameters.Add("@tilldate", "9999-01-01 00:00:00");
-                var itemsEnumList = await dBProcedureRepository.PaginateOrders(parameters);
-                items = itemsEnumList.ToList();
+                var itemsEnumList = await dBProcedureRepository.PaginateOrders(parameters, false);
+                items = itemsEnumList.items.ToList();
 
                 if (items != null && items.Count > 0)
                 {

@@ -304,7 +304,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
-                orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters);
+                return await dBProcedureRepository.PaginateOrders(parameters, true);//paginationRequest.page == 1 ? true : false
             }
 
             orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
