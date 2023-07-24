@@ -217,7 +217,7 @@ BEGIN
 			-- 1 - My Order
 			IIF([Order].Responsible_Id = @user_id, 1, 
 					-- IIF([Order].ProjectLead_Id = @user_id, 1,
-						IIF(@user_id IN (Select * from  SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), '','')), 1, 0)
+						IIF(@user_id IN (Select * from  SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ',')), 1, 0)
 					) AS Is_My_Order,
 			-- 2 - unAssigned,
 			IIF([Order].Responsible_Id > 0 OR (Select COUNT(*) from  SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ',')) > 0, 0, 1) AS Is_UnAssigned_Order,
