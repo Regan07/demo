@@ -10,10 +10,23 @@ CREATE TABLE [dbo].[IframeDashboard](
 	[Title] [varchar](255) NOT NULL,
 	[Url] [varchar](MAX) NOT NULL,
 	[Permission] [varchar](MAX),
-	[IsActive] bit NOT NULL
+	[IsActive] bit NOT NULL,
+	[CreatedOn] datetime,
+	[CreatedBy] int,
+	[UpdatedOn] datetime,
+	[UpdatedBy] int,
  CONSTRAINT [PK_IframeDashboard] PRIMARY KEY CLUSTERED 
 (
 	[Id] ASC
 )WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
 ) ON [PRIMARY]
+GO
+
+ALTER TABLE [User]
+ ADD Default_Dashboard varchar(100)
+
+GO
+
+UPDATE [User] SET Default_Dashboard = 'default'
+
 GO
