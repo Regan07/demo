@@ -428,8 +428,6 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
                 return await dBProcedureRepository.GetPaginateOrdersCount(parameters);
             }
-
-
             return 0;
         }
 
