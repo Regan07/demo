@@ -145,12 +145,22 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters)
+        public async Task<PaginationResponse<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
+                var result = await _con.QueryMultipleAsync($"P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
+                var customerRecords = await result.ReadAsync<ProductPaginationModel>();
+                var totalCount = await result.ReadSingleAsync<int>();
+                PaginationResponse<ProductPaginationModel> paginationResponse = new PaginationResponse<ProductPaginationModel>();
+                paginationResponse.items = customerRecords;
+                paginationResponse.total = totalCount;
+                return paginationResponse;
+
+/*
+                _con.Open();
+                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);*/
             }
         }
 
