@@ -1799,3 +1799,9 @@ BEGIN
     N'This template has already been completed. Any changes done to this template will update existing checklists based on this template. To avoid issues please deactivate this template, clone the template to new one and edit it.',
     N'This template has already been completed. Any changes done to this template will update existing checklists based on this template. To avoid issues please deactivate this template, clone the template to new one and edit it.')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'fixedPricePerGroup')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'fixedPricePerGroup', N'Fixed price per group', N'Fixed price per group', N'Fixed price per group', N'Fixed price per group')
+END;

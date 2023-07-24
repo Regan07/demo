@@ -124,6 +124,40 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("bulk_save_for_fixed_rows")]
+        public async Task<ActionResult<List<OrderOverview>>> Bulk_Save_For_Fixed_Rows(List<OrderOverview> orderLines)
+        {
+            List<OrderOverview> orderOverviewsItems = new List<OrderOverview>();
+            int orderId = 0;
+            if (orderLines != null && orderLines.Count > 0)
+            {
+                var orderObj = await _ordersRepository.GetById(orderLines[0].Order_Id);
+                if (orderObj != null && orderObj.Id > 0)
+                {
+                    orderId = orderObj.Id;
+                    foreach (OrderOverview orderLine in orderLines)
+                    {
+                        int userId = _authServices.GetUserId();
+                        orderLine.Created_By = userId;
+                        orderLine.Created_On = DateTime.Now;
+                        orderLine.Modified_By = userId;
+                        orderLine.Modified_On = DateTime.Now;
+                        orderLine.Order_Index = Int32.MaxValue;
+                        var newObj = await _dBRepository.Add(orderLine);
+                        orderOverviewsItems.Add(newObj);
+
+                        await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
+                    }
+                }
+            }
+            if (orderId != 0 && orderOverviewsItems != null && orderOverviewsItems.Count > 0)
+            {
+                await _syncForIntegrations.SyncOrderProducts(orderId, orderOverviewsItems);
+            }
+            return orderOverviewsItems;
+        }
+
+        [HttpPost]
         [Route("copy_overviews")]
         public async Task<ActionResult<bool>> CopyOverView([FromBody] List<int> orderOverViewIds)
         {
