@@ -90,3 +90,8 @@ BEGIN
 	offset @offset rows  
 	FETCH NEXT @limit rows only
 END
+GO
+
+INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, Name_PO, Name_SW)
+	VALUES ('Notes', 'Notes', 1, '/notes', 'notes', 'mdi-notebook-edit-outline', 10, 1, 0, 0, 'Notes', 'Notes')
+GO
