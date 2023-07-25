@@ -195,118 +195,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             OrderPaginationRequest paginationRequest, bool fromPwa)
         {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
-
-            string sortOrder = "ASC";
-            if (paginationRequest.descending)
-            {
-                sortOrder = "DESC";
-            }
-
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
-
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
-
-
-            bool isExternalUser = _authServices.IsExternalEmployee();
-
-            if (isExternalUser)//if the user is an external user, need to do restriction from seeing all orders
-            {
-                paginationRequest.OnlyMyOrders = true;
-            }
-
-            DynamicParameters parameters = new DynamicParameters();
-            string responsible = string.Empty;
-            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
-            {
-                responsible = string.Join(",", paginationRequest.ResponsibleId);
-            }
-
-
-            string type = string.Empty;
-            if (paginationRequest.TypeId != null && paginationRequest.TypeId.Count > 0)
-            {
-                type = JsonConvert.SerializeObject(paginationRequest.TypeId);
-            }
-            parameters.Add("@typeIds", type);
-
-            string projectIds = string.Empty;
-            if (paginationRequest.ProjectIds != null && paginationRequest.ProjectIds.Count > 0)
-            {
-                projectIds = JsonConvert.SerializeObject(paginationRequest.ProjectIds);
-            }
-            parameters.Add("@projectIds", projectIds);
-
-            parameters.Add("@customerid", paginationRequest.CustomerId);
-            parameters.Add("@responsibleid", responsible);
-            parameters.Add("@projectleadid", paginationRequest.ProjectLeadId);
-            parameters.Add("@projectaddressid", paginationRequest.ProjectAddress_Id ?? 0);
-            parameters.Add("@search", searchTerm);
-
-            string status = string.Empty;
-            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
-            {
-                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
-            }
-            parameters.Add("@status", status);
-
-            parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
-            parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
+            var parameters = constructOrderPaginationParams(paginationRequest);
 
             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1; // for safety
-            }
-
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
-            parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
-
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@sortOrder", sortOrder);
-
-            parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
-            parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
-
-            string ids = string.Empty;
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
-            {
-                ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
-            }
-            parameters.Add("@ids", ids);
-
-            parameters.Add("@user_id", userId);
-            parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
-            parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
-
-            if (fromPwa == true)
-            {
-                orderPaginationResult.items = await dBProcedureRepository.PaginateOrdersForPWA(parameters);
-            }
-            else
-            {
-                parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
-                orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters);
-            }
-
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters, fromPwa);
             orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (orderPaginationResult.items.FirstOrDefault().Total ?? 0 ): 0;
 
             return orderPaginationResult;
@@ -317,6 +210,13 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<int>> GetPaginateAndFilterCount(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             OrderPaginationRequest paginationRequest, bool fromPwa)
+        {
+            var parameters = constructOrderPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateOrdersCount(parameters, fromPwa);
+        }
+
+        private DynamicParameters constructOrderPaginationParams (OrderPaginationRequest paginationRequest)
         {
             int start = 0;
             int length = 10;
@@ -381,8 +281,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
 
-            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
-
             if (length <= 0)
             {
                 length = Int32.MaxValue;
@@ -419,16 +317,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
             parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
 
-            if (fromPwa == true)
-            {
-                orderPaginationResult.items = await dBProcedureRepository.PaginateOrdersForPWA(parameters);
-            }
-            else
-            {
-                parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
-                return await dBProcedureRepository.GetPaginateOrdersCount(parameters);
-            }
-            return 0;
+            parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
+
+            return parameters;
         }
 
         [HttpGet]

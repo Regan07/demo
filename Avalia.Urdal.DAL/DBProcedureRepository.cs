@@ -69,22 +69,24 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<OrderPaginationModel>> PaginateOrders(DynamicParameters parameters)
+        public async Task<IEnumerable<OrderPaginationModel>> PaginateOrders(DynamicParameters parameters, bool forPWa = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<OrderPaginationModel>("P_PaginateOrders", parameters, commandType: CommandType.StoredProcedure);
+                string procedure = forPWa ? "P_PaginateOrdersForPWA" : "P_PaginateOrders";
+                return await _con.QueryAsync<OrderPaginationModel>(procedure, parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
 
-        public async Task<int> GetPaginateOrdersCount(DynamicParameters parameters)
+        public async Task<int> GetPaginateOrdersCount(DynamicParameters parameters, bool forPWa = false)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                var orderCountResult = await _con.QueryAsync<int>("P_GetOrderPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                string procedure = forPWa ? "P_GetOrderPaginationTotalCountForPWA" : "P_GetOrderPaginationTotalCount";
+                var orderCountResult = await _con.QueryAsync<int>(procedure, parameters, commandType: CommandType.StoredProcedure);
                 return orderCountResult.FirstOrDefault();
             }
         }
@@ -145,22 +147,21 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<PaginationResponse<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters)
+        public async Task<IEnumerable<ProductPaginationModel>> PaginateProducts(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                var result = await _con.QueryMultipleAsync($"P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
-                var customerRecords = await result.ReadAsync<ProductPaginationModel>();
-                var totalCount = await result.ReadSingleAsync<int>();
-                PaginationResponse<ProductPaginationModel> paginationResponse = new PaginationResponse<ProductPaginationModel>();
-                paginationResponse.items = customerRecords;
-                paginationResponse.total = totalCount;
-                return paginationResponse;
-
-/*
+                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+        public async Task<int> GetPaginateProductsCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
                 _con.Open();
-                return await _con.QueryAsync<ProductPaginationModel>("P_PaginateProducts", parameters, commandType: CommandType.StoredProcedure);*/
+                var orderCountResult = await _con.QueryAsync<int>("P_GetProductPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
             }
         }
 
