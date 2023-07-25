@@ -93,7 +93,7 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         Task<IEnumerable<ProductByOrder>> GetProductByOrderWithQty(DynamicParameters parameters);
 
-        Task<IEnumerable<StockPaginationResult>> GetStocksPagination(DynamicParameters parameters);
+        Task<PaginationResponse<StockPaginationResult>> GetStocksPagination(DynamicParameters parameters);
 
         Task<IEnumerable<ProductSearchModel>> SearchForProduct(DynamicParameters parameters);
         Task<IEnumerable<ProductSearchModel>> SearchForProductBySupplier(DynamicParameters parameters);
