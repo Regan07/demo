@@ -79,8 +79,35 @@ namespace Avalia.Urdal.API.Controllers
         [Route("filter")]
         public async Task<ActionResult<StckPaginationResponse>> Filter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IMapper mapper,
             StockListFilter paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+
+            var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
+            var stocks = stocksPagination.ToList();
+            var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
+            
+            var finalResult = new StckPaginationResponse
+            {
+                Total = 0,
+                Items = results
+            };
+
+            return finalResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            StockListFilter paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateStocksCount(parameters);
+        }
+
+        private DynamicParameters constructPaginationParams(StockListFilter paginationRequest)
         {
             int start = 0;
             int length = 10;
@@ -123,20 +150,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            
+
             parameters.Add("@sortOrder", sortOrder);
 
-            var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
-            var stocks = stocksPagination.items.ToList();
-            var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
-            
-            var finalResult = new StckPaginationResponse
-            {
-                Total = stocksPagination != null ? stocksPagination.total : 0,
-                Items = results
-            };
-
-            return finalResult;
+            return parameters;
         }
 
         [HttpPost]
@@ -550,7 +567,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortOrder", "ASC");
 
             var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
-            var stocks = stocksResponse.items.ToList();
+            var stocks = stocksResponse.ToList();
             var stockRecords = await _stockServices.GetStockIndex(filter, stocks);
             var filePath = generateStockReport.GenerateReport(stockRecords);
             return Path.GetFileName(filePath);

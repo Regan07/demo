@@ -66,12 +66,50 @@ BEGIN
 
  
 
-    SET @SqlQuery = @SqlQuery + '; ' + @CountQuery
+    -- SET @SqlQuery = @SqlQuery
 
 	--QUERY TO GET TOTAL COUNT
 	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @searchterm NVARCHAR(255), @sortColumn NVARCHAR(50), @sortOrder NVARCHAR(4), @warehouse int, @productid int', 
 									@offset, @limit, @searchterm, @sortColumn, @sortOrder, @warehouse, @productid
 
 	EXEC sp_recompile P_GetStocksPagination
+
+END
+GO
+
+CREATE OR ALTER PROCEDURE [dbo].[P_GetStocksPaginationTotalCount]
+	@searchterm varchar(max),
+	@warehouse int,
+	@productid int,
+	@offset int,
+	@limit int,
+	@sortcolumn NVARCHAR(MAX),
+	@sortOrder NVARCHAR(MAX)
+AS
+BEGIN
+
+	Declare @set_id as int;
+	SET NOCOUNT ON;
+
+	select count(*) from (
+						Select
+								Product.Id as ProductId
+								from Product
+								LEFT JOIN  [dbo].ProductSupplier 
+									ON ProductSupplier.Id = (
+											Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc)
+									
+								LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
+								Where  (@warehouse = 0 or Product.Id IN (Select Stock.ProductId FROM Stock where Stock.WarehouseId = @warehouse) )
+									AND (@productid = 0 or Product.Id = @productid) 
+									AND Product.StockItem = 1
+									AND (Product.Number LIKE '%'+@searchterm+'%'
+											OR Product.Name LIKE '%'+@searchterm+'%'
+											OR ProductSupplier.ArticleNumber LIKE '%'+@searchterm+'%'
+											OR Supplier.Name LIKE '%'+@searchterm+'%'
+										))
+						As ProductsWithStocks
+
+EXEC sp_recompile P_GetStocksPaginationTotalCount
 
 END
