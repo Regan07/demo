@@ -87,10 +87,10 @@ namespace Avalia.Urdal.API.Controllers
             string searchTerm = string.Empty;
             string municipality = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
             if (paginationRequest.descending)
             {
-                sortOrder = 1;
+                sortOrder = "DESC";
             }
 
             start = paginationRequest.page;
@@ -123,31 +123,19 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            
+            parameters.Add("@sortOrder", sortOrder);
 
-            List<StockWrapper> results = new List<StockWrapper>();
-
-            // _logger.LogInfo("Before" + DateTime.Now.ToString());
-            var stocksEnList = await dBProcedureRepository.GetStocksPagination(parameters);
-            var stocks = stocksEnList.ToList();
-            results = await _stockServices.GetStockIndex(paginationRequest, stocks);
-            // _logger.LogInfo("After get results" + DateTime.Now.ToString());
-            //if(paginationRequest.ProductId != null && paginationRequest.ProductId != 0)
-            //{
-            //    results = await _stockServices.GetStockIndex(paginationRequest, stocks);
-            //}
-            //else
-            //{
-            //    foreach (var item in stocks)
-            //    {
-            //        results.Add(mapper.Map<StockWrapper>(item));
-            //    }
-            //}
+            var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
+            var stocks = stocksPagination.items.ToList();
+            var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
+            
             var finalResult = new StckPaginationResponse
             {
-                Total = results == null || results.Count == 0 ? 0 : results.FirstOrDefault().Total,
+                Total = stocksPagination != null ? stocksPagination.total : 0,
                 Items = results
             };
+
             return finalResult;
         }
 
@@ -559,10 +547,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", Int32.MaxValue);
             parameters.Add("@productid", filter.ProductId ?? 0);
             parameters.Add("@sortcolumn", "productnumber");
-            parameters.Add("@order", 0);
+            parameters.Add("@sortOrder", "ASC");
 
-            var stocksEnumList = await dBProcedureRepository.GetStocksPagination(parameters);
-            var stocks = stocksEnumList.ToList();
+            var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
+            var stocks = stocksResponse.items.ToList();
             var stockRecords = await _stockServices.GetStockIndex(filter, stocks);
             var filePath = generateStockReport.GenerateReport(stockRecords);
             return Path.GetFileName(filePath);
