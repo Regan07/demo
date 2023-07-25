@@ -1805,3 +1805,12 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'fixedPricePerGroup', N'Fixed price per group', N'Fixed price per group', N'Fixed price per group', N'Fixed price per group')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'noOrderlinesToGroupMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'noOrderlinesToGroupMsg',
+    N'No orderlines found to create fixed price group.',
+    N'No orderlines found to create fixed price group.',
+    N'No orderlines found to create fixed price group.',
+    N'No orderlines found to create fixed price group.')
+END;
