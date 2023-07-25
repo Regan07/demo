@@ -766,6 +766,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HR_ResponsibleIds { get; set; }
         public virtual bool? VisibleForResourcePlanner { get; set; }
         public virtual bool? IsSystemUser { get; set; }
+        public virtual string Default_Dashboard { get; set; }
+
     }
 
     /// <summary>
@@ -5300,5 +5302,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedBy { get; set; }
         public virtual int? UpdatedBy { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the IframeDashboard table.
+    /// </summary>
+    [Table("IframeDashboard", Schema = "dbo")]
+    public partial class IframeDashboard
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Url { get; set; }
+        public virtual string Permission { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+    
 }
 
