@@ -1505,6 +1505,7 @@ namespace Avalia.Urdal.API.Services
             if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.Properties))
             {
                 List<string> properties = JsonConvert.DeserializeObject<List<string>>(sharePointSetting.Properties);
+                if (!properties.Contains("CheckoutUserLookupId")) properties.Add("CheckoutUserLookupId"); // checkout info will be shown by default
                 fields = allFields.Where(x => properties.Contains(x.Name)).ToList();
             }
             return fields;

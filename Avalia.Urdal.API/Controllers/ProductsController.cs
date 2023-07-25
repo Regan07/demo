@@ -153,14 +153,37 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ProductPaginationRequest paginationRequest)
         {
+            var paginationResult = new PaginationResponse<ProductPaginationModel>();
+
+            var parameters = constructProductPaginationParams(paginationRequest);
+
+            paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            return paginationResult;
+        }
+
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ProductPaginationRequest paginationRequest)
+        {
+            var parameters = constructProductPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateProductsCount(parameters);
+        }
+
+        private DynamicParameters constructProductPaginationParams(ProductPaginationRequest paginationRequest)
+        {
             int start = 0;
             int length = 10;
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
             if (paginationRequest.descending)
             {
-                sortOrder = 1;
+                sortOrder = "DESC";
             }
 
             start = paginationRequest.page;
@@ -191,7 +214,6 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@search", searchTerm);
 
-            PaginationResponse<ProductPaginationModel> paginationResult = new PaginationResponse<ProductPaginationModel>();
             if (length < 0) length = Int32.MaxValue;
 
             if (length == 0) length = 1;//for safety
@@ -206,11 +228,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
 
-            paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
-            return paginationResult;
+            return parameters;
         }
 
         [HttpGet]

@@ -195,14 +195,37 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             OrderPaginationRequest paginationRequest, bool fromPwa)
         {
+            var parameters = constructOrderPaginationParams(paginationRequest);
+
+            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
+
+            orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters, fromPwa);
+            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (orderPaginationResult.items.FirstOrDefault().Total ?? 0 ): 0;
+
+            return orderPaginationResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            OrderPaginationRequest paginationRequest, bool fromPwa)
+        {
+            var parameters = constructOrderPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateOrdersCount(parameters, fromPwa);
+        }
+
+        private DynamicParameters constructOrderPaginationParams (OrderPaginationRequest paginationRequest)
+        {
             int start = 0;
             int length = 10;
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
+            string sortOrder = "ASC";
             if (paginationRequest.descending)
             {
-                sortOrder = 1;
+                sortOrder = "DESC";
             }
 
             start = paginationRequest.page;
@@ -212,7 +235,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 searchTerm = paginationRequest.search;
             }
-
 
             bool isExternalUser = _authServices.IsExternalEmployee();
 
@@ -259,8 +281,6 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
 
-            PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
-
             if (length <= 0)
             {
                 length = Int32.MaxValue;
@@ -281,7 +301,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
 
             parameters.Add("@zipfrom", paginationRequest.ZipFrom != null && paginationRequest.ZipFrom > 0 ? paginationRequest.ZipFrom : 0);
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
@@ -297,21 +317,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@myOrderOnly", paginationRequest.OnlyMyOrders ? 1 : 0);
             parameters.Add("@unAssignedOrderOnly", paginationRequest.OnlyUnAssignedOrders ? 1 : 0);
 
-            if (fromPwa == true)
-            {
-                orderPaginationResult.items = await dBProcedureRepository.PaginateOrdersForPWA(parameters);
-            }
-            else
-            {
-                parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
-                orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters);
-            }
+            parameters.Add("@equipmentid", paginationRequest.EquipmentId ?? 0);
 
-            orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (int)orderPaginationResult.items.FirstOrDefault().Total : 0;
-
-            return orderPaginationResult;
+            return parameters;
         }
-
 
         [HttpGet]
         [Route("get_my_orders")]
