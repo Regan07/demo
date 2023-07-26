@@ -51,22 +51,6 @@ BEGIN
 			) AS ProductsWithStocks_2
 			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
 			'
-	 --QUERY TO GET TOTAL COUNT
-    SET @CountQuery = N'select count(*) from (
-							Select
-									Product.Id as ProductId
-									from Product
-									LEFT JOIN  [dbo].ProductSupplier 
-										ON ProductSupplier.Id = (
-												Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc)
-									
-									LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
-									' + @CommonSearchQuery_1 + '
-						As ProductsWithStocks'
-
- 
-
-    -- SET @SqlQuery = @SqlQuery
 
 	--QUERY TO GET TOTAL COUNT
 	EXEC sp_executesql @SqlQuery, N'@offset int, @limit int, @searchterm NVARCHAR(255), @sortColumn NVARCHAR(50), @sortOrder NVARCHAR(4), @warehouse int, @productid int', 

@@ -600,6 +600,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            EquipmentPaginationRequest paginationRequest)
+        {
+            var parameters = getpaginateParameters(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateEquipmentsCount(parameters);
+        }
+
+        [HttpPost]
         public async Task<ActionResult<EquipmentViewWithBuilding>> Post(
             [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
@@ -1310,8 +1321,8 @@ namespace Avalia.Urdal.API.Controllers
         private DynamicParameters getpaginateParameters(EquipmentPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
-
-            int sortOrder = paginationRequest.descending ? 1 : 0; //0 - ASC , 1 - DESC
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
+            
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
 
@@ -1331,7 +1342,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
 
             parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
             parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
