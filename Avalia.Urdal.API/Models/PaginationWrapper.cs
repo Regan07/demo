@@ -143,6 +143,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int ContactType { get; set; } // -1 - All, 1 - Customer, 2 - Supplier
         public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public int CustomerPriority { get; set; }
     }
 
 
