@@ -4,7 +4,6 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
-using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -235,7 +234,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (creationModel.ProjectData != null)
                 {
-                    creationModel.ProjectObjData = JsonConvert.DeserializeObject<DTO_ProjectSimplifiedModel>(creationModel.ProjectData);
+                    creationModel.ProjectObjData = JsonConvert.DeserializeObject<ProjectSimplifiedModel>(creationModel.ProjectData);
                 }
                 if (creationModel.CommonSettingData != null)
                 {
@@ -494,10 +493,6 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{lang_postalAddress}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.postalAddress != null) ? invoicePdfFooterTranslations.postalAddress : "Postadresse:");
             footerText = footerText.Replace("{{lang_telephoneNumber}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.telephoneNumber != null) ? invoicePdfFooterTranslations.telephoneNumber : "Telefonnummer:");
             footerText = footerText.Replace("{{lang_invoiceAmount}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.invoiceAmount != null) ? invoicePdfFooterTranslations.invoiceAmount : "Fakturabeløp:");
-            /*Kontonr Replace for specific tenant*/
-            //string domain = _authServices.GetDomain();
-            //footerText = footerText.Replace("{{label_Kontonr}}", domain == "ttsweden_se" ? "Bankgiro" : "Kontonr");//hotfix for sweden, has to be removed later
-            //footerText = footerText.Replace("{{label_Foretaksregisteret}}", domain == "ttsweden_se" ? "Företagsregistret" : "Foretaksregisteret");//hotfix for sweden, has to be removed later
 
             PdfConvert.Convert(new PdfConversionSettings
             {
@@ -778,7 +773,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
                 if (payload.CustomerAddressObjData == null) payload.CustomerAddressObjData = new CustomerAddress();
-                if (payload.ProjectObjData == null) payload.ProjectObjData = new DTO_ProjectSimplifiedModel();
+                if (payload.ProjectObjData == null) payload.ProjectObjData = new ProjectSimplifiedModel();
                 if (payload.OrderCustomerObjData == null) payload.OrderCustomerObjData = new Customer();
 
                 decimal sumExVat = payload.TotalValues.Sum;
@@ -1807,7 +1802,7 @@ namespace Avalia.Urdal.API.Services
             if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
             if (payload.CustomerAddressObjData == null) payload.CustomerAddressObjData = new CustomerAddress();
             if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSetting();
-            if (payload.ProjectObjData == null) payload.ProjectObjData = new DTO_ProjectSimplifiedModel();
+            if (payload.ProjectObjData == null) payload.ProjectObjData = new ProjectSimplifiedModel();
             decimal sumExVat = payload.TotalValues.Sum;
             sumExVat = CommonHelper.Truncate(sumExVat, 2);
             decimal sumMva = payload.TotalValues.Mva;
