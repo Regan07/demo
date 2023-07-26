@@ -104,7 +104,6 @@ namespace Avalia.Urdal.API.Controllers
             StockListFilter paginationRequest)
         {
             var parameters = constructPaginationParams(paginationRequest);
-
             return await dBProcedureRepository.GetPaginateStocksCount(parameters);
         }
 
