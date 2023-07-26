@@ -897,21 +897,22 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<PaginationResponse<StockPaginationResult>> GetStocksPagination(DynamicParameters parameters)//added
+        public async Task<IEnumerable<StockPaginationResult>> GetStocksPagination(DynamicParameters parameters)//added
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                var result = await _con.QueryMultipleAsync($"P_GetStocksPagination", parameters, commandType: CommandType.StoredProcedure);
-                var customerRecords = await result.ReadAsync<StockPaginationResult>();
-                var totalCount = await result.ReadSingleAsync<int>();
-                PaginationResponse<StockPaginationResult> paginationResponse = new PaginationResponse<StockPaginationResult>();
-                paginationResponse.items = customerRecords;
-                paginationResponse.total = totalCount;
-                return paginationResponse;
+                return await _con.QueryAsync<StockPaginationResult>("P_GetStocksPagination", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
 
-               /* _con.Open();
-                return await _con.QueryAsync<StockPaginationResult>("P_GetStocksPagination", parameters, commandType: CommandType.StoredProcedure);*/
+        public async Task<int> GetPaginateStocksCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetStocksPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
             }
         }
 

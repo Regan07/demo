@@ -517,6 +517,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.IsAdmin,
                     user.Role_Id,
                     user.Initial,
+                    user.Default_Dashboard,
                     commonSetting,
                     modules,
                     isSuperAdmin,
