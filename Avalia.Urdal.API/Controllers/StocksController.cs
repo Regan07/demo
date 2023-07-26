@@ -16,6 +16,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -103,7 +104,6 @@ namespace Avalia.Urdal.API.Controllers
             StockListFilter paginationRequest)
         {
             var parameters = constructPaginationParams(paginationRequest);
-
             return await dBProcedureRepository.GetPaginateStocksCount(parameters);
         }
 
