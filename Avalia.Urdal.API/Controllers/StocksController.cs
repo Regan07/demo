@@ -16,6 +16,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -79,7 +80,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("filter")]
         public async Task<ActionResult<StckPaginationResponse>> Filter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IMapper mapper,
             StockListFilter paginationRequest)
         {
             int start = 0;
@@ -126,10 +126,21 @@ namespace Avalia.Urdal.API.Controllers
             
             parameters.Add("@sortOrder", sortOrder);
 
+            Stopwatch stopwatch = new Stopwatch();
+            stopwatch.Start();
             var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
+            stopwatch.Stop();
+            var timeTakenForProce = stopwatch.ElapsedMilliseconds;
+
+            stopwatch.Reset();
+            stopwatch.Start();
             var stocks = stocksPagination.items.ToList();
             var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
-            
+            stopwatch.Stop();
+
+            var timeTakenForFun = stopwatch.ElapsedMilliseconds;
+
+
             var finalResult = new StckPaginationResponse
             {
                 Total = stocksPagination != null ? stocksPagination.total : 0,
