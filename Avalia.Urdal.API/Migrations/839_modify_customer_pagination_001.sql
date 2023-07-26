@@ -7,6 +7,7 @@
     @sortOrder NVARCHAR(MAX),  
     @contacttype int,  
     @status int,
+    @customerpriority int,
 	@responsibleId int
 AS  
 BEGIN  
@@ -21,6 +22,7 @@ BEGIN
     WHERE ((@contacttype = -1) OR (@contacttype = 1 AND (Customer.IsCustomer = 1 OR Customer.IsPrivateCustomer = 1)) OR (@contacttype = 2 AND Customer.IsSupplier = 1))
             AND ((@status = -1) OR (@status = 1 AND Customer.IsActive = 1) OR (@status = 0 AND Customer.IsActive = 0))
 			AND ((@responsibleId = 0) OR (@responsibleId = Customer.ResponsibleId))
+            AND ((@customerpriority = 0) OR (@customerpriority = Customer.Priority))
             AND (Customer.Name LIKE ''%'' + @search + ''%''
            OR Customer.Email LIKE ''%'' + @search + ''%''
            OR Customer.Phone LIKE ''%'' + @search + ''%''
@@ -53,5 +55,6 @@ BEGIN
  
 
     SET @SqlQuery = @SqlQuery + '; ' + @CountQuery
-    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @contactType INT, @status INT, @responsibleId INT', @offset, @limit, @search, @SortColumn, @sortOrder, @contacttype, @status, @responsibleId
+    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @contactType INT, @status INT, @responsibleId INT, @customerpriority INT',
+                                    @offset, @limit, @search, @SortColumn, @sortOrder, @contacttype, @status, @responsibleId, @customerpriority
 END
