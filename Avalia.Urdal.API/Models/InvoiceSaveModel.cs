@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using System;
 using System.Collections.Generic;
 
@@ -48,7 +49,7 @@ namespace Avalia.Urdal.API.Models
         public Customer CustomerObjData { get; set; }
         public CustomerAddress CustomerAddressObjData { get; set; }
         public Customer OrderCustomerObjData { get; set; }
-        public Project ProjectObjData { get; set; }
+        public DTO_ProjectSimplifiedModel ProjectObjData { get; set; }
         public CommonSetting CommonSettingObjData { get; set; }
         public InvoiceTotalValues TotalValues { get; set; }
         public InvoiceEquipmentModel InvoiceEquipmentModel { get; set; }

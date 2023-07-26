@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -234,7 +235,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (creationModel.ProjectData != null)
                 {
-                    creationModel.ProjectObjData = JsonConvert.DeserializeObject<Project>(creationModel.ProjectData);
+                    creationModel.ProjectObjData = JsonConvert.DeserializeObject<DTO_ProjectSimplifiedModel>(creationModel.ProjectData);
                 }
                 if (creationModel.CommonSettingData != null)
                 {
@@ -773,7 +774,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
                 if (payload.CustomerAddressObjData == null) payload.CustomerAddressObjData = new CustomerAddress();
-                if (payload.ProjectObjData == null) payload.ProjectObjData = new Project();
+                if (payload.ProjectObjData == null) payload.ProjectObjData = new DTO_ProjectSimplifiedModel();
                 if (payload.OrderCustomerObjData == null) payload.OrderCustomerObjData = new Customer();
 
                 decimal sumExVat = payload.TotalValues.Sum;
@@ -1802,7 +1803,7 @@ namespace Avalia.Urdal.API.Services
             if (payload.CustomerObjData == null) payload.CustomerObjData = new Customer();
             if (payload.CustomerAddressObjData == null) payload.CustomerAddressObjData = new CustomerAddress();
             if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSetting();
-            if (payload.ProjectObjData == null) payload.ProjectObjData = new Project();
+            if (payload.ProjectObjData == null) payload.ProjectObjData = new DTO_ProjectSimplifiedModel();
             decimal sumExVat = payload.TotalValues.Sum;
             sumExVat = CommonHelper.Truncate(sumExVat, 2);
             decimal sumMva = payload.TotalValues.Mva;
