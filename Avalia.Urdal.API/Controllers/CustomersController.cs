@@ -275,6 +275,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortOrder", sortOrder);
 
             parameters.Add("@contacttype", paginationRequest.ContactType);
+            parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
             parameters.Add("@responsibleId", paginationRequest.ResponsibleId);
 

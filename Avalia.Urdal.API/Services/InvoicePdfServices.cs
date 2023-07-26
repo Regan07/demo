@@ -493,6 +493,10 @@ namespace Avalia.Urdal.API.Services
             footerText = footerText.Replace("{{lang_postalAddress}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.postalAddress != null) ? invoicePdfFooterTranslations.postalAddress : "Postadresse:");
             footerText = footerText.Replace("{{lang_telephoneNumber}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.telephoneNumber != null) ? invoicePdfFooterTranslations.telephoneNumber : "Telefonnummer:");
             footerText = footerText.Replace("{{lang_invoiceAmount}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.invoiceAmount != null) ? invoicePdfFooterTranslations.invoiceAmount : "Fakturabeløp:");
+            /*Kontonr Replace for specific tenant*/
+            //string domain = _authServices.GetDomain();
+            //footerText = footerText.Replace("{{label_Kontonr}}", domain == "ttsweden_se" ? "Bankgiro" : "Kontonr");//hotfix for sweden, has to be removed later
+            //footerText = footerText.Replace("{{label_Foretaksregisteret}}", domain == "ttsweden_se" ? "Företagsregistret" : "Foretaksregisteret");//hotfix for sweden, has to be removed later
 
             PdfConvert.Convert(new PdfConversionSettings
             {
