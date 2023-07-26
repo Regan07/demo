@@ -179,27 +179,27 @@ namespace Avalia.Urdal.API.Services
             ShopboxCustomerCreateUpdateModel customer = new ShopboxCustomerCreateUpdateModel();
             customer.address = new ShopboxAddress();
 
-            var address = await _customerAddressRepository.GetSingle(x => x.Customer_Id == company.Id && x.IsDefault != null && (bool)x.IsDefault);
-            if (address == null)
+            //var address = await _customerAddressRepository.GetSingle(x => x.Customer_Id == company.Id && x.IsDefault != null && (bool)x.IsDefault);
+            //if (address == null)
+            //{
+            //    address = await _customerAddressRepository.GetSingle(x => x.Customer_Id == company.Id);
+            //}
+            if (!string.IsNullOrEmpty(company.Address))
             {
-                address = await _customerAddressRepository.GetSingle(x => x.Customer_Id == company.Id);
-            }
-            if (address != null)
-            {
-                customer.address.street_name = address.Address1;
-                customer.address.city_name = address.City;
-                customer.address.zip_code = address.PostCode;
+                customer.address.street_name = company.Address;
+                customer.address.city_name = company.City;
+                customer.address.zip_code = company.PostCode;
             }
 
             customer.client = shopboxConfig.Client;
             customer.name = company.Name;
             customer.mail = company.Email;
             customer.phone = company.Phone;
-            if (!string.IsNullOrEmpty(company.Vat))
+            if (company.IsCustomer ?? false) // this is IsEnterprise on UI, if so then set to "Busniess" on Shopbox!
             {
                 customer.account_type = 2;
                 customer.type = 2;
-                customer.vat_no = company.Vat;
+                customer.vat_no = company.OrganizationNumber;
             }
             else
             {
