@@ -48,6 +48,8 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<EquipmentProduct> _equipmentProductRepository;
 
+        private readonly IDBRepository<Offer> _offerRepository;
+        private readonly IDBRepository<OfferEquipment> _offerEquipmentsRepository;
         public EquipmentsController(IDBRepository<Equipment> dBRepository,
             IAuthServices authServices,
             IMapper mapper,
@@ -63,7 +65,9 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<Product> productRepository,
-            IDBRepository<EquipmentProduct> equipmentProductRepository
+            IDBRepository<EquipmentProduct> equipmentProductRepository,
+            IDBRepository<Offer> offerRepository,
+            IDBRepository<OfferEquipment> offerEquipmentsRepository
             )
         {
             _authServices = authServices;
@@ -83,6 +87,9 @@ namespace Avalia.Urdal.API.Controllers
             _customersRepository = customersRepository;
             _productRepository = productRepository;
             _equipmentProductRepository = equipmentProductRepository;
+
+            _offerRepository = offerRepository;
+            _offerEquipmentsRepository = offerEquipmentsRepository;
         }
 
         [HttpGet]
@@ -191,49 +198,29 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_unrelated/{order_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelated(
-            [FromServices] IDBRepository<Order> _orderRepository,
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepo,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             int order_id, bool show_all = false)
         {
-            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
-            var orderObj = await _orderRepository.GetById(order_id);
-            if (orderObj != null)
+           return await GetUnrelatedOrderEquipments(order_id, show_all);
+        }
+
+        [HttpGet]
+        [Route("get_unrelated_by_search/{order_id}")]
+        public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedBySearch(
+            int order_id, bool show_all = false, string search = "")
+        {
+            var unrelatedOrderEquipment = await GetUnrelatedOrderEquipments(order_id, show_all);
+            search = search ?? "";
+            if (!string.IsNullOrEmpty(search))
             {
-                var models = await equipmentModelRepo.GetAll();
-                var fabricates = await equipmentFabricateRepo.GetAll();
-                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
-                if (!show_all)
-                {
-                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
-                }
-                var relatedObjs = await orderEquipmentsRepo.GetMultiple(x => x.Order_Id == order_id);
-                if (relatedObjs != null && relatedObjs.Count() > 0)
-                {
-                    var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
-                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
-                }
-                foreach (var item in equipments)
-                {
-                    EquipmentViewModel model = new EquipmentViewModel();
-                    model = _mapper.Map<EquipmentViewModel>(item);
-                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
-                    if (modelObj != null)
-                    {
-                        model.Model_Name = modelObj.Name;
-                    }
-                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
-                    if (fabObj != null)
-                    {
-                        model.Fabricate_Name = fabObj.Name;
-                    }
-                    equipmentsResult.Add(model);
-                }
-
+                unrelatedOrderEquipment = unrelatedOrderEquipment.Where(x =>
+                    (x.Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Serial_Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Fabricate_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Model_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Barcode ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+                ).ToList();
             }
-
-            return equipmentsResult;
+            return unrelatedOrderEquipment.Take(50);
         }
 
         [HttpGet]
@@ -278,100 +265,57 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_unrelated_rental_equipments/{order_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedRentalEquipments(
-            [FromServices] IDBRepository<Order> _orderRepository,
-            [FromServices] IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepo,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             int order_id, bool show_all = false)
         {
-            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
-            var orderObj = await _orderRepository.GetById(order_id);
-            if (orderObj != null)
+            return await GetUnrelatedRentalEquipmentList(order_id, show_all);
+        }
+
+        [HttpGet]
+        [Route("get_unrelated_rental_equipments_by_search/{order_id}")]
+        public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedRentalEquipmentsBySearch(
+            int order_id, bool show_all = false, string search = "")
+        {
+            var unrelatedRentalEquipments = await GetUnrelatedRentalEquipmentList(order_id, show_all);
+            search = search ?? "";
+            if (!string.IsNullOrEmpty(search))
             {
-                var models = await equipmentModelRepo.GetAll();
-                var fabricates = await equipmentFabricateRepo.GetAll();
-                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => x.AvailableForRental);
-                if (!show_all)
-                {
-                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
-                }
-                var relatedObjs = await orderRentalEquipmentsRepo.GetMultiple(x => x.OrderId == order_id);
-                if (relatedObjs != null && relatedObjs.Count() > 0)
-                {
-                    var relatedIds = relatedObjs.Select(x => x.EquipmentId);
-                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
-                }
-                foreach (var item in equipments)
-                {
-                    EquipmentViewModel model = new EquipmentViewModel();
-                    model = _mapper.Map<EquipmentViewModel>(item);
-                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
-                    if (modelObj != null)
-                    {
-                        model.Model_Name = modelObj.Name;
-                    }
-                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
-                    if (fabObj != null)
-                    {
-                        model.Fabricate_Name = fabObj.Name;
-                    }
-                    equipmentsResult.Add(model);
-                }
-
+                unrelatedRentalEquipments = unrelatedRentalEquipments.Where(x =>
+                    (x.Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Serial_Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Fabricate_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Model_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Barcode ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+                ).ToList();
             }
-
-            return equipmentsResult;
+            return unrelatedRentalEquipments.Take(50);
         }
 
         [HttpGet]
         [Route("get_unrelated_offer_equipments/{offer_id}")]
         public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedOfferEquipments(
-            [FromServices] IDBRepository<Offer> _offerRepository,
-            [FromServices] IDBRepository<OfferEquipment> offerEquipmentsRepo,
-            [FromServices] IDBRepository<EquipmentModel> equipmentModelRepo,
-            [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepo,
             int offer_id, bool show_all = false)
         {
-            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
-            var offerObj = await _offerRepository.GetById(offer_id);
-            if (offerObj != null)
+            return await GetUnrelatedOfferEquipmentList(offer_id, show_all);
+        }
+
+        [HttpGet]
+        [Route("get_unrelated_offer_equipments_by_search/{offer_id}")]
+        public async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedOfferEquipmentsBySearch(
+            int offer_id, bool show_all = false, string search = "")
+        {
+            var unrelatedOfferEquipments = await GetUnrelatedOfferEquipmentList(offer_id, show_all);
+            search = search ?? "";
+            if (!string.IsNullOrEmpty(search))
             {
-                var models = await equipmentModelRepo.GetAll();
-                var fabricates = await equipmentFabricateRepo.GetAll();
-                var equipments = await _dBRepository.GetAll();//not changing this, since this might require some changes in front-end as well
-
-                if (!show_all)
-                {
-                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == offerObj.Customer_Id);
-                }
-
-                var relatedObjs = await offerEquipmentsRepo.GetMultiple(x => x.Offer_Id == offer_id);
-                if (relatedObjs != null && relatedObjs.Any())
-                {
-                    var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
-                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
-                }
-
-                foreach (var item in equipments)
-                {
-                    EquipmentViewModel model = new EquipmentViewModel();
-                    model = _mapper.Map<EquipmentViewModel>(item);
-                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
-                    if (modelObj != null)
-                    {
-                        model.Model_Name = modelObj.Name;
-                    }
-                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
-                    if (fabObj != null)
-                    {
-                        model.Fabricate_Name = fabObj.Name;
-                    }
-                    equipmentsResult.Add(model);
-                }
-
+                unrelatedOfferEquipments = unrelatedOfferEquipments.Where(x =>
+                    (x.Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Serial_Number ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Fabricate_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Model_Name ?? "").Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    (x.Barcode ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+                ).ToList();
             }
-
-            return equipmentsResult;
+            return unrelatedOfferEquipments.Take(50);
         }
 
         [HttpPost]
@@ -565,6 +509,36 @@ namespace Avalia.Urdal.API.Controllers
                 else return null;
             }
             else return null;
+        }
+
+        [HttpGet]
+        [Route("get_equipments_by_barcode/{code}")]
+        public async Task<ActionResult<List<EquipmentViewModel>>> GetEquipmentsByBarcode(string code)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            if (!string.IsNullOrEmpty(code))
+            {
+                var models = await _equipmentModelRepository.GetAll();
+                var fabricates = await _equipmentFabricateRepository.GetAll();
+                var equipments = await _dBRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>(x => x.Barcode == code);
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
+                }
+            }
+            return equipmentsResult;
         }
 
         [HttpPost]
@@ -1381,6 +1355,131 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@ids", ids);
             return parameters;
+        }
+
+        private async Task<List<EquipmentViewModel>> GetUnrelatedOrderEquipments(int order_id, bool show_all)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            var orderObj = await _orderRepository.GetById(order_id);
+            if (orderObj != null)
+            {
+                var models = await _equipmentModelRepository.GetAll();
+                var fabricates = await _equipmentFabricateRepository.GetAll();
+                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
+                if (!show_all)
+                {
+                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                }
+                var relatedObjs = await _orderEquipmentsRepository.GetMultiple(x => x.Order_Id == order_id);
+                if (relatedObjs != null && relatedObjs.Count() > 0)
+                {
+                    var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
+                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
+                }
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
+                }
+
+            }
+
+            return equipmentsResult;
+        }
+        private async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedOfferEquipmentList(int offer_id, bool show_all = false)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            var offerObj = await _offerRepository.GetById(offer_id);
+            if (offerObj != null)
+            {
+                var models = await _equipmentModelRepository.GetAll();
+                var fabricates = await _equipmentFabricateRepository.GetAll();
+                var equipments = await _dBRepository.GetAll();//not changing this, since this might require some changes in front-end as well
+
+                if (!show_all)
+                {
+                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == offerObj.Customer_Id);
+                }
+
+                var relatedObjs = await _offerEquipmentsRepository.GetMultiple(x => x.Offer_Id == offer_id);
+                if (relatedObjs != null && relatedObjs.Any())
+                {
+                    var relatedIds = relatedObjs.Select(x => x.Equipment_Id);
+                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
+                }
+
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
+                }
+
+            }
+
+            return equipmentsResult;
+        }
+
+        private async Task<IEnumerable<EquipmentViewModel>> GetUnrelatedRentalEquipmentList(int order_id, bool show_all = false)
+        {
+            List<EquipmentViewModel> equipmentsResult = new List<EquipmentViewModel>();
+            var orderObj = await _orderRepository.GetById(order_id);
+            if (orderObj != null)
+            {
+                var models = await _equipmentModelRepository.GetAll();
+                var fabricates = await _equipmentFabricateRepository.GetAll();
+                IEnumerable<Equipment> equipments = await _dBRepository.GetMultiple(x => x.AvailableForRental);
+                if (!show_all)
+                {
+                    equipments = equipments.Where(x => x.Customer_Id != null && x.Customer_Id == orderObj.CustomerId);
+                }
+                var relatedObjs = await _orderRentalEquipmentsRepository.GetMultiple(x => x.OrderId == order_id);
+                if (relatedObjs != null && relatedObjs.Count() > 0)
+                {
+                    var relatedIds = relatedObjs.Select(x => x.EquipmentId);
+                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
+                }
+                foreach (var item in equipments)
+                {
+                    EquipmentViewModel model = new EquipmentViewModel();
+                    model = _mapper.Map<EquipmentViewModel>(item);
+                    var modelObj = models.FirstOrDefault(x => x.Id == item.Model_Id);
+                    if (modelObj != null)
+                    {
+                        model.Model_Name = modelObj.Name;
+                    }
+                    var fabObj = fabricates.FirstOrDefault(x => x.Id == item.Fabricate_Id);
+                    if (fabObj != null)
+                    {
+                        model.Fabricate_Name = fabObj.Name;
+                    }
+                    equipmentsResult.Add(model);
+                }
+
+            }
+
+            return equipmentsResult;
         }
     }
 }
