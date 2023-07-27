@@ -1046,7 +1046,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, string fileName)
+        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters)
         {
             if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {

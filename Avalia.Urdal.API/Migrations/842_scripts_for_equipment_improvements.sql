@@ -258,7 +258,7 @@ GO
 
 
 --Create trigger on OrderEquipment to update Last Visit
-CREATE OR ALTER TRIGGER TRIGGER T_UpdateEquipmentLastVisit_FromOrderEquipment
+CREATE OR ALTER TRIGGER T_UpdateEquipmentLastVisit_FromOrderEquipment
    ON  [dbo].[OrderEquipment]
 AFTER INSERT, UPDATE, DELETE
 AS
