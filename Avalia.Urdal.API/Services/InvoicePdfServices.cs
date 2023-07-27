@@ -502,7 +502,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             totalValues.Mva = calculateMVA;
-            totalValues.DG = Math.Round(((totalValues.DB * 100) / (totalValues.Sum)), 2, MidpointRounding.AwayFromZero);
+            totalValues.DG = Math.Round(((totalValues.DB * 100) / (totalValues.Sum > 0 ? totalValues.Sum : 1)), 2, MidpointRounding.AwayFromZero);
             var grandTotal = Math.Round(totalValues.Sum + totalValues.Mva, 2, MidpointRounding.AwayFromZero);
 
             decimal totalSumRoundedValue = Math.Round(grandTotal, MidpointRounding.AwayFromZero);
