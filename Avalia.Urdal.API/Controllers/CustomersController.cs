@@ -271,6 +271,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@order", sortOrder);
 
             parameters.Add("@contacttype", paginationRequest.ContactType);
+            parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
 
             customerPaginationResult.items = await dBProcedureRepository.PaginateCustomers(parameters);
