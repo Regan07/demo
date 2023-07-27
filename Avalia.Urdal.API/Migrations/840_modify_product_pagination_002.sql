@@ -102,7 +102,7 @@ BEGIN
 	  ProductSupplier.SupplierPrice,
 	  ProductSupplier.Id as ProductSupplierId
 	  FROM Product
-	  LEFT JOIN ProductGroup on ProductGroup.Id = Product.Group_Id
+	  LEFT JOIN ProductGroup on ProductGroup.Id = Product.Group_Id AND ProductGroup.IsActive = 1
 	  LEFT JOIN ProductSupplier ON ProductSupplier.Id = ((Select TOP(1) ProductSupplier.Id FROM ProductSupplier WHERE ProductSupplier.ProductId = Product.Id Order By ProductSupplier.IsMain desc))
 	  LEFT JOIN Customer as Supplier ON ProductSupplier.SupplierId = Supplier.Id
 			' + @CommonSearchQuery + '

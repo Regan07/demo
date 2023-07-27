@@ -527,8 +527,7 @@ BEGIN
                 Building_City,
                 FollowUp,
                 AvailableForRental,
-                EquipmentInspectionStatus,
-                100015 as Total
+                EquipmentInspectionStatus
             FROM Records
             WHERE
             ((@fromdate = '1950-01-01 00:00:00' AND  @tilldate = '9999-01-01 00:00:00') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))

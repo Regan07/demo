@@ -131,8 +131,8 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<TripletexSetting> getTripletexConfiguration()
         {
-            var tripletexConfigurations = await _tripletexSettingRepository.GetAll();
-            return tripletexConfigurations.FirstOrDefault();
+            var tripletexConfiguration = await _tripletexSettingRepository.GetSingle(x => x.Id != 0);
+            return tripletexConfiguration;
         }
 
         private async Task<string> returnSessionToken()
@@ -1197,7 +1197,7 @@ namespace Avalia.Urdal.API.Services
             if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
             {
                 TripletexProductSyncResult result = new TripletexProductSyncResult();
-                result.Product = new TripletexEntity() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url };
+                result.Product = new TripletexProductWithElNumberOnly() { id = tripleTexResponseObj.value.id, url = tripleTexResponseObj.value.url, elNumber = tripleTexResponseObj.value.elNumber };
 
                 if (product.Supplier_Id != null)
                 {
@@ -1247,6 +1247,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             product.Tripletex_Id = tripletexResult.Product.id.ToString();
                             product.Tripletex_Url = tripletexResult.Product.url;
+                            product.Tripletex_ElNumber = tripletexResult.Product.elNumber;
                         }
                         if (tripletexResult.Supplier != null)
                         {
@@ -1263,7 +1264,6 @@ namespace Avalia.Urdal.API.Services
                     _logger.LogError($"Product Bulk Sync : {product.Number}-{product.Name}, ERROR: {ex.ToString()}");
                 }
             }
-
         }
 
         public async Task BulkSyncCustomersAndContactsToTripletex()
