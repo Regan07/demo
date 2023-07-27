@@ -803,6 +803,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     product.Tripletex_Id = newTripletexProductId.Product.id.ToString();
                     product.Tripletex_Url = newTripletexProductId.Product.url;
+                    product.Tripletex_ElNumber = newTripletexProductId.Product.elNumber;
                     if (newTripletexProductId.Supplier != null)
                     {
                         product.Tripletex_Supplier_Id = newTripletexProductId.Supplier.id.ToString();
@@ -896,6 +897,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     product.Tripletex_Id = tripletexProductObj.Product.id.ToString();
                     product.Tripletex_Url = tripletexProductObj.Product.url;
+                    product.Tripletex_ElNumber = tripletexProductObj.Product.elNumber;
                     if (tripletexProductObj.Supplier != null)
                     {
                         product.Tripletex_Supplier_Id = tripletexProductObj.Supplier.id.ToString();

@@ -96,7 +96,14 @@ BEGIN
 				AND (StatusFilter IN (SELECT * FROM [dbo].SplitString(@status, '','')))  
 	'
 
-	SET @SqlQuery = N'SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM ( SELECT
+	SET @SqlQuery = N'
+			Select *, 
+			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id) AS Total_Ex_Vat,
+			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id) AS Total_Incl_Vat 
+			FROM 
+				(SELECT * FROM 
+					(SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
+						(SELECT
             [Order].Id,
             [Order].Number,
             [Order].Name,
@@ -120,8 +127,8 @@ BEGIN
 			[Order].Tasks_Performed,
 			[Order].Participant,
 			(Select TOP(1) [User].Initial FROM [User] WHERE [User].Id IN (Select * FROM SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), '','')) FOR JSON AUTO) AS Participant_Name,
-			[Order].OrderTotalExVat AS Total_Ex_Vat,
-			[Order].OrderTotalIncVat AS Total_Incl_Vat,
+			--[Order].OrderTotalExVat AS Total_Ex_Vat,
+			--[Order].OrderTotalIncVat AS Total_Incl_Vat,
             [Order].Status,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
@@ -163,7 +170,8 @@ BEGIN
 			
 			) AS OrderRecords --just adding some content here
 			WHERE '+ @CommonSearchQuery_2 + N') AS OrderRecords_2
-			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset))AS OrderRecords_3
+			ORDER BY RowNum
 			'
 
 	EXEC sp_executesql @SqlQuery, 

@@ -4949,6 +4949,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Operation_Type { get; set; }
         public virtual int? ProdDisplayWorkColumn { get; set; }
         public virtual int? EarningGroupId { get; set; }
+        public virtual string Tripletex_ElNumber { get; set; }
     }
 
     /// <summary>
