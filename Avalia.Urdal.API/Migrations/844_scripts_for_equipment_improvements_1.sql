@@ -1,37 +1,122 @@
 ﻿--queries adding for equipment pagination improvement:
 
 
-CREATE INDEX idx_equipment_fabricateid ON Equipment (Fabricate_Id);
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_equipment_fabricateid' AND object_id = OBJECT_ID('Equipment'))
+BEGIN
+    CREATE INDEX idx_equipment_fabricateid ON Equipment (Fabricate_Id);
+    PRINT 'Index idx_equipment_fabricateid created successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Index idx_equipment_fabricateid already exists.';
+END
 
-CREATE INDEX idx_equipment_modelid ON Equipment (Model_Id);
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_equipment_modelid' AND object_id = OBJECT_ID('Equipment'))
+BEGIN
+    CREATE INDEX idx_equipment_modelid ON Equipment (Fabricate_Id);
+    PRINT 'Index idx_equipment_modelid created successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Index idx_equipment_modelid already exists.';
+END
 
-CREATE INDEX idx_equipment_customerid ON Equipment (Customer_Id);
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_equipment_customerid' AND object_id = OBJECT_ID('Equipment'))
+BEGIN
+    CREATE INDEX idx_equipment_customerid ON Equipment (Fabricate_Id);
+    PRINT 'Index idx_equipment_customerid created successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Index idx_equipment_customerid already exists.';
+END
 
-CREATE INDEX idx_equipment_categoryid ON Equipment (CategoryId);
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_equipment_categoryid' AND object_id = OBJECT_ID('Equipment'))
+BEGIN
+    CREATE INDEX idx_equipment_categoryid ON Equipment (Fabricate_Id);
+    PRINT 'Index idx_equipment_categoryid created successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Index idx_equipment_categoryid already exists.';
+END
 
-CREATE INDEX idx_equipment_refreigerantid ON Equipment (Refrigerant_Id);
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_equipment_refreigerantid' AND object_id = OBJECT_ID('Equipment'))
+BEGIN
+    CREATE INDEX idx_equipment_refreigerantid ON Equipment (Fabricate_Id);
+    PRINT 'Index idx_equipment_refreigerantid created successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Index idx_equipment_refreigerantid already exists.';
+END
 
-CREATE INDEX idx_equipment_typeid ON Equipment (Type_Id);
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_equipment_typeid' AND object_id = OBJECT_ID('Equipment'))
+BEGIN
+    CREATE INDEX idx_equipment_typeid ON Equipment (Fabricate_Id);
+    PRINT 'Index idx_equipment_typeid created successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Index idx_equipment_typeid already exists.';
+END
 
 --Offer
-CREATE INDEX idx_offerequipment_offerid ON OfferEquipment (Offer_Id);
+
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_offerequipment_offerid' AND object_id = OBJECT_ID('OfferEquipment'))
+BEGIN
+    CREATE INDEX idx_offerequipment_offerid ON OfferEquipment (Offer_Id);
+    PRINT 'Index idx_offerequipment_offerid created successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Index idx_offerequipment_offerid already exists.';
+END
 
 --OrderRentalEquipment
-CREATE INDEX idx_orderrentalequipment_equipmentid ON OrderRentalEquipment (EquipmentId);
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'idx_orderrentalequipment_equipmentid' AND object_id = OBJECT_ID('OrderRentalEquipment'))
+BEGIN
+    CREATE INDEX idx_orderrentalequipment_equipmentid ON OrderRentalEquipment (EquipmentId);
+    PRINT 'Index idx_orderrentalequipment_equipmentid created successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Index idx_orderrentalequipment_equipmentid already exists.';
+END
 
+GO
 
 --add new fields in Equipment
-Alter table Equipment
-Add
-	CalculatedLastVisitDate datetime
+
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS 
+               WHERE TABLE_NAME = 'Equipment' AND COLUMN_NAME = 'CalculatedLastVisitDate')
+BEGIN
+    ALTER TABLE Equipment
+    ADD CalculatedLastVisitDate datetime;
+    PRINT 'Column CalculatedLastVisitDate added successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Column CalculatedLastVisitDate already exists.';
+END
 
 GO
 
-Alter table Equipment
-Add
-	CalculatedNextVisitDate datetime
+
+IF NOT EXISTS (SELECT * FROM INFORMATION_SCHEMA.COLUMNS 
+               WHERE TABLE_NAME = 'Equipment' AND COLUMN_NAME = 'CalculatedNextVisitDate')
+BEGIN
+    ALTER TABLE Equipment
+    ADD CalculatedNextVisitDate datetime;
+    PRINT 'Column CalculatedNextVisitDate added successfully.';
+END
+ELSE
+BEGIN
+    PRINT 'Column CalculatedNextVisitDate already exists.';
+END
 
 GO
+
 
 
 --Update date values for newly added fields in all existing equipments
