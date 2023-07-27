@@ -601,7 +601,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Order>> Post(Order obj, int equipment_id, int building_id, string from_module, bool isfromequipmentrental, bool isfrompartialcredit = false)
+        public async Task<ActionResult<Order>> Post(Order obj, 
+                                                    int equipment_id, int building_id, string from_module,
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false)
         {
             var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
@@ -746,11 +748,11 @@ namespace Avalia.Urdal.API.Controllers
             if (newObj.Project_Id > 0)
             {
                 // clone the earnings and discounts from project
-                cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                await cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
             }
             else if (newObj.CustomerId > 0)
             {
-                cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                await cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
             }
 
             //do auto add products
@@ -880,7 +882,7 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
-        private async void cloneEarningAndDiscountsFromProject(int orderId, int projectId)
+        private async Task cloneEarningAndDiscountsFromProject(int orderId, int projectId)
         {
             if (projectId > 0)
             {
@@ -905,7 +907,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async void cloneEarningAndDiscountsFromCustomer(int orderId, int customerId)
+        private async Task cloneEarningAndDiscountsFromCustomer(int orderId, int customerId)
         {
             if (customerId > 0)
             {
@@ -921,8 +923,6 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
         }
-
-
 
         [HttpPost]
         [Route("create_orders_from_equipment")]
@@ -1113,11 +1113,11 @@ namespace Avalia.Urdal.API.Controllers
                     if (newObj.Project_Id > 0)
                     {
                         // clone the earnings and discounts from project
-                        cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                        await cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
                     }
                     else if (newObj.CustomerId > 0)
                     {
-                        cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                        await cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
                     }
 
                     //do auto add products
@@ -1506,11 +1506,11 @@ namespace Avalia.Urdal.API.Controllers
                     if (newObj.Project_Id > 0)
                     {
                         // clone the earnings and discounts from project
-                        cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
+                        await cloneEarningAndDiscountsFromProject(newObj.Id, newObj.Project_Id ?? 0);
                     }
                     else if (newObj.CustomerId > 0)
                     {
-                        cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                        await cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
                     }
 
                     //do auto add products
@@ -1691,10 +1691,10 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
             [FromServices] IDBRepository<ToDo> tasksRepository,
-            int id, Order order, bool isfromequipmentrental)
+            int id, Order order, bool isfromequipmentrental,
+            bool updateSettingIfCustomerChanged)
         {
             var obj = await _dBRepository.GetById(id);
-
             if (obj != null)
             {
                 var hasChecklistOnExisting = obj.ChecklistDefaultId != null && obj.ChecklistDefaultId > 0;
@@ -1889,12 +1889,17 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-
                 //add history
                 await addHistory(newObj);
 
                 if (oldCustomerId != newObj.CustomerId)
                 {
+                    if (updateSettingIfCustomerChanged)
+                    {
+                        var orderEarningAndDiscounts = await _orderEarningAndDiscountRepository.DeleteMultiple(x => x.OrderId == newObj.Id);
+                        await cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
+                    }
+
                     //then need to change customer in all tasks of this order
                     var tasks = await tasksRepository.GetMultiple(x => x.ProjectId != null && x.ProjectId == newObj.Id);
                     if (tasks != null)
@@ -2329,7 +2334,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
         public async Task<ActionResult<bool>> ImportExcel(
-            [FromServices] IAuthServices authServices,
             [FromServices] IOrderServices orderServices)
         {
             var files = Request.Form.Files;

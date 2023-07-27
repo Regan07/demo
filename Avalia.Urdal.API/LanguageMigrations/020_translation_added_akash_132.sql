@@ -1503,3 +1503,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'docum
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'checkOut', N'Check out', N'Check out', N'Check out', N'Check out')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'customerUpdatedWouldYouLikeToUpdateSettingsAsWell')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'customerUpdatedWouldYouLikeToUpdateSettingsAsWell', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?')
+END;
