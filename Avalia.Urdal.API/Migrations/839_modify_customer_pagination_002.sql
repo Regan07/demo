@@ -25,6 +25,7 @@ BEGIN
             AND ((@customerpriority = 0) OR (@customerpriority = Customer.Priority))
             AND (Customer.Name LIKE ''%'' + @search + ''%''
            OR Customer.Email LIKE ''%'' + @search + ''%''
+           OR Customer.Custom_Number LIKE ''%'' + @search + ''%''
            OR Customer.Phone LIKE ''%'' + @search + ''%''
            OR Customer.Website LIKE ''%'' + @search + ''%''
            OR Customer.OrganizationNumber LIKE ''%'' + @search + ''%''
