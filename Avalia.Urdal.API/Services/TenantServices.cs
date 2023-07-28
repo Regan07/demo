@@ -186,7 +186,29 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-             }
+
+                string languageMigrationsPath = Path.Combine(Directory.GetParent(_hostingEnvironment.WebRootPath).FullName, "LanguageMigrations");
+                //do language migration
+                {
+                    EnsureDatabase.For.SqlDatabase(connectionString);
+                    var upgrader =
+                        DeployChanges.To
+                            .SqlDatabase(connectionString)
+                            .WithScriptsFromFileSystem(languageMigrationsPath)
+                            .LogToAutodetectedLog()
+                            .Build();
+                    if (upgrader.IsUpgradeRequired())
+                    {
+                        var result = upgrader.PerformUpgrade();
+                        if (!result.Successful)
+                        {
+                            // _errorTrackerService.LogError(result.Error.Message, "IsUpgradeRequired - Lang", ErrorPriority.Severe);
+                            //check error
+                            //result.Error
+                        }
+                    }
+                }
+            }
             catch(Exception ex)
             {
                 //log the error with tenant infor with _logger
