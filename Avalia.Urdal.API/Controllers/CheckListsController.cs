@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Controllers
             return paginationResult;
         }
 
-        [HttpPost]
+         [HttpPost]
         [Route("module_checklists_paginate_filter")]
         public async Task<ActionResult<PaginationResponse<AllModuleChecklistPagiantionModel>>> ModuleChecklistsPaginateAndFilter(
             [FromServices] IAuthServices authServices,
@@ -255,6 +255,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@status", checklistStatus);
             parameters.Add("@module", paginationRequest.Module);
+            
+            // Module Record Id 
+            parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
 
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
