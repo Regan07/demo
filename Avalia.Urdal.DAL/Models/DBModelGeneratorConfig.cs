@@ -3656,8 +3656,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recepient { get; set; }
         public virtual string SharePointId { get; set; }
         public virtual string AzurePath { get; set; }
-        public virtual string MailId { get; set; }
-        public virtual string MailStatus { get; set; }
     }
 
     /// <summary>
@@ -3903,20 +3901,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual string VisibleColumns { get; set; }
         public virtual string Module { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the SmtpConfiguration table.
-    /// </summary>
-    [Table("SmtpConfigurationSetting", Schema = "dbo")]
-    public partial class SmtpConfigurationSetting
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual bool? UseDefaultConfiguration { get; set; }
-        public virtual string ApiKey { get; set; }
-        public virtual int? WebhookId { get; set; }
     }
 
     /// <summary>
