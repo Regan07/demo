@@ -1323,6 +1323,18 @@ namespace Avalia.Urdal.API.Services
             return kidNumberObject;
         }
 
+        public bool TestFunc(string num)
+        {
+            if(num == "100")
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
         public async Task ReleaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)
         {
             if (invoice != null && invoice.Id != 0)

@@ -124,7 +124,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_invoice_html_contents/{orderId}/{invoiceId}")]
         public async Task<ActionResult<string>> GenerateInvoiceHtmlContents(int orderId, int invoiceId)
         {
-            var result = await _invoicePdfServices.GenerateInvoiceHtmlContent(orderId, invoiceId, null);
+            var result = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoiceId, null);
             return result;
         }
 
@@ -674,7 +674,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, id, null, locale);
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, null, locale);
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
@@ -824,7 +824,7 @@ namespace Avalia.Urdal.API.Controllers
             var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
             var invoiceObj = invoiceAndInvoiceItems.Invoice;
 
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(order_id, 0, invoiceAndInvoiceItems, locale);
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, invoiceAndInvoiceItems, locale);
             string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
 
             string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName, locale);
@@ -984,7 +984,7 @@ namespace Avalia.Urdal.API.Controllers
         }
         private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
         {
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, invoiceObj.Id, null, locale, isReminderInvoice);
+            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, null, locale, isReminderInvoice);
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
 
