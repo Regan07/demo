@@ -120,13 +120,13 @@ namespace Avalia.Urdal.API.Controllers
             return await _invoiceServices.GenerateKidNunmber(invoice_number, customer_id);
         }
 
-        [HttpGet]
-        [Route("get_invoice_html_contents/{orderId}/{invoiceId}")]
-        public async Task<ActionResult<string>> GenerateInvoiceHtmlContents(int orderId, int invoiceId)
-        {
-            var result = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoiceId, null);
-            return result;
-        }
+        //[HttpGet]
+        //[Route("get_invoice_html_contents/{orderId}/{invoiceId}")]
+        //public async Task<ActionResult<string>> GenerateInvoiceHtmlContents(int orderId, int invoiceId)
+        //{
+        //    var result = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoiceId, null);
+        //    return result;
+        //}
 
         [HttpPost]
         public async Task<ActionResult<Invoice>> Post(Invoice obj)

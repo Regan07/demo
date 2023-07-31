@@ -369,7 +369,7 @@ namespace Avalia.Urdal.API.Services
                 System.IO.File.Delete(filePath);
             }
 
-            string htmlContent = CommonHelper.Base64Decode(content);
+            string htmlContent = content;
             PdfConvert pdfConvert = new PdfConvert();
             string invoiceTemplateHeaderFileName = "PdfHeaderTemplate.txt";
             if (Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_TRUCKTECH || Invoice_Pdf_Template_File_Id == Constants.INVOICE_PDF_TEMPLATE_DF_RENTAL) //3-trucktech template // invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && 
@@ -1023,7 +1023,7 @@ namespace Avalia.Urdal.API.Services
                   </div>
                 </body>
                 </html>";
-                return CommonHelper.Base64Encode(content);
+                return content;
             }
             catch (Exception e)
             {
@@ -1388,7 +1388,7 @@ namespace Avalia.Urdal.API.Services
                       </body>
                     </html>";
 
-                return CommonHelper.Base64Encode(content);
+                return content;
             }
             catch (Exception e)
             {
@@ -1743,7 +1743,7 @@ namespace Avalia.Urdal.API.Services
                       </body>
                     </html>";
 
-                return CommonHelper.Base64Encode(content);
+                return content;
             }
             catch (Exception e)
             {
@@ -2123,7 +2123,7 @@ namespace Avalia.Urdal.API.Services
                         </div>
                     </body>
                     </html>";
-            return CommonHelper.Base64Encode(content);
+            return content;
         }
         #endregion
 
