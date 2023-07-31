@@ -414,6 +414,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<SystemCustomization>, DBRepository<SystemCustomization>>();
             services.AddScoped<IPDOData<SystemCustomization>, PDOData<SystemCustomization>>();
 
+            // SmtpConfigurationSetting
+            services.AddScoped<IDBRepository<SmtpConfigurationSetting>, DBRepository<SmtpConfigurationSetting>>();
+            services.AddScoped<IPDOData<SmtpConfigurationSetting>, PDOData<SmtpConfigurationSetting>>();
+
             //NotificationsQueueEmail & HostedService services
             services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
             services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
