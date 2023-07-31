@@ -134,6 +134,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICalendarServices, CalendarServices>();
 
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
+            services.AddScoped<ILeadService, LeadService>();
         }
     }
 }

@@ -15,8 +15,10 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Threading.Tasks;
 
@@ -87,6 +89,62 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpPost]
+        [Route("add_history")]
+        public async Task<ActionResult<bool>> AddHistory(AddHistoryForLead obj)
+        {
+            if (obj != null)
+            {
+                await addHistoryWithCommnets(obj);
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
+        [Route("export")]
+        public async Task<ActionResult<string>> Export([FromServices] ILeadService leadService, MultipleIntIds ids)
+        {
+            string filePath = await leadService.ExportLeads(ids.ids);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost, DisableRequestSizeLimit]
+        [Route("import_from_excel")]
+        public async Task<ActionResult<bool>> ImportExcel([FromServices] ILeadService leadService)
+        {
+            var files = Request.Form.Files;
+            if (files != null && files.Count > 0)
+            {
+                for (int i = 0; i < files.Count; i++)
+                {
+                    var file = files[i];
+                    string storagePath = CommonHelper.GetTempFolderPath();
+                    if (!Directory.Exists(storagePath))
+                    {
+                        Directory.CreateDirectory(storagePath);
+                    }
+                    if (file.Length > 0)
+                    {
+                        string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
+                        string newFileName = Guid.NewGuid() + Path.GetExtension(fileName);
+                        string fullPath = Path.Combine(storagePath, newFileName);
+                        using (var stream = new FileStream(fullPath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        await leadService.ImportLeads(fullPath);
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("Import file is missing!");
+            }
+            return true;
+        }
+
         [HttpGet("get_history/{id}")]
         public async Task<ActionResult<List<LeadHistoryWrapper>>> GetHistoryForLead(int id,
             [FromServices] IDBRepository<LeadHistory> _leadHistoryRepo,
@@ -127,17 +185,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost("is_customer_exists/{id}")]
         public async Task<ActionResult<bool>> IsCustomerExists(int id, CustomerExistsModel model)
         {
-            bool customerExists = await IsOrgNumberExists(id, model.OrganizationNumber) || await IsCustomerNameExists(id, model.Name);
+            bool customerExists = await IsCustomerNameExists(id, model.Name);
             return customerExists;
-        }
-
-        private async Task<bool> IsOrgNumberExists(int id, string orgNo)
-        {
-            if (string.IsNullOrEmpty(orgNo)) return false;
-
-            var doeCustomerHaveOrgNumber = await _customerManipulations.GetSingle(x => x.Id != id && x.OrganizationNumber == orgNo);
-            var doesLeadHaveOrgNumber = await _commonManipulations.GetSingle(x => x.Id != id &&  x.OrganizationNumber == orgNo);
-            return (doeCustomerHaveOrgNumber != null || doesLeadHaveOrgNumber != null);
         }
 
         private async Task<bool> IsCustomerNameExists(int id, string name)
@@ -171,7 +220,7 @@ namespace Avalia.Urdal.API.Controllers
                 customer.Address = leadObj.Address;
                 customer.PostCode = leadObj.PostCode;
                 customer.City = leadObj.City;
-                customer.Contact_Id = leadObj.Contact_Id;
+                //customer.Contact_Id = leadObj.Contact_Id;
                 customer.OrganizationNumber = leadObj.OrganizationNumber;
                 customer.ResponsibleId = leadObj.Responsible;
                 customer.IsActive = true;
@@ -412,10 +461,23 @@ namespace Avalia.Urdal.API.Controllers
                 leadHistory.OldStatus = obj.Status;
                 leadHistory.NewStatus = newObj.Status;
                 leadHistory.CreatedOn = DateTime.Now;
+                leadHistory.Comments = "Updated!";
                 leadHistory.CreatedBy = _authServices.GetUserId();
                 await _leadHistoryRepo.Add(leadHistory);
             }
             return true;
+        }
+
+        private async Task addHistoryWithCommnets(AddHistoryForLead obj)
+        {
+            LeadHistory leadHistory = new LeadHistory();
+            leadHistory.LeadId = obj.LeadId;
+            leadHistory.Comments = obj.Comments;
+            leadHistory.Content = obj.Content;
+            leadHistory.Type = obj.Type;
+            leadHistory.CreatedOn = DateTime.Now;
+            leadHistory.CreatedBy = _authServices.GetUserId();
+            await _leadHistoryRepo.Add(leadHistory);
         }
 
         private bool isStatusChanged<T>(T model1, T model2)

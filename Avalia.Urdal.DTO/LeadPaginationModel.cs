@@ -39,6 +39,7 @@ namespace Avalia.Urdal.DTO
         public int? NextAppointmentId { get; set; }
         public string NextAppointmentName { get; set; }
         public DateTime? NextAppointmentStartDate { get; set; }
+        public DateTime? NextVisitDate { get; set; }
         public string NextAppointmentStartAt { get; set; }
         public string NextAppointmentEndAt { get; set; }
         public bool IsAppointmentToday { get; set; }

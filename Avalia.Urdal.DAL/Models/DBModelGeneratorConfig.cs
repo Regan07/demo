@@ -625,6 +625,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Cordel_Id { get; set; }
         public virtual string RentalInvoicePeriod { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
+        public virtual int? IntervalVisit { get; set; }
     }
 
     /// <summary>
@@ -5209,11 +5210,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IndustryCode { get; set; }
         public virtual string IndustryText { get; set; }
         public virtual string Description { get; set; }
-        public virtual int? Contact_Id { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
+        public virtual int? IntervalVisit { get; set; }
     }
 
     /// <summary>
@@ -5229,6 +5230,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OldStatus { get; set; }
         public virtual int? NewStatus { get; set; }
         public virtual string Comments { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string Content { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
@@ -5273,6 +5276,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int? LeadId { get; set; }
         public virtual int? CustomerId { get; set; }
+        public virtual int? AppointmentId { get; set; }
         public virtual DateTime? Date { get; set; }
         public virtual string Content { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
@@ -5322,6 +5326,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
     }
-    
+
+    /// <summary>
+    /// A class which represents the MailTemplate table.
+    /// </summary>
+    [Table("MailTemplate", Schema = "dbo")]
+    public partial class MailTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string Body { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
 }
 
