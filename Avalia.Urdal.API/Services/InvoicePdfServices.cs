@@ -1352,8 +1352,8 @@ namespace Avalia.Urdal.API.Services
                                 <thead class='table-custom-grey1'>
                                   <tr>
                                     <th class=''>" + translation.vatRate + @"</th>
-                                    <th class=''>" + translation.basis + @"</th>
-                                    <th class=''>" + translation.mva + @"</th>
+                                    <th class='text-right'>" + translation.basis + @"</th>
+                                    <th class='text-right'>" + translation.mva + @"</th>
                                   </tr>
                                 </thead>
                                 <tbody>" 
@@ -1707,8 +1707,8 @@ namespace Avalia.Urdal.API.Services
                                 <thead class='table-custom-grey1'>
                                   <tr>
                                     <th class=''>" + translation.vatRate + @"</th>
-                                    <th class=''>" + translation.basis + @"</th>
-                                    <th class=''>" + translation.mva + @"</th>
+                                    <th class='text-right'>" + translation.basis + @"</th>
+                                    <th class='text-right'>" + translation.mva + @"</th>
                                   </tr>
                                 </thead>
                                 <tbody>"
