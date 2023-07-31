@@ -779,9 +779,9 @@ namespace Avalia.Urdal.API.Services
                 if (payload.OrderCustomerObjData == null) payload.OrderCustomerObjData = new Customer();
 
                 decimal sumExVat = payload.TotalValues.Sum;
-                sumExVat = CommonHelper.Truncate(sumExVat, 2);
+                sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
                 decimal sumMva = payload.TotalValues.Mva;
-                sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+                sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
                 decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
@@ -1119,8 +1119,8 @@ namespace Avalia.Urdal.API.Services
 
                     }
 
-                    totalSumOfMVA = CommonHelper.Truncate((decimal)totalSumOfMVA, 2);
-                    totalSumOfSumExVat = CommonHelper.Truncate((decimal)totalSumOfSumExVat, 2);
+                    totalSumOfMVA = Math.Round(totalSumOfMVA, 2, MidpointRounding.AwayFromZero);
+                    totalSumOfSumExVat = Math.Round(totalSumOfSumExVat, 2, MidpointRounding.AwayFromZero);
                     vatContent += "<tr>";
                     vatContent += $"<td>{vat}%</td>";
                     vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfSumExVat, true)}</td>";
@@ -1135,9 +1135,9 @@ namespace Avalia.Urdal.API.Services
                 if (payload.InvoiceEquipmentModel == null) payload.InvoiceEquipmentModel = new InvoiceEquipmentModel();
 
                 decimal sumExVat = payload.TotalValues.Sum;
-                sumExVat = CommonHelper.Truncate(sumExVat, 2);
+                sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
                 decimal sumMva = payload.TotalValues.Mva;
-                sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+                sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
                 decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
@@ -1470,8 +1470,8 @@ namespace Avalia.Urdal.API.Services
 
                     }
 
-                    totalSumOfMVA = CommonHelper.Truncate((decimal)totalSumOfMVA, 2);
-                    totalSumOfSumExVat = CommonHelper.Truncate((decimal)totalSumOfSumExVat, 2);
+                    totalSumOfMVA = Math.Round(totalSumOfMVA, 2, MidpointRounding.AwayFromZero);
+                    totalSumOfSumExVat = Math.Round(totalSumOfSumExVat, 2, MidpointRounding.AwayFromZero);
                     vatContent += "<tr>";
                     vatContent += $"<td>{vat}%</td>";
                     vatContent += $"<td class='text-right'>{CommonHelper.FormatNumberToNorwegianFormat(totalSumOfSumExVat, true)}</td>";
@@ -1486,9 +1486,9 @@ namespace Avalia.Urdal.API.Services
                 if (payload.InvoiceEquipmentModel == null) payload.InvoiceEquipmentModel = new InvoiceEquipmentModel();
 
                 decimal sumExVat = payload.TotalValues.Sum;
-                sumExVat = CommonHelper.Truncate(sumExVat, 2);
+                sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
                 decimal sumMva = payload.TotalValues.Mva;
-                sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+                sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
                 decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
@@ -1806,9 +1806,9 @@ namespace Avalia.Urdal.API.Services
             if (payload.CommonSettingObjData == null) payload.CommonSettingObjData = new CommonSetting();
             if (payload.ProjectObjData == null) payload.ProjectObjData = new ProjectSimplifiedModel();
             decimal sumExVat = payload.TotalValues.Sum;
-            sumExVat = CommonHelper.Truncate(sumExVat, 2);
+            sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
             decimal sumMva = payload.TotalValues.Mva;
-            sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+            sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
             decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);

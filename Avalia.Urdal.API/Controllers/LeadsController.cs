@@ -28,15 +28,18 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class LeadsController : Controller
     {
+        private readonly IDBRepository<Customer> _customerManipulations;
         private readonly IDBRepository<Lead> _commonManipulations;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly IAuthServices _authServices;
 
         public LeadsController(IDBRepository<Lead> commonManipulations,
             IDBRepository<LeadHistory> leadHistoryRepo,
+            IDBRepository<Customer> customerManipulations,
             IAuthServices authServices)
         {
             _commonManipulations = commonManipulations;
+            _customerManipulations = customerManipulations;
             _leadHistoryRepo = leadHistoryRepo;
             _authServices = authServices;
         }
@@ -121,15 +124,29 @@ namespace Avalia.Urdal.API.Controllers
             return new List<LeadHistoryWrapper>();
         }
 
-        [HttpGet("has_orgnization_number/{number}")]
-        public async Task<ActionResult<bool>> IsOrgNumberExists(string number,
-            [FromServices] IDBRepository<Customer> _customerRepo)
+        [HttpPost("is_customer_exists/{id}")]
+        public async Task<ActionResult<bool>> IsCustomerExists(int id, CustomerExistsModel model)
         {
-            if (string.IsNullOrEmpty(number)) return false;
+            bool customerExists = await IsOrgNumberExists(id, model.OrganizationNumber) || await IsCustomerNameExists(id, model.Name);
+            return customerExists;
+        }
 
-            var doeCustomerHaveOrgNumber = await _customerRepo.GetSingle(x => x.OrganizationNumber == number);
-            var doesLeadHaveOrgNumber = await _commonManipulations.GetSingle(x => x.OrganizationNumber == number);
-            return doeCustomerHaveOrgNumber != null && doesLeadHaveOrgNumber != null;
+        private async Task<bool> IsOrgNumberExists(int id, string orgNo)
+        {
+            if (string.IsNullOrEmpty(orgNo)) return false;
+
+            var doeCustomerHaveOrgNumber = await _customerManipulations.GetSingle(x => x.Id != id && x.OrganizationNumber == orgNo);
+            var doesLeadHaveOrgNumber = await _commonManipulations.GetSingle(x => x.Id != id &&  x.OrganizationNumber == orgNo);
+            return (doeCustomerHaveOrgNumber != null || doesLeadHaveOrgNumber != null);
+        }
+
+        private async Task<bool> IsCustomerNameExists(int id, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+
+            var doesCustomerHaveSamename = await _customerManipulations.GetSingle(x => x.Id != id && x.Name == name);
+            var doesLeadHaveSamename = await _commonManipulations.GetSingle(x => x.Id != id && x.Name == name);
+            return (doesCustomerHaveSamename != null || doesLeadHaveSamename != null);
         }
 
         [HttpPost]

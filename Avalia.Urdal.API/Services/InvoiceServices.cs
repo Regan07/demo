@@ -308,7 +308,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 invoice.Type = totalSum >= 0 ? Constants.INVOICE_TYPE_INVOICE : Constants.INVOICE_TYPE_CREDITNOTE;//define whether it is an invoice or creditnote
 
-                decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+                decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
                 invoice = await _invoiceRepository.Update(invoice);
 
@@ -625,7 +625,7 @@ namespace Avalia.Urdal.API.Services
                 mva = mva + (sumExtVatValue * vatVal / 100);
             }
 
-            decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+            decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
             invoice.Grand_Total = grandTotal;
 
             result.Invoice = invoice;
@@ -1046,7 +1046,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, string fileName)
+        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters)
         {
             if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
@@ -1646,7 +1646,7 @@ namespace Avalia.Urdal.API.Services
                 decimal totalSum = sumExtVatVal;
                 decimal mva = (sumExtVatVal * vatVal / 100);
 
-                decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+                decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
                 invoice = await _invoiceRepository.Update(invoice);
             }

@@ -195,13 +195,12 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Invoice>> Put(
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<Order> _ordersRepository,
-            int id, [FromBody] Dictionary<string, object> parameters,
-            string fileName)
+            int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters, fileName);
+                return await _invoiceServices.PerformInvoicePUTMethod(obj, parameters);
             }
             else
             {
@@ -286,7 +285,7 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add(nameof(Invoice.Rounding_Value).ToLower(), totalValues.Rounding_Value);
                 parameters.Add(nameof(Invoice.DG_Percentage).ToLower(), totalValues.DG_Percentage);
                 parameters.Add(nameof(Invoice.DG_Sum).ToLower(), totalValues.DB);
-                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters, null);
+                invoice = await _invoiceServices.PerformInvoicePUTMethod(invoice, parameters);
 
                 InvoiceItemBulkSave itemBulkSave = new InvoiceItemBulkSave();
                 itemBulkSave.Items = invoiceItems.ToList();

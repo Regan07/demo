@@ -168,7 +168,7 @@ Update Equipment SET CalculatedNextVisitDate = (Case
 GO
 
 --Create trigger on Inspection to Update next Visit
-CREATE TRIGGER T_UpdateEquipmentNextVisit
+CREATE OR ALTER TRIGGER T_UpdateEquipmentNextVisit
 ON [Inspection]
 AFTER INSERT, UPDATE, DELETE
 AS
@@ -213,7 +213,7 @@ GO
 
 
 --Create trigger on Inspection to update Last Visit
-CREATE TRIGGER [dbo].[T_UpdateEquipmentLastVisit]
+CREATE OR ALTER TRIGGER [dbo].[T_UpdateEquipmentLastVisit]
 ON [dbo].[Inspection]
 AFTER INSERT, UPDATE, DELETE
 AS
@@ -258,7 +258,7 @@ GO
 
 
 --Create trigger on OrderEquipment to update Last Visit
-CREATE TRIGGER T_UpdateEquipmentLastVisit_FromOrderEquipment
+CREATE OR ALTER TRIGGER T_UpdateEquipmentLastVisit_FromOrderEquipment
    ON  [dbo].[OrderEquipment]
 AFTER INSERT, UPDATE, DELETE
 AS
@@ -306,7 +306,7 @@ GO
 
 
 --Create trigger on OrderEquipment to Update Next visit
-CREATE TRIGGER T_UpdateEquipmentNextVisit_FromOrderEquipment
+CREATE OR ALTER TRIGGER T_UpdateEquipmentNextVisit_FromOrderEquipment
    ON  [dbo].[OrderEquipment]
 AFTER INSERT, UPDATE, DELETE
 AS
@@ -354,7 +354,7 @@ GO
 
 
 --Create trigger on Order to Update next visit
-CREATE TRIGGER T_UpdateEquipmentNextVisit_FromOrder
+CREATE OR ALTER TRIGGER T_UpdateEquipmentNextVisit_FromOrder
    ON  [dbo].[Order]
 AFTER INSERT, UPDATE, DELETE
 AS
@@ -402,7 +402,7 @@ ALTER TABLE [dbo].[Order] ENABLE TRIGGER [T_UpdateEquipmentNextVisit_FromOrder]
 GO
 
 --Create trigger on Order to update Last Visit
-CREATE TRIGGER T_UpdateEquipmentLastVisit_FromOrder
+CREATE OR ALTER TRIGGER T_UpdateEquipmentLastVisit_FromOrder
    ON  [dbo].[Order]
 AFTER INSERT, UPDATE, DELETE
 AS

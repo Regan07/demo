@@ -1084,6 +1084,17 @@ namespace Avalia.Urdal.DAL
                 return result.ToList();
             }
         }
+
+        public async Task<IEnumerable<AllModuleChecklistPagiantionModel>> PaginateModuleChecklists(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<AllModuleChecklistPagiantionModel>("P_PaginateModuleChecklists", parameters, commandType: CommandType.StoredProcedure);
+                return result.ToList();
+            }
+        }
+
         #endregion
     }
 }

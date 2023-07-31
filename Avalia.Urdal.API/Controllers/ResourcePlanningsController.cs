@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<CalendarView>> GetView(
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<User> usersRepository,
+            [FromServices] IDBRepository<Project> projectRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<Lead> leadRepository,
             ResourcePlanningFilter filter)
@@ -92,6 +93,16 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
+
+            // Select the customers from the orders!
+            IEnumerable<int> orderCustomerIds = allOrders.Select(x => x.CustomerId).ToList();
+            if (orderCustomerIds == null) orderCustomerIds = new List<int>();
+            var orderCustomers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => orderCustomerIds.Contains(x.Id));
+
+            // Select the projects from the orders!
+            IEnumerable<int> orderProjectIds = allOrders.Where(x => x.Project_Id != 0).Select(x => x.Project_Id ?? 0).ToList();
+            if (orderProjectIds == null) orderProjectIds = new List<int>();
+            var orderProjects = await projectRepository.GetMultipleWithProjection<DTO_ProjectSimplifiedModelWithName>(x => orderProjectIds.Contains(x.Id));
 
             var allPlans = await _dBRepository.GetAll();
             var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithColor>();
@@ -186,7 +197,7 @@ namespace Avalia.Urdal.API.Controllers
                     if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
                     {
                         //it occurs on selected dates
-                        var viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses);
+                        var viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
                         if (viewModels != null && viewModels.Count > 0)
                         {
                             resourcePlanningViewModels.AddRange(viewModels);
@@ -195,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
                     else
                     {
                         //it occurs on all dates
-                        var viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses);
+                        var viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
                         if (viewModels != null && viewModels.Count > 0)
                         {
                             resourcePlanningViewModels.AddRange(viewModels);
@@ -212,7 +223,7 @@ namespace Avalia.Urdal.API.Controllers
                 var customerIds = allAppointments.Select(x => x.CustomerId);
                 var leadIds = allAppointments.Select(x => x.LeadId);
                 var leads = await leadRepository.GetMultiple(x => leadIds.Contains(x.Id));
-                var customers = await _customersRepository.GetMultiple(x => customerIds.Contains(x.Id));
+                var customers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
 
                 // Add events for appointments based on the responsbile
                 foreach (var appointment in allAppointments)
@@ -231,7 +242,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         Lead leadObj = leads.FirstOrDefault(x => x.Id == appointment.LeadId);
-                        Customer customerObj = customers.FirstOrDefault(x => x.Id == appointment.CustomerId);
+                        DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == appointment.CustomerId);
 
                         foreach (var user in employees)
                         {
@@ -433,7 +444,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         private async Task<List<ResourcePlanningViewModel>> constructForEveryDayOccurance(Order order, List<DTO_UserSimplefiedModelWithColor> users,
-            List<DateTime> allDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses)
+            List<DateTime> allDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
+            IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers,
+            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             foreach (var item in allDates)
@@ -511,6 +524,20 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.Responsible_id = order.Responsible_Id ?? default(int);
                         viewModel.Participant = order.Participant;
 
+                        viewModel.CustomerId = order.CustomerId;
+                        var customerObj = orderCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
+                        if (customerObj != null)
+                        {
+                            viewModel.CustomerName = customerObj.Name;
+                        }
+
+                        viewModel.ProjectId = order.Project_Id ?? 0;
+                        var projectObj = orderProjects.FirstOrDefault(x => x.Id == order.Project_Id);
+                        if (projectObj != null)
+                        {
+                            viewModel.ProjectName = projectObj.Name;
+                        }
+
                         resourcePlanningViewModels.Add(viewModel);
                     }
                 }
@@ -531,7 +558,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         private async Task<List<ResourcePlanningViewModel>> constructForSelectedDayOccurance(Order order, List<DTO_UserSimplefiedModelWithColor> users,
-            IEnumerable<OrderPlan> allPlannedDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses)
+            IEnumerable<OrderPlan> allPlannedDates, IEnumerable<ResourcePlanning> allResourcePlannings, IEnumerable<OrderType> allOrderTyes, IEnumerable<CustomerAddress> allCustomerAddresses,
+            IEnumerable<DTO_CustomerSimplifiedModel> orderCustomers,
+            IEnumerable<DTO_ProjectSimplifiedModelWithName> orderProjects)
         {
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             var currentOrderPlannedDates = allPlannedDates.Where(x => x.OrderId == order.Id);
@@ -578,6 +607,20 @@ namespace Avalia.Urdal.API.Controllers
                     viewModel.Participant = order.Participant;
                     viewModel.Projectlead_Id = order.ProjectLead_Id ?? 0;
                     viewModel.Status = order.Status ?? 0;
+
+                    viewModel.CustomerId = order.CustomerId;
+                    var customerObj = orderCustomers.FirstOrDefault(x => x.Id == order.CustomerId);
+                    if (customerObj != null)
+                    {
+                        viewModel.CustomerName = customerObj.Name;
+                    }
+
+                    viewModel.ProjectId = order.Project_Id ?? 0;
+                    var projectObj = orderProjects.FirstOrDefault(x => x.Id == order.Project_Id);
+                    if (projectObj != null)
+                    {
+                        viewModel.ProjectName = projectObj.Name;
+                    }
 
                     viewModel.Address = order.Address;
                     if (order.ProjectAddressId != null && order.ProjectAddressId > 0)

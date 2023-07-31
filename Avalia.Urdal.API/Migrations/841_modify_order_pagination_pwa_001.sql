@@ -226,7 +226,7 @@ BEGIN
 		IIF(@responsibleid = '', 0, [Order].Responsible_Id) AS ResponsibleFilter,
 		IIF(@status = '', 0, [Order].Status) AS StatusFilter
 		FROM [Order]
-		RIGHT JOIN #IdsArrayForOrder ON (@ids = '''' OR #IdsArrayForOrder.id = [Order].Id)
+		RIGHT JOIN #IdsArrayForOrder ON (@ids = '' OR #IdsArrayForOrder.id = [Order].Id)
 		--LEFT JOIN 
 		--	[dbo].Equipment 
 		--ON 

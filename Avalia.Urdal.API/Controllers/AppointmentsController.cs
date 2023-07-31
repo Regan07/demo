@@ -100,7 +100,6 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _commonManipulations.Add(obj);
             // Call Appointment created event!
             await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_CREATED);
-
             if (!string.IsNullOrEmpty(newObj.Reminder))
             {
 

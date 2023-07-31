@@ -15,7 +15,7 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-        public static decimal Truncate(decimal d, byte decimals)
+        /*public static decimal Truncate(decimal d, byte decimals)
         {
             decimal r = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
             if (d > 0 && r > d)
@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Helpers
                 return r + new decimal(1, 0, 0, false, decimals);
             }
             return r;
-        }
+        }*/
 
         public static string ToHashHmac(string key, string message)
         {
