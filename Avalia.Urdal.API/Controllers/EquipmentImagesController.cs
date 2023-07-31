@@ -33,24 +33,24 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<EquipmentImage> _equipmentImageRepository;
         private readonly IAuthServices _authServices;
-        private readonly IErrorTrackerService _errorTrackerService;
         private readonly IConfiguration _configuration;
         private readonly IDBProcedureRepository _dBProcedureRepository;
+        private readonly ILoggerManager _logger;
 
         private int userId = 0;
         public EquipmentImagesController(
                 IDBProcedureRepository dBProcedureRepository,
-                IErrorTrackerService errorTrackerService,
                 IDBRepository<EquipmentImage> equipmentImageRepository,
                 IAuthServices authServices,
-                IConfiguration configuration)
+                IConfiguration configuration,
+                ILoggerManager logger)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _equipmentImageRepository = equipmentImageRepository;
             _authServices = authServices;
-            _errorTrackerService = errorTrackerService;
             userId = _authServices.GetUserId();
             _configuration = configuration;
+            _logger = logger;
         }
         [HttpGet]
         public async Task<IEnumerable<EquipmentImage>> Get()
@@ -265,7 +265,7 @@ namespace Avalia.Urdal.API.Controllers
                                 }
                                 catch (Exception ex)
                                 {
-                                    _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
+                                    _logger.LogError($"At image upload: {ex.ToString}");
                                     _result = false;
                                 }
                             }
@@ -276,7 +276,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             catch (Exception ex)
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at upload image ", ErrorPriority.Severe);
                 throw;
             }
         }
@@ -285,25 +284,16 @@ namespace Avalia.Urdal.API.Controllers
         [Route("rotateimage")]
         public async Task<ActionResult<bool>> RotateImage(BaseModel request)
         {
-            try
+            bool _result = false;
+            var ordImage = await _equipmentImageRepository.GetById(request.id);
+            if (ordImage != null)
             {
-                bool _result = false;
-                var ordImage = await _equipmentImageRepository.GetById(request.id);
-                if (ordImage != null)
-                {
-                    var rootDirectory = _configuration["FilesStorageLocation"];
-                    var targetPath = Path.Join(rootDirectory, ordImage.File_Path);
-                    _result = ModuleImagesHelper.RotateImage(targetPath);
-                }
-
-                return _result;
-
+                var rootDirectory = _configuration["FilesStorageLocation"];
+                var targetPath = Path.Join(rootDirectory, ordImage.File_Path);
+                _result = ModuleImagesHelper.RotateImage(targetPath);
             }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at RotateImage ", ErrorPriority.Severe);
-                throw;
-            }
+
+            return _result;
         }
 
         [HttpPost, DisableRequestSizeLimit]

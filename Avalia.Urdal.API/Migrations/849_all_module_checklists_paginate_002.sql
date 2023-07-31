@@ -96,7 +96,7 @@ BEGIN
 					0 as Equipment_Id
 					FROM OrderChecklist
 	
-				UNION
+				UNION ALL
 				SELECT 
 					OfferChecklist.Id, 
 					4 as ChecklistModule, 
@@ -120,7 +120,7 @@ BEGIN
 					OfferChecklist.Offer_Id,
 					0 as Equipment_Id
 					FROM OfferChecklist
-				UNION
+				UNION ALL
 
 				SELECT 
 					EquipmentChecklist.Id, 

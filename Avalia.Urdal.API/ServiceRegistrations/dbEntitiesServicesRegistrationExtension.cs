@@ -11,6 +11,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void dbEntitiesServicesRegistration_AppServices(this IServiceCollection services)
         {
+            services.AddScoped<ITenantDbContextService, TenantDbContextService>();
 
             //Admin DB entities
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
@@ -415,8 +416,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPDOData<SystemCustomization>, PDOData<SystemCustomization>>();
 
             //NotificationsQueueEmail & HostedService services
-            services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
-            services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
+            services.AddScoped<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
+            services.AddScoped<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
             //Offer
             services.AddScoped<IDBRepository<Offer>, DBRepository<Offer>>();
             services.AddScoped<IPDOData<Offer>, PDOData<Offer>>();

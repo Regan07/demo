@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.Lib;
 using Dapper.FastCrud;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -19,16 +20,24 @@ namespace Avalia.Urdal.DAL
     {
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
+        private readonly ITenantDbContextService _tenantDbContextService;
         private readonly string _connString;
 
+        private readonly string currentUsername;
+
         public DBRepository(IConfiguration configuration,
-            ITenantProvider tenantProvider)
+            ITenantProvider tenantProvider,
+            ITenantDbContextService tenantDbContextService)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             string dbName = _tenantProvider.GetDBName();
+
+            currentUsername = _tenantProvider.GetUserName();
+
             _connString = string.Format(connString, dbName);
+            _tenantDbContextService = tenantDbContextService;
         }
 
         public DBRepository(
@@ -38,21 +47,24 @@ namespace Avalia.Urdal.DAL
             _configuration = configuration;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             _connString = string.Format(connString, dbName);
+            _tenantDbContextService = new TenantDbContextService(configuration, dbName);
+
+            currentUsername = "from 2nd constructor";
         }
 
-        private DbContext CreateDbContext()
-        {
-            var optionsBuilder = new DbContextOptionsBuilder<EFDBContext>();
-            optionsBuilder.UseSqlServer(_connString);
+        //private DbContext CreateDbContext()
+        //{
+        //    var optionsBuilder = new DbContextOptionsBuilder<EFDBContext>();
+        //    optionsBuilder.UseSqlServer(_connString);
 
-            var dbContext = new EFDBContext(_connString);
-            dbContext.ChangeTracker.LazyLoadingEnabled = false;
+        //    var dbContext = new EFDBContext(_connString);
+        //    dbContext.ChangeTracker.LazyLoadingEnabled = false;
 
-            dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
-            dbContext.ChangeTracker.AutoDetectChangesEnabled = false;
+        //    dbContext.ChangeTracker.QueryTrackingBehavior = QueryTrackingBehavior.NoTracking;
+        //    dbContext.ChangeTracker.AutoDetectChangesEnabled = false;
 
-            return dbContext;
-        }
+        //    return dbContext;
+        //}
 
         //public DBRepository()
         //{
@@ -96,7 +108,16 @@ namespace Avalia.Urdal.DAL
 
         public async Task<int> GetTotalCount(Expression<Func<T, bool>> condition)
         {
-            using var dbContext = CreateDbContext();
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+            try
+            {
+                Log.Info($"GetTotalCount() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+            }
+            catch(Exception ex)
+            {
+                Log.Info($"GetTotalCount() : {ex.ToString()}");
+            }
+            
             return await dbContext.Set<T>().Where(condition).CountAsync();
         }
 
@@ -147,19 +168,47 @@ namespace Avalia.Urdal.DAL
 
         public async Task<T> GetSingle(Expression<Func<T, bool>> condition)
         {
-            using var dbContext = CreateDbContext();
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+            try
+            {
+                Log.Info($"GetSingle() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+            }
+            catch (Exception ex)
+            {
+                Log.Info($"GetSingle() : {ex.ToString()}");
+            }
             return await dbContext.Set<T>().FirstOrDefaultAsync(condition);
         }
 
         public async Task<IEnumerable<T>> GetMultiple(Expression<Func<T, bool>> condition)
         {
-            using var dbContext = CreateDbContext();
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+
+            try
+            {
+                Log.Info($"GetMultiple() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+            }
+            catch (Exception ex)
+            {
+                Log.Info($"GetMultiple() : {ex.ToString()}");
+            }
+
             return await dbContext.Set<T>().Where(condition).ToListAsync();
         }
 
         public async Task<IEnumerable<TResult>> GetMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
         {
-            using var dbContext = CreateDbContext();
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+
+            try
+            {
+                Log.Info($"GetMultipleWithProjection() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+            }
+            catch (Exception ex)
+            {
+                Log.Info($"GetMultipleWithProjection() : {ex.ToString()}");
+            }
+
             var parameter = Expression.Parameter(typeof(T), "t");
             var properties = typeof(TResult).GetProperties();
 
@@ -182,7 +231,17 @@ namespace Avalia.Urdal.DAL
 
         public async Task<IEnumerable<TResult>> GetAllWithProjection<TResult>()
         {
-            using var dbContext = CreateDbContext();
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+
+            try
+            {
+                Log.Info($"GetAllWithProjection() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+            }
+            catch (Exception ex)
+            {
+                Log.Info($"GetAllWithProjection() : {ex.ToString()}");
+            }
+
             var parameter = Expression.Parameter(typeof(T), "t");
             var properties = typeof(TResult).GetProperties();
 

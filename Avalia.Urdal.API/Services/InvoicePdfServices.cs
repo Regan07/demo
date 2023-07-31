@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Services
             _logger = logger;
         }
         #region INVOICE_HTML_GENERATION_LOGIC
-        public async Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null , bool isReminderInvoice = false)
+        public async Task<string> GenerateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null , bool isReminderInvoice = false)
         {
             Invoice invoiceObj = null;
             IEnumerable<InvoiceItem> listOfInvoiceItems = null;
@@ -158,10 +158,7 @@ namespace Avalia.Urdal.API.Services
                 var invoiceModel = JsonConvert.SerializeObject(invoiceObj);
                 creationModel = JsonConvert.DeserializeObject<InvoicePayloadForHtmlCreationModel>(invoiceModel);
                 creationModel.IsReminderInvoice = isReminderInvoice;
-                if (string.IsNullOrEmpty(locale))
-                {
-                    locale = "No";
-                }
+
                 if (invoiceObj.Customer_Id != null)
                 {
                     var kidObj = await GenerateKidNunmber(invoiceObj.Number.ToString(), (int)invoiceObj.Customer_Id);
@@ -177,6 +174,11 @@ namespace Avalia.Urdal.API.Services
                             locale = creationModel.CustomerObjData.Language;
                         }
                     }
+                }
+
+                if (string.IsNullOrEmpty(locale))
+                {
+                    locale = "No";
                 }
                 locale = CommonHelper.FirstCharToUpper(locale);
 
