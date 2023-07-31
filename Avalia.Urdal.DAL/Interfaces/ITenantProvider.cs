@@ -3,5 +3,6 @@
     public interface ITenantProvider
     {
         string GetDBName();
+        string GetUserName();
     }
 }

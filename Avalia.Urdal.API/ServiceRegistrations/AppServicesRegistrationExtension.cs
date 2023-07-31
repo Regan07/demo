@@ -13,7 +13,9 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.NotificationServices;
 using Avalia.Urdal.API.Services.Production;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AllChartsDAL;
+using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.ProductionDAL;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -24,6 +26,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
         public static void RegisterAppServices(this IServiceCollection services)
         {
             services.AddScoped<ITenantServices, TenantServices>();
+
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
 
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
@@ -57,7 +60,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IInvoicePdfServices, InvoicePdfServices>();
             services.AddScoped<IChecklistApiServices, ChecklistApiServices>();
             services.AddScoped<IChecklistServices, ChecklistServices>();
-            services.AddSingleton<IErrorTrackerService, ErrorTrackerService>();
             services.AddScoped<INotificationTemplateService, NotificationTemplateService>();
             services.AddScoped<IDashbaordCalenderService, DashbaordCalenderService>();
             services.AddScoped<IOrderChartsService, OrderChartsService>();

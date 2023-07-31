@@ -1465,70 +1465,27 @@ namespace Avalia.Urdal.API.Services
                 while (read)
                 {
                     row++;
-                    var Id = cells[$"A{row}"].Text;
-                    var customerId = cells[$"B{row}"].Text;
-                    var number = cells[$"C{row}"].Text;
-                    var projectName = cells[$"D{row}"].Text;
-
-                    var description = cells[$"E{row}"].Text;
-                    if (!string.IsNullOrEmpty(number))
+                    var number = CommonHelper.ParseStringToInt(cells[$"C{row}"].Text);
+                    
+                    if (number > 0)
                     {
                         Order order = new Order();
-                        {
-                            //Id
-                            var value = Id;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.Id = parsedValue;
-                            }
-                        }
+                        
+                        order.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
+                        order.Number = number;
+                        
+                        order.CustomerId = CommonHelper.ParseStringToInt(cells[$"B{row}"].Text);
+                        
+                        order.Name = cells[$"D{row}"].Text;
+                        
+                        order.Description = cells[$"E{row}"].Text;
+                        
+                        order.Tasks_Performed = cells[$"F{row}"].Text;
+                        
+                        order.StartDate = CommonHelper.ParseStringToDate(cells[$"G{row}"].Text);
 
-                        {
-                            //customerid
-                            var value = customerId;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.CustomerId = parsedValue;
-                            }
-                        }
-
-                        {
-                            //number
-                            var value = number;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.Number = parsedValue;
-                            }
-                        }
-                        {
-                            //projectName
-                            order.Name = projectName;
-                        }
-                        {
-                            //description
-                            order.Description = description;
-                        }
-
-                        {
-                            //Tasks_Performed
-                            order.Tasks_Performed = cells[$"F{row}"].Text;
-                        }
-
-                        {
-                            //StartDate
-                            var value = cells[$"G{row}"].Text;
-                            order.StartDate = CommonHelper.ParseStringToDate(value);
-                        }
-
-                        {
-                            //EndDate
-                            var value = cells[$"H{row}"].Text;
-                            order.EndDate = CommonHelper.ParseStringToDate(value);
-                        }
-
+                        order.EndDate = CommonHelper.ParseStringToDate(cells[$"H{row}"].Text);
+                        
                         //Status
                         {
 
@@ -1577,64 +1534,18 @@ namespace Avalia.Urdal.API.Services
 
                         }
 
-                        {
-                            //Category_Id
-                            var value = cells[$"J{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.Category_Id = parsedValue;
-                            }
-                        }
+                        order.Category_Id = CommonHelper.ParseStringToInt(cells[$"J{row}"].Text);
+                        
+                        order.Type_Id = CommonHelper.ParseStringToInt(cells[$"K{row}"].Text);
 
-                        {
-                            //Type_Id
-                            var value = cells[$"K{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.Type_Id = parsedValue;
-                            }
-                        }
+                        order.Responsible_Id = CommonHelper.ParseStringToInt(cells[$"L{row}"].Text);
+                        
+                        order.ProjectLead_Id = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
 
-                        {
-                            //Responsible_Id
-                            var value = cells[$"L{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.Responsible_Id = parsedValue;
-                            }
-                        }
+                        order.Payment_Term = CommonHelper.ParseStringToInt(cells[$"N{row}"].Text);
 
-                        {
-                            //ProjectLead_Id
-                            var value = cells[$"M{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.ProjectLead_Id = parsedValue;
-                            }
-                        }
-
-                        {
-                            //Payment_Term
-                            var value = cells[$"N{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.Payment_Term = parsedValue;
-                            }
-                        }
-                        {
-                            //Contact Person name
-                            var value = cells[$"O{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                order.Contact_Id = parsedValue;
-                            }
-                        }
+                        order.Contact_Id = CommonHelper.ParseStringToInt(cells[$"O{row}"].Text);
+                        
                         orders.Add(order);
                     }
                     else

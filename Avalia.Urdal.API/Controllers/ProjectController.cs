@@ -36,7 +36,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<CustomerEearningAndDiscount> _customerEarningAndDiscountRepository;
         private readonly IDBRepository<ProjectEarningAndDiscount> _projectEarningAndDiscountRepository;
-        private readonly IErrorTrackerService _errorTrackerService;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderServices _orderServices;
@@ -50,7 +49,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CustomerEearningAndDiscount> customerEarningAndDiscountRepository,
             IDBRepository<ProjectEarningAndDiscount> projectEarningAndDiscountRepository,
             IAuthServices authServices,
-            IErrorTrackerService errorTrackerService,
             IModuleFolderServices sharePointFolderServices,
             ISyncForIntegrations syncForIntegrations,
             IOrderServices orderServices,
@@ -62,7 +60,6 @@ namespace Avalia.Urdal.API.Controllers
             _projectEarningAndDiscountRepository = projectEarningAndDiscountRepository;
             _customerEarningAndDiscountRepository = customerEarningAndDiscountRepository;
             _authServices = authServices;
-            _errorTrackerService = errorTrackerService;
             _sharePointFolderServices = sharePointFolderServices;
             _syncForIntegrations = syncForIntegrations;
             _orderServices = orderServices;
@@ -151,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
                 paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_ON_GOING);
                 paginationRequest.Status.Add(Constants.CUSTOMER_ORDER_STATUS_COMPLETED);
             }*/
-            
+
             string status = string.Empty;
             if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
             {
@@ -183,36 +180,28 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Project>> Post(Project obj)
         {
-            try
+            var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
+            if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
             {
-                var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
-                if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
-                {
-                    throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
-                }
-                obj.Updated_By = _authServices.GetUserId();
-                obj.Updated_On = DateTime.Now;
-                obj.Created_By = _authServices.GetUserId();
-                obj.Created_On = DateTime.Now;
-                obj.Number = await getNumber();
-
-                //sync for integrations
-                obj = await _syncForIntegrations.On_ProjectCreate(obj);
-
-                var newObj = await _dBRepository.Add(obj);
-                //SharePoint Folder
-                await SyncProjectFolder(newObj);
-
-                // clone the earnings and discounts from custopmer
-                cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id ?? 0);
-
-                return newObj;
+                throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
             }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
-                throw;
-            }
+            obj.Updated_By = _authServices.GetUserId();
+            obj.Updated_On = DateTime.Now;
+            obj.Created_By = _authServices.GetUserId();
+            obj.Created_On = DateTime.Now;
+            obj.Number = await getNumber();
+
+            //sync for integrations
+            obj = await _syncForIntegrations.On_ProjectCreate(obj);
+
+            var newObj = await _dBRepository.Add(obj);
+            //SharePoint Folder
+            await SyncProjectFolder(newObj);
+
+            // clone the earnings and discounts from custopmer
+            cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id ?? 0);
+
+            return newObj;
         }
 
         private async void cloneEarningAndDiscountsFromCustomer(int projectId, int customerId)
@@ -274,36 +263,28 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Project>> Put(int id, Project obj)
         {
-            try
+            var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
+            if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
             {
-                var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
-                if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
-                {
-                    throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
-                }
-                var existingObj = await _dBRepository.GetById(id);
-                if (obj != null)
-                {
-                    obj.Updated_By = _authServices.GetUserId();
-                    obj.Updated_On = DateTime.Now;
-                    var newObj = await _dBRepository.Update(obj);
-                    //SharePoint Folder
-                    await SyncProjectFolder(newObj);
-
-                    //sync for integrations
-                    newObj = await _syncForIntegrations.On_ProjectUpdate(newObj);
-
-                    return newObj;
-                }
-                else
-                {
-                    return NotFound();
-                }
+                throw new Exception("Prosjekter med samme nummer eksisterer allerede!");
             }
-            catch (Exception ex)
+            var existingObj = await _dBRepository.GetById(id);
+            if (obj != null)
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
-                throw;
+                obj.Updated_By = _authServices.GetUserId();
+                obj.Updated_On = DateTime.Now;
+                var newObj = await _dBRepository.Update(obj);
+                //SharePoint Folder
+                await SyncProjectFolder(newObj);
+
+                //sync for integrations
+                newObj = await _syncForIntegrations.On_ProjectUpdate(newObj);
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
             }
         }
         private async Task<Project> SyncProjectFolder(Project request)
