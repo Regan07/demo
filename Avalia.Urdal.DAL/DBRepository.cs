@@ -24,6 +24,8 @@ namespace Avalia.Urdal.DAL
         private readonly string _connString;
 
         private readonly string currentUsername;
+        private readonly string dbNameFromToken;
+
 
         public DBRepository(IConfiguration configuration,
             ITenantProvider tenantProvider,
@@ -34,6 +36,7 @@ namespace Avalia.Urdal.DAL
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             string dbName = _tenantProvider.GetDBName();
 
+            dbNameFromToken = dbName;
             currentUsername = _tenantProvider.GetUserName();
 
             _connString = string.Format(connString, dbName);
@@ -50,6 +53,7 @@ namespace Avalia.Urdal.DAL
             _tenantDbContextService = new TenantDbContextService(configuration, dbName);
 
             currentUsername = "from 2nd constructor";
+            dbNameFromToken = dbName;
         }
 
         //private DbContext CreateDbContext()
@@ -111,7 +115,7 @@ namespace Avalia.Urdal.DAL
             using var dbContext = _tenantDbContextService.GetTenantDbContext();
             try
             {
-                Log.Info($"GetTotalCount() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+                Log.Info($"GetTotalCount() : {currentUsername} DbNameFromToken: {dbNameFromToken}, DBNameFromContext: {dbContext.Database.GetDbConnection().Database}");
             }
             catch(Exception ex)
             {
@@ -171,7 +175,7 @@ namespace Avalia.Urdal.DAL
             using var dbContext = _tenantDbContextService.GetTenantDbContext();
             try
             {
-                Log.Info($"GetSingle() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+                Log.Info($"GetSingle() : {currentUsername}  DbNameFromToken: {dbNameFromToken}, DBNameFromContext: {dbContext.Database.GetDbConnection().Database}");
             }
             catch (Exception ex)
             {
@@ -186,7 +190,7 @@ namespace Avalia.Urdal.DAL
 
             try
             {
-                Log.Info($"GetMultiple() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+                Log.Info($"GetMultiple() : {currentUsername}  DbNameFromToken: {dbNameFromToken}, DBNameFromContext: {dbContext.Database.GetDbConnection().Database}");
             }
             catch (Exception ex)
             {
@@ -202,7 +206,7 @@ namespace Avalia.Urdal.DAL
 
             try
             {
-                Log.Info($"GetMultipleWithProjection() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+                Log.Info($"GetMultipleWithProjection() : {currentUsername}  DbNameFromToken: {dbNameFromToken}, DBNameFromContext: {dbContext.Database.GetDbConnection().Database}");
             }
             catch (Exception ex)
             {
@@ -235,7 +239,7 @@ namespace Avalia.Urdal.DAL
 
             try
             {
-                Log.Info($"GetAllWithProjection() : {currentUsername} {dbContext.Database.GetDbConnection().Database}");
+                Log.Info($"GetAllWithProjection() : {currentUsername}  DbNameFromToken: {dbNameFromToken}, DBNameFromContext: {dbContext.Database.GetDbConnection().Database}");
             }
             catch (Exception ex)
             {

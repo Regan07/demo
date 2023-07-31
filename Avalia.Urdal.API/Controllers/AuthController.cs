@@ -553,7 +553,7 @@ namespace Avalia.Urdal.API.Controllers
                 var sharePointConfigDone = false;
                 bool isSharePointUser = authServices.IsSharePointUser();
                 bool isSharePointUserFromAnotherDomain = false;
-                var tenant = await adminDBRepository.GetSingle(x => x.Domain == model.Domain);
+                var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
                 if (tenant == null)
                 {
                     throw new Exception("No tenant found!");
