@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var result = MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
-            return result == "1";
+            return result;
         }
 
         private string GeneratePdfReport(HtmlContentModel contentModel)
