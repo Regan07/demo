@@ -1814,3 +1814,13 @@ BEGIN
     N'No orderlines found to create fixed price group.',
     N'No orderlines found to create fixed price group.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'viewOthersOrders')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'viewOthersOrders', N'View other''s orders', N'View other''s orders', N'View other''s orders', N'View other''s orders')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'editOthersOrders')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'editOthersOrders', N'Edit other''s orders', N'Edit other''s orders', N'Edit other''s orders', N'Edit other''s orders')
+END;
