@@ -900,8 +900,6 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
-                string invoiceTitleText = isCreditNote ? translation.creditNote : translation.invoice;
-
                 string getHeaders = string.Empty;
                 string getContent = string.Empty;
                 foreach (var head in headers)
@@ -1058,7 +1056,7 @@ namespace Avalia.Urdal.API.Services
                       <div class='col-xs-6'>
                         <div class='row'><br></div>
                         <div class='col-xs-5'>
-                            " + translation.invoice + @":
+                            " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
                         </div>
                         <div class='col-xs-7'>
                             " + payload.Number + @"
@@ -1391,7 +1389,8 @@ namespace Avalia.Urdal.API.Services
                           .fw-bolder {
                             font-weight: bolder !important;
                           }
-                          .hide-element { display: none !important; }
+                        .hide-element { display: none !important; }
+                        .products_list tr { page-break-inside: avoid; }
                         </style>
                       </head>
                       <body>
@@ -1511,7 +1510,7 @@ namespace Avalia.Urdal.API.Services
                           </div>
                           <div class='row'>
                             <div class='col-xs-12'>
-                              <table class='table table-borderless table-sm'>
+                              <table class='table table-borderless table-sm products_list'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
                                     " + getHeaders + @"
@@ -1742,7 +1741,8 @@ namespace Avalia.Urdal.API.Services
                           .fw-bolder {
                             font-weight: bolder !important;
                           }
-                          .hide-element { display: none !important; }
+                        .hide-element { display: none !important; }
+                        .products_list tr { page-break-inside: avoid; }
                         </style>
                       </head>
                       <body>
@@ -1866,7 +1866,7 @@ namespace Avalia.Urdal.API.Services
                           </div>
                           <div class='row'>
                             <div class='col-xs-12'>
-                              <table class='table table-borderless table-sm'>
+                              <table class='table table-borderless table-sm products_list'>
                                 <thead class='table-custom-grey1'>
                                   <tr>
                                     " + getHeaders + @"
@@ -2227,7 +2227,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='container-fluid'>
                         <div class='row m-0'>
                             <div class='col-xs-12 p-0 product_section'>
-                            <table class='invoice_table' style='width: 100%'>
+                            <table class='table table-condensed products_list invoice_table' style='width: 100%'>
                                 <thead>
                                 <tr>
                                     " + getHeaders + @"

@@ -783,12 +783,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("generate_pdf/{id}")]
-        public async Task<ActionResult<string>> GeneratePdf(int id, HtmlContentModel htmlContent,
-            [FromServices] IDBRepository<CommonSetting> settingsRepository,
-            [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
-            [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] IDocumentManagementServices documentManagementServices,
-            [FromServices] IAuthServices authServices)
+        public async Task<ActionResult<string>> GeneratePdf(int id, HtmlContentModel htmlContent)
         {
             var invoiceObj = await _dBRepository.GetById(id);
             if (invoiceObj == null)
