@@ -619,6 +619,10 @@ namespace Avalia.Urdal.API.Services
             {
                 isNew = true;
             }
+            else if (dbObj != null)
+            {
+                customerObj = CommonHelper.Clone(dbObj);
+            }
 
             customerObj.Tripletex_Id = tripletexObj.id.ToString();
             customerObj.Tripletex_Url = tripletexObj.url;

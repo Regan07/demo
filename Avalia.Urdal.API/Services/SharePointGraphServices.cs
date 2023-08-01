@@ -1384,6 +1384,10 @@ namespace Avalia.Urdal.API.Services
             // SharePointDocument sharePointDocuments = new SharePointDocument;
             // DriveItem item = null;
             DriveItem item = await uploadBigFileCoBuilder(parent_id, fileStream, fileName);
+            if (item == null)
+            {
+                throw new Exception("Unable to upload! Something went wrong.");
+            }
             //long length = fileStream.Length;
             //if (length < 4 * 1024)
             //{
@@ -1403,10 +1407,7 @@ namespace Avalia.Urdal.API.Services
             sharePointDocument.WebUrl = item.WebUrl;
             //sharePointDocument.Properties = item.
             //sharePointDocuments.Add(sharePointDocument);
-            if (item == null)
-            {
-                throw new Exception("Unable to upload! Something went wrong.");
-            }
+            
             return sharePointDocument;
         }
 
