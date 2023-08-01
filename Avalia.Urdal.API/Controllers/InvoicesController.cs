@@ -662,7 +662,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_invoice_preview/{id}")]
         public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int id, string locale,
-           
             [FromServices] IAuthServices authServices)
         {
             var invoiceObj = await _dBRepository.GetById(id);
