@@ -1,0 +1,277 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Dapper;
+using Microsoft.Extensions.Configuration;
+using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class UserAccessService : IUserAccessService
+    {
+        private readonly IConfiguration _configuration;
+        private IDbConnection _con;
+        private readonly ITenantProvider _tenantProvider;
+        private readonly IDBRepository<Module> _customTilesRepo;
+        private readonly IDBRepository<Wiki> _wikiRepo;
+
+        public UserAccessService(IConfiguration configuration,
+            ITenantProvider tenantProvider,
+            IDBRepository<Module> customTilesRepo,
+            IDBRepository<Wiki> wikiRepo)
+        {
+            _configuration = configuration;
+            _tenantProvider = tenantProvider;
+            _customTilesRepo = customTilesRepo;
+            _wikiRepo = wikiRepo;
+            string connString = _configuration.GetConnectionString("DatabaseConnString");
+            string dbName = _tenantProvider.GetDBName();
+            connString = string.Format(connString, dbName);
+            _con = new SqlConnection(connString);
+        }
+
+        public async Task<UserMenusResponse> GetUserMenusForWeb()
+        {
+            UserMenusResponse userMenusResponse = new UserMenusResponse();
+            List<UserMenus> mainMenus = new List<UserMenus>();
+            List<UserMenus> settingsMenus = new List<UserMenus>();
+
+            // construct custom tiles menus
+            userMenusResponse.custom_tiles = await _customTilesRepo.GetMultiple(x => x.IsEnabled && x.Type == 2);
+            userMenusResponse.Wikis = await _wikiRepo.GetMultiple(x => x.Status == "published" && x.OrderId == 0);
+
+            foreach(var wiki in userMenusResponse.Wikis)
+            {
+                wiki.Content = string.Empty;
+                wiki.ShareLink = string.Empty;
+            }
+
+            try
+            {
+                string query = string.Empty;
+                DynamicParameters parameters = new DynamicParameters();
+                query = @"select wp.Path as [to],
+                                wp.Order_No,
+                                isnull(wp.Is_Setting_Page,
+                                0) as isSettings,
+                                wp.[Id] as WebPageId,
+                                wp.Parent_Id,
+                                wp.ModuleId,
+                                wp.Icon,
+                                title = '',
+                                wp.Name_EN as en_name,
+                                wp.Name_NO as no_name,
+                                wp.Name_PO as po_name,
+                                wp.Name_SW as sw_name,
+                                wp.TranslationKey as translationkey 
+                                from WebPage as wp where Is_Mobile_Page = 0 and wp.IsEnabled = 1";
+
+                var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
+
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == false).OrderBy(x => x.Order_No))
+                {
+                    bool _hasChildPage = false;
+                    List<UserMenus> childPages = new List<UserMenus>();
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId).OrderBy(x => x.Order_No))
+                    {
+                        var subPageClone = CommonHelper.Clone<UserMenus>(subPage);
+                        childPages.Add(subPageClone);
+                        _hasChildPage = true;
+                    }
+
+                    var itemClone = CommonHelper.Clone<UserMenus>(item);
+                    itemClone.hasChildren = _hasChildPage;
+                    itemClone.ChildPages = childPages;
+                    mainMenus.Add(itemClone);
+                }
+
+                userMenusResponse.main_menus = mainMenus;
+
+                //restrict project menu since warehouse is implemented now
+                if (userMenusResponse != null && userMenusResponse.main_menus != null)
+                {
+                    userMenusResponse.main_menus = mainMenus.Where(x => x.ModuleId != "products" && !x.isSettings).ToList();
+                }
+
+                //Settings Menus
+                foreach (var item in _data.Where(x => x.Parent_Id == 0 && x.isSettings == true).OrderBy(x => x.Order_No))
+                {
+                    bool _hasChildPage = false;
+                    List<UserMenus> childPages = new List<UserMenus>();
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId).OrderBy(x => x.Order_No))
+                    {
+                        var subPageClone = CommonHelper.Clone<UserMenus>(subPage);
+                        childPages.Add(subPageClone);
+                        _hasChildPage = true;
+                    }
+
+                    var itemClone = CommonHelper.Clone<UserMenus>(item);
+                    itemClone.hasChildren = _hasChildPage;
+                    itemClone.ChildPages = childPages;
+                    settingsMenus.Add(itemClone);
+                }
+                userMenusResponse.settings_menus = settingsMenus;
+            }
+            catch
+            {
+            }
+            return userMenusResponse;
+        }
+        public UserMobileAppMenusResponse GetUserMenusFor_MobileWeb(string language)
+        {
+            UserMobileAppMenusResponse userMenusResponse = new UserMobileAppMenusResponse();
+            List<UserMenus> mainMenus = new List<UserMenus>();
+            List<UserMenus> mobileMenus = new List<UserMenus>();
+            try
+            {
+
+                string webQuery = string.Empty;
+                DynamicParameters webParameters = new DynamicParameters();
+                webQuery = @"select wp.Path as [to],
+                                    wp.Order_No,
+                                    isnull(wp.Is_Setting_Page,0) as isSettings,
+                                    wp.[Id] as WebPageId,
+                                    wp.Parent_Id,
+                                    wp.ModuleId,
+                                    wp.Icon,
+                                    title = CASE @language
+		                                    When 'en' then wp.Name_EN
+		                                    When 'no' then wp.Name_NO
+		                                    When 'po' then wp.Name_PO
+		                                    When 'sw' then wp.Name_SW
+	                                    End,
+                                wp.Name_EN as en_name,
+                                wp.Name_NO as no_name,
+                                wp.Name_PO as po_name, 
+                                wp.Name_SW as sw_name, 
+                                wp.TranslationKey as translationkey 
+                                from WebPage as wp  where Is_Mobile_Page = 0 and wp.IsEnabled = 1";
+
+                webParameters.Add("@language", language);
+
+                var _webData = _con.Query<UserMenus>(webQuery, webParameters, commandType: CommandType.Text).ToList();
+                foreach (var item in _webData.Where(x => x.Parent_Id == 0).OrderBy(x => x.Order_No))
+                {
+                    bool _hasChildPage = false;
+                    List<UserMenus> childPages = new List<UserMenus>();
+                    foreach (var subPage in _webData.Where(x => x.Parent_Id == item.WebPageId).OrderBy(x => x.Order_No))
+                    {
+                        var subPageClone = CommonHelper.Clone<UserMenus>(subPage);
+                        childPages.Add(subPageClone);
+                        _hasChildPage = true;
+                    }
+
+                    var itemClone = CommonHelper.Clone<UserMenus>(item);
+                    itemClone.hasChildren = _hasChildPage;
+                    itemClone.ChildPages = childPages;
+                    mainMenus.Add(itemClone);
+                }
+
+
+                string query = string.Empty;
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@language", language);
+
+
+                query = @"select wp.Path as [to],
+                                 wp.[Id] as WebPageId,
+                                 wp.Order_No,
+                                 isnull(wp.Is_Setting_Page, 0) as isSettings,
+                                 wp.Parent_Id,
+                                 wp.ModuleId,
+                                 wp.Icon,
+                                 title = CASE @language
+		                                    When 'en' then wp.Name_EN
+		                                    When 'no' then wp.Name_NO
+		                                    When 'po' then wp.Name_PO
+		                                    When 'sw' then wp.Name_SW
+	                                    End,
+                                1 as [type],
+                                wp.Name_EN as en_name,
+                                wp.Name_NO as no_name,
+                                wp.Name_PO as po_name,
+                                wp.Name_Sw as sw_name,
+                                wp.TranslationKey as translationkey 
+                                from WebPage as wp  where  Is_Mobile_Page = 1 and wp.IsEnabled = 1
+
+                                union all
+
+                                select  Url as [to],
+                                        -1 as WebPageId, 
+                                        Order_No,
+                                        0 as Is_Setting_Page,
+                                        0 as Parent_Id,ModuleId,
+                                        Icon,
+                                        name as title,
+                                        2 as [type],
+                                        '' as en_name,
+                                        '' as no_name,
+                                        '' as po_name,
+                                        '' as sw_name,
+                                        '' as translationkey 
+                                        from Modules where [Type] = 2 and IsEnabled = 1 and ShowInPWA = 1";
+
+
+                var _data = _con.Query<UserMenus>(query, parameters, commandType: CommandType.Text).ToList();
+                foreach (var item in _data.Where(x => x.Parent_Id == 0).OrderBy(x => x.Order_No))
+                {
+                    bool _hasChildPage = false;
+                    List<UserMenus> childPages = new List<UserMenus>();
+                    foreach (var subPage in _data.Where(x => x.Parent_Id == item.WebPageId && x.Type == 1).OrderBy(x => x.Order_No))
+                    {
+                        childPages.Add(new UserMenus
+                        {
+                            isSettings = subPage.isSettings,
+                            title = subPage.title,
+                            to = subPage.to,
+                            Type = subPage.Type,
+                            icon = subPage.icon,
+                            Parent_Id = subPage.Parent_Id,
+                            ModuleId = subPage.ModuleId,
+                            WebPageId = subPage.WebPageId,
+                            IsEnabled = true,
+                            TranslationKey = item.TranslationKey,
+                            En_Name = item.En_Name,
+                            No_Name = item.No_Name,
+                            Po_Name = item.Po_Name,
+                            Sw_Name = item.Sw_Name
+                        });
+                        _hasChildPage = true;
+                    }
+                    mobileMenus.Add(new UserMenus
+                    {
+                        isSettings = item.isSettings,
+                        title = item.title,
+                        to = item.to,
+                        Type = item.Type,
+                        icon = item.icon,
+                        ModuleId = item.ModuleId,
+                        Parent_Id = item.Parent_Id,
+                        WebPageId = item.WebPageId,
+                        hasChildren = _hasChildPage,
+                        ChildPages = childPages,
+                        IsEnabled = true,
+                        TranslationKey = item.TranslationKey,
+                        En_Name = item.En_Name,
+                        No_Name = item.No_Name,
+                        Po_Name = item.Po_Name,
+                        Sw_Name = item.Sw_Name
+                    });
+                }
+
+                userMenusResponse.mobile_web_app_menus = mobileMenus;
+                userMenusResponse.main_menus = mainMenus;
+            }
+            catch
+            {
+            }
+
+            return userMenusResponse;
+        }
+    }
+}

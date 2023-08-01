@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -328,7 +329,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
         {
             var moduleFieldValues = new Dictionary<string, object>();
-            var allUsers = await _usersRepo.GetAll();
+            var allUsers = await _usersRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER: //Order
@@ -343,10 +344,6 @@ namespace Avalia.Urdal.API.Services
                             // status
                             moduleFieldValues["status"] = await getOrderStatusTextById(obj.Status ?? 0);
 
-                            // Customer Addresses
-
-                            var allCustomerAddresses = await _customerAddressRepository.GetAll();
-
                             // customer
                             string customerName = string.Empty;
                             if (obj.CustomerId > 0)
@@ -357,8 +354,8 @@ namespace Avalia.Urdal.API.Services
                                     customerName = customerObj.Name;
                                     if (string.IsNullOrEmpty(customerObj.City))
                                     {
-                                        var customerAddresses = allCustomerAddresses.Where(x => x.Customer_Id == customerObj.Id);
-                                        if (customerAddresses != null && customerAddresses.Count() > 0)
+                                        var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                        if (customerAddresses != null && customerAddresses.Any())
                                         {
                                             var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
                                             if (defaultAddress == null)
@@ -386,11 +383,23 @@ namespace Avalia.Urdal.API.Services
                             moduleFieldValues["customer"] = customerName;
                             moduleFieldValues["CustomerName"] = customerName;
 
+                            // invoiceto customer
+                            string invoiceToCustomerName = string.Empty;
+                            if (obj.InvoiceTo > 0)
+                            {
+                                var invoiceToCustomerObj = await _customerRepository.GetById(obj.InvoiceTo);
+                                if (invoiceToCustomerObj != null)
+                                {
+                                    invoiceToCustomerName = invoiceToCustomerObj.Name;
+                                }
+                            }
+                            moduleFieldValues["invoicetocustomername"] = invoiceToCustomerName;
+
                             // Customer address/delivery address
                             string customerAddress = string.Empty;
                             if (obj.DeliveryAddress > 0)
                             {
-                                var deliveryAddressObj = allCustomerAddresses.FirstOrDefault(x => x.Id == obj.DeliveryAddress);
+                                var deliveryAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == obj.DeliveryAddress);
                                 if (deliveryAddressObj != null)
                                 {
                                     var deliveryAddress = new List<string>() { deliveryAddressObj.Address1, deliveryAddressObj.Address2, deliveryAddressObj.City, deliveryAddressObj.PostCode }.Where(x => !string.IsNullOrEmpty(x));
@@ -402,7 +411,7 @@ namespace Avalia.Urdal.API.Services
                             string projectAddress = string.Empty;
                             if (obj.ProjectAddressId > 0)
                             {
-                                var projectAddressObj = allCustomerAddresses.FirstOrDefault(x => x.Id == obj.ProjectAddressId);
+                                var projectAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == obj.ProjectAddressId);
                                 if (projectAddressObj != null)
                                 {
                                     var projectAddressItems = new List<string>() { projectAddressObj.Address1, projectAddressObj.Address2, projectAddressObj.City, projectAddressObj.PostCode }.Where(x => !string.IsNullOrEmpty(x));
@@ -453,7 +462,7 @@ namespace Avalia.Urdal.API.Services
                                 if (orderParticipants != null && orderParticipants.Count > 0)
                                 {
                                     var participantList = allUsers.Where(x => orderParticipants.Contains(x.Id));
-                                    if (participantList.Count() > 0)
+                                    if (participantList.Any())
                                     {
                                         var participantNamesList = new List<string>();
                                         foreach (var participant in participantList)

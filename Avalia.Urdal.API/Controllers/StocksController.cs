@@ -6,6 +6,7 @@ using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -15,6 +16,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -78,18 +80,44 @@ namespace Avalia.Urdal.API.Controllers
         [Route("filter")]
         public async Task<ActionResult<StckPaginationResponse>> Filter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            [FromServices] IMapper mapper,
             StockListFilter paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+
+            var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
+            var stocks = stocksPagination.ToList();
+            var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
+            
+            var finalResult = new StckPaginationResponse
+            {
+                Total = 0,
+                Items = results
+            };
+
+            return finalResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            StockListFilter paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+            return await dBProcedureRepository.GetPaginateStocksCount(parameters);
+        }
+
+        private DynamicParameters constructPaginationParams(StockListFilter paginationRequest)
         {
             int start = 0;
             int length = 10;
             string searchTerm = string.Empty;
             string municipality = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
             if (paginationRequest.descending)
             {
-                sortOrder = 1;
+                sortOrder = "DESC";
             }
 
             start = paginationRequest.page;
@@ -122,32 +150,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
 
-            List<StockWrapper> results = new List<StockWrapper>();
+            parameters.Add("@sortOrder", sortOrder);
 
-            // _logger.LogInfo("Before" + DateTime.Now.ToString());
-            var stocksEnList = await dBProcedureRepository.GetStocksPagination(parameters);
-            var stocks = stocksEnList.ToList();
-            results = await _stockServices.GetStockIndex(paginationRequest, stocks);
-            // _logger.LogInfo("After get results" + DateTime.Now.ToString());
-            //if(paginationRequest.ProductId != null && paginationRequest.ProductId != 0)
-            //{
-            //    results = await _stockServices.GetStockIndex(paginationRequest, stocks);
-            //}
-            //else
-            //{
-            //    foreach (var item in stocks)
-            //    {
-            //        results.Add(mapper.Map<StockWrapper>(item));
-            //    }
-            //}
-            var finalResult = new StckPaginationResponse
-            {
-                Total = results == null || results.Count == 0 ? 0 : results.FirstOrDefault().Total,
-                Items = results
-            };
-            return finalResult;
+            return parameters;
         }
 
         [HttpPost]
@@ -558,10 +564,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", Int32.MaxValue);
             parameters.Add("@productid", filter.ProductId ?? 0);
             parameters.Add("@sortcolumn", "productnumber");
-            parameters.Add("@order", 0);
+            parameters.Add("@sortOrder", "ASC");
 
-            var stocksEnumList = await dBProcedureRepository.GetStocksPagination(parameters);
-            var stocks = stocksEnumList.ToList();
+            var stocksResponse = await dBProcedureRepository.GetStocksPagination(parameters);
+            var stocks = stocksResponse.ToList();
             var stockRecords = await _stockServices.GetStockIndex(filter, stocks);
             var filePath = generateStockReport.GenerateReport(stockRecords);
             return Path.GetFileName(filePath);
@@ -603,7 +609,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 getProductSuppliers = getProductSuppliers.Where(x => x.IsMain).ToList();
             }
-            var allProducts = await productsRepository.GetAll();
             var allWorkflows = await productWorkflowRepository.GetAll();
             List<int> allProductIds = new List<int>();
             if (getProductSuppliers != null && getProductSuppliers.Count() > 0)
@@ -628,7 +633,8 @@ namespace Avalia.Urdal.API.Controllers
             var getAllSupplierProducts = new List<Product>();
             if (allProductIds != null && allProductIds.Count > 0)
             {
-                getAllSupplierProducts = allProducts.Where(x => (x.StockItem != null && (bool)x.StockItem) && allProductIds.Contains(x.Id) && !x.IsPackage).ToList();
+                var listOfProducts = await productsRepository.GetMultiple(x => (x.StockItem != null && (bool)x.StockItem) && allProductIds.Contains(x.Id) && !x.IsPackage);
+                getAllSupplierProducts = listOfProducts.ToList();
             }
 
             var allWarehouseOrders = await _warehouseOrdersRepository.GetMultiple(x => x.Type.Equals(Constants.ORDER_TYPE_SUPPLIER) &&
@@ -711,10 +717,10 @@ namespace Avalia.Urdal.API.Controllers
             [FromBody] List<int> supplierIds)
         {
             var currencyListObj = await currencyListRepository.GetAll();
-            var allCustomerOrders = await _ordersRepository.GetAll();
+            // var allCustomerOrders = await _ordersRepository.GetAll();
             var getProductSuppliers = await productSuppliersRepository.GetMultiple(x => x.IsMain);
             var getAllProductSuppliers = CommonHelper.Clone(getProductSuppliers);
-            var allCustomers = await customerRepository.GetAll();
+            var allCustomers = await customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             if (supplierIds != null && supplierIds.Count > 0)
             {
                 getProductSuppliers = getProductSuppliers.Where(x => supplierIds.Contains(x.SupplierId)).ToList();

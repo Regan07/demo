@@ -11,12 +11,16 @@ namespace Avalia.Urdal.API.ServiceRegistrations
     {
         public static void dbEntitiesServicesRegistration_AppServices(this IServiceCollection services)
         {
+            services.AddScoped<ITenantDbContextService, TenantDbContextService>();
 
             //Admin DB entities
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
             services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
             services.AddScoped<IAdminDBRepository<VismaSignApiConfiguration>, AdminDBRepository<VismaSignApiConfiguration>>();
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
+
+            //EF Entities
+         //   services.AddScoped<IEFDBRepository<Customer>, EFDBRepository<Customer>>();
 
             //Tenant DB entities
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -412,8 +416,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IPDOData<SystemCustomization>, PDOData<SystemCustomization>>();
 
             //NotificationsQueueEmail & HostedService services
-            services.AddSingleton<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
-            services.AddSingleton<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
+            services.AddScoped<IDBRepository<NotificationsQueueEmail>, DBRepository<NotificationsQueueEmail>>();
+            services.AddScoped<IPDOData<NotificationsQueueEmail>, PDOData<NotificationsQueueEmail>>();
             //Offer
             services.AddScoped<IDBRepository<Offer>, DBRepository<Offer>>();
             services.AddScoped<IPDOData<Offer>, PDOData<Offer>>();
@@ -732,6 +736,27 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<Appointment>, DBRepository<Appointment>>();
             services.AddScoped<IPDOData<Appointment>, PDOData<Appointment>>();
+
+            services.AddScoped<IDBRepository<Lead>, DBRepository<Lead>>();
+            services.AddScoped<IPDOData<Lead>, PDOData<Lead>>();
+
+            services.AddScoped<IDBRepository<LeadStatus>, DBRepository<LeadStatus>>();
+            services.AddScoped<IPDOData<LeadStatus>, PDOData<LeadStatus>>();
+
+            services.AddScoped<IDBRepository<LeadAppointmentOutcome>, DBRepository<LeadAppointmentOutcome>>();
+            services.AddScoped<IPDOData<LeadAppointmentOutcome>, PDOData<LeadAppointmentOutcome>>();
+
+            services.AddScoped<IDBRepository<Note>, DBRepository<Note>>();
+            services.AddScoped<IPDOData<Note>, PDOData<Note>>();
+
+            services.AddScoped<IDBRepository<LeadHistory>, DBRepository<LeadHistory>>();
+            services.AddScoped<IPDOData<LeadHistory>, PDOData<LeadHistory>>();
+
+            services.AddScoped<IDBRepository<LeadContact>, DBRepository<LeadContact>>();
+            services.AddScoped<IPDOData<LeadContact>, PDOData<LeadContact>>();
+            
+            services.AddScoped<IDBRepository<IframeDashboard>, DBRepository<IframeDashboard>>();
+            services.AddScoped<IPDOData<IframeDashboard>, PDOData<IframeDashboard>>();
         }
     }
 }

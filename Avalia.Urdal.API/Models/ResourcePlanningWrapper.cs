@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using System;
 using System.Collections.Generic;
 
@@ -20,7 +21,14 @@ namespace Avalia.Urdal.API.Models
     public class CalendarView
     {
         public List<ResourcePlanningViewModel> OrdersView { get; set; }
-        public List<Appointment> AppointmentsView { get; set; }
+        public List<AppointmentView> AppointmentsView { get; set; }
+    }
+
+    public class AppointmentView : Appointment
+    {
+        public string CustomerName { get; set; }
+        public string LeadName { get; set; }
+        public string EmployeeColor { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning
@@ -28,6 +36,10 @@ namespace Avalia.Urdal.API.Models
         public string Comments { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
+        public string CustomerName { get; set; }
+        public int CustomerId { get; set; }
+        public string ProjectName { get; set; }
+        public int ProjectId { get; set; }
         public string OrderType { get; set; }
         public string Address { get; set; }
         public string EmployeeColor { get; set; }
@@ -71,7 +83,7 @@ namespace Avalia.Urdal.API.Models
     }
 
 
-    public class OrderWithEquipments : Order
+    public class OrderWithEquipments : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate
     {
         public bool Is_User_Included_In_Order { get; set; }
         public List<int> EquipmentIds { get; set; }

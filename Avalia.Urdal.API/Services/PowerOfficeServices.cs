@@ -54,7 +54,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductTax> productTaxRepository,
-            IErrorTrackerService errorTrackerService,
             IInvoicePdfServices invoicePdfServices,
             ILoggerManager logger,
             IConfiguration configuration)
@@ -1235,8 +1234,7 @@ namespace Avalia.Urdal.API.Services
             voucherDoc.FileName = $"Faktura_{invoice.Number}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
             voucherDoc.VoucherId = powerofficeInvoiceRef;
 
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoice.Order_Id, invoice.Id, null);
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoice, htmlContent, voucherDoc.FileName);
+            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoice, voucherDoc.FileName);
             voucherDoc.Base64EncodedData = await CommonHelper.ConvertFileToBase64(pdfPath);
             
             api.VoucherDocumentation.Save(voucherDoc);

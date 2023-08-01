@@ -675,10 +675,10 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<OpencartConfiguration> getOpencartConfiguration()
         {
-            var opencartConfig = await _opencartConfigManipulations.GetAll();
-            if (opencartConfig.ToList().Count > 0)
+            var opencartConfig = await _opencartConfigManipulations.GetSingle(x => x.Id > 0);
+            if (opencartConfig != null)
             {
-                return opencartConfig.FirstOrDefault();
+                return opencartConfig;
             }
             else
             {

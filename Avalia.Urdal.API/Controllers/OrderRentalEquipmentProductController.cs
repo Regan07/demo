@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -98,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (rentalApproval != null && rentalApproval.StartDate != null && rentalApproval.EndDate != null)
             {
-                var allProducts = await productsRepository.GetAll();
+                var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
                 var productObj = allProducts.ToList().Find(x => x.Id == newObj.ProductId);
                 var rentalEquipment = await _orderRentalEquipmentRepository.GetById(newObj.RentalId);
                 if (productObj != null && rentalEquipment != null)

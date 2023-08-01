@@ -6,6 +6,7 @@
         public string VisibleFileName { get; set; }
         public bool IsLandscape { get; set; }
         public string FileName { get; set; }
+        public string Locale { get; set; }
     }
 
 

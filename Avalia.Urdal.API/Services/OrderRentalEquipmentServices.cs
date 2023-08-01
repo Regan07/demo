@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Graph;
 using Newtonsoft.Json;
 using System;
@@ -114,7 +115,7 @@ namespace Avalia.Urdal.API.Services
                 if (equipmentProducts != null)
                 {
                     var productIds = equipmentProducts.Select(x => x.ProductId).ToList();
-                    var allProducts = await _productsRepository.GetMultiple(x => productIds.Contains(x.Id));
+                    var allProducts = await _productsRepository.GetMultipleWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>(x => productIds.Contains(x.Id));
                     decimal? totalPriceMonthly = 0;
                     decimal? totalPriceOneTime = 0;
                     List<OrderRentalEquipmentProduct> rentalProducts = new List<OrderRentalEquipmentProduct>();
@@ -171,7 +172,8 @@ namespace Avalia.Urdal.API.Services
         {
 
             //Delete in orderoverview if already added
-            var orderOverviews = await _orderOverviewsRepository.GetMultiple(x =>x.EquipmentRentalProductId != null && x.EquipmentRentalProductId == orderRentalEquipmentProduct.ProductId);
+            var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalProductId != null && x.EquipmentRentalProductId == orderRentalEquipmentProduct.Id 
+                                                                                    && (x.Invoice_Id == null || x.Invoice_Id == 0));
             if(orderOverviews != null && orderOverviews.Count() > 0)
             {
                 var orderProductIds = orderOverviews.Select(x => x.Entry_Id);
@@ -247,12 +249,12 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync()
         {
-            var allCustomers = await _customersRepository.GetAll();
-            var allOrders = await _ordersRepository.GetAll();
+            var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+            var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethod>();
             var allFabricates = await _equipmentFabricateRepository.GetAll();
             var rentalTypes = await _rentalTypeRepository.GetAll();
             var allRentalTypesOneTime = rentalTypes.ToList().Where(x => x.IsRecurring == null || !(bool)x.IsRecurring).OrderBy(x => x.Name).ToList();
-            var allEquipments = await _equipmentRepository.GetAll();
+            var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithMachineAndSharePointId>();
 
             var allOrderEquipmentRental = await _orderRentalEquipmentRepository.GetAll();
             var rentalEquipmentIds = allOrderEquipmentRental.Select(x => x.Id).ToList();

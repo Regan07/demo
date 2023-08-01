@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -77,15 +78,7 @@ namespace Avalia.Urdal.API.Controllers
 
             PaginationResponse<ProductBatchHistoryPaginationModel> paginationResult = new PaginationResponse<ProductBatchHistoryPaginationModel>();
 
-            if (length == 0)
-            {
-                length = paginationResult.total;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
             if (offset < 0)

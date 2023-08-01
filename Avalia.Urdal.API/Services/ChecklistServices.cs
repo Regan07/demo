@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Spire.Pdf;
 using Spire.Pdf.Fields;
@@ -15,6 +16,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -33,6 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
         private readonly IChecklistApiServices _checklistApiServices;
         private readonly IAuthServices _authServices;
+        private readonly IConfiguration _configuration;
 
         //NO DB REFERENCE SHOULD BE ADDED HERE
         public ChecklistServices(
@@ -45,7 +48,8 @@ namespace Avalia.Urdal.API.Services
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
                                         IChecklistApiServices checklistApiServices,
                                         IAuthServices authServices,
-                                        IDBRepository<CheckList> checklistFormsRepository)
+                                        IDBRepository<CheckList> checklistFormsRepository,
+                                        IConfiguration configuration)
         {
             _hostingEnvironment = hostingEnvironment;
             _logger = logger;
@@ -57,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             _checklistApiServices = checklistApiServices;
             _authServices = authServices;
             _checklistFormsRepository = checklistFormsRepository;
+            _configuration = configuration;
         }
 
         public async Task<string> MapChecklistToPdf(string pdfTemplatePath,
@@ -68,10 +73,10 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task<bool> CopyChecklists(List<int> checklistIds, int module)
         {
+            var UserId = _authServices.GetUserId();
             return await Task.Run(async () =>
             {
                 bool copied = false;
-                var UserId = _authServices.GetUserId();
                 switch (module)
                 {
                     case 1:
@@ -161,10 +166,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> CopyChecklistsToAnotherModule(int fromModule, int fromRecordId, int toModule, int toRecordId)
         {
+            var UserId = _authServices.GetUserId();
             return await Task.Run(async () =>
             {
                 bool copied = false;
-                var UserId = _authServices.GetUserId();
 
                 // First Take checklist from from module
                 List<AllModuleChecklistCommonModule> checklitsToCopy = new List<AllModuleChecklistCommonModule>();
@@ -233,6 +238,7 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task<bool> CopyChecklistsForms(List<int> checklistFormIds)
         {
+            var UserId = _authServices.GetUserId();
             return await Task.Run(async () =>
             {
                 var allChecklistForms = await _checklistFormsRepository.GetAll();
@@ -240,10 +246,22 @@ namespace Avalia.Urdal.API.Services
                 foreach (var checklistForm in checklistFormsForCopy)
                 {
                     var newChecklistForm = await _checklistApiServices.CopyChecklistsForms(checklistForm.Form_Id);
+                    if (checklistForm.PdfTemplatePath != null)
+                    {
+                        var newTemplatePath = CopyChecklistPdfTemplate(checklistForm.PdfTemplatePath);
+                        if (!string.IsNullOrEmpty(newTemplatePath))
+                        {
+                            checklistForm.PdfTemplatePath = newTemplatePath;
+                        }
+                    }
                     if (newChecklistForm != null)
                     {
                         checklistForm.Id = 0;
                         checklistForm.Form_Id = newChecklistForm._id;
+                        checklistForm.Created_On = DateTime.Now;
+                        checklistForm.Created_By = UserId;
+                        checklistForm.Updated_On = DateTime.Now;
+                        checklistForm.Updated_By = UserId;
                         await _checklistFormsRepository.Add(checklistForm);
                     }
 
@@ -252,7 +270,20 @@ namespace Avalia.Urdal.API.Services
             });
         }
 
-
+        private string CopyChecklistPdfTemplate (string pdfTemplatePath)
+        {
+            var newPdftemplatePath = string.Empty;
+            var domain = _authServices.GetDomain();
+            string templatePath = Path.Combine(_configuration["FilesStorageLocation"], domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+            var filePath = Path.Combine(templatePath, pdfTemplatePath);
+            if (File.Exists(filePath))
+            {
+                newPdftemplatePath = Guid.NewGuid() + Path.GetExtension(pdfTemplatePath);
+                var newPdfTemplate = Path.Combine(templatePath, newPdftemplatePath);
+                File.Copy(filePath, newPdfTemplate);
+            }
+            return newPdftemplatePath;
+        }
         private string mapChecklistToPdf(string pdfTemplatePath,
             string destMappedPdfPath,
             List<ChecklistPdfTemplateFieldDataSet> fields
@@ -300,6 +331,7 @@ namespace Avalia.Urdal.API.Services
                                 || checklistField.Type == FieldTypes.TIME
                                 || checklistField.Type == FieldTypes.DATETIME
                                 || checklistField.Type == FieldTypes.ATTACHMENT_WITH_COMMENT
+                                || (checklistField.Type == FieldTypes.USER && field is PdfTextBoxFieldWidget)
                                 )
                             {
                                 if (field is PdfTextBoxFieldWidget)
@@ -354,9 +386,20 @@ namespace Avalia.Urdal.API.Services
                                         var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
                                         radioField.SelectedIndex = index;
                                     }
+                                } else if (field is PdfTextBoxFieldWidget)
+                                {
+                                    PdfTextBoxFieldWidget textBoxField = field as PdfTextBoxFieldWidget;
+                                    string selectedRadioText = string.Empty;
+                                    var selectedValue = checklistField.Value.ToString();
+                                    if (checklistField.options != null && checklistField.options.Count > 0)
+                                    {
+                                        var radioOption = checklistField.options.FirstOrDefault(x => x.value.Equals(selectedValue));
+                                        if (radioOption != null && !string.IsNullOrEmpty(radioOption.label)) selectedRadioText = radioOption.label;
+                                    }
+                                    textBoxField.Text = selectedRadioText;
                                 }
                             }
-                            else if (checklistField.Type == FieldTypes.SELECT)
+                            else if (checklistField.Type == FieldTypes.SELECT || (checklistField.Type == FieldTypes.USER && !(field is PdfTextBoxFieldWidget)))
                             {
                                 if (field is PdfRadioButtonListFieldWidget)
                                 {
@@ -380,11 +423,24 @@ namespace Avalia.Urdal.API.Services
                                         List<int> selectedIndexes = new List<int>();
                                         var selectedValueString = checklistField.Value.ToString();
                                         List<string> selectedValues = JsonConvert.DeserializeObject<List<string>>(selectedValueString);
+                                        List<string> selectedValueLabels = new List<string>();
+                                        if (checklistField.options != null && checklistField.options.Count > 0)
+                                        {
+                                            foreach(ChecklistFieldOptions option in checklistField.options)
+                                            {
+                                                if (selectedValues.Contains(option.value))
+                                                {
+                                                    string label = option.label.Trim();
+                                                    label = Regex.Replace(label, @"\s+", " ");
+                                                    selectedValueLabels.Add(label);
+                                                }
+                                            }
+                                        }
                                         for (var x = 0; x < listWidget.Values.List.Count; x++)
                                         {
                                             var widgetItem = listWidget.Values.List[x] as PdfListWidgetItem;
 
-                                            if (selectedValues.Contains(widgetItem.Value))
+                                            if (selectedValueLabels.Contains(widgetItem.Value))
                                             {
                                                 selectedIndexes.Add(x);
                                             }
@@ -417,14 +473,38 @@ namespace Avalia.Urdal.API.Services
                                     {
                                         var selectedValueString = checklistField.Value.ToString();
                                         List<string> selectedValues = JsonConvert.DeserializeObject<List<string>>(selectedValueString);
-                                        if (selectedValues != null && selectedValues.Count > 0)
+
+                                        List<string> selectedValueLabels = new List<string>();
+                                        if (checklistField.options != null && checklistField.options.Count > 0)
                                         {
-                                            textBoxField.Text = String.Join(", ", selectedValues.ToArray());
+                                            foreach (ChecklistFieldOptions option in checklistField.options)
+                                            {
+                                                if (selectedValues.Contains(option.value))
+                                                {
+                                                    string label = option.label.Trim();
+                                                    label = Regex.Replace(label, @"\s+", " ");
+                                                    selectedValueLabels.Add(label);
+                                                }
+                                            }
+                                        }
+
+                                        if (selectedValueLabels != null && selectedValueLabels.Count > 0)
+                                        {
+                                            textBoxField.Text = String.Join(", ", selectedValueLabels.ToArray());
                                         }
                                     }
                                     else
                                     {
-                                        textBoxField.Text = checklistField.Value.ToString();
+                                        string selectValueText = string.Empty;
+                                        if (checklistField.options != null && checklistField.options.Count > 0)
+                                        {
+                                            var selectOption = checklistField.options.FirstOrDefault(x => x.value == checklistField.Value.ToString());
+                                            if (selectOption != null)
+                                            {
+                                                selectValueText = selectOption.label;
+                                            }
+                                        }
+                                        textBoxField.Text = selectValueText; // checklistField.Value.ToString();
                                     }
                                 }
                             }
@@ -582,6 +662,7 @@ namespace Avalia.Urdal.API.Services
         public const int HTML = 16; // need to implement
         public const int LABEL = 17; // need to implement
         public const int SURVEY_COMPONENT = 19; //Advanced survey component
+        public const int USER = 23; // User
         public const int ATTACHMENT_WITH_COMMENT = 25; // Attachment with Comment
     }
     class SelectBoxFieldValue
