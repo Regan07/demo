@@ -7,7 +7,6 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Graph;
 using Newtonsoft.Json;
 using Shark.PdfConvert;
 using System;
