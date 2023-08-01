@@ -200,6 +200,33 @@ namespace Avalia.Urdal.API.Helpers
             return false;
         }
 
+        public static void CopyFile(string filePath, string destFilePath, bool overWrite = false)
+        {
+            string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(destFilePath);
+            string fileExtension = Path.GetExtension(destFilePath);
+            string directoryPath = Path.GetDirectoryName(destFilePath);
+            
+            if (overWrite)
+            {
+                if (File.Exists(destFilePath))
+                {
+                    File.Delete(destFilePath);
+                }
+
+            } else
+            {
+                int counter = 1;
+                while (File.Exists(destFilePath))
+                {
+                    string newFileName = $"{fileNameWithoutExtension}_{counter}{fileExtension}";
+                    destFilePath = Path.Combine(directoryPath, newFileName);
+                    counter++;
+                }
+            }
+
+            File.Copy(filePath, destFilePath);
+        }
+
         //Delete all older report files
         public static void DeleteTempFiles(string dirPath, DateTime olderThan, string specificFile)
         {

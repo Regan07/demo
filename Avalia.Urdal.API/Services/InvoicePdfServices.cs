@@ -140,12 +140,7 @@ namespace Avalia.Urdal.API.Services
             bool attachmentOrChecklistFound = false;
             if (checklists != null && checklists.Any())
             {
-
-                if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
-                {
-                    System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                }
-                System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                CommonHelper.CopyFile(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
                 var userId = _authServices.GetUserId();
                 foreach (var item in checklists)
                 {
@@ -170,14 +165,10 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
                     {
                         var filePath = await _documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
-                        if (System.IO.File.Exists(filePath))
+                        if (File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                            if (System.IO.File.Exists(destFilePath))
-                            {
-                                System.IO.File.Delete(destFilePath);
-                            }
-                            System.IO.File.Copy(filePath, destFilePath);
+                            CommonHelper.CopyFile(filePath, destFilePath);
                             attachmentOrChecklistFound = true;
                         }
                     }
@@ -192,23 +183,19 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(item.FileId))
                     {
                         var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
-                        if (System.IO.File.Exists(filePath))
+                        if (File.Exists(filePath))
                         {
                             string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                            if (System.IO.File.Exists(destFilePath))
-                            {
-                                System.IO.File.Delete(destFilePath);
-                            }
-                            System.IO.File.Copy(filePath, destFilePath);
+                            CommonHelper.CopyFile(filePath, destFilePath);
                         }
                     }
                 }
                 string firstFileName = Path.GetFileName(pdfPath);
                 string firstFileDestFilePath = filesLocation + firstFileName;
                 //copy first file
-                if (System.IO.File.Exists(pdfPath) && !System.IO.File.Exists(firstFileDestFilePath))
+                if (File.Exists(pdfPath) && !File.Exists(firstFileDestFilePath))
                 {
-                    System.IO.File.Copy(pdfPath, firstFileDestFilePath);
+                    File.Copy(pdfPath, firstFileDestFilePath);
                 }
                 attachmentOrChecklistFound = true;
             }
