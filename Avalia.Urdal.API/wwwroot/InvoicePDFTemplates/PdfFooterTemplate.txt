@@ -48,7 +48,7 @@
             <table align="center" border="0" cellpadding="4" cellspacing="0" class="table bordertop table-bordered table-hover custom-table rep-style {{hide-element}}" height="20px" width="100%">
                 <tbody>
                   <tr width="100%">
-                  <td width="20%"><b>{{lang_dueDate}}</b></td>
+                  <td width="20%"><b>{{lang_dueDate}}:</b></td>
                   <td width="20%">{{due_date}}</td>
                   <td width="20%"><b>Konto:</b></td>
                   <td width="20%">{{account_number}}</td>
