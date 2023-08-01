@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Services
             bool attachmentOrChecklistFound = false;
             if (checklists != null && checklists.Any())
             {
-                CommonHelper.CopyFile(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                CommonHelper.CopyFile(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)), true);
                 var userId = _authServices.GetUserId();
                 foreach (var item in checklists)
                 {
