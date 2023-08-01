@@ -399,6 +399,12 @@ namespace Avalia.Urdal.API.Services
             headerText = headerText.Replace("{{invoice_number}}", invoiceNumber);
             headerText = headerText.Replace("{{invoice_due_date}}", dueDate);
 
+            // PdfHeaderTemplate.txt lang text replace
+            // Get translations 
+            var invoicePdfHeaderTranslations = await getInvoicePDFHeaderTranslations(locale);
+            headerText = headerText.Replace("{{lang_Invoice}}", (invoicePdfHeaderTranslations != null && invoicePdfHeaderTranslations.Invoice != null) ? invoicePdfHeaderTranslations.Invoice : "Faktura");
+            headerText = headerText.Replace("{{lang_dueDate}}", (invoicePdfHeaderTranslations != null && invoicePdfHeaderTranslations.dueDate != null) ? invoicePdfHeaderTranslations.dueDate : "Forfallsdato");
+
             // GET KID Number
             string customerAccNumber = string.Empty;
             var customerObj = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
@@ -621,6 +627,20 @@ namespace Avalia.Urdal.API.Services
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "telephoneNumber" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "invoiceAmount" });
 
+            return GetTranslationExpandoResult(locale, allTranslations, translations);
+        }
+        private async Task<dynamic> getInvoicePDFHeaderTranslations(string locale) // PDF
+        {
+            List<string> keys = new List<string>() { "Invoice", "dueDate" };
+            var matchingTranslations = await _translationRepository.GetMultiple(x => x.SectionKey == "invoicePdf" && keys.Contains(x.Key));
+            var translations = new List<InvoiceReportTranslatons>();
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "Invoice" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "dueDate" });
+
+            return GetTranslationExpandoResult(locale, matchingTranslations, translations);
+        }
+        private ExpandoObject GetTranslationExpandoResult(string locale,IEnumerable<Translation> allTranslations,List<InvoiceReportTranslatons> translations)
+        {
             dynamic expando = new ExpandoObject();
             var translationValues = (IDictionary<string, object>)expando;
 
@@ -640,7 +660,6 @@ namespace Avalia.Urdal.API.Services
                     translationValues[transation.Key] = null;
                 }
             }
-
             return expando;
         }
 

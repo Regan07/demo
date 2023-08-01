@@ -36,11 +36,11 @@
 		<div class="container-fluid" id="otherPage">
 			<div class="col-xs-6">
 				<div class="col-xs-12">
-              	<label>{{Invoice}}</label>
+              	<label>{{lang_Invoice}}</label>
               	{{invoice_number}}
 				</div>
 				<div class="col-xs-12">
-              	<label>{{dueDate}}</label>
+              	<label>{{lang_dueDate}}</label>
               	{{invoice_due_date}}
 				</div>
 			</div>
