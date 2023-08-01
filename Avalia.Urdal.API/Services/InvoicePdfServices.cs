@@ -304,6 +304,11 @@ namespace Avalia.Urdal.API.Services
                 creationModel = JsonConvert.DeserializeObject<InvoicePayloadForHtmlCreationModel>(invoiceModel);
                 creationModel.IsReminderInvoice = isReminderInvoice;
 
+                if(creationModel.IsReminderInvoice)
+                {
+                    creationModel.ReminderDate = DateTime.Now;
+                }
+
                 if (invoiceObj.Customer_Id != null)
                 {
                     var kidObj = await GenerateKidNunmber(invoiceObj.Number.ToString(), (int)invoiceObj.Customer_Id);
