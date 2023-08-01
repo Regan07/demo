@@ -546,8 +546,17 @@ namespace Avalia.Urdal.API.Services
 
             // PdfHeaderTemplate.txt lang text replace
             // Get translations 
+
             var invoicePdfHeaderTranslations = await getInvoicePDFHeaderTranslations(locale);
-            headerText = headerText.Replace("{{lang_Invoice}}", (invoicePdfHeaderTranslations != null && invoicePdfHeaderTranslations.Invoice != null) ? invoicePdfHeaderTranslations.Invoice : "Faktura");
+
+            string invoiceOrCrediteNoteLbl = (invoicePdfHeaderTranslations != null && invoicePdfHeaderTranslations.Invoice != null) ? invoicePdfHeaderTranslations.Invoice : "Faktura";
+
+            if (invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                invoiceOrCrediteNoteLbl = (invoicePdfHeaderTranslations != null && invoicePdfHeaderTranslations.creditNote != null) ? invoicePdfHeaderTranslations.creditNote : "Kreditnota";
+            }
+
+            headerText = headerText.Replace("{{lang_Invoice}}", invoiceOrCrediteNoteLbl);
             headerText = headerText.Replace("{{lang_dueDate}}", (invoicePdfHeaderTranslations != null && invoicePdfHeaderTranslations.dueDate != null) ? invoicePdfHeaderTranslations.dueDate : "Forfallsdato");
 
             // GET KID Number
@@ -776,11 +785,12 @@ namespace Avalia.Urdal.API.Services
         }
         private async Task<dynamic> getInvoicePDFHeaderTranslations(string locale) // PDF
         {
-            List<string> keys = new List<string>() { "Invoice", "dueDate" };
-            var matchingTranslations = await _translationRepository.GetMultiple(x => x.SectionKey == "invoicePdf" && keys.Contains(x.Key));
+            List<string> keys = new List<string>() { "Invoice", "dueDate", "creditNote" };
+            var matchingTranslations = await _translationRepository.GetMultiple(x => keys.Contains(x.Key));
             var translations = new List<InvoiceReportTranslatons>();
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "Invoice" });
             translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "dueDate" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoice", Key = "creditNote" });
 
             return GetTranslationExpandoResult(locale, matchingTranslations, translations);
         }
