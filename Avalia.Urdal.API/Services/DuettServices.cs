@@ -207,8 +207,7 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.attachments = new List<DuettAttachment>();
             DuettAttachment duettAttachment = new DuettAttachment();
             string invoiceFileName = $"Faktura_{invoice.Number}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoice.Id, null);
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoice, htmlContent, invoiceFileName);
+            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoice, invoiceFileName, null, null);
             duettAttachment.fileName = invoiceFileName;
             duettAttachment.fileData = await CommonHelper.ConvertFileToBase64(pdfPath);
             duettVoucherItem.attachments.Add(duettAttachment);

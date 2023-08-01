@@ -239,6 +239,24 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
+        public static void DeleteDirectoryFiles(string dirPath)
+        {
+            try
+            {
+                string[] files = Directory.GetFiles(dirPath);
+
+                foreach (string file in files)
+                {
+                    FileInfo fi = new FileInfo(file);
+                    fi.Delete();
+                }
+            }
+            catch
+            {
+
+            }
+        }
+
         public static string GetTempFolderPath()
         {
             //string tempPath = "c:/Temp/";

@@ -662,9 +662,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("get_invoice_preview/{id}")]
         public async Task<ActionResult<InvoicePreviewModal>> GetInvoicePreview(int id, string locale,
-            [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
-            [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] IDocumentManagementServices documentManagementServices,
+           
             [FromServices] IAuthServices authServices)
         {
             var invoiceObj = await _dBRepository.GetById(id);
@@ -673,94 +671,11 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, null, locale);
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}";
             if (invoiceObj.Status == Constants.INVOICE_STATUS_DRAFT) fileName += $"_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}";
             fileName += ".pdf";
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName, locale);
-            var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
-            var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
-            var orderChecklists = await orderChecklistRepository.GetAll();
-            var tempPath = CommonHelper.GetTempFolderPath();
-            string filesLocation = tempPath + $"invoice_{id}/";
-            if (!Directory.Exists(filesLocation))
-            {
-                Directory.CreateDirectory(filesLocation);
-            }
-            if (checklists != null && checklists.Any())
-            {
-
-                if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
-                {
-                    System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                }
-                System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                var userId = authServices.GetUserId();
-                foreach (var item in checklists)
-                {
-                    string docSharePointId = null;
-                    string azureFilePath = null;
-                    var equipmentChecklistObj = equipmentChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
-
-                    if (equipmentChecklistObj != null && !string.IsNullOrEmpty(equipmentChecklistObj.SharePoint_Id))
-                    {
-                        docSharePointId = equipmentChecklistObj.SharePoint_Id;
-                        azureFilePath = equipmentChecklistObj.AzureSharePath;
-                    }
-                    else
-                    {
-                        var orderChecklistObj = orderChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
-                        if (orderChecklistObj != null && !string.IsNullOrEmpty(orderChecklistObj.SharePoint_Id))
-                        {
-                            docSharePointId = orderChecklistObj.SharePoint_Id;
-                            azureFilePath = orderChecklistObj.AzureSharePath;
-                        }
-                    }
-                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
-                    {
-                        var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
-                        if (System.IO.File.Exists(filePath))
-                        {
-                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                            if (System.IO.File.Exists(destFilePath))
-                            {
-                                System.IO.File.Delete(destFilePath);
-                            }
-                            System.IO.File.Copy(filePath, destFilePath);
-                        }
-                    }
-                }
-            }
-            //Get AttachmentFiles
-            var _attachmentFiles = await GetInvoiceAttachmentFile(id);
-            if (_attachmentFiles != null && _attachmentFiles.Count() != 0)
-            {
-                foreach (var item in _attachmentFiles)
-                {
-                    if (!string.IsNullOrEmpty(item.FileId))
-                    {
-                        var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId);
-                        if (System.IO.File.Exists(filePath))
-                        {
-                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                            if (System.IO.File.Exists(destFilePath))
-                            {
-                                System.IO.File.Delete(destFilePath);
-                            }
-                            System.IO.File.Copy(filePath, destFilePath);
-                        }
-                    }
-                }
-                string firstFileName = Path.GetFileName(pdfPath);
-                string firstFileDestFilePath = filesLocation + firstFileName;
-                //copy first file
-                if (System.IO.File.Exists(pdfPath) && !System.IO.File.Exists(firstFileDestFilePath))
-                {
-                    System.IO.File.Copy(pdfPath, firstFileDestFilePath);
-                }
-
-                pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
-            }
+            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale);
+            
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath =  $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
 
@@ -823,10 +738,9 @@ namespace Avalia.Urdal.API.Controllers
             var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
             var invoiceObj = invoiceAndInvoiceItems.Invoice;
 
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(0, invoiceAndInvoiceItems, locale);
             string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
 
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName, locale);
+            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, invoiceAndInvoiceItems, locale);
 
             var domain = authServices.GetDomain();
             var invoidePdfpreviewFilePath = $"{_configuration["FilesStorageLocation"]}InvoicePreview/{authServices.GetDomain()}/";
@@ -881,91 +795,91 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent.Content, htmlContent.FileName, htmlContent.Locale);
+            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, htmlContent.FileName, null, htmlContent.Locale);
 
-            var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
-            var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
-            var orderChecklists = await orderChecklistRepository.GetAll();
-            var tempPath = CommonHelper.GetTempFolderPath();
-            string filesLocation = tempPath + $"invoice_{id}/";
-            if (!Directory.Exists(filesLocation))
-            {
-                Directory.CreateDirectory(filesLocation);
-            }
-            if (checklists != null && checklists.Count() > 0)
-            {
+            //var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == id);
+            //var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
+            //var orderChecklists = await orderChecklistRepository.GetAll();
+            //var tempPath = CommonHelper.GetTempFolderPath();
+            //string filesLocation = tempPath + $"invoice_{id}/";
+            //if (!Directory.Exists(filesLocation))
+            //{
+            //    Directory.CreateDirectory(filesLocation);
+            //}
+            //if (checklists != null && checklists.Count() > 0)
+            //{
 
-                if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
-                {
-                    System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                }
-                System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
-                var userId = authServices.GetUserId();
-                foreach (var item in checklists)
-                {
-                    string docSharePointId = null;
-                    string azureFilePath = null;
-                    var equipmentChecklistObj = equipmentChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
+            //    if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
+            //    {
+            //        System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+            //    }
+            //    System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+            //    var userId = authServices.GetUserId();
+            //    foreach (var item in checklists)
+            //    {
+            //        string docSharePointId = null;
+            //        string azureFilePath = null;
+            //        var equipmentChecklistObj = equipmentChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
 
-                    if (equipmentChecklistObj != null)
-                    {
-                        docSharePointId = equipmentChecklistObj.SharePoint_Id;
-                        azureFilePath = equipmentChecklistObj.AzureSharePath;
-                    }
-                    else
-                    {
-                        var orderChecklistObj = orderChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
-                        if (orderChecklistObj != null)
-                        {
-                            docSharePointId = orderChecklistObj.SharePoint_Id;
-                            azureFilePath = orderChecklistObj.AzureSharePath;
-                        }
-                    }
-                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
-                    {
-                        var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
-                        if (System.IO.File.Exists(filePath))
-                        {
-                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                            if (System.IO.File.Exists(destFilePath))
-                            {
-                                System.IO.File.Delete(destFilePath);
-                            }
-                            System.IO.File.Copy(filePath, destFilePath);
-                        }
-                    }
-                }
-            }
-            //Get AttachmentFiles
-            var _attachmentFiles = await GetInvoiceAttachmentFile(id);
-            if (_attachmentFiles != null && _attachmentFiles.Count != 0)
-            {
-                foreach (var item in _attachmentFiles)
-                {
-                    if (!string.IsNullOrEmpty(item.FileId))
-                    {
-                        var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId);
-                        if (System.IO.File.Exists(filePath))
-                        {
-                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
-                            if (System.IO.File.Exists(destFilePath))
-                            {
-                                System.IO.File.Delete(destFilePath);
-                            }
-                            System.IO.File.Copy(filePath, destFilePath);
-                        }
-                    }
-                }
-                string firstFileName = Path.GetFileName(pdfPath);
-                string firstFileDestFilePath = filesLocation + firstFileName;
-                //copy first file
-                if (System.IO.File.Exists(pdfPath) && !System.IO.File.Exists(firstFileDestFilePath))
-                {
-                    System.IO.File.Copy(pdfPath, firstFileDestFilePath);
-                }
+            //        if (equipmentChecklistObj != null)
+            //        {
+            //            docSharePointId = equipmentChecklistObj.SharePoint_Id;
+            //            azureFilePath = equipmentChecklistObj.AzureSharePath;
+            //        }
+            //        else
+            //        {
+            //            var orderChecklistObj = orderChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
+            //            if (orderChecklistObj != null)
+            //            {
+            //                docSharePointId = orderChecklistObj.SharePoint_Id;
+            //                azureFilePath = orderChecklistObj.AzureSharePath;
+            //            }
+            //        }
+            //        if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+            //        {
+            //            var filePath = await documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
+            //            if (System.IO.File.Exists(filePath))
+            //            {
+            //                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+            //                if (System.IO.File.Exists(destFilePath))
+            //                {
+            //                    System.IO.File.Delete(destFilePath);
+            //                }
+            //                System.IO.File.Copy(filePath, destFilePath);
+            //            }
+            //        }
+            //    }
+            //}
+            ////Get AttachmentFiles
+            //var _attachmentFiles = await GetInvoiceAttachmentFile(id);
+            //if (_attachmentFiles != null && _attachmentFiles.Count != 0)
+            //{
+            //    foreach (var item in _attachmentFiles)
+            //    {
+            //        if (!string.IsNullOrEmpty(item.FileId))
+            //        {
+            //            var filePath = await documentManagementServices.DownloadFile(item.FileId, item.FileId);
+            //            if (System.IO.File.Exists(filePath))
+            //            {
+            //                string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+            //                if (System.IO.File.Exists(destFilePath))
+            //                {
+            //                    System.IO.File.Delete(destFilePath);
+            //                }
+            //                System.IO.File.Copy(filePath, destFilePath);
+            //            }
+            //        }
+            //    }
+            //    string firstFileName = Path.GetFileName(pdfPath);
+            //    string firstFileDestFilePath = filesLocation + firstFileName;
+            //    //copy first file
+            //    if (System.IO.File.Exists(pdfPath) && !System.IO.File.Exists(firstFileDestFilePath))
+            //    {
+            //        System.IO.File.Copy(pdfPath, firstFileDestFilePath);
+            //    }
 
-                pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
-            }
+            //    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+            //}
 
             return Path.GetFileName(pdfPath);
         }
@@ -983,11 +897,10 @@ namespace Avalia.Urdal.API.Controllers
         }
         private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
         {
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoiceObj.Id, null, locale, isReminderInvoice);
             string invoiceOrCreditNoteName = invoiceObj.Type == Constants.INVOICE_TYPE_CREDITNOTE ? "kreditnota" : "faktura";
             string fileName = $"{invoiceOrCreditNoteName}{(invoiceObj.Number != null ? ("_" + invoiceObj.Number) : string.Empty)}.pdf";
 
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoiceObj, htmlContent, fileName, locale);
+            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoiceObj, fileName, null, locale, isReminderInvoice);
             return Path.GetFileName(pdfPath);
         }
 

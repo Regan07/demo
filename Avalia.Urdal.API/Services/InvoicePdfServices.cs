@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -35,6 +36,14 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
 
+        private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
+        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
+        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
+
+        private readonly IPdfMergerServices _pdfMergerServices;
+        private readonly IDocumentManagementServices _documentManagementServices;
+
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
@@ -55,6 +64,12 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderEquipment> orderEquipmentRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<InvoiceChecklist> invoiceChecklistRepository,
+            IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
+            IDBRepository<OrderChecklist> orderChecklistRepository,
+            IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
+            IPdfMergerServices pdfMergerServices,
+            IDocumentManagementServices documentManagementServices,
             IMapper mapper,
             IAuthServices authServices,
             IConfiguration configuration,
@@ -72,6 +87,13 @@ namespace Avalia.Urdal.API.Services
             _unitsRepository = unitsRepository;
             _commonSettingsRepository = commonSettingsRepository;
             _translationRepository = translationRepository;
+            _equipmentChecklistRepository = equipmentChecklistRepository;
+            _invoiceChecklistRepository = invoiceChecklistRepository;
+            _orderChecklistRepository = orderChecklistRepository;
+            _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
+            _pdfMergerServices = pdfMergerServices;
+            _documentManagementServices = documentManagementServices;
+
             _mapper = mapper;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
@@ -82,8 +104,138 @@ namespace Avalia.Urdal.API.Services
             _currencyServices = currencyServices;
             _logger = logger;
         }
+
+
+        public async Task<string> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
+        {
+            int invoiceId = 0;
+            if(invoiceObj != null && invoiceAndInvoiceItems == null)//DOINT THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW
+            {
+                invoiceId = invoiceObj.Id;
+            }
+            var invoiceHtmlContent = await generateInvoiceHtmlContent(invoiceId, invoiceAndInvoiceItems, locale, isReminderInvoice);
+
+            var pdfPath = await generatePdfReport(invoiceObj, invoiceHtmlContent, fileName, locale);
+
+            var checklists = await _invoiceChecklistRepository.GetMultiple(x => x.Invoice_Id == invoiceId);
+            var equipmentChecklists = await _equipmentChecklistRepository.GetAll();
+            var orderChecklists = await _orderChecklistRepository.GetAll();
+            var tempPath = CommonHelper.GetTempFolderPath();
+            string filesLocation = tempPath + $"invoice_{invoiceId}/";
+
+            if(invoiceId == 0)
+            {
+                filesLocation = tempPath + $"invoice_{new Random().Next()}/";//DOING THIS TO MAKE SURE THE PATH IS UNIQUE
+            }
+
+            if (!Directory.Exists(filesLocation))
+            {
+                Directory.CreateDirectory(filesLocation);
+            }
+            else
+            {
+                //clean the directory once to make sure the no older files exists
+                CommonHelper.DeleteDirectoryFiles(filesLocation);
+            }
+
+            if (checklists != null && checklists.Any())
+            {
+
+                if (System.IO.File.Exists(Path.Combine(filesLocation, Path.GetFileName(pdfPath))))
+                {
+                    System.IO.File.Delete(Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                }
+                System.IO.File.Copy(pdfPath, Path.Combine(filesLocation, Path.GetFileName(pdfPath)));
+                var userId = _authServices.GetUserId();
+                foreach (var item in checklists)
+                {
+                    string docSharePointId = null;
+                    string azureFilePath = null;
+                    var equipmentChecklistObj = equipmentChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
+
+                    if (equipmentChecklistObj != null && !string.IsNullOrEmpty(equipmentChecklistObj.SharePoint_Id))
+                    {
+                        docSharePointId = equipmentChecklistObj.SharePoint_Id;
+                        azureFilePath = equipmentChecklistObj.AzureSharePath;
+                    }
+                    else
+                    {
+                        var orderChecklistObj = orderChecklists.FirstOrDefault(x => x.Form_Id == item.Form_Id && x.Checklist_Id == item.Checklist_Id);
+                        if (orderChecklistObj != null && !string.IsNullOrEmpty(orderChecklistObj.SharePoint_Id))
+                        {
+                            docSharePointId = orderChecklistObj.SharePoint_Id;
+                            azureFilePath = orderChecklistObj.AzureSharePath;
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(docSharePointId) || !string.IsNullOrEmpty(azureFilePath))
+                    {
+                        var filePath = await _documentManagementServices.DownloadFile(docSharePointId, azureFilePath);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                            if (System.IO.File.Exists(destFilePath))
+                            {
+                                System.IO.File.Delete(destFilePath);
+                            }
+                            System.IO.File.Copy(filePath, destFilePath);
+                        }
+                    }
+                }
+            }
+            //Get AttachmentFiles
+            var _attachmentFiles = await GetInvoiceAttachmentFile(invoiceId);
+            if (_attachmentFiles != null && _attachmentFiles.Count() != 0)
+            {
+                foreach (var item in _attachmentFiles)
+                {
+                    if (!string.IsNullOrEmpty(item.FileId))
+                    {
+                        var filePath = await _documentManagementServices.DownloadFile(item.FileId, item.FileId);
+                        if (System.IO.File.Exists(filePath))
+                        {
+                            string destFilePath = Path.Combine(filesLocation, Path.GetFileName(filePath));
+                            if (System.IO.File.Exists(destFilePath))
+                            {
+                                System.IO.File.Delete(destFilePath);
+                            }
+                            System.IO.File.Copy(filePath, destFilePath);
+                        }
+                    }
+                }
+                string firstFileName = Path.GetFileName(pdfPath);
+                string firstFileDestFilePath = filesLocation + firstFileName;
+                //copy first file
+                if (System.IO.File.Exists(pdfPath) && !System.IO.File.Exists(firstFileDestFilePath))
+                {
+                    System.IO.File.Copy(pdfPath, firstFileDestFilePath);
+                }
+
+                pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+            }
+
+            return pdfPath;
+        }
+
+        private async Task<List<InvoiceAttachments>> GetInvoiceAttachmentFile(int Invoice_Id)
+        {
+            List<InvoiceAttachments> invoiceAttachments = new List<InvoiceAttachments>();
+            var _datas = await _invoiceAttachmentFileRepository.GetMultiple(x => x.Invoice_Id == Invoice_Id);
+            var _data = _datas.OrderBy(x => x.Position);
+            foreach (var item in _data)
+            {
+                invoiceAttachments.Add(new InvoiceAttachments
+                {
+                    FileId = item.FilePath,
+                    FileName = item.FileName,
+                    Position = (int)item.Position
+                });
+            }
+            return invoiceAttachments;
+        }
+
+
         #region INVOICE_HTML_GENERATION_LOGIC
-        public async Task<string> GenerateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null , bool isReminderInvoice = false)
+        private async Task<string> generateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null , bool isReminderInvoice = false)
         {
             Invoice invoiceObj = null;
             IEnumerable<InvoiceItem> listOfInvoiceItems = null;
@@ -334,7 +486,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<string> GeneratePdfReport(Invoice invoiceObj, string content, string fileName, string locale = null)
+        private async Task<string> generatePdfReport(Invoice invoiceObj, string content, string fileName, string locale = null)
         {
             if (string.IsNullOrEmpty(locale))
             {
@@ -357,7 +509,7 @@ namespace Avalia.Urdal.API.Services
                 Invoice_Pdf_Template_File_Id = systemConfig.Invoice_Pdf_Template_File_Id ?? Constants.INVOICE_PDF_TEMPLATE_DEFAULT;
             }
             string tempDir = CommonHelper.GetTempFolderPath();
-            string reportFileName = "Rapport_Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string reportFileName = "Faktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
             if (!string.IsNullOrEmpty(fileName))
             {
                 reportFileName = fileName;
