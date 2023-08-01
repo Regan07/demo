@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Graph;
 using Newtonsoft.Json;
 using Shark.PdfConvert;
 using System;
@@ -137,7 +138,7 @@ namespace Avalia.Urdal.API.Services
                 //clean the directory once to make sure the no older files exists
                 CommonHelper.DeleteDirectoryFiles(filesLocation);
             }
-
+            bool attachmentOrChecklistFound = false;
             if (checklists != null && checklists.Any())
             {
 
@@ -178,6 +179,7 @@ namespace Avalia.Urdal.API.Services
                                 System.IO.File.Delete(destFilePath);
                             }
                             System.IO.File.Copy(filePath, destFilePath);
+                            attachmentOrChecklistFound = true;
                         }
                     }
                 }
@@ -209,6 +211,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     System.IO.File.Copy(pdfPath, firstFileDestFilePath);
                 }
+                attachmentOrChecklistFound = true;
+            }
+
+            if(attachmentOrChecklistFound)
+            {
 
                 pdfPath = _pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
             }
