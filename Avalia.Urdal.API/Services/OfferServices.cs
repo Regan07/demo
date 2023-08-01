@@ -490,8 +490,8 @@ namespace Avalia.Urdal.API.Services
             if (offerIds != null && offerIds.Count > 0)
             {
                 var offers = await _offersRepository.GetMultiple(x => offerIds.Contains(x.Id));
-                var allOfferProducts = await _offerProductsRepository.GetAll();
-                var allOfferOverviews = await _offerOverviewRepository.GetAll();
+                var allOfferProducts = await _offerProductsRepository.GetMultiple(x => offerIds.Contains(x.OrderId));
+                var allOfferOverviews = await _offerOverviewRepository.GetMultiple(x => offerIds.Contains(x.Offer_Id));
 
                 foreach (var offer in offers)
                 {

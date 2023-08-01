@@ -8,6 +8,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.DashbaordCalender;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -145,7 +146,7 @@ namespace Avalia.Urdal.API.Controllers
             //get equipments
             {
                 search_term = search_term.ToLower();
-                var equipments = await equipmentRepository.GetMultiple(x => (x.Barcode != null && x.Barcode.ToLower().Contains(search_term))
+                var equipments = await equipmentRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModel>(x => (x.Barcode != null && x.Barcode.ToLower().Contains(search_term))
                                                                     || (x.Number != null && x.Number.ToLower().Contains(search_term))
                                                                     || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(search_term))
                                                                 );

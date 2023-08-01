@@ -309,9 +309,9 @@ namespace Avalia.Urdal.API.Services
             var getInvoice = await _dBProcedureRepository.GetInvoiceEHFResult(parameters);
 
             decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
-            sumExVat = CommonHelper.Truncate((decimal)sumExVat, 2);
+            sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
             decimal sumMva = getInvoice.GetInvoiceMVA.Value;
-            sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+            sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
             decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);

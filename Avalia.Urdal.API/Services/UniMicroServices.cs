@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -82,7 +83,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_uniMicroConfiguration == null)
             {
-               throw new Exception("UniMicro configuration is missing");
+                throw new Exception("UniMicro configuration is missing");
             }
 
             _uniMicroConfiguration = await GetAccessTokenFromRefreshToken(_uniMicroConfiguration);
@@ -626,13 +627,13 @@ namespace Avalia.Urdal.API.Services
             var payload = new UniMicroProject();
             if (order.UniMicro_Id == 0)
             {
-               payload = await mapOrderToUniMicroProject(new UniMicroProject(), order);
+                payload = await mapOrderToUniMicroProject(new UniMicroProject(), order);
             }
             else
             {
-               var existUniMicroProjectRes = await MakeAPIRequest("GET", $"api/biz/projects/{order.UniMicro_Id}", null);
-               var existUniMicroProject = JsonConvert.DeserializeObject<UniMicroProject>(existUniMicroProjectRes);
-               payload = await mapOrderToUniMicroProject(existUniMicroProject, order);
+                var existUniMicroProjectRes = await MakeAPIRequest("GET", $"api/biz/projects/{order.UniMicro_Id}", null);
+                var existUniMicroProject = JsonConvert.DeserializeObject<UniMicroProject>(existUniMicroProjectRes);
+                payload = await mapOrderToUniMicroProject(existUniMicroProject, order);
             }
 
             var uniProject = await saveOrUpdateProject(payload);
@@ -667,7 +668,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                url =  $"{url}/{project.ID}";
+                url = $"{url}/{project.ID}";
                 response = await MakeAPIRequest("PUT", url, project);
             }
 
@@ -802,7 +803,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     uniMicroInvoice.CustomerID = customerObj.UniMicro_Id;
                     uniMicroInvoice.CustomerName = customerObj.Name;
-                } else
+                }
+                else
                 {
                     //sync the customer
                     var uniCustomer = await SyncCustomer(customerObj);
@@ -830,10 +832,12 @@ namespace Avalia.Urdal.API.Services
 
             uniMicroInvoice.Items = new List<UniMicroInvoiceItem>();
 
-            var allProducts = await _productsRepository.GetAll();
+            IEnumerable<int?> allInvoiceableIds = invoiceItems.Select(x => x.Product_Id);
+            if (allInvoiceableIds == null) allInvoiceableIds = new List<int?>();
+            var allProducts = await _productsRepository.GetMultiple(x => allInvoiceableIds.Contains(x.Id));
             var allUnits = await _productUnitsRepository.GetAll();
             var allWorkTypes = await _workTypesRepository.GetAll();
-            var allHours = await _hoursRepository.GetAll();
+            var allHours = await _hoursRepository.GetAllWithProjection<DTO_HourSimplifiedModelWithOrderAndWorkIdAndUserId>();
             int sortOrder = 1;
             foreach (var invoiceItem in invoiceItems)
             {
@@ -841,7 +845,7 @@ namespace Avalia.Urdal.API.Services
                 uniMicroOrderItem.ItemText = invoiceItem.Description;
                 uniMicroOrderItem.Unit = "EA"; // for test
                 if (invoiceItem.Product_Id != null)
-                { 
+                {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == invoiceItem.Product_Id);
                     if (productObj != null)
                     {
@@ -849,7 +853,8 @@ namespace Avalia.Urdal.API.Services
                         {
                             uniMicroOrderItem.ProductID = productObj.UniMicro_Id;
                             uniMicroOrderItem.ItemText = productObj.Name;
-                        } else
+                        }
+                        else
                         {
                             //sync the product
                             var uniProduct = await SyncProduct(productObj);
@@ -869,7 +874,7 @@ namespace Avalia.Urdal.API.Services
                     if (hourObj != null && hourObj.Work_Id != null)
                     {
                         var workTypeObj = allWorkTypes.FirstOrDefault(x => x.Id == hourObj.Work_Id);
-                        if (workTypeObj != null) 
+                        if (workTypeObj != null)
                         {
                             if (workTypeObj.UniMicro_Id > 0)
                             {
@@ -969,9 +974,9 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        private async Task<UniMicroInvoiceResponse> createInvoiceUsingOrderPostMethod (Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
+        private async Task<UniMicroInvoiceResponse> createInvoiceUsingOrderPostMethod(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedWithUniMicro_Id>();
             var allUnits = await _productUnitsRepository.GetAll();
             int sortOrder = 1;
 
@@ -1015,7 +1020,7 @@ namespace Avalia.Urdal.API.Services
                     uniOrder.DefaultDimensions.ProjectID = projectObj.UniMicro_Id;
                 }
             }
-            
+
             uniOrder.Items = new List<UniMicroCustomerOrderItem>();
             foreach (var invoiceItem in invoiceItems)
             {

@@ -15,7 +15,7 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-        public static decimal Truncate(decimal d, byte decimals)
+        /*public static decimal Truncate(decimal d, byte decimals)
         {
             decimal r = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
             if (d > 0 && r > d)
@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Helpers
                 return r + new decimal(1, 0, 0, false, decimals);
             }
             return r;
-        }
+        }*/
 
         public static string ToHashHmac(string key, string message)
         {
@@ -200,6 +200,33 @@ namespace Avalia.Urdal.API.Helpers
             return false;
         }
 
+        public static void CopyFile(string filePath, string destFilePath, bool overWrite = false)
+        {
+            string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(destFilePath);
+            string fileExtension = Path.GetExtension(destFilePath);
+            string directoryPath = Path.GetDirectoryName(destFilePath);
+            
+            if (overWrite)
+            {
+                if (File.Exists(destFilePath))
+                {
+                    File.Delete(destFilePath);
+                }
+
+            } else
+            {
+                int counter = 1;
+                while (File.Exists(destFilePath))
+                {
+                    string newFileName = $"{fileNameWithoutExtension}_{counter}{fileExtension}";
+                    destFilePath = Path.Combine(directoryPath, newFileName);
+                    counter++;
+                }
+            }
+
+            File.Copy(filePath, destFilePath);
+        }
+
         //Delete all older report files
         public static void DeleteTempFiles(string dirPath, DateTime olderThan, string specificFile)
         {
@@ -236,6 +263,24 @@ namespace Avalia.Urdal.API.Helpers
                 {
 
                 }
+            }
+        }
+
+        public static void DeleteDirectoryFiles(string dirPath)
+        {
+            try
+            {
+                string[] files = Directory.GetFiles(dirPath);
+
+                foreach (string file in files)
+                {
+                    FileInfo fi = new FileInfo(file);
+                    fi.Delete();
+                }
+            }
+            catch
+            {
+
             }
         }
 
@@ -964,6 +1009,30 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             return name;
+        }
+
+        public static string FirstCharToUpper(string input)
+        {
+            var arr = input.ToCharArray();
+            arr[0] = Char.ToUpperInvariant(arr[0]);
+            return new String(arr);
+        }
+        public static string CamelCaseToTitleCase(string input)
+        {
+            string result = input;
+            const string pattern = @"[A-Z][a-z]*|[a-z]+|\d+";
+            var matches = Regex.Matches(input, pattern);
+            List<string> words = new List<string>();
+            foreach (Match match in matches)
+            {
+                words.Add(match.Value.ToString().ToLower());
+            }
+            if (words != null && words.Count > 0)
+            {
+                result = string.Join(" ", words);
+                result = FirstCharToUpper(result);
+            }
+            return result;
         }
     }
 }

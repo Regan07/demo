@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Services
             IConfiguration configuration, IDocumentManagementServices documentManagementServices,
             IDBRepository<EhfConfiguration> ehfConfigurationRepository,
             IAuthServices authServices,
-            IHostingEnvironment hostingEnvironment,
+            IWebHostEnvironment hostingEnvironment,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
             ICurrencyServices currencyServices)
@@ -133,9 +133,9 @@ namespace Avalia.Urdal.API.Services
                     paymentCode = "30";
                 }
                 decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
-                sumExVat = CommonHelper.Truncate((decimal)sumExVat, 2);
+                sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
                 decimal sumMva = getInvoice.GetInvoiceMVA.Value;
-                sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+                sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
                 var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
                 decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);

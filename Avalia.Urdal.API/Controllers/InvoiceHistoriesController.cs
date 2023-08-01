@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +38,7 @@ namespace Avalia.Urdal.API.Controllers
             List<InvoiceHistoryView> result = new List<InvoiceHistoryView>();
             var records = await _dBRepository.GetMultiple(x => x.Invoice_Id == invoice_id);
             var descendingRecords = records.OrderByDescending(x => x.Modified_On).ToList();
-            var customers = await _companyRepository.GetAll();
+            var customers = await _companyRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
             foreach (var item in descendingRecords)
             {
                 InvoiceHistoryView view = new InvoiceHistoryView();
@@ -81,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 var items = await itemsRepository.GetMultiple(x => x.InvoiceHistory_Id == id);
                 view.Items = new List<InvoiceItemHistoryView>();
-                var products = await productsRepository.GetAll();
+                var products = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithName>();
                 foreach (var item in items)
                 {
                     var itemView = _mapper.Map<InvoiceItemHistoryView>(item);

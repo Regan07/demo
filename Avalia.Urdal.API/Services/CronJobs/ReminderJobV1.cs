@@ -16,19 +16,16 @@ namespace Avalia.Urdal.API.Services.CronJobs
     public class ReminderJobV1 : IHostedService, IDisposable
     {
         private Timer _timer;
-        private readonly IErrorTrackerService _errorTrackerService;
         private readonly IConfiguration _configuration;
         private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         public ReminderJobV1(
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
-            IErrorTrackerService errorTrackerService)
+            ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
             _smtpConfiguration = smtpConfiguration;
             _tenantsRepository = new AdminDBRepository<Tenant>(_configuration.GetConnectionString("AdminConnString"));
-            _errorTrackerService = errorTrackerService;
 
         }
         public Task StartAsync(CancellationToken cancellationToken)
@@ -42,7 +39,7 @@ namespace Avalia.Urdal.API.Services.CronJobs
 
             foreach (var tenant in allTenants)
             {
-                IManageNotificationsService _manageNotificationsService = new ManageNotificationsService(_errorTrackerService, _smtpConfiguration, _configuration, tenant.DBName);
+                IManageNotificationsService _manageNotificationsService = new ManageNotificationsService(_smtpConfiguration, _configuration, tenant.DBName);
                 //  Console.WriteLine(DateTime.Now.ToString() + " Task start");
                 // Debug.WriteLine("Hello World");
                 //_errorTrackerService.LogError("Reminder Job is Working Fine", "Reminder Job is Working Fine", ErrorPriority.Log);

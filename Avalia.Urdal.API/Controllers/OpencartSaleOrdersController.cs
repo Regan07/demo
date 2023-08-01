@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -109,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<OpencartSaleOrderItemViewModel> result = new List<OpencartSaleOrderItemViewModel>();
             var orderItems = await saleOrderItemsRepository.GetMultiple(x => x.SaleOrderId == id);
-            var allProducts = await productsRepository.GetAll();
+            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndOpencartId>();
             if (orderItems != null)
             {
                 foreach (var item in orderItems)

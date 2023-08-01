@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
@@ -61,9 +62,9 @@ namespace Avalia.Urdal.API.Services
                 bool read = true;
                 int row = 1;//start from the 2nd row
 
-                var allCustomers = await _customerRepo.GetAll();
-                var allContacts = await _contactRepo.GetAll();
-                var allUsers = await _userRepo.GetAll();
+                var allCustomers = await _customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var allContacts = await _contactRepo.GetAllWithProjection<DTO_ContactSimplifiedModel>();
+                var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
                 var allOrderStatuses = await _orderStatusRepo.GetAll();
                 var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));
@@ -86,19 +87,19 @@ namespace Avalia.Urdal.API.Services
 
                         // Customer
                         var customerName = cells[$"C{row}"].Text;
-                        model.Customer_Id = allCustomers.Count() > 0 ? allCustomers.FirstOrDefault(x => x.Name == customerName)?.Id : 0;
+                        model.Customer_Id = allCustomers.FirstOrDefault(x => x.Name == customerName)?.Id;
 
                         // Contact
                         var contactName = cells[$"D{row}"].Text;
-                        model.Contact_Id = allContacts.Count() > 0 ? allContacts.FirstOrDefault(x => $"{x.FirstName} {x.LastName}" == contactName)?.Id : 0;
+                        model.Contact_Id = allContacts.FirstOrDefault(x => $"{x.FirstName} {x.LastName}" == contactName)?.Id;
 
                         // Project Lead
                         var leadName = cells[$"E{row}"].Text;
-                        model.ProjectLead_Id = allUsers.Count() > 0 ? allUsers.FirstOrDefault(x => x.Name == leadName)?.Id : 0;
+                        model.ProjectLead_Id =allUsers.FirstOrDefault(x => x.Name == leadName)?.Id;
 
                         //Project Category / Contract
                         var categoryName = cells[$"F{row}"].Text;
-                        model.Category_Id = allOderCategories.Count() > 0 ? allOderCategories.FirstOrDefault(x => x.Name == categoryName)?.Id : 0;
+                        model.Category_Id = allOderCategories.FirstOrDefault(x => x.Name == categoryName)?.Id;
 
                         // Start Date
                         {
@@ -110,11 +111,7 @@ namespace Avalia.Urdal.API.Services
                             else
                             {
                                 string strVal = cells[$"G{row}"].Text;
-                                // _logger.LogInfo("Date value ori: " + value);
-                                if (!string.IsNullOrEmpty(strVal))
-                                {
-                                    model.StartDate = !string.IsNullOrEmpty(strVal) ? CommonHelper.ParseStringToDate(strVal) : null;
-                                }
+                                model.StartDate = CommonHelper.ParseStringToDate(strVal);
                             }
                         }
 
@@ -127,11 +124,7 @@ namespace Avalia.Urdal.API.Services
                             else
                             {
                                 string strVal = cells[$"H{row}"].Text;
-                                // _logger.LogInfo("Date value ori: " + value);
-                                if (!string.IsNullOrEmpty(strVal))
-                                {
-                                    model.EndDate = !string.IsNullOrEmpty(strVal) ? CommonHelper.ParseStringToDate(strVal) : null;
-                                }
+                                model.EndDate =  CommonHelper.ParseStringToDate(strVal);
                             }
                         }
 
@@ -188,7 +181,7 @@ namespace Avalia.Urdal.API.Services
 
                         // Project Lead
                         var responsibleName = cells[$"K{row}"].Text;
-                        model.Responsible_Id = allUsers.Count() > 0 ? allUsers.FirstOrDefault(x => x.Name == responsibleName)?.Id : 0;
+                        model.Responsible_Id = allUsers.FirstOrDefault(x => x.Name == responsibleName)?.Id;
 
                         //Responsible Status
                         model.Responsible_Status = cells[$"L{row}"].Text;
@@ -206,7 +199,7 @@ namespace Avalia.Urdal.API.Services
 
         }
 
-        private async Task importProjects(List<Project> projects)
+        private async Task importProjects(IEnumerable<Project> projects)
         {
             var existingObjs = await _projectManipulations.GetAll();
             List<Project> resultSet = new List<Project>();
@@ -244,25 +237,9 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception(ex.Message);
                 }
             }
-
-            //sync to sharepoint
-            // await Task.Run(() => { _sharePointFolderServices.BulkSyncProjectFolders(resultSet); });
-            // sync to sharepoint
-            //Task.Run(() => {
-            //    resultSet.ForEach(x => {
-            //        try
-            //        {
-            //            // sync for integration
-            //            _syncForIntegrations.On_ProjectUpdate(x);
-            //        } catch
-            //        {
-            //            //
-            //        }
-            //    });
-            //});
         }
 
-        public async Task<string> ExportProjectsAsXlsx(List<Project> records)
+        public async Task<string> ExportProjectsAsXlsx(IEnumerable<Project> records)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Prosjekter_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
@@ -297,9 +274,9 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"K{row}"].Value = "Responsible";
                 worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
 
-                var allCustomers = await _customerRepo.GetAll();
-                var allContacts = await _contactRepo.GetAll();
-                var allUsers = await _userRepo.GetAll();
+                var allCustomers = await _customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var allContacts = await _contactRepo.GetAllWithProjection<DTO_ContactSimplifiedModel>();
+                var allUsers = await _userRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var allOderCategories = await _orderCategoryRepo.GetAll();
                 var allOrderStaus = await _orderStatusRepo.GetAll();
                 var statusTranslations = await _translationRepo.GetMultiple(x => x.SectionKey == "common" && Constants.DEFAULT_STATUS_TRANSLATION_KEYS.Contains(x.Key));

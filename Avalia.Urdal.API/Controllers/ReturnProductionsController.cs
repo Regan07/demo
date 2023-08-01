@@ -8,6 +8,7 @@ using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -72,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
                 returnProductionWrapper.TakeProductionItems = new List<ReturnItemWithStocks>();
 
                 var productsStock = await dBProcedureManipulations.GetProductStockModels();
-                var allProducts = await productPackagesRepository.GetAll();
+                var allProducts = await productPackagesRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnit>();
                 var allUnits = await productUnitsRepository.GetAll();
 
                 var returnProductionItems = await _returnProductionItemManipulations.GetMultiple(x => x.ReturnProduction_Id == returnProductionObj.Id && x.Section.Equals(Constants.RETURN_PRODUCTION_SECTION_RETURN));
@@ -235,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<ReturnProductionWrapper> ManageReturnAndTakeOutProductAsync(List<ReturnProductionItem> orderItems, ReturnProduction returnProduction,
             ReturnProductionWrapper productionWrapper, int transactionId, int type)
         {
-            var allProducts = await _productManipulations.GetAll();
+            var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
             var allWarehouses = await _warehouseManipulations.GetAll();
             var allWorkflows = await _productWorkFlowRepository.GetAll();
 
@@ -376,20 +377,24 @@ namespace Avalia.Urdal.API.Controllers
             return productionWrapper;
         }
 
-        private async Task calculateTotalStockOfProductAsync(Product productObj)
+        private async Task calculateTotalStockOfProductAsync(DTO_ProductSimplifiedManageReturnAndTakeOut productObj)
         {
             var products = await _stockManipulations.GetMultiple(x => x.ProductId == productObj.Id);
             if (products != null)
             {
                 if (productObj != null)
                 {
-                    productObj.Available = products.Sum(x => x.OnStock);
-                    await _productManipulations.Update(productObj);
+                    var getProductObj = await _productManipulations.GetSingle(x => x.Id == productObj.Id);
+                    if (getProductObj != null)
+                    {
+                        getProductObj.Available = products.Sum(x => x.OnStock);
+                        await _productManipulations.Update(getProductObj);
+                    }
                 }
             }
         }
 
-        private async Task downAdjustStocksAccordingToFIFOAsync(Product productObj, ReturnProductionItem item, List<ProductWorkFlow> allWorkflows, decimal qtyToAdjust)
+        private async Task downAdjustStocksAccordingToFIFOAsync(DTO_ProductSimplifiedManageReturnAndTakeOut productObj, ReturnProductionItem item, List<ProductWorkFlow> allWorkflows, decimal qtyToAdjust)
         {
             WarehouseReceivedOrder getExistingItem = null;
 
@@ -454,7 +459,7 @@ namespace Avalia.Urdal.API.Controllers
             await _productionStockHistoryManipulations.Add(history);
         }
 
-        private async Task updateProductStockHistoryAsync(ReturnProductionItem orderItem, Product productObj)
+        private async Task updateProductStockHistoryAsync(ReturnProductionItem orderItem, DTO_ProductSimplifiedManageReturnAndTakeOut productObj)
         {
             var returnProductionItems = await _returnProductionManipulations.GetAll();
             ProductStockHistory stock = new ProductStockHistory();

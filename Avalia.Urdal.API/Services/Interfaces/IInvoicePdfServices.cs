@@ -7,8 +7,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IInvoicePdfServices
     {
-        Task<string> GenerateInvoiceHtmlContent(int orderId, int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems);
-        Task<string> GeneratePdfReport(Invoice invoiceObj, string content, string fileName);
+        //Task<string> GenerateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false);
+
+        Task<string> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false);
+       // Task<string> GeneratePdfReport(Invoice invoiceObj, string content, string fileName, string locale = null);
         InvoiceTotalValues CalculateTotalValues(List<InvoiceItem> invoiceItems);
     }
 }

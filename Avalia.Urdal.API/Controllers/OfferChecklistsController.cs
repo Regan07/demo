@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -81,10 +82,10 @@ namespace Avalia.Urdal.API.Controllers
             /*Take all checklist template items*/
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var orderChecklists = await _dBRepository.GetMultiple(x => x.Offer_Id == offer_id);
-            var users = await usersRepository.GetAll();
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
-            var allProducts = await productsRepository.GetAll();
+            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             var allDeviations = await eventsRepository.GetAll();
 
             foreach (var item in orderChecklists)
@@ -145,11 +146,11 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var offerEquipments = await offerEquipmentRepository.GetMultiple(x => x.Offer_Id == offer_id);
-            if (offerEquipments != null && offerEquipments.Count() > 0)
+            if (offerEquipments != null && offerEquipments.Any())
             {
                 var equipmentChecklists = await equipmentChecklistRepository.GetMultiple(x => x.Offer_Id == offer_id);
                 var offerEquipmentIds = offerEquipments.Select(x => x.Equipment_Id).ToList();
-                var equipments = await equipmentRepository.GetMultiple(x => offerEquipmentIds.Contains(x.Id));
+                var equipments = await equipmentRepository.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithMachineAndHourMeter>(x => offerEquipmentIds.Contains(x.Id));
                 foreach (var equipment in equipments)
                 {
                     var currentEquipmentChecklists = equipmentChecklists.Where(x => x.Equipment_Id == equipment.Id);
@@ -256,14 +257,13 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<Offer> offerRepository,
             [FromServices] IDBRepository<Product> productsRepository,
-            [FromServices] IMapper mapper,
             int offer_id)
         {
-            var allProducts = await productsRepository.GetAll();
+            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             List<OfferChecklistViewModel> checklists = new List<OfferChecklistViewModel>();
             var offerChecklists = await _dBRepository.GetMultiple(x => x.Offer_Id == offer_id);
-            var users = await usersRepository.GetAll();
-            var offers = await offerRepository.GetAll();
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var offers = await offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModelWithNameAndSharepointId>();
 
 
             foreach (var item in offerChecklists)

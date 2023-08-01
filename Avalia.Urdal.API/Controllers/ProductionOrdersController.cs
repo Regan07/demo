@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ProductionDAL;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Production;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -44,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<OrderModelYear> _orderModelYearManipulations;
         private readonly IConfiguration _configuration;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         public ProductionOrdersController(IDBRepository<ProductionOrder> commonManipulations,
             IDBRepository<ProductionProduct> productionProductManipulations,
@@ -54,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
             IDBRepository<OrderModelYear> orderModelYearManipulations,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _commonManipulations = commonManipulations;
             _productionProductManipulations = productionProductManipulations;
@@ -230,11 +231,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_defect_comments")]
         public async Task<ActionResult<bool>> UpdateDefectCommentsAsync(DefectProductModel defectProductModel)
         {
-            var getProductionItems = await _orderItemsManipulations.GetAll();
-            var getProduct = getProductionItems.Where(x => x.Id == defectProductModel.Id && x.ProductionItemId == defectProductModel.ProductionItemId && x.Order_Id == defectProductModel.OrderId && x.Product_Id == defectProductModel.ProductId).ToList();
-            if (getProduct != null)
+            var getProductionItems = await _orderItemsManipulations.GetMultiple(x => x.Id == defectProductModel.Id && x.ProductionItemId == defectProductModel.ProductionItemId && x.Order_Id == defectProductModel.OrderId && x.Product_Id == defectProductModel.ProductId);
+            if (getProductionItems != null && getProductionItems.Any())
             {
-                foreach (var item in getProduct)
+                foreach (var item in getProductionItems)
                 {
                     item.Is_Defect_Product = defectProductModel.Is_Defect_Product;
                     item.Defect_Comments = defectProductModel.Defect_Comments;
@@ -466,12 +466,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_label_pdf_per_win")]
         public async Task<ActionResult<string>> GenerateLabelPdfAsync(
-            [FromServices] IHostingEnvironment hostingEnvironment,
-            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<ProductPackage> packagesRepo,
             WinPrintModel printModel)
         {
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithWINPrefix>();
             var contents = await packagesRepo.GetAll();
             var productionProducts = new List<ProductionOrderItem>();
             if (printModel.OrderId > 0)
@@ -483,7 +481,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 productionProducts = new List<ProductionOrderItem> { new ProductionOrderItem() { Product_Id = printModel.ProductId, WIN_Number = printModel.WinNumber } };
             }
-            if (productionProducts.Count() > 0)
+            if (productionProducts.Count > 0)
             {
                 var fontPath = _hostingEnvironment.WebRootPath + "/zrnic_rg.ttf";
 
@@ -517,14 +515,14 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var winPrefix = string.Empty;
                     var productObj = allProducts.FirstOrDefault(x => x.Id == product.Product_Id);
-                    if (productObj == null) productObj = new Product();
+                    if (productObj == null) productObj = new DTO_ProductSimplifiedModelWithWINPrefix();
                     winPrefix = productObj.WIN_Prefix;
                     var packageContent = contents.FirstOrDefault(x => x.PackageId == product.Product_Id && x.IsCopyWin != null && (bool)x.IsCopyWin);
                     // if it is package then, get the win prefix from package content with COPY_WIN
                     if (packageContent != null && productObj.IsPackage)
                     {
                         var copyWinProduct = allProducts.FirstOrDefault(x => x.Id == packageContent.ProductId);
-                        if (copyWinProduct == null) copyWinProduct = new Product();
+                        if (copyWinProduct == null) copyWinProduct = new DTO_ProductSimplifiedModelWithWINPrefix();
                         winPrefix = copyWinProduct.WIN_Prefix;
                     }
 
@@ -612,17 +610,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<ProductionOrderProductReportResult> result = new List<ProductionOrderProductReportResult>();
 
-            var getAllOrders = await _commonManipulations.GetAll();
-            var getAllProducts = await _productsRepository.GetAll();
             var getAllProductGroups = await _productsGroupRepository.GetAll();
-            var getAllUsers = await _usersRepository.GetAll();
             var getAllOrderProducts = await _orderItemsManipulations.GetAll();
 
             if (request != null)
             {
                 if (request.Products != null && request.Products.Count > 0)
                 {
-                    getAllOrderProducts = getAllOrderProducts.Where(x => request.Products.Contains((int)x.Product_Id)).ToList();
+                    getAllOrderProducts = getAllOrderProducts.Where(x => request.Products.Contains(x.Product_Id)).ToList();
                 }
                 if (request.ProductGroups != null && request.ProductGroups.Count > 0)
                 {
@@ -648,11 +643,15 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getAllOrderProducts != null)
             {
+                var getAllUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var getAllProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
+                var getAllOrders = await _commonManipulations.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+
                 foreach (var orderProduct in getAllOrderProducts)
                 {
-                    var getOrder = getAllOrders.ToList().Find(x => x.Id == orderProduct.Order_Id);
-                    var getProduct = getAllProducts.ToList().Find(x => x.Id == orderProduct.Product_Id);
-                    var getUser = getAllUsers.ToList().Find(x => x.Id == orderProduct.User_Id);
+                    var getOrder = getAllOrders.FirstOrDefault(x => x.Id == orderProduct.Order_Id);
+                    var getProduct = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                    var getUser = getAllUsers.FirstOrDefault(x => x.Id == orderProduct.User_Id);
 
                     ProductionOrderProductReportResult orderResult = new ProductionOrderProductReportResult();
                     if (getProduct != null)
@@ -662,7 +661,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     orderResult.Id = orderProduct.Id;
                     orderResult.OrderId = getOrder != null ? getOrder.Id : 0;
-                    orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
+                    orderResult.OrderNumber = getOrder != null && getOrder.Number != null ? getOrder.Number.ToString() : string.Empty;
                     orderResult.ProductName = getProduct != null ? getProduct.Name : string.Empty;
                     orderResult.ProductNumber = getProduct != null ? getProduct.Number : string.Empty;
                     orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;
