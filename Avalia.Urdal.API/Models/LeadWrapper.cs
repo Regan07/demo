@@ -20,6 +20,7 @@ namespace Avalia.Urdal.API.Models
         public string Type { get; set; }
         public string Comments { get; set; }
         public string Content { get; set; }
+        public int? MailSentId { get; set; }
     }
     public class LeadImport : Lead
     {

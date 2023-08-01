@@ -759,6 +759,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             
             services.AddScoped<IDBRepository<MailTemplate>, DBRepository<MailTemplate>>();
             services.AddScoped<IPDOData<MailTemplate>, PDOData<MailTemplate>>();
+
+            services.AddScoped<IDBRepository<MailSentHistory>, DBRepository<MailSentHistory>>();
+            services.AddScoped<IPDOData<MailSentHistory>, PDOData<MailSentHistory>>();
         }
     }
 }

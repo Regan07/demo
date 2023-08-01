@@ -5232,6 +5232,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual string Type { get; set; }
         public virtual string Content { get; set; }
+        public virtual int? MailSentId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
@@ -5344,6 +5345,27 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MailTemplate table.
+    /// </summary>
+    [Table("MailSentHistory", Schema = "dbo")]
+    public partial class MailSentHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string FromAddress { get; set; }
+        public virtual string To { get; set; }
+        public virtual string Cc { get; set; }
+        public virtual string Bcc { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string Body { get; set; }
+        public virtual DateTime? SentOn { get; set; }
+        public virtual int? SentBy { get; set; }
     }
 }
 

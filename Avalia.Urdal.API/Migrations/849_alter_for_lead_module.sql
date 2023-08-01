@@ -293,3 +293,30 @@ CREATE TABLE [dbo].[MailTemplate](
 ) ON [PRIMARY]
 GO
 
+CREATE TABLE [dbo].[MailSentHistory](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[ModuleId] int NOT NULL,
+	[RecordId] int NOT NULL,
+	[FromAddress] varchar(255) NULL,
+	[To] [varchar](max) NULL,
+	[Cc] [varchar](max) NULL,
+	[Bcc] [varchar](max) NULL,
+	[Subject] [varchar](255) NULL,
+	[Body] [varchar](max) NULL,
+	[SentOn] datetime NOT NULL,
+	[SentBy] int NOT NULL
+ CONSTRAINT [PK_MailSentHistory] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY]
+GO
+
+ALTER TABLE [LeadHistory]
+	Add MailSentId int;
+
+GO
+
+UPDATE [ListConfiguration] SET VisibleColumns = JSON_MODIFY(VisibleColumns, 'append $', 'actions') WHERE Module = 'crm_list'
+
+GO

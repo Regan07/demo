@@ -475,6 +475,7 @@ namespace Avalia.Urdal.API.Controllers
             leadHistory.Comments = obj.Comments;
             leadHistory.Content = obj.Content;
             leadHistory.Type = obj.Type;
+            leadHistory.MailSentId = obj.MailSentId;
             leadHistory.CreatedOn = DateTime.Now;
             leadHistory.CreatedBy = _authServices.GetUserId();
             await _leadHistoryRepo.Add(leadHistory);
