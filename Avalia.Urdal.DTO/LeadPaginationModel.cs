@@ -34,6 +34,7 @@ namespace Avalia.Urdal.DTO
         public string StatusColor { get; set; }
         public int ContactId { get; set; }
         public string ContactName { get; set; }
+        public string ContactEmail { get; set; }
         public string ContactDialCode { get; set; }
         public string ContactMobile { get; set; }
         public int? NextAppointmentId { get; set; }

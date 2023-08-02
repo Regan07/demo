@@ -320,3 +320,97 @@ GO
 UPDATE [ListConfiguration] SET VisibleColumns = JSON_MODIFY(VisibleColumns, 'append $', 'actions') WHERE Module = 'crm_list'
 
 GO
+
+ALTER PROCEDURE [dbo].[P_PaginateLeads]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn varchar(50),  
+    @order int,
+	@statusIds varchar(MAX),
+	@appointmentFrom datetime,
+	@appointmentTill datetime
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+	WITH Records AS
+    (SELECT  DISTINCT 
+        ld.*,
+		us.Name as ResponsibleName,
+		ls.Name as LeadStatus,
+		ls.Color as StatusColor,
+		lna.Id as NextAppointmentId,
+		lna.Name as NextAppointmentName,
+		lna.StartDate as NextAppointmentStartDate,
+		DATEADD(MONTH, ld.IntervalVisit, IIF(lad.StartDate is null, GETDATE(), lad.StartDate)) as NextVisitDate,
+		lcon.ContactName,
+		lcon.Phone_Dialcode as ContactDialCode,
+		lcon.MobilePhone as ContactMobile,
+		lcon.Email as ContactEmail,
+		CASE
+		WHEN lna.StartDate = CAST(GETDATE() AS Date) THEN 1
+			ELSE 0
+		END AS IsAppointmentToday,
+		lna.StartAt as NextAppointmentStartAt,
+		lna.EndAt as NextAppointmentEndAt,
+		IIF(@statusIds = '', 0, ls.Id) AS StatusFilter
+        FROM [Lead] AS ld
+		OUTER APPLY
+        (
+			SELECT  TOP 1 ldap.Id, ldap.Name, ldap.StartDate, ldap.StartAt, ldap.EndAt
+			FROM Appointment as ldap
+			WHERE ldap.LeadId = ld.Id AND ldap.StartDate >= CAST(GETDATE() As Date)
+			ORDER BY ldap.StartDate ASC
+        ) lna -- LEAD NEXT APPOINTMENT
+		OUTER APPLY
+        (
+			SELECT  TOP 1 ladForNextVisit.Id, ladForNextVisit.Name, ladForNextVisit.StartDate, ladForNextVisit.StartAt, ladForNextVisit.EndAt
+			FROM Appointment as ladForNextVisit
+			WHERE ladForNextVisit.LeadId = ld.Id AND ladForNextVisit.StartDate <= CAST(GETDATE() As Date)
+			ORDER BY ladForNextVisit.StartDate DESC
+        ) lad -- LAST APPOINTMENT FOR CALCULATING THE NEXT VISIT
+		OUTER APPLY
+        (
+			SELECT  TOP 1 lc.Id, CONCAT(lc.FirstName, ' ', lc.LastName) as ContactName, lc.Phone_Dialcode, lc.MobilePhone, lc.Email
+			FROM LeadContact as lc
+			WHERE lc.LeadId = ld.Id AND lc.IsMain = 1
+        ) lcon -- LEAD NEXT APPOINTMENT
+		LEFT JOIN [User] AS us On us.Id = ld.[Responsible]
+		LEFT JOIN LeadStatus AS ls On ls.Id = ld.[Status]
+		LEFT JOIN Appointment AS a ON a.LeadId = ld.Id
+		WHERE (a.StartDate >= @appointmentFrom OR @appointmentFrom IS NULL)
+			AND (a.StartDate <= @appointmentTill OR @appointmentTill IS NULL)
+		)
+	
+	SELECT *, count(*) over() as Total From Records WHERE
+		(StatusFilter IN (SELECT * FROM [dbo].SplitString(@statusIds, ','))) 
+		AND
+		( 
+			Name LIKE '%'+@search+'%'
+			OR OrganizationNumber LIKE '%'+@search+'%'
+			OR CompanyFrom LIKE '%'+@search+'%'
+			OR IndustryText LIKE '%'+@search+'%'
+		)
+		ORDER BY 
+		CASE WHEN @sortcolumn = 'name' AND @order = 0 THEN Name END ASC,  
+		CASE WHEN @sortcolumn = 'name' AND @order = 1 THEN Name END DESC,
+		CASE WHEN @sortcolumn = 'organizationnumber' AND @order = 0 THEN OrganizationNumber END ASC,  
+		CASE WHEN @sortcolumn = 'organizationnumber' AND @order = 1 THEN OrganizationNumber END DESC, 
+		CASE WHEN @sortcolumn = 'responsiblename' AND @order = 0 THEN ResponsibleName END ASC,  
+		CASE WHEN @sortcolumn = 'responsiblename' AND @order = 1 THEN ResponsibleName END DESC, 
+		CASE WHEN @sortcolumn = 'email' AND @order = 0 THEN Email END ASC,  
+		CASE WHEN @sortcolumn = 'email' AND @order = 1 THEN Email END DESC,
+		CASE WHEN @sortcolumn = 'leadstatus' AND @order = 0 THEN [Status] END ASC,  
+		CASE WHEN @sortcolumn = 'leadstatus' AND @order = 1 THEN [Status] END DESC,
+		CASE WHEN @sortcolumn = 'companyfrom' AND @order = 0 THEN CompanyFrom END ASC,  
+		CASE WHEN @sortcolumn = 'companyfrom' AND @order = 1 THEN CompanyFrom END DESC,
+		CASE WHEN @sortcolumn = 'nextappointmentstartdate' AND @order = 0 THEN NextAppointmentStartDate END ASC,  
+		CASE WHEN @sortcolumn = 'nextappointmentstartdate' AND @order = 1 THEN NextAppointmentStartDate END DESC,
+		CASE WHEN @sortcolumn = 'nextvisitdate' AND @order = 0 THEN NextVisitDate END ASC,  
+		CASE WHEN @sortcolumn = 'nextvisitdate' AND @order = 1 THEN NextVisitDate END DESC
+		offset @offset rows  
+		FETCH NEXT @limit rows only
+END
