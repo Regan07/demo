@@ -98,11 +98,6 @@ BEGIN
 
 	SET @SqlQuery = N'
 			Select *, 
-			(SELECT CONCAT_WS('', '', IIF (ProjectAddress.Address1 = '''', NULL, ProjectAddress.Address1), 
-								IIF (ProjectAddress.Address2 = '''', NULL, ProjectAddress.Address2), 
-								IIF (ProjectAddress.City = '''', NULL, ProjectAddress.City),
-								IIF (ProjectAddress.PostCode = '''', NULL, ProjectAddress.PostCode)
-								)) AS ProjectAddress_Info,
 			(SELECT ISNULL(SUM(Sum_Ex_Vat), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id) AS Total_Ex_Vat,
 			(SELECT ISNULL(SUM(Price), 0) FROM  [OrderOverview] WHERE Order_Id = OrderRecords_3.Id) AS Total_Incl_Vat,
 			( Select Building.Address, Building.Short_Name FROM Building Where Building.Id 
@@ -142,7 +137,11 @@ BEGIN
             [Order].Status,
 			OrderStatusList.Name AS Status_Name,
 			OrderStatusList.Color AS Status_Color,
-			
+			(SELECT CONCAT_WS('', '', IIF (ProjectAddress.Address1 = '''', NULL, ProjectAddress.Address1), 
+								IIF (ProjectAddress.Address2 = '''', NULL, ProjectAddress.Address2), 
+								IIF (ProjectAddress.City = '''', NULL, ProjectAddress.City),
+								IIF (ProjectAddress.PostCode = '''', NULL, ProjectAddress.PostCode)
+								)) AS ProjectAddress_Info,
 			Equipment.Fabricate_Id AS Equipment_Fabricate_Id,
 			Equipment.Model_Id AS Equipment_Model_Id,
 			Equipment.Serial_Number AS Equipment_Serial_Number,
@@ -181,13 +180,13 @@ BEGIN
 				LEFT JOIN [dbo].[OrderType] ON [OrderType].Id = [Order].Type_Id
 				LEFT JOIN [dbo].[Customer] ON [Customer].Id = CustomerId
 				LEFT JOIN OrderStatusList ON OrderStatusList.Status = [Order].Status
+				LEFT JOIN [dbo].CustomerAddress As ProjectAddress ON ProjectAddress.Id = [Order].ProjectAddressId
 				LEFT JOIN [dbo].[OrderStandard] ON [OrderStandard].Id = [Order].Standard_Id
 				'+ @CommonSearchQuery_1 + N'
 			
 			) AS OrderRecords --just adding some content here
 			WHERE '+ @CommonSearchQuery_2 + N') AS OrderRecords_2
 			WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset))AS OrderRecords_3
-			LEFT JOIN [dbo].CustomerAddress As ProjectAddress ON ProjectAddress.Id = ProjectAddressId
 			ORDER BY RowNum
 			'
 
