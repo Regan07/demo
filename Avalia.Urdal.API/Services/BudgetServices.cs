@@ -240,7 +240,7 @@ namespace Avalia.Urdal.API.Services
                                 var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
                                 if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
                                 {
-                                    viewModel.Quarter2_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Cost ?? 0);
+                                    viewModel.Quarter2_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
                                 }
                             }
                             //calculate Q3 costs 
@@ -249,7 +249,7 @@ namespace Avalia.Urdal.API.Services
                                 var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
                                 if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
                                 {
-                                    viewModel.Quarter3_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Cost ?? 0);
+                                    viewModel.Quarter3_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
                                 }
                             }
                             //calculate Q4 costs 
@@ -258,7 +258,7 @@ namespace Avalia.Urdal.API.Services
                                 var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
                                 if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
                                 {
-                                    viewModel.Quarter4_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Cost ?? 0);
+                                    viewModel.Quarter4_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
                                 }
                             }
                         }
