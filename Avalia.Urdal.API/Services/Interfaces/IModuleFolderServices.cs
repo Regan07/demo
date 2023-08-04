@@ -20,6 +20,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task BulkSyncProjectFolders(List<Project> objs);
         Task<ChemicalList> SyncChemicalListFolder(ChemicalList obj);
         Task<Expertise> SyncExpertiseFolder(Expertise obj);
+        Task<HSEProcessDiagram> SyncProcessFolder(HSEProcessDiagram obj);
         Task<Event> SyncEventsFolder(Event obj);
         Task<User> SyncEmployeeFolder(User obj);
         Task<Project> SyncProjectFolder(Project obj);
@@ -30,5 +31,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<WarehouseOrder> SyncSupplierOrderFolder(WarehouseOrder obj);
         Task<Expense> SyncExpenseFolder(Expense obj);
         List<SharePointField> GetModuleFieldsByModule(int module);
+        Task<ProductionOrder> SyncProductionOrder(ProductionOrder obj);
     }
 }

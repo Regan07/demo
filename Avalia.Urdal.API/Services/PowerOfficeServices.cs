@@ -54,7 +54,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SalesAccount> salesAccountRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductTax> productTaxRepository,
-            IErrorTrackerService errorTrackerService,
             IInvoicePdfServices invoicePdfServices,
             ILoggerManager logger,
             IConfiguration configuration)
@@ -990,6 +989,19 @@ namespace Avalia.Urdal.API.Services
 
                 long customerCode = 0;
                 string phoneNumber = string.Empty;
+
+                if (string.IsNullOrEmpty(contactObj.External_Id))
+                {
+                    //sync to PO
+                    var poCustomerObj = await createOrUpdateCustomerOnPo(contactObj);
+                    if (poCustomerObj != null && !string.IsNullOrEmpty(poCustomerObj.Id))
+                    {
+                        contactObj.External_Id = poCustomerObj.Id;
+                        if (poCustomerObj.Code != null) contactObj.Custom_Number = (int)poCustomerObj.Code;
+                        contactObj = await _customerManipulations.Update(contactObj);
+                    }
+                }
+
                 long poId = CommonHelper.ParseStringToLong(contactObj.External_Id);
                 if (poId != 0)
                 {
@@ -1222,8 +1234,7 @@ namespace Avalia.Urdal.API.Services
             voucherDoc.FileName = $"Faktura_{invoice.Number}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
             voucherDoc.VoucherId = powerofficeInvoiceRef;
 
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoice.Order_Id, invoice.Id, null);
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoice, htmlContent, voucherDoc.FileName);
+            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoice, voucherDoc.FileName);
             voucherDoc.Base64EncodedData = await CommonHelper.ConvertFileToBase64(pdfPath);
             
             api.VoucherDocumentation.Save(voucherDoc);

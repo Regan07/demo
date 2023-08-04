@@ -33,9 +33,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_view/{module}/{id}/{year}")]
         public async Task<BudgetViewModel> GetView(
-            [FromServices] IDBRepository<Invoice> invoicesRepository,
-            [FromServices] IDBRepository<Order> ordersRepository,
-            [FromServices] IDBRepository<User> usersRepository,
             int module, int id, int year)
         {
             return await _budgetServices.GetView(module, id, year);

@@ -309,9 +309,9 @@ namespace Avalia.Urdal.API.Services
             var getInvoice = await _dBProcedureRepository.GetInvoiceEHFResult(parameters);
 
             decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
-            sumExVat = CommonHelper.Truncate((decimal)sumExVat, 2);
+            sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
             decimal sumMva = getInvoice.GetInvoiceMVA.Value;
-            sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+            sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
             decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
@@ -355,14 +355,14 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                invoice.Comments = invoice.Comments.Trim();
-                if (invoice.Comments.Length <= 79)
+                string invoiceComments = CommonHelper.StripHTML(invoice.Comments.Trim());
+                if (invoiceComments.Length <= 79)
                 {
-                    description = invoice.Comments;
+                    description = invoiceComments;
                 }
                 else
                 {
-                    description = invoice.Comments.Substring(0, 79);
+                    description = invoiceComments.Substring(0, 79);
                 }
             }
             vismaBatch.description = description; 

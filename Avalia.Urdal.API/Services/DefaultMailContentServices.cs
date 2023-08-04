@@ -66,6 +66,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<string> replacePlaceHoldersValues (string body, int module, int recordId)
         {
+            if (string.IsNullOrEmpty(body)) body = " ";
             var moduleFields = _moduleFolderServices.GetModuleFieldsByModule(module);
             if (moduleFields != null && moduleFields.Count > 0)
             {

@@ -3,7 +3,7 @@
     public class DashboardSaleModel
     {
         public decimal TotalValue { get; set; }
-        public int RecordType { get; set; }
+        public string RecordType { get; set; }
     }
     public class DashboardSaleData
     {

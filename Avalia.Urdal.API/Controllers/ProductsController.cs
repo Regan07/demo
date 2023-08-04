@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ProductionDAL;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -152,14 +153,37 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             ProductPaginationRequest paginationRequest)
         {
+            var paginationResult = new PaginationResponse<ProductPaginationModel>();
+
+            var parameters = constructProductPaginationParams(paginationRequest);
+
+            paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            return paginationResult;
+        }
+
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ProductPaginationRequest paginationRequest)
+        {
+            var parameters = constructProductPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateProductsCount(parameters);
+        }
+
+        private DynamicParameters constructProductPaginationParams(ProductPaginationRequest paginationRequest)
+        {
             int start = 0;
             int length = 10;
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
             if (paginationRequest.descending)
             {
-                sortOrder = 1;
+                sortOrder = "DESC";
             }
 
             start = paginationRequest.page;
@@ -190,7 +214,6 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@search", searchTerm);
 
-            PaginationResponse<ProductPaginationModel> paginationResult = new PaginationResponse<ProductPaginationModel>();
             if (length < 0) length = Int32.MaxValue;
 
             if (length == 0) length = 1;//for safety
@@ -205,11 +228,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
 
-            paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
-            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
-            return paginationResult;
+            return parameters;
         }
 
         [HttpGet]
@@ -235,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             bool canLoop = true;
-            var allProducts = await _dBRepository.GetAll();
+            var allProducts = await _dBRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
 
             string number = $"{prefix}{nextNumber}";
             while (canLoop)
@@ -271,8 +292,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedBy = authServices.GetUserId();
             }
             // sync to integrations
-            obj = await _syncForIntegrations.On_ProductCreate(obj);
             var newObj = await _dBRepository.Add(obj);
+            newObj = await _syncForIntegrations.On_ProductCreate(newObj);
+            newObj = await _dBRepository.Update(newObj);
 
             ////check if it is simplified view and update unitmatrix and productsupplier
             //var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -432,7 +454,12 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var allCurrencies = await currencyRepository.GetAll();
-                var allProducts = await _dBRepository.GetAll();
+
+                IEnumerable<int?> supplierProductIds = suppliers.Select(x => x.ProductId);
+                if (supplierProductIds == null) supplierProductIds = new List<int?>();
+
+                var allProducts = await _dBRepository.GetMultiple(x => x.Group_Id != null && model.ProductGroups.Contains(x.Group_Id ?? 0) && supplierProductIds.Contains(x.Id));
+
                 var allGrossMargins = await _grossMarginRepository.GetAll();
                 foreach (var supplier in suppliers)
                 {
@@ -947,10 +974,9 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_product/{barcode}")]
         public async Task<ActionResult<Product>> GetProduct(string barcode)
         {
-            var allProducts = await _dBRepository.GetAll();
             if (!string.IsNullOrEmpty(barcode))
             {
-                var getProduct = allProducts.ToList().Find(x => x.Barcode == barcode || x.Number == barcode);
+                var getProduct = await _dBRepository.GetSingle(x => x.Barcode == barcode || x.Number == barcode);
                 return getProduct;
             }
             else return null;

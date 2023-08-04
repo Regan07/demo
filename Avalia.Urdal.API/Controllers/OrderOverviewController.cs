@@ -18,6 +18,7 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -75,14 +76,18 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@enabledColumns", JsonConvert.SerializeObject(filter.EnabledColumns));
             parameters.Add("@invoicedate_from", filter.InvoiceDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.InvoiceDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
             parameters.Add("@invoicedate_till", filter.InvoiceDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.InvoiceDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
-            
+
+            parameters.Add("@hourfilleddate_applied", (filter.HourFilledDate_From != null || filter.HourFilledDate_Till != null) ? 1: 0);
+            parameters.Add("@hourfilleddate_from", filter.HourFilledDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.HourFilledDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@hourfilleddate_till", filter.HourFilledDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.HourFilledDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
             var productGroupIds = string.Empty;
             if (filter.ProductGroups != null && filter.ProductGroups.Count > 0)
             {
                 productGroupIds = JsonConvert.SerializeObject(filter.ProductGroups);
             }
             parameters.Add("@productgroup_ids", productGroupIds);
-            
+
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
 
             return list;
@@ -116,6 +121,40 @@ namespace Avalia.Urdal.API.Controllers
             await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
 
             return newObj;
+        }
+
+        [HttpPost]
+        [Route("bulk_save_for_fixed_rows")]
+        public async Task<ActionResult<List<OrderOverview>>> Bulk_Save_For_Fixed_Rows(List<OrderOverview> orderLines)
+        {
+            List<OrderOverview> orderOverviewsItems = new List<OrderOverview>();
+            int orderId = 0;
+            if (orderLines != null && orderLines.Count > 0)
+            {
+                var orderObj = await _ordersRepository.GetById(orderLines[0].Order_Id);
+                if (orderObj != null && orderObj.Id > 0)
+                {
+                    orderId = orderObj.Id;
+                    foreach (OrderOverview orderLine in orderLines)
+                    {
+                        int userId = _authServices.GetUserId();
+                        orderLine.Created_By = userId;
+                        orderLine.Created_On = DateTime.Now;
+                        orderLine.Modified_By = userId;
+                        orderLine.Modified_On = DateTime.Now;
+                        orderLine.Order_Index = Int32.MaxValue;
+                        var newObj = await _dBRepository.Add(orderLine);
+                        orderOverviewsItems.Add(newObj);
+
+                        await _orderOverviewServices.SetOrderIndexForNewRows(newObj);
+                    }
+                }
+            }
+            if (orderId != 0 && orderOverviewsItems != null && orderOverviewsItems.Count > 0)
+            {
+                await _syncForIntegrations.SyncOrderProducts(orderId, orderOverviewsItems);
+            }
+            return orderOverviewsItems;
         }
 
         [HttpPost]
@@ -311,7 +350,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<WarehouseLocation> warehouseLocationRepository,
             RentalEquipmentModelView model)
         {
-            var allProducts = await productsRepository.GetAll();
+            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
             var allWarehouses = await warehouseRepository.GetAll();
             var allWarehouseLocations = await warehouseLocationRepository.GetAll();
 
@@ -325,32 +364,32 @@ namespace Avalia.Urdal.API.Controllers
                 // Loop throgh the rental products
                 foreach (var rentalProduct in rentalEquipmentProducts)
                 {
+                    OrderProduct orderProduct = new OrderProduct();
                     var productObj = allProducts.ToList().Find(x => x.Id == rentalProduct.ProductId);
                     if (productObj != null)
                     {
-                        OrderProduct orderProduct = new OrderProduct();
-                        orderProduct.OrderId = rentalEquipment.OrderId;
-                        orderProduct.ProductId = rentalProduct.ProductId;
-
-                        orderProduct.Cost = rentalProduct.PriceExVat ?? 0;
-                        orderProduct.Price = rentalProduct.PriceExVat ?? 0;
-
-                        orderProduct.ProductNumber = productObj.Number;
-                        orderProduct.Product_Text = productObj.Name;
                         orderProduct.ProductGroupId = productObj.Group_Id;
-                        orderProduct.EquipmentRentalId = rentalEquipment.Id;
-                        orderProduct.EquipmentRentalProductId = rentalProduct.Id;
-                        orderProduct.Comments = rentalProduct.Comments;
-
-                        orderProduct.Qty = rentalProduct.Qty ?? 0;
-
-                        orderProduct.DateUsed = DateTime.Now;
-
-                        orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
-
-                        orderProduct = await _orderProductsRepository.Add(orderProduct);
-                        orderProducts.Add(orderProduct);
                     }
+                    orderProduct.OrderId = rentalEquipment.OrderId;
+                    orderProduct.ProductId = rentalProduct.ProductId;
+
+                    orderProduct.Cost = rentalProduct.PriceExVat ?? 0;
+                    orderProduct.Price = rentalProduct.PriceExVat ?? 0;
+
+                    orderProduct.ProductNumber = rentalProduct.ProductNumber;
+                    orderProduct.Product_Text = rentalProduct.ProductName;
+                    orderProduct.EquipmentRentalId = rentalEquipment.Id;
+                    orderProduct.EquipmentRentalProductId = rentalProduct.Id;
+                    orderProduct.Comments = rentalProduct.Comments;
+
+                    orderProduct.Qty = rentalProduct.Qty ?? 0;
+
+                    orderProduct.DateUsed = DateTime.Now;
+
+                    orderProduct = await _orderOverviewServices.AddOrderProductWithWWarehouseDetails(orderProduct, allWarehouses.ToList(), allWarehouseLocations.ToList());
+
+                    orderProduct = await _orderProductsRepository.Add(orderProduct);
+                    orderProducts.Add(orderProduct);
                 }
             }
             await _orderOverviewServices.AddOrUpdateFromProduct(orderProducts);
@@ -486,8 +525,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("exclude_rows")]
-        public async Task<ActionResult<bool>> ExcludeRows([FromBody] List<int> ids, string property)
+        [Route("update_rows")]
+        public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids, string property, bool value)
         {
             if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
             {
@@ -496,36 +535,33 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (property == "is_excluded")
                     {
-                        item.Is_Excluded = true;
+                        item.Is_Excluded = value;
                     }
                     else if (property == "is_excluded_from_invoice")
                     {
-                        item.Is_Excluded_From_Invoice = true;
+                        item.Is_Excluded_From_Invoice = value;
+                    }
+                    else if (property == "is_locked")
+                    {
+                        item.Is_Locked = value;
                     }
                     await _dBRepository.Update(item);
                 }
-            }
-            return true;
-        }
 
-        [HttpPost]
-        [Route("include_rows")]
-        public async Task<ActionResult<bool>> IncludeRows([FromBody] List<int> ids, string property)
-        {
-            if (!string.IsNullOrEmpty(property) && ids != null && ids.Count > 0)
-            {
-                var records = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
-                foreach (var item in records)
+                var orderId = records.FirstOrDefault().Order_Id;
+
+                if (orderId > 0 && property == "is_locked" && value)
                 {
-                    if (property == "is_excluded")
+                    // When lock the items, we should sync it to cordel
+                    var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+                    if (enabledIntegrations.Contains(Integrations.CORDEL))
                     {
-                        item.Is_Excluded = false;
+                        var orderObj = await _ordersRepository.GetById(orderId);
+                        if (orderObj != null)
+                        {
+                            await _syncForIntegrations.On_OrderUpdate(orderObj);
+                        }
                     }
-                    else if (property == "is_excluded_from_invoice")
-                    {
-                        item.Is_Excluded_From_Invoice = false;
-                    }
-                    await _dBRepository.Update(item);
                 }
             }
             return true;

@@ -17,7 +17,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
-using Avalia.Urdal.API.Services.Calendar;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Helpers;
 using System.Reflection;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
@@ -25,6 +25,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.API.Services.HangfireJobs;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
+using Avalia.Urdal.DTO;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -99,7 +100,6 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _commonManipulations.Add(obj);
             // Call Appointment created event!
             await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_CREATED);
-
             if (!string.IsNullOrEmpty(newObj.Reminder))
             {
 
@@ -115,10 +115,12 @@ namespace Avalia.Urdal.API.Controllers
                         IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(backgroundJobClient,
                             configuration, smtpConfiguration);
                         var noticationView = await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER);
-                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, authServices.GetDbName());
-
-                        newObj.HangfireJobId = jobId;
-                        newObj = await _commonManipulations.Update(newObj);
+                        if (noticationView != null)
+                        {
+                            string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, authServices.GetDbName());
+                            newObj.HangfireJobId = jobId;
+                            newObj = await _commonManipulations.Update(newObj);
+                        }
                     }
                     else
                     {
@@ -177,6 +179,20 @@ namespace Avalia.Urdal.API.Controllers
                 status = string.Join(",", paginationRequest.StatusIds.Select(x => x.ToString()));
             }
             parameters.Add("@statusIds", status);
+
+            string leads = string.Empty;
+            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
+            {
+                leads = string.Join(",", paginationRequest.LeadIds);
+            }
+            parameters.Add("@leadIds", leads);
+
+            string customers = string.Empty;
+            if (paginationRequest.CustomerIds != null && paginationRequest.CustomerIds.Count > 0)
+            {
+                customers = string.Join(",", paginationRequest.CustomerIds);
+            }
+            parameters.Add("@customerIds", customers);
 
             PaginationResponse<AppointmentModel> appointmentPaginationResult = new PaginationResponse<AppointmentModel>();
 
@@ -268,9 +284,11 @@ namespace Avalia.Urdal.API.Controllers
                                 IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(backgroundJobClient,
                                     configuration, smtpConfiguration);
                                 var noticationView = await calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER);
-                                string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, authServices.GetDbName());
-
-                                updateDataModel.HangfireJobId = jobId;
+                                if (noticationView != null)
+                                {
+                                    string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, authServices.GetDbName());
+                                    updateDataModel.HangfireJobId = jobId;
+                                }
                             }
                             else
                             {

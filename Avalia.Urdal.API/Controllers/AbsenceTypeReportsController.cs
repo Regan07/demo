@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -140,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AbsenceReportResult> report = new List<AbsenceReportResult>();
             var hours = await FilterHours(filter);
-            var users = await _userManipulations.GetAll();
+            var users = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var groupedByProject = hours.GroupBy(x => x.User_Id);
             foreach (var item in groupedByProject)
             {
@@ -231,7 +232,7 @@ namespace Avalia.Urdal.API.Controllers
             List<int> usersList = new List<int>();
             var currentUserId = _authServices.GetUserId();
 
-            var users = await _userManipulations.GetAll();
+            var users = await _userManipulations.GetAllWithProjection<DTO_UserSimplifiedModelWithOnlyHrResponsible>();
             foreach (var userObj in users)
             {
                 if (userObj != null && !string.IsNullOrEmpty(userObj.HR_ResponsibleIds))

@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
@@ -146,7 +147,7 @@ namespace Avalia.Urdal.API.Services
         {
             CCSheetWrapper wrapper = new CCSheetWrapper();
             var allProductGroups = await _productGroupRepo.GetAll();
-            var allLocations = await _warehouseLocationManipulations.GetAll();
+            var allLocations = await _warehouseLocationManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var allWorkflows = await _workFlowManipulations.GetAll();
             var systemConfig = await _systemConfigRepo.GetSingle(x => x.Id != 0);
 
@@ -221,7 +222,7 @@ namespace Avalia.Urdal.API.Services
                 wrapper.Stocks = new List<CCSheetItemModel>();
 
                 var allStocks = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheetObj.Id);
-                var allProducts = await _productManipulations.GetAll();
+                var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithUnitIdAndGroupId>();
                 var allProductUnits = await _productUnitManipulations.GetAll();
 
                 bool havingConflict = false;
@@ -341,7 +342,7 @@ namespace Avalia.Urdal.API.Services
                 var userId = _authServices.GetUserId();
                 sheetObj.Status = status;
                 sheetObj.HavingConflict = false;
-                var allProducts = await _productManipulations.GetAll();
+                var allProducts = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithPriceAndVat>();
                 foreach (var item in model.Stocks)
                 {
                     if (item.OnStock.Equals(null)) item.OnStock = 0;
@@ -431,7 +432,7 @@ namespace Avalia.Urdal.API.Services
             if (getCCSheetsResult != null)
             {
                 var getCCSheets = getCCSheetsResult.ToList();
-                for (int i = 0; i < getCCSheets.Count(); i++)
+                for (int i = 0; i < getCCSheets.Count; i++)
                 {
                     decimal getAllCountedCount = 0;
                     decimal getAllCountOnWarehouse = 0;
@@ -477,7 +478,7 @@ namespace Avalia.Urdal.API.Services
         {
             var obj = await GetSheetStocks(ccsheet_id);
             if (obj == null) return null;
-            if (obj.Stocks != null && obj.Stocks.Count() > 0)
+            if (obj.Stocks != null && obj.Stocks.Count > 0)
             {
                 string tempDir = CommonHelper.GetTempFolderPath();
                 string filePath = tempDir + excel_File_Options.FileName + ".xlsx";
@@ -505,7 +506,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
                     bool productGroupCreatedRow = false;
-                    if (obj.ProductGroupNames != null && obj.ProductGroupNames.Count() > 0)
+                    if (obj.ProductGroupNames != null && obj.ProductGroupNames.Count > 0)
                     {
                         row += 1;
                         productGroupCreatedRow = true;
@@ -514,7 +515,7 @@ namespace Avalia.Urdal.API.Services
                         worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                     }
 
-                    if (obj.LocationNames != null && obj.LocationNames.Count() > 0)
+                    if (obj.LocationNames != null && obj.LocationNames.Count > 0)
                     {
                         if (!productGroupCreatedRow) row += 1;
                         worksheet.Cells[$"F{row}"].Value = $"Lokasjoner: {String.Join(", ", obj.LocationNames)}";
@@ -532,7 +533,7 @@ namespace Avalia.Urdal.API.Services
 
                     row += 1;
                     decimal totalSum = 0;
-                    if (obj.Stocks != null && obj.Stocks.Count() > 0)
+                    if (obj.Stocks != null && obj.Stocks.Count > 0)
                     {
                         totalSum = obj.Stocks.Sum(x => (x.Counted ?? 0) * (x.SalesPrice ?? 0));
                     }

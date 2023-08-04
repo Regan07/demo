@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -23,14 +24,11 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<WorkType> _commonManipulations;
         private readonly ISyncForIntegrations _syncForIntegrations;
-        private readonly IErrorTrackerService _errorTrackerService;
         public WorktypesController(IDBRepository<WorkType> commonManipulations,
-            ISyncForIntegrations syncForIntegrations,
-            IErrorTrackerService errorTrackerService)
+            ISyncForIntegrations syncForIntegrations)
         {
             _commonManipulations = commonManipulations;
             _syncForIntegrations = syncForIntegrations;
-            _errorTrackerService = errorTrackerService;
         }
 
         [HttpGet]
@@ -67,55 +65,39 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<WorkType>> Post(WorkType obj)
         {
-            try
+            var allExistingObjs = await _commonManipulations.GetAll();
+            if (allExistingObjs.Any(x => x.Number == obj.Number))
             {
-                var allExistingObjs = await _commonManipulations.GetAll();
-                if (allExistingObjs.Any(x => x.Number == obj.Number))
-                {
-                    throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
-                }
-                obj = await _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(obj);
-                var newObj = await _commonManipulations.Add(obj);
-                await UpdateDefaultListItem(newObj);
-                return newObj;
+                throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
             }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
-                throw;
-            }
+            obj = await _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(obj);
+            var newObj = await _commonManipulations.Add(obj);
+            await UpdateDefaultListItem(newObj);
+            return newObj;
         }
 
         [HttpPut("{id}")]
         public async Task<ActionResult<WorkType>> Put(int id, WorkType obj)
         {
-            try
+            var allExistingObjs = await _commonManipulations.GetAll();
+            if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
             {
-                var allExistingObjs = await _commonManipulations.GetAll();
-                if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
-                {
-                    throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
-                }
-                var existingObj = await _commonManipulations.GetById(id);
-                if (obj != null)
-                {
-                    obj.Id = existingObj.Id;
-                    var newObj = await _commonManipulations.Update(obj);
-
-                    newObj = await _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(newObj);
-
-                    await UpdateDefaultListItem(newObj);
-                    return newObj;
-                }
-                else
-                {
-                    return NotFound();
-                }
+                throw new Exception("Arbeidstype med samme nummer eksisterer allerede!");
             }
-            catch (Exception ex)
+            var existingObj = await _commonManipulations.GetById(id);
+            if (obj != null)
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
-                throw;
+                obj.Id = existingObj.Id;
+                var newObj = await _commonManipulations.Update(obj);
+
+                newObj = await _syncForIntegrations.AddUpdateWorkType_As_ProductInPO(newObj);
+
+                await UpdateDefaultListItem(newObj);
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
             }
         }
 

@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Charts;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Newtonsoft.Json;
 using System;
@@ -53,15 +54,14 @@ namespace Avalia.Urdal.API.Services
         public async Task<DashboardWrapper> GetDashboard()
         {
             DashboardWrapper dashboardWrapper = new DashboardWrapper();
-            var allCustomers = await _customersRepository.GetAll();
-            dashboardWrapper.TurnOverThisMonth = await getThisMonthTurnOver(allCustomers);
+            dashboardWrapper.TurnOverThisMonth = await getThisMonthTurnOver();
             return dashboardWrapper;
         }
 
-        private async Task<List<DashboardChartResult>> getThisMonthTurnOver(IEnumerable<Customer> customers)
+        private async Task<List<DashboardChartResult>> getThisMonthTurnOver()
         {
             List<DashboardChartResult> chartResults = new List<DashboardChartResult>();
-            var invoices = await _invoicesRepository.GetMultiple(x => x.Invoice_Date != null && x.Invoice_Date.Value.Year == DateTime.Now.Year && x.Invoice_Date.Value.Month == DateTime.Now.Month);
+            var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoiceSimplifiedModelWithOnlyGrandTotal>(x => x.Invoice_Date != null && x.Invoice_Date.Value.Year == DateTime.Now.Year && x.Invoice_Date.Value.Month == DateTime.Now.Month);
             DashboardChartResult result = new DashboardChartResult();
             var culture = CultureInfo.CreateSpecificCulture("no-nb");
             result.Name = culture.DateTimeFormat.GetAbbreviatedMonthName(DateTime.Now.Month);
@@ -89,11 +89,9 @@ namespace Avalia.Urdal.API.Services
                     switch (dashboardWidgetObj.ActionFor)
                     {
                         case "totalCustomers":
-                            var allCustomers = await _customersRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
-                            dashboardWidgetObj.Value = allCustomers.Count();
+                            dashboardWidgetObj.Value = await _customersRepository.GetTotalCount(x => x.IsActive != null && (bool)x.IsActive);
                             break;
                         case "totalOrders":
-                            var allOrders = await _ordersRepository.GetAll();
                             if (fromPwa)
                             {
                                 DynamicParameters parameters = new DynamicParameters();
@@ -103,61 +101,50 @@ namespace Avalia.Urdal.API.Services
                             }
                             else
                             {
-                                dashboardWidgetObj.Value = allOrders.Count();
+                                dashboardWidgetObj.Value = await _ordersRepository.GetTotalCount();
                             }
                             break;
                         case "totalHours":
                             {
                                 int _thisMonth = DateTime.Now.Month;
-                                var allHours = await _hoursRepository.GetMultiple(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id == null);
+                                var allHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id == null);
                                 dashboardWidgetObj.Value = allHours.Sum(x => x.Amount ?? 0);
                             }
                             break;
                         case "totalAbsenceHours":
                             {
                                 int _thisMonth = DateTime.Now.Month;
-                                var allAbsenceHours = await _hoursRepository.GetMultiple(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id != null);
+                                var allAbsenceHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id != null);
                                 dashboardWidgetObj.Value = allAbsenceHours.Sum(x => x.Amount ?? 0);
-                            }
-                            break;
-                        case "thisYearSale":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 1).FirstOrDefault().TotalValue;
-                            }
-                            break;
-                        case "thisMonthSale":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 2).FirstOrDefault().TotalValue;
-                            }
-                            break;
-                        case "offerSumInThisMonth":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 3).FirstOrDefault().TotalValue;
-                            }
-                            break;
-                        case "acceptedOfferSumInThisMonth":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 4).FirstOrDefault().TotalValue;
                             }
                             break;
                         case "totalDeviationInThisYear":
                             {
                                 int thisYear = DateTime.Now.Year;
-                                var allEvents = await _eventRepository.GetMultiple(x => x.Date != null && x.Date.Value.Year == thisYear);
-                                dashboardWidgetObj.Value = allEvents.Count();
+                                dashboardWidgetObj.Value = await _eventRepository.GetTotalCount(x => x.Date != null && x.Date.Value.Year == thisYear);
                             }
                             break;
+                        case "thisYearSale":
+                        case "thisMonthSale":
+                        case "offerSumInThisMonth":
+                        case "acceptedOfferSumInThisMonth":
                         case "offerSumInThisYear":
-                            {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 5).FirstOrDefault().TotalValue;
-                            }
-                            break;
                         case "acceptedOfferSumInThisYear":
+                        case "totalOfferThisMonth":
+                        case "totalOfferThisYear":
+                        case "totalOfferValueThisMonth":
+                        case "totalOfferValueThisYear":
                             {
-                                if (result != null) dashboardWidgetObj.Value = result.Where(c => c.RecordType == 6).FirstOrDefault().TotalValue;
+                                if (result != null)
+                                {
+                                    var widgetResult = result.FirstOrDefault(c => c.RecordType == dashboardWidgetObj.ActionFor);
+                                    if (widgetResult != null)
+                                    {
+                                        dashboardWidgetObj.Value = widgetResult.TotalValue;
+                                    }   
+                                }
                             }
                             break;
-
                     }
                 }
 
@@ -169,13 +156,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<DashboardWidetResult> GetDashboardData(bool fromPwa)
         {
-
-
             int userId = _authServices.GetUserId();
-            var allCustomers = await _customersRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
-            int totalCustomers = allCustomers.Count();
+            int totalCustomers = await _customersRepository.GetTotalCount(x => x.IsActive != null && (bool)x.IsActive);
             int totalOrders = 0;
-            var allOrders = await _ordersRepository.GetAll();
+            //var allOrders = await _ordersRepository.GetAll();
             if (fromPwa)
             {
                 DynamicParameters parameters = new DynamicParameters();
@@ -185,7 +169,7 @@ namespace Avalia.Urdal.API.Services
             }
             else
             {
-                totalOrders = allOrders.Count();
+                totalOrders = await _ordersRepository.GetTotalCount();
             }
 
             int _thisMonth = DateTime.Now.Month;
@@ -201,9 +185,7 @@ namespace Avalia.Urdal.API.Services
             dashboardWidetResult.TotalHours = totalHours;
             dashboardWidetResult.TotalAbsenceHours = totalAbsenceHours;
 
-            var unAssignedOrders = allOrders.Where(x => x.Status != null && x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
-            dashboardWidetResult.TotalUnAssignedOrders = unAssignedOrders.Count();
-
+            dashboardWidetResult.TotalUnAssignedOrders = await _ordersRepository.GetTotalCount(x => x.Status != null && x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED);
 
             /*List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData();
             if (result != null)
@@ -219,11 +201,11 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<BarChart> GetOrderData(DashboardOrderFilter filter)
         {
-            var allOrders = await _ordersRepository.GetAll();
             if (filter == null)
             {
                 filter = new DashboardOrderFilter();
             }
+            var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithStartAndEndDate>();
 
             if (filter.View == 0)
             {
@@ -286,7 +268,7 @@ namespace Avalia.Urdal.API.Services
             return records;
         }
 
-        private BarChart getOrderByDay(IEnumerable<Order> orders, DateTime start, DateTime end)
+        private BarChart getOrderByDay(IEnumerable<DTO_OrderSimplifiedModelWithStartAndEndDate> orders, DateTime start, DateTime end)
         {
             BarChart barChart = new BarChart();
             barChart.Labels = new List<string>();
@@ -304,7 +286,7 @@ namespace Avalia.Urdal.API.Services
             return barChart;
         }
 
-        private BarChart getOrderByWeek(IEnumerable<Order> orders, DateTime start, DateTime end)
+        private BarChart getOrderByWeek(IEnumerable<DTO_OrderSimplifiedModelWithStartAndEndDate> orders, DateTime start, DateTime end)
         {
             BarChart barChart = new BarChart();
             barChart.Labels = new List<string>();
@@ -338,7 +320,7 @@ namespace Avalia.Urdal.API.Services
             return barChart;
         }
 
-        private BarChart getOrderByMonth(IEnumerable<Order> orders, DateTime start, DateTime end)
+        private BarChart getOrderByMonth(IEnumerable<DTO_OrderSimplifiedModelWithStartAndEndDate> orders, DateTime start, DateTime end)
         {
             BarChart barChart = new BarChart();
             barChart.Labels = new List<string>();
@@ -364,7 +346,7 @@ namespace Avalia.Urdal.API.Services
             return barChart;
         }
 
-        private BarChart getOrderByYear(IEnumerable<Order> orders, DateTime start, DateTime end)
+        private BarChart getOrderByYear(IEnumerable<DTO_OrderSimplifiedModelWithStartAndEndDate> orders, DateTime start, DateTime end)
         {
             BarChart barChart = new BarChart();
             barChart.Labels = new List<string>();

@@ -21,7 +21,7 @@
         //public int WarehouseId { get; set; }
         //public int LocationId { get; set; }
         public int Total { get; set; }
-        public int Id { get; set; }
+        public int Id { get; set; } // check this, it is not on SP
         public string WarehouseIds { get; set; }
         public string LocationIds { get; set; }
         public int WarehouseId { get; set; }

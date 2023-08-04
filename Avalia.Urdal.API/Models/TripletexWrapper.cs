@@ -121,6 +121,7 @@ namespace Avalia.Urdal.API.Models
         public string name { get; set; }
         public string number { get; set; }
         public string description { get; set; }
+        public string elNumber { get; set; }
         public decimal costExcludingVatCurrency { get; set; }
         public decimal profitInPercent { get; set; }
         public decimal priceExcludingVatCurrency { get; set; }
@@ -130,9 +131,14 @@ namespace Avalia.Urdal.API.Models
         public bool isInactive { get; set; }
     }
 
+    public class TripletexProductWithElNumberOnly : TripletexEntity 
+    {
+        public string elNumber { get; set; }
+    }
+
     public class TripletexProductSyncResult
     {
-        public TripletexEntity Product { get; set; }
+        public TripletexProductWithElNumberOnly Product { get; set; }
         public TripletexEntity Supplier { get; set; }
     }
 

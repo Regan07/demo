@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using Avalia.Urdal.API.Models;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
@@ -7,7 +8,7 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class GraphTokenHelper
     {
-        public async static Task<OAuthTokenResponse> GetAccessTokenWithAuthorizationCode(string uri, string clientId,
+        public async static Task<MicrosoftAccessTokenResponse> GetAccessTokenWithAuthorizationCode(string uri, string clientId,
             string ClientSecret, string authorizationCode, string redirectUri, string scope)
         {
             HttpClient client = new HttpClient();
@@ -21,10 +22,22 @@ namespace Avalia.Urdal.API.Helpers
             var content = new FormUrlEncodedContent(values);
             var response = await client.PostAsync(uri, content);
             var contents = await response.Content.ReadAsStringAsync();
-            return new OAuthTokenResponse(contents);
+
+            MicrosoftAccessTokenResponse accessTokenModel = null;
+            if (response.IsSuccessStatusCode)
+            {
+                accessTokenModel = JsonConvert.DeserializeObject<MicrosoftAccessTokenResponse>(contents);
+            }
+            else
+            {
+                var errorObj = JsonConvert.DeserializeObject<MicrosoftExceptionModel>(contents);
+                throw new System.Exception(errorObj.error_description);
+            }
+
+            return accessTokenModel;
         }
 
-        public async static Task<OAuthTokenResponse> GetAccessTokenWithRefreshToken(string uri, string clientId,
+        public async static Task<MicrosoftAccessTokenResponse> GetAccessTokenWithRefreshToken(string uri, string clientId,
             string ClientSecret, string refreshToken, string redirectUri, string scope)
         {
             HttpClient client = new HttpClient();
@@ -41,99 +54,19 @@ namespace Avalia.Urdal.API.Helpers
             var content = new FormUrlEncodedContent(values);
             var response = await client.PostAsync(uri, content);
             var contents = await response.Content.ReadAsStringAsync();
-            return new OAuthTokenResponse(contents);
-        }
-    }
 
-    public class OAuthTokenResponse
-    {
-        /// <summary>
-        /// Default constructor.
-        /// </summary>
-        public OAuthTokenResponse() { }
-
-        /// <summary>
-        /// Constructs an OAuthTokenResponse object from a byte array returned from ACS server.
-        /// </summary>
-        /// <param name="response">The raw byte array obtained from ACS.</param>
-        public OAuthTokenResponse(string response)
-        {
-            this.Data = JsonConvert.DeserializeObject<Dictionary<string, object>>(response);
-
-            this.AccessToken = this.GetValue("access_token");
-            this.RefreshToken = this.GetValue("refresh_token");
-            this.TokenType = this.GetValue("token_type");
-            this.Resource = this.GetValue("resource");
-            this.UserType = this.GetValue("user_type");
-
-            if (this.Data != null && this.Data.ContainsKey("expires_in"))
+            MicrosoftAccessTokenResponse accessTokenModel = null;
+            if (response.IsSuccessStatusCode)
             {
-                this.ExpiresIn = (long)this.Data["expires_in"];
-            }
-        }
-
-        /// <summary>
-        /// Gets the access token.
-        /// </summary>
-        public string AccessToken { get; private set; }
-
-        public string RefreshToken { get; private set; }
-
-        /// <summary>
-        /// Gets the data parsed from raw response.
-        /// </summary>
-        public IDictionary<string, object> Data { get; }
-
-        /// <summary>
-        /// Gets the expires in Epoch time.
-        /// </summary>
-        public long ExpiresIn { get; }
-
-        /// <summary>
-        /// Gets the expires on Epoch time.
-        /// </summary>
-        public long ExpiresOn { get; }
-
-        /// <summary>
-        /// Gets the extended expires in Epoch time.
-        /// </summary>
-        public long ExtendedExpiresIn { get; }
-
-        /// <summary>
-        /// Gets the expires not before Epoch time.
-        /// </summary>
-        public long NotBefore { get; }
-
-        /// <summary>
-        /// Gets the resource.
-        /// </summary>
-        public string Resource { get; }
-
-        /// <summary>
-        /// Gets the token type.
-        /// </summary>
-        public string TokenType { get; }
-
-        /// <summary>
-        /// Gets the user type.
-        /// </summary>
-        public string UserType { get; }
-
-        /// <summary>
-        /// Gets a value from the Data by the key.
-        /// </summary>
-        /// <param name="key">The key.</param>
-        /// <returns>The value for the key if it exists, empty string otherwise.</returns>
-        private string GetValue(string key)
-        {
-            if (this.Data.TryGetValue(key, out object value))
-            {
-                return value as string;
+                accessTokenModel = JsonConvert.DeserializeObject<MicrosoftAccessTokenResponse>(contents);
             }
             else
             {
-                return string.Empty;
+                var errorObj = JsonConvert.DeserializeObject<MicrosoftExceptionModel>(contents);
+                throw new System.Exception(errorObj.error_description);
             }
+
+            return accessTokenModel;
         }
     }
 

@@ -134,11 +134,11 @@ namespace Avalia.Urdal.API.Services
                     opencartAddress.firstname = firstName;
                     opencartAddress.lastname = lastName;
                     opencartAddress.company = string.Empty;
-                    opencartAddress.city = address.City;
-                    opencartAddress.postcode = address.PostCode;
+                    opencartAddress.city = address.City ?? "     ";
+                    opencartAddress.postcode = address.PostCode ?? "     ";
                     opencartAddress.country_id = "160"; //for norway
                     opencartAddress.zone_id = "2440";//for oslo
-                    opencartAddress.address_1 = address.Address1;
+                    opencartAddress.address_1 = address.Address1 ?? "     ";
                     opencartAddress.address_2 = address.Address2 ?? "     ";
                     if (address.IsDefault != null && (bool)address.IsDefault)
                     {
@@ -675,10 +675,10 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<OpencartConfiguration> getOpencartConfiguration()
         {
-            var opencartConfig = await _opencartConfigManipulations.GetAll();
-            if (opencartConfig.ToList().Count > 0)
+            var opencartConfig = await _opencartConfigManipulations.GetSingle(x => x.Id > 0);
+            if (opencartConfig != null)
             {
-                return opencartConfig.FirstOrDefault();
+                return opencartConfig;
             }
             else
             {

@@ -99,6 +99,16 @@ namespace Avalia.Urdal.API.Helpers
             return name;
         }
 
+        public static string GetProcessFolderName(HSEProcessDiagram obj)
+        {
+            string name = string.Empty;
+            if (obj.Name != null)
+            {
+                name = obj.Name;
+            }
+            return name;
+        }
+
         public static string GetExpertiseFolderName(Expertise obj)
         {
             string name = string.Empty;

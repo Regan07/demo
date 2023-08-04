@@ -5,6 +5,8 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Azure;
 using Azure.AI.FormRecognizer.DocumentAnalysis;
 using Dapper;
@@ -431,11 +433,6 @@ namespace Avalia.Urdal.API.Controllers
 
             var getAllExpenses = await _commonManipulations.GetAll();
             var allExpenseItems = await _expenseItemRepo.GetAll();
-            var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();
-            var allProjects = await _projectRepository.GetAll();
-            var allUsers = await _usersRepository.GetAll();
-            var allOrders = await _orderRepository.GetAll();
-            var allSaleAccounts = await _saleAccountRepo.GetAll();
 
             if (request != null)
             {
@@ -478,6 +475,12 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getAllExpenses != null)
             {
+                var allProjects = await _projectRepository.GetAllWithProjection<DTO_ProjectSimplifiedModelWithName>();
+                var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
+                var allExpensePaymentTypes = await _expensePaymentTypeManipulations.GetAll();
+                var allSaleAccounts = await _saleAccountRepo.GetAll();
+
                 foreach (var expense in getAllExpenses)
                 {
                     ExpensesReportResult reportItem = new ExpensesReportResult();
@@ -493,7 +496,6 @@ namespace Avalia.Urdal.API.Controllers
                             string projectName = !string.IsNullOrEmpty(projectObj.Name) ? " - " + projectObj.Name : string.Empty;
                             reportItem.Project_Name = $"{projectObj.Number} {projectName}";
                         }
-
                     }
                     reportItem.Order_Id = expense.Order_Id;
                     if (expense.Order_Id > 0)
