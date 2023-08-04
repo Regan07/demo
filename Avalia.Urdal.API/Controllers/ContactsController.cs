@@ -4,12 +4,14 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -79,6 +81,9 @@ namespace Avalia.Urdal.API.Controllers
         {
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
+
+            if (length <= 0) length = Int32.MaxValue;
+            
             int offset = (start * length) - length;
             if (offset < 0)
             {

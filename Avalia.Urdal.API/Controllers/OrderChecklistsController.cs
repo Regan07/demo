@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -84,12 +85,12 @@ namespace Avalia.Urdal.API.Controllers
             allModuleChecklists.AddRange(mapper.Map<List<AllModuleChecklistCommonModule>>(orderChecklists));
             allModuleChecklists.AddRange(mapper.Map<List<AllModuleChecklistCommonModule>>(offerChecklists));
 
-            var users = await usersRepository.GetAll();
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
-            var allProducts = await productsRepository.GetAll();
-            var allOrders = await orderRepository.GetAll();
-            var allOffers = await offerRepository.GetAll();
+            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
+            var allOrders = await orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointId>();
+            var allOffers = await offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModelWithProjectId>();
             var allDeviations = await eventRepository.GetAll();
 
             foreach (var item in allModuleChecklists)
@@ -123,6 +124,8 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+                checklist.ShowWarningForOverview = item.ShowWarningForOverview ?? false;
+                checklist.OrderOverviewProducts = item.OrderOverviewProducts;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
@@ -149,6 +152,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -166,7 +170,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             var equipmentChecklists = await equipmentChecklistRepository.GetAll();
-            var equipments = await equipmentRepository.GetAll();
+            var equipments = await equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithMachineAndSharePointId>();
             foreach (var item in equipmentChecklists)
             {
                 AllModulesChecklists checklist = new AllModulesChecklists();
@@ -259,6 +263,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -278,7 +283,7 @@ namespace Avalia.Urdal.API.Controllers
             return checklists;
         }
 
-        private bool checkUserIncludedInOrder(Order order, int userId)
+        private bool checkUserIncludedInOrder(DTO_OrderSimplifiedModelWithParticipantsAndSharePointId order, int userId)
         {
             if (order.Responsible_Id == userId)
             {
@@ -328,10 +333,10 @@ namespace Avalia.Urdal.API.Controllers
             /*Take all checklist template items*/
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var orderChecklists = await _dBRepository.GetMultiple(x => x.Order_Id == order_id);
-            var users = await usersRepository.GetAll();
+            var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var models = await equipmentModelRepo.GetAll();
             var fabricates = await equipmentFabricateRepo.GetAll();
-            var allProducts = await productsRepository.GetAll();
+            var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             var allDeviations = await eventsRepository.GetAll();
 
             foreach (var item in orderChecklists)
@@ -348,6 +353,8 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+                checklist.ShowWarningForOverview = item.ShowWarningForOverview ?? false;
+                checklist.OrderOverviewProducts= item.OrderOverviewProducts;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
@@ -374,6 +381,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                    checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -485,6 +493,7 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.ChecklistFooter = checklistTemplate.ChecklistFooter;
                             checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                             checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
+                            checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                         }
 
                         checklists.Add(checklist);
@@ -584,6 +593,8 @@ namespace Avalia.Urdal.API.Controllers
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                     if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
+                    obj.ShowWarningForOverview = checklistObj.ShowWarningForOverview;
+                    obj.OrderOverviewProducts = checklistObj.OrderOverviewProducts;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();

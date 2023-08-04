@@ -1,0 +1,2 @@
+﻿UPDATE WebPage set IsEnabled = 0 where ModuleId = 'leads' OR ModuleId = 'leadsettings' OR ModuleId = 'leadstatus'  OR ModuleId = 'leadoutcome'  OR ModuleId = 'iframe_dashboard' OR ModuleId = 'notes' 
+  OR ModuleId = 'iframe_dashboard' 

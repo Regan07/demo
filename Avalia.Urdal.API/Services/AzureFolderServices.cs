@@ -494,6 +494,26 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task<HSEProcessDiagram> SyncProcessFolder(HSEProcessDiagram obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            var setting = await getSetting();
+            var hseBaseFolderPath = await FindHseBaseFolderId();
+
+            var eventsFolder = await _azureStorageServices.FindOrCreateFolder(hseBaseFolderPath, setting.SharePointFolderNames.ProcessFolder, null);//create order folder inside of customer folder and create current order folder
+            var moduleFolderPath = eventsFolder.Path;
+
+            string name = ModuleFolderNamingHelper.GetProcessFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(moduleFolderPath, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
+            return obj;
+        }
+
         public async Task<ToDo> SyncTodoFolder(ToDo obj)
         {
             if (obj == null)

@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.Lib;
 using Dapper.FastCrud;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -8,6 +10,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Globalization;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Reflection;
 using System.Threading.Tasks;
 
@@ -17,16 +20,20 @@ namespace Avalia.Urdal.DAL
     {
         private readonly IConfiguration _configuration;
         private readonly ITenantProvider _tenantProvider;
+        private readonly ITenantDbContextService _tenantDbContextService;
         private readonly string _connString;
 
         public DBRepository(IConfiguration configuration,
-            ITenantProvider tenantProvider)
+            ITenantProvider tenantProvider,
+            ITenantDbContextService tenantDbContextService)
         {
             _configuration = configuration;
             _tenantProvider = tenantProvider;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             string dbName = _tenantProvider.GetDBName();
+
             _connString = string.Format(connString, dbName);
+            _tenantDbContextService = tenantDbContextService;
         }
 
         public DBRepository(
@@ -36,13 +43,8 @@ namespace Avalia.Urdal.DAL
             _configuration = configuration;
             string connString = _configuration.GetConnectionString("DatabaseConnString");
             _connString = string.Format(connString, dbName);
+            _tenantDbContextService = new TenantDbContextService(configuration, dbName);
         }
-
-        //public DBRepository()
-        //{
-        //    string connString = "Server=DESKTOP-B9TCMDF\\SQLEXPRESS;initial catalog=Urdal;integrated security=true;MultipleActiveResultSets=True;";
-        //    _connString = string.Format(connString);
-        //}
 
         public async Task<T> Add(T obj)
         {
@@ -78,6 +80,12 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> GetTotalCount(Expression<Func<T, bool>> condition)
+        {
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+            return await dbContext.Set<T>().Where(condition).CountAsync();
+        }
+
         public async Task<bool> Delete(T obj)
         {
             using (var _con = new SqlConnection(_connString))
@@ -103,26 +111,6 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<T> GetSingle(Func<T, bool> condition)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var results = await _con.FindAsync<T>();
-                return results.FirstOrDefault(condition);
-            }
-        }
-
-        public async Task<T> GetSingle(string condition)
-        {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var results = await _con.FindAsync<T>(statement => statement.Where($"{condition}"));
-                return results.FirstOrDefault();
-            }
-        }
-
         public async Task<T> GetById(int id)
         {
             using (var _con = new SqlConnection(_connString))
@@ -133,14 +121,31 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<T>> GetMultiple(Func<T, bool> condition)
+        public async Task<T> GetSingle(Expression<Func<T, bool>> condition)
         {
-            using (var _con = new SqlConnection(_connString))
-            {
-                _con.Open();
-                var results = await _con.FindAsync<T>();
-                return results.Where(condition);
-            }
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+            return await dbContext.Set<T>().FirstOrDefaultAsync(condition);
+        }
+
+        public async Task<IEnumerable<T>> GetMultiple(Expression<Func<T, bool>> condition)
+        {
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+            return await dbContext.Set<T>().Where(condition).ToListAsync();
+        }
+
+        public async Task<IEnumerable<TResult>> GetMultipleWithProjection<TResult>(Expression<Func<T, bool>> condition)
+        {
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+
+            var parameter = Expression.Parameter(typeof(T), "t");
+            var properties = typeof(TResult).GetProperties();
+
+            var propertyBindings = properties
+                .Select(property => Expression.Bind(property, Expression.Property(parameter, property.Name)));
+
+            var selector = Expression.Lambda<Func<T, TResult>>(
+                Expression.MemberInit(Expression.New(typeof(TResult)), propertyBindings), parameter);
+            return await dbContext.Set<T>().Where(condition).Select(selector).ToListAsync();
         }
 
         public async Task<IEnumerable<T>> GetAll()
@@ -150,6 +155,21 @@ namespace Avalia.Urdal.DAL
                 _con.Open();
                 return await _con.FindAsync<T>();
             }
+        }
+
+        public async Task<IEnumerable<TResult>> GetAllWithProjection<TResult>()
+        {
+            using var dbContext = _tenantDbContextService.GetTenantDbContext();
+
+            var parameter = Expression.Parameter(typeof(T), "t");
+            var properties = typeof(TResult).GetProperties();
+
+            var propertyBindings = properties
+                .Select(property => Expression.Bind(property, Expression.Property(parameter, property.Name)));
+
+            var selector = Expression.Lambda<Func<T, TResult>>(
+                Expression.MemberInit(Expression.New(typeof(TResult)), propertyBindings), parameter);
+            return await dbContext.Set<T>().Select(selector).ToListAsync();
         }
 
         public async Task<T> Update(T obj)

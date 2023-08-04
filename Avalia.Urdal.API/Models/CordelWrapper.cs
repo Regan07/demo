@@ -40,8 +40,8 @@ namespace Avalia.Urdal.API.Models
         public string EndDate { get; set; }
         public string Note { get; set; }
         public string InternalNote { get; set; }
-        public List<CordelWorkingHour> WorkingHours { get; set; }
-        public List<CordelMaterial> Materials { get; set; }
+        public List<CordelWorkingHourWithId> WorkingHours { get; set; }
+        public List<CordelMaterialWithId> Materials { get; set; }
         // public List<Participant> Participants { get; set; }
         public CordelLastUpdated LastUpdated { get; set; }
         public bool IsInvoiced { get; set; }
@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Models
         public string EndDate { get; set; }
         public string Note { get; set; }
         public string InternalNote { get; set; }
-        public List<CordelWorkingHourWithoutId> WorkingHours { get; set; }
+        public List<CordelWorkingHour> WorkingHours { get; set; }
         public List<CordelMaterial> Materials { get; set; }
         // public List<Participant> Participants { get; set; }
         public CordelLastUpdated LastUpdated { get; set; }
@@ -107,18 +107,22 @@ namespace Avalia.Urdal.API.Models
 
     public class CordelMaterial
     {
-        public string Id { get; set; }
-        public object ExternalId { get; set; }
-        public DateTime Date { get; set; }
-        public DateTime MaterialSheetDate { get; set; }
+        public string ExternalId { get; set; }
+        public string Date { get; set; }
+        public string MaterialSheetDate { get; set; }
         public double Quantity { get; set; }
         public string Description { get; set; }
         public CordelProduct Product { get; set; }
-        public double Price { get; set; }
+        public decimal Price { get; set; }
         public int WarehouseId { get; set; }
         public string TaskNumber { get; set; }
         public CordelEmployee Employee { get; set; }
         public bool Temporary { get; set; }
+    }
+
+    public class CordelMaterialWithId : CordelMaterial
+    {
+        public string Id { get; set; }
     }
 
     public class CordelLastUpdated
@@ -187,14 +191,14 @@ namespace Avalia.Urdal.API.Models
         public string ProductNumber { get; set; }
         public string ProductNumber2 { get; set; }
         public string ProductNumber3 { get; set; }
-        public string Gtin { get; set; }
         public int ProductCatalogId { get; set; }
         public string ProductGroupNr { get; set; }
         public string Description { get; set; }
-        public List<CordelPrice> Prices { get; set; }
-        public List<CordelCampaign> Campaigns { get; set; }
-        public List<CordelWarehouseRegistration> WarehouseRegistrations { get; set; }
-        public List<CordelConfigurableField> ConfigurableFields { get; set; }
+        // public string Gtin { get; set; }
+        //public List<CordelPrice> Prices { get; set; }
+        //public List<CordelCampaign> Campaigns { get; set; }
+        //public List<CordelWarehouseRegistration> WarehouseRegistrations { get; set; }
+        //public List<CordelConfigurableField> ConfigurableFields { get; set; }
     }
 
     public class CordelWarehouseRegistration
@@ -205,9 +209,8 @@ namespace Avalia.Urdal.API.Models
     }
     public class CordelWorkingHour
     {
-        public string Id { get; set; }
         public string ExternalId { get; set; }
-        public double Quantity { get; set; }
+        public decimal Quantity { get; set; }
         public CordelWorkingHourCategory WorkingHourCategory { get; set; }
         public CordelEmployee Employee { get; set; }
         public string Task { get; set; }
@@ -217,17 +220,9 @@ namespace Avalia.Urdal.API.Models
         public bool Temporary { get; set; }
     }
 
-    public class CordelWorkingHourWithoutId
+    public class CordelWorkingHourWithId : CordelWorkingHour
     {
-        public string ExternalId { get; set; }
-        public double Quantity { get; set; }
-        public CordelWorkingHourCategorySimplified WorkingHourCategory { get; set; }
-        public CordelEmployee Employee { get; set; }
-        public string Task { get; set; }
-        public string Date { get; set; }
-        public string Note { get; set; }
-        public string InternalNote { get; set; }
-        public bool Temporary { get; set; }
+        public string Id { get; set; }
     }
 
     public class CordelWorkingHourCategorySimplified
@@ -241,8 +236,8 @@ namespace Avalia.Urdal.API.Models
         public string Description { get; set; }
         public string Unit { get; set; }
         public decimal Price { get; set; }
-        public bool AdditionalCost { get; set; }
-        public decimal HourBankInteraction { get; set; }
+        //public bool AdditionalCost { get; set; }
+        //public decimal HourBankInteraction { get; set; }
     }
 
 }

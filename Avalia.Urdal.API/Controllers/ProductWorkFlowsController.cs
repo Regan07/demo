@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -45,7 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_workflow_state/{id}")]
         public async Task<ActionResult<ProductWorkflowModel>> GetWorkflow(int id)
         {
-            var allProduct = await _productManipulations.GetAll();
+            var allProduct = await _productManipulations.GetAllWithProjection<DTO_ProductSimplifiedModelWithWorkflow>();
             var productionProducts = await _productionProductManipulations.GetAll();
             var workflow = await _commonManipulations.GetSingle(x => x.Id == id);
             if (workflow != null)

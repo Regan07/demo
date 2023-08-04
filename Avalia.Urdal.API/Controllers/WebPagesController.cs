@@ -327,35 +327,17 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             // Is_Mobile_Page
                             columnIndex++;
-                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            bool parsedValue = false;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                            }
-                            if (value == "1") parsedValue = true;
-                            model.Is_Mobile_Page = parsedValue;
+                            model.Is_Mobile_Page = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         }
                         {
                             // IsEnabled
                             columnIndex++;
-                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            bool parsedValue = false;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                            }
-                            if (value == "1") parsedValue = true;
-
-                            model.IsEnabled = parsedValue;
+                            model.IsEnabled = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         }
                         {
                             //Order_No
                             columnIndex++;
-                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.Order_No = parsedValue;
+                            model.Order_No = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
                         }
                         if (_defaultLanguages.Contains("en"))
                         {
@@ -399,27 +381,17 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var item in webPages)
             {
-
-                try
+                var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                if (existingObj != null)
                 {
-                    var existingObj = existingObjs.FirstOrDefault(x => x.Id == item.Id);
+                    existingObj.Name_EN = item.Name_EN;
+                    existingObj.Name_NO = item.Name_NO;
+                    existingObj.Name_PO = item.Name_PO;
+                    existingObj.Name_SW = item.Name_SW;
+                    existingObj.Order_No = item.Order_No;
+                    existingObj.IsEnabled = item.IsEnabled;
 
-                    if (existingObj != null)
-                    {
-                        existingObj.Name_EN = item.Name_EN;
-                        existingObj.Name_NO = item.Name_NO;
-                        existingObj.Name_PO = item.Name_PO;
-                        existingObj.Name_SW = item.Name_SW;
-                        existingObj.Order_No = item.Order_No;
-                        existingObj.IsEnabled = item.IsEnabled;
-
-                        existingObj = await dBRepository.Update(existingObj);
-                    }
-
-                }
-                catch (Exception ex)
-                {
-                    throw new Exception(ex.Message);
+                    existingObj = await dBRepository.Update(existingObj);
                 }
             }
         }

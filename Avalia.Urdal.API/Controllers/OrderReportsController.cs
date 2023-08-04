@@ -14,8 +14,10 @@ using Newtonsoft.Json;
 using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
+using System.Dynamic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -408,7 +410,9 @@ namespace Avalia.Urdal.API.Controllers
            int id, HtmlContentModel model, bool include_checklists, bool? isOverview,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] IDocumentManagementServices documentManagementServices,
-            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository)
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            [FromServices] IDBRepository<Translation> translationRepository,
+            [FromServices] IAuthServices authServices)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string reportFileName = "Proformafaktura_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
@@ -439,6 +443,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 headerString = System.IO.File.ReadAllText(headerTemplatepath);
             }
+            string locale = model.Locale ?? "No";
             var orderObj = await _ordersRepository.GetById(id);
             if (!string.IsNullOrEmpty(headerString))
             {
@@ -450,14 +455,20 @@ namespace Avalia.Urdal.API.Controllers
                     if (customerObj != null)
                     {
                         customerName = customerObj.Name;
+                        if (!string.IsNullOrEmpty(customerObj.Language)) locale = customerObj.Language;
                     }
                     headerString = headerString.Replace("{{number_label}}", "Ordrenummer");
                     headerString = headerString.Replace("{{order_offer_number}}", orderObj.Number.ToString());
                     headerString = headerString.Replace("{{customer_name}}", customerName);
+                    var invoiceToCustomer = await _customersRepository.GetById(orderObj.InvoiceTo);
+                    if(invoiceToCustomer != null && !string.IsNullOrEmpty(invoiceToCustomer.Language))
+                    {
+                        locale = invoiceToCustomer.Language;
+                    }
                 }
                 headerString = headerString.Replace("{{Report_Logo}}", generalSetting.Report_Logo);
             }
-
+            locale = firstCharToUpper(locale);
 
             string invoiceTemplateFooterFileName = "PerformaInvoiceFooterTemplate.txt";
             var footerTemplateFile = _hostingEnvironment.WebRootPath + "/OrderPDFTemplates/" + invoiceTemplateFooterFileName;
@@ -493,6 +504,25 @@ namespace Avalia.Urdal.API.Controllers
             footerText = footerText.Replace("{{IBAN}}", generalSetting.Financial_Payment_Identifier_International ?? string.Empty);
             footerText = footerText.Replace("{{SWIFT}}", generalSetting.Swift ?? string.Empty);
             footerText = footerText.Replace("{{bordertop}}", string.IsNullOrEmpty(generalSetting.Standard_Invoice_Text) ? string.Empty : "bordertop");
+            
+            // Replace Footer label with placeholders to set label from translation
+            // Get translations 
+            var invoicePdfFooterTranslations = await getInvoicePDFFooterTranslations(locale, translationRepository);
+            footerText = footerText.Replace("{{lang_sender}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.sender != null) ? invoicePdfFooterTranslations.sender : "Avsender");
+            footerText = footerText.Replace("{{lang_telePhone}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.telePhone != null) ? invoicePdfFooterTranslations.telePhone : "Telefon");
+            footerText = footerText.Replace("{{lang_emailLabel}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.emailLabel != null) ? invoicePdfFooterTranslations.emailLabel : "E-post");
+            footerText = footerText.Replace("{{lang_website}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.website != null) ? invoicePdfFooterTranslations.website : "Web");
+            footerText = footerText.Replace("{{lang_orgNumber}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.orgNumber != null) ? invoicePdfFooterTranslations.orgNumber : "Orgnr");
+            footerText = footerText.Replace("{{lang_businessRegister}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.businessRegister != null) ? invoicePdfFooterTranslations.businessRegister : "Foretaksregisteret");
+            footerText = footerText.Replace("{{lang_accountNo}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.accountNo != null) ? invoicePdfFooterTranslations.accountNo : "Kontonr");
+            footerText = footerText.Replace("{{lang_iban}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.iban != null) ? invoicePdfFooterTranslations.iban : "IBAN");
+            footerText = footerText.Replace("{{lang_swift}}", (invoicePdfFooterTranslations != null && invoicePdfFooterTranslations.swift != null) ? invoicePdfFooterTranslations.swift : "SWIFT");
+
+
+            /*Kontonr Replace for specific tenant*/
+            string domain = authServices.GetDomain();
+            footerText = footerText.Replace("{{label_Kontonr}}", domain == "processdrive" ? "Bankgiro" : "Kontonr");
+            footerText = footerText.Replace("{{label_Foretaksregisteret}}", domain == "processdrive" ? "Företagsregistret" : "Foretaksregisteret");
 
             PdfConvert.Convert(new PdfConversionSettings
             {
@@ -577,6 +607,51 @@ namespace Avalia.Urdal.API.Controllers
                 await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
             }
             return Path.GetFileName(pdfPath);
+        }
+
+        private static string firstCharToUpper(string input)
+        {
+            var arr = input.ToCharArray();
+            arr[0] = Char.ToUpperInvariant(arr[0]);
+            return new String(arr);
+        }
+
+        private async Task<dynamic> getInvoicePDFFooterTranslations(string locale, IDBRepository<Translation> translationRepository)
+        {
+            var allTranslations = await translationRepository.GetAll();
+            var translations = new List<InvoiceReportTranslatons>();
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "sender" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "telePhone" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "emailLabel" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "website" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "orgNumber" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "businessRegister" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "accountNo" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "iban" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "swift" });
+            translations.Add(new InvoiceReportTranslatons() { SectionKey = "invoicePdf", Key = "Invoice" });
+
+            dynamic expando = new ExpandoObject();
+            var translationValues = (IDictionary<string, object>)expando;
+
+            foreach (var transation in translations)
+            {
+                var translatedKey = allTranslations.FirstOrDefault(x => x.SectionKey == transation.SectionKey && x.Key == transation.Key);
+                if (translatedKey != null)
+                {
+                    string langText = $"{locale}_Value";
+                    PropertyInfo propertyInfo = translatedKey.GetType().GetProperty(langText);
+                    object propertyValue = propertyInfo.GetValue(translatedKey);
+
+                    translationValues[transation.Key] = (string)propertyValue;
+                }
+                else
+                {
+                    translationValues[transation.Key] = null;
+                }
+            }
+
+            return expando;
         }
     }
 }

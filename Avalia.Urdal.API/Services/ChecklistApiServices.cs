@@ -38,7 +38,7 @@ namespace Avalia.Urdal.API.Services
         {
             bool isCreatedOnDigitool = false;
             var obj = await _checklistsRepository.GetById(checklistTemplateId);
-            if (obj != null && (obj.IsMachineServiceChecklist || obj.IsBlikraComponent))
+            if (obj != null && (obj.IsMachineServiceChecklist || obj.IsBlikraComponent || !string.IsNullOrEmpty(obj.PdfTemplatePath)))
             {
                 isCreatedOnDigitool = true;
             }

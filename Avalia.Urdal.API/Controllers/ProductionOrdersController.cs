@@ -9,6 +9,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ProductionDAL;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Production;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -44,7 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<OrderModelYear> _orderModelYearManipulations;
         private readonly IConfiguration _configuration;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         public ProductionOrdersController(IDBRepository<ProductionOrder> commonManipulations,
             IDBRepository<ProductionProduct> productionProductManipulations,
@@ -54,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<User> usersRepository,
             IConfiguration configuration,
             IDBRepository<OrderModelYear> orderModelYearManipulations,
-            IHostingEnvironment hostingEnvironment)
+            IWebHostEnvironment hostingEnvironment)
         {
             _commonManipulations = commonManipulations;
             _productionProductManipulations = productionProductManipulations;
@@ -230,11 +231,10 @@ namespace Avalia.Urdal.API.Controllers
         [Route("update_defect_comments")]
         public async Task<ActionResult<bool>> UpdateDefectCommentsAsync(DefectProductModel defectProductModel)
         {
-            var getProductionItems = await _orderItemsManipulations.GetAll();
-            var getProduct = getProductionItems.Where(x => x.Id == defectProductModel.Id && x.ProductionItemId == defectProductModel.ProductionItemId && x.Order_Id == defectProductModel.OrderId && x.Product_Id == defectProductModel.ProductId).ToList();
-            if (getProduct != null)
+            var getProductionItems = await _orderItemsManipulations.GetMultiple(x => x.Id == defectProductModel.Id && x.ProductionItemId == defectProductModel.ProductionItemId && x.Order_Id == defectProductModel.OrderId && x.Product_Id == defectProductModel.ProductId);
+            if (getProductionItems != null && getProductionItems.Any())
             {
-                foreach (var item in getProduct)
+                foreach (var item in getProductionItems)
                 {
                     item.Is_Defect_Product = defectProductModel.Is_Defect_Product;
                     item.Defect_Comments = defectProductModel.Defect_Comments;
@@ -466,12 +466,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_label_pdf_per_win")]
         public async Task<ActionResult<string>> GenerateLabelPdfAsync(
-            [FromServices] IHostingEnvironment hostingEnvironment,
-            [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<ProductPackage> packagesRepo,
             WinPrintModel printModel)
         {
-            var allProducts = await _productsRepository.GetAll();
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithWINPrefix>();
             var contents = await packagesRepo.GetAll();
             var productionProducts = new List<ProductionOrderItem>();
             if (printModel.OrderId > 0)
@@ -483,104 +481,109 @@ namespace Avalia.Urdal.API.Controllers
             {
                 productionProducts = new List<ProductionOrderItem> { new ProductionOrderItem() { Product_Id = printModel.ProductId, WIN_Number = printModel.WinNumber } };
             }
-            var fontPath = _hostingEnvironment.WebRootPath + "/zrnic_rg.ttf";
-
-            var fileBytes = System.IO.File.ReadAllBytes(fontPath);
-
-            string fontContent = BitConverter.ToString(fileBytes).Replace("-", "");
-
-            string cmds = "^XA";
-            cmds += "^CI28~DUR:zrnic_rg.ttf,{byteLength},{bytes}";
-            cmds += "^CF0,70";
-            cmds += "^FO23,30^TBN,550,85^LS12";
-            cmds += "^A@r,90,100,R:zrnic_rg.TTF";
-            cmds += "^FD{productName}^FS";
-            cmds += "^CF0,40";
-            cmds += "^FO23,130^TBN,500,85^LS12";
-            cmds += "^A@r,50,50,R:zrnic_rg.TTF";
-            cmds += "^FD{productNumber}^FS";
-            cmds += "^CI28^CF0,25";
-            cmds += "^FO25,180,2^BCN,80,N,N,N^FD{winNumber}^FS";
-            cmds += "^CF0,45";
-            cmds += "^FO25,270^TBN,500,85^LS12";
-            cmds += "^A@R,50,62,R:zrnic_rg.TTF";
-            cmds += "^FD{winNumber}^FS";
-            cmds += "^FB400,4^FO90,25,2^AQR,200,150";
-            cmds += "^A@R,180,130,R:zrnic_rg.TTF";
-            cmds += "^FD{modelNumber}^FS";
-            cmds += "^XZ";
-            StringBuilder pdfText = new StringBuilder();
-
-            foreach (var product in productionProducts)
+            if (productionProducts.Count > 0)
             {
-                var winPrefix = string.Empty;
-                var productObj = allProducts.FirstOrDefault(x => x.Id == product.Product_Id);
-                if (productObj == null) productObj = new Product();
-                winPrefix = productObj.WIN_Prefix;
-                var packageContent = contents.FirstOrDefault(x => x.PackageId == product.Product_Id && x.IsCopyWin != null && (bool)x.IsCopyWin);
-                // if it is package then, get the win prefix from package content with COPY_WIN
-                if (packageContent != null && productObj.IsPackage)
+                var fontPath = _hostingEnvironment.WebRootPath + "/zrnic_rg.ttf";
+
+                var fileBytes = System.IO.File.ReadAllBytes(fontPath);
+
+                string fontContent = BitConverter.ToString(fileBytes).Replace("-", "");
+
+                string cmds = "^XA";
+                cmds += "^CI28~DUR:zrnic_rg.ttf,{byteLength},{bytes}";
+                cmds += "^CF0,70";
+                cmds += "^FO23,30^TBN,550,85^LS12";
+                cmds += "^A@r,90,100,R:zrnic_rg.TTF";
+                cmds += "^FD{productName}^FS";
+                cmds += "^CF0,40";
+                cmds += "^FO23,130^TBN,500,85^LS12";
+                cmds += "^A@r,50,50,R:zrnic_rg.TTF";
+                cmds += "^FD{productNumber}^FS";
+                cmds += "^CI28^CF0,25";
+                cmds += "^FO25,180,2^BCN,80,N,N,N^FD{winNumber}^FS";
+                cmds += "^CF0,45";
+                cmds += "^FO25,270^TBN,500,85^LS12";
+                cmds += "^A@R,50,62,R:zrnic_rg.TTF";
+                cmds += "^FD{winNumber}^FS";
+                cmds += "^FB400,4^FO90,25,2^AQR,200,150";
+                cmds += "^A@R,180,130,R:zrnic_rg.TTF";
+                cmds += "^FD{modelNumber}^FS";
+                cmds += "^XZ";
+                StringBuilder pdfText = new StringBuilder();
+
+                foreach (var product in productionProducts)
                 {
-                    var copyWinProduct = allProducts.FirstOrDefault(x => x.Id == packageContent.ProductId);
-                    if (copyWinProduct == null) copyWinProduct = new Product();
-                    winPrefix = copyWinProduct.WIN_Prefix;
+                    var winPrefix = string.Empty;
+                    var productObj = allProducts.FirstOrDefault(x => x.Id == product.Product_Id);
+                    if (productObj == null) productObj = new DTO_ProductSimplifiedModelWithWINPrefix();
+                    winPrefix = productObj.WIN_Prefix;
+                    var packageContent = contents.FirstOrDefault(x => x.PackageId == product.Product_Id && x.IsCopyWin != null && (bool)x.IsCopyWin);
+                    // if it is package then, get the win prefix from package content with COPY_WIN
+                    if (packageContent != null && productObj.IsPackage)
+                    {
+                        var copyWinProduct = allProducts.FirstOrDefault(x => x.Id == packageContent.ProductId);
+                        if (copyWinProduct == null) copyWinProduct = new DTO_ProductSimplifiedModelWithWINPrefix();
+                        winPrefix = copyWinProduct.WIN_Prefix;
+                    }
+
+                    var modelNumber = string.Empty;
+                    if (!string.IsNullOrEmpty(winPrefix)) modelNumber = ExtractModelFromWIN(winPrefix, product.WIN_Number);
+                    string currentRecord = cmds;
+                    currentRecord = currentRecord.Replace("{byteLength}", fileBytes.Length.ToString());
+                    currentRecord = currentRecord.Replace("{bytes}", fontContent);
+                    currentRecord = currentRecord.Replace("{productName}", productObj.Name);
+                    currentRecord = currentRecord.Replace("{productNumber}", productObj.Number);
+                    currentRecord = currentRecord.Replace("{winNumber}", string.IsNullOrEmpty(product.WIN_Number) ? " " : product.WIN_Number);
+                    currentRecord = currentRecord.Replace("{modelNumber}", string.IsNullOrEmpty(modelNumber) ? " " : modelNumber);
+                    pdfText.AppendLine(currentRecord);
                 }
 
-                var modelNumber = string.Empty;
-                if (!string.IsNullOrEmpty(winPrefix)) modelNumber = ExtractModelFromWIN(winPrefix, product.WIN_Number);
-                string currentRecord = cmds;
-                currentRecord = currentRecord.Replace("{byteLength}", fileBytes.Length.ToString());
-                currentRecord = currentRecord.Replace("{bytes}", fontContent);
-                currentRecord = currentRecord.Replace("{productName}", productObj.Name);
-                currentRecord = currentRecord.Replace("{productNumber}", productObj.Number);
-                currentRecord = currentRecord.Replace("{winNumber}", product.WIN_Number);
-                currentRecord = currentRecord.Replace("{modelNumber}", modelNumber);
-                pdfText.AppendLine(currentRecord);
-            }
+                var tempPath = CommonHelper.GetTempFolderPath();
+                string rootPath = tempPath + $"pdf_files/";
 
-            var tempPath = CommonHelper.GetTempFolderPath();
-            string rootPath = tempPath + $"pdf_files/";
+                if (!Directory.Exists(rootPath))
+                {
+                    Directory.CreateDirectory(rootPath);
+                }
+                //delete the older files
+                CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
 
-            if (!Directory.Exists(rootPath))
+                var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
+
+                byte[] zpl = Encoding.UTF8.GetBytes(pdfText.ToString());
+
+                // adjust print density (8dpmm), label width (4 inches), label height (6 inches), and label index (0) as necessary
+                string width = "3.94";
+                string height = "1.57";
+                var url = $"http://api.labelary.com/v1/printers/8dpmm/labels/{width}x{height}";
+                var request = (HttpWebRequest)WebRequest.Create(url);
+                request.Method = "POST";
+                request.Accept = "application/pdf"; // omit this line to get PNG images back
+                request.ContentType = "application/x-www-form-urlencoded";
+                request.ContentLength = zpl.Length;
+
+                var requestStream = request.GetRequestStream();
+                requestStream.Write(zpl, 0, zpl.Length);
+                requestStream.Close();
+
+                try
+                {
+                    var response = (HttpWebResponse)request.GetResponse();
+                    var responseStream = response.GetResponseStream();
+                    var fileStream = System.IO.File.Create(filePath); // change file name for PNG images
+                    responseStream.CopyTo(fileStream);
+                    responseStream.Close();
+                    fileStream.Close();
+                }
+                catch (Exception e)
+                {
+                    throw e;
+                }
+                return Path.GetFileName(filePath);
+            } else
             {
-                Directory.CreateDirectory(rootPath);
+                throw new Exception("No product with WIN_Number found to be printed!");
             }
-            //delete the older files
-            CommonHelper.DeleteTempFiles(rootPath, DateTime.Now.AddHours(-1), null);
-
-            var filePath = Path.Combine(rootPath, "image_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf");
-
-            byte[] zpl = Encoding.UTF8.GetBytes(pdfText.ToString());
-
-            // adjust print density (8dpmm), label width (4 inches), label height (6 inches), and label index (0) as necessary
-            string width = "3.94";
-            string height = "1.57";
-            var url = $"http://api.labelary.com/v1/printers/8dpmm/labels/{width}x{height}";
-            var request = (HttpWebRequest)WebRequest.Create(url);
-            request.Method = "POST";
-            request.Accept = "application/pdf"; // omit this line to get PNG images back
-            request.ContentType = "application/x-www-form-urlencoded";
-            request.ContentLength = zpl.Length;
-
-            var requestStream = request.GetRequestStream();
-            requestStream.Write(zpl, 0, zpl.Length);
-            requestStream.Close();
-
-            try
-            {
-                var response = (HttpWebResponse)request.GetResponse();
-                var responseStream = response.GetResponseStream();
-                var fileStream = System.IO.File.Create(filePath); // change file name for PNG images
-                responseStream.CopyTo(fileStream);
-                responseStream.Close();
-                fileStream.Close();
-            }
-            catch (Exception e)
-            {
-                throw e;
-            }
-
-            return Path.GetFileName(filePath);
         }
 
         private string ExtractModelFromWIN(string prefix, string winNumber)
@@ -607,17 +610,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<ProductionOrderProductReportResult> result = new List<ProductionOrderProductReportResult>();
 
-            var getAllOrders = await _commonManipulations.GetAll();
-            var getAllProducts = await _productsRepository.GetAll();
             var getAllProductGroups = await _productsGroupRepository.GetAll();
-            var getAllUsers = await _usersRepository.GetAll();
             var getAllOrderProducts = await _orderItemsManipulations.GetAll();
 
             if (request != null)
             {
                 if (request.Products != null && request.Products.Count > 0)
                 {
-                    getAllOrderProducts = getAllOrderProducts.Where(x => request.Products.Contains((int)x.Product_Id)).ToList();
+                    getAllOrderProducts = getAllOrderProducts.Where(x => request.Products.Contains(x.Product_Id)).ToList();
                 }
                 if (request.ProductGroups != null && request.ProductGroups.Count > 0)
                 {
@@ -643,11 +643,15 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getAllOrderProducts != null)
             {
+                var getAllUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+                var getAllProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
+                var getAllOrders = await _commonManipulations.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+
                 foreach (var orderProduct in getAllOrderProducts)
                 {
-                    var getOrder = getAllOrders.ToList().Find(x => x.Id == orderProduct.Order_Id);
-                    var getProduct = getAllProducts.ToList().Find(x => x.Id == orderProduct.Product_Id);
-                    var getUser = getAllUsers.ToList().Find(x => x.Id == orderProduct.User_Id);
+                    var getOrder = getAllOrders.FirstOrDefault(x => x.Id == orderProduct.Order_Id);
+                    var getProduct = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
+                    var getUser = getAllUsers.FirstOrDefault(x => x.Id == orderProduct.User_Id);
 
                     ProductionOrderProductReportResult orderResult = new ProductionOrderProductReportResult();
                     if (getProduct != null)
@@ -657,7 +661,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     orderResult.Id = orderProduct.Id;
                     orderResult.OrderId = getOrder != null ? getOrder.Id : 0;
-                    orderResult.OrderNumber = getOrder != null ? getOrder.Number.ToString() : string.Empty;
+                    orderResult.OrderNumber = getOrder != null && getOrder.Number != null ? getOrder.Number.ToString() : string.Empty;
                     orderResult.ProductName = getProduct != null ? getProduct.Name : string.Empty;
                     orderResult.ProductNumber = getProduct != null ? getProduct.Number : string.Empty;
                     orderResult.UsedBy = getUser != null ? getUser.Name : string.Empty;

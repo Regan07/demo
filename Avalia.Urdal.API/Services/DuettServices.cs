@@ -27,7 +27,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
-        private readonly IHostingEnvironment _hostingEnvironment;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IInvoicePdfServices _invoicePdfServices;
         public DuettServices(
             IDBRepository<DuettConfiguration> duettConfiguration,
@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger,
-            IHostingEnvironment hostingEnvironment,
+            IWebHostEnvironment hostingEnvironment,
             IInvoicePdfServices invoicePdfServices)
         {
             _duettConfiguration = duettConfiguration;
@@ -164,7 +164,7 @@ namespace Avalia.Urdal.API.Services
             List<VoucherType> voucherTypes = new List<VoucherType>();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
 
-            if(File.Exists(voucherTypeJsonFiles))
+            if (File.Exists(voucherTypeJsonFiles))
             {
                 var voucherTypesStr = File.ReadAllText(voucherTypeJsonFiles, Encoding.UTF8);
                 voucherTypes = JsonConvert.DeserializeObject<List<VoucherType>>(voucherTypesStr);
@@ -175,9 +175,9 @@ namespace Avalia.Urdal.API.Services
             var getInvoice = await _dBProcedureRepository.GetInvoiceEHFResult(parameters);
 
             decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
-            sumExVat = CommonHelper.Truncate((decimal)sumExVat, 2);
+            sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
             decimal sumMva = getInvoice.GetInvoiceMVA.Value;
-            sumMva = CommonHelper.Truncate((decimal)sumMva, 2);
+            sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
             var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
 
             decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
@@ -186,8 +186,16 @@ namespace Avalia.Urdal.API.Services
             duettVoucher = new List<DuettVoucher>();
             var duettVoucherItem = new DuettVoucher();
             duettVoucherItem.voucherNumber = null;// invoice.Number;
-            duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
-            duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
+            if (invoice.Invoice_Date != null)
+            {
+                duettVoucherItem.voucherDate = invoice.Invoice_Date.Value.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
+                duettVoucherItem.voucherYear = Convert.ToInt32(invoice.Invoice_Date.Value.ToString("yyyy"));
+            }
+            else
+            {
+                duettVoucherItem.voucherDate = DateTime.Now.ToString("yyyy-MM-ddThh:mm:ss.fffZ");
+                duettVoucherItem.voucherYear = Convert.ToInt32(DateTime.Now.ToString("yyyy"));
+            }
             duettVoucherItem.lockVoucher = true;
             duettVoucherItem.config = new DuettVoucherConfig()
             {
@@ -199,8 +207,7 @@ namespace Avalia.Urdal.API.Services
             duettVoucherItem.attachments = new List<DuettAttachment>();
             DuettAttachment duettAttachment = new DuettAttachment();
             string invoiceFileName = $"Faktura_{invoice.Number}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";
-            var htmlContent = await _invoicePdfServices.GenerateInvoiceHtmlContent(invoice.Order_Id, invoice.Id, null);
-            string pdfPath = await _invoicePdfServices.GeneratePdfReport(invoice, htmlContent, invoiceFileName);
+            string pdfPath = await _invoicePdfServices.GenerateInvoicePdf(invoice, invoiceFileName, null, null);
             duettAttachment.fileName = invoiceFileName;
             duettAttachment.fileData = await CommonHelper.ConvertFileToBase64(pdfPath);
             duettVoucherItem.attachments.Add(duettAttachment);
@@ -233,7 +240,7 @@ namespace Avalia.Urdal.API.Services
                 productLines.refNumber = invoice.Number.Value.ToString();
             }
 
-            if(customerRef != null && (customerRef.Duett_Id == null || customerRef.Duett_Id == 0))
+            if (customerRef != null && (customerRef.Duett_Id == null || customerRef.Duett_Id == 0))
             {
                 //check if the customer is in sync, if not sync it
                 var newContactObj = await SyncCustomer(customerRef);
@@ -292,7 +299,7 @@ namespace Avalia.Urdal.API.Services
             saleAccountLine.taxCode = duettConfiguration.TaxLineVatCode;//4.5.23 as Kent said the taxcode has to be set in the saleaccount line
             duettVouchers.Add(saleAccountLine);
 
-            if(roundValue != 0)
+            if (roundValue != 0)
             {
                 //add the rounding voucher item
                 var roundingLine = new DuettVoucherLines();

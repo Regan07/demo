@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -77,13 +78,14 @@ namespace Avalia.Urdal.API.Controllers
 
             if (invoice_ids != null && invoice_ids.Count > 0)
             {
-                var allOrderLines = await _orderOverviewRepository.GetAll();
                 var invoices = await _commonManipulations.GetMultiple(x => invoice_ids.Contains(x.SupplierInvoiceId));
+                var supplierInvoiceIds = invoices.Select(x => x.SupplierInvoiceId).ToList();
                 var orderObj = await orderRepository.GetById(new_order_id);
                 if (orderObj == null)
                 {
                     throw new Exception("No such order found!");
                 }
+                var allOrderLines = await _orderOverviewRepository.GetMultiple(x => x.Supplier_InvoiceId != null && supplierInvoiceIds.Contains(x.Supplier_InvoiceId ?? 0));
                 foreach (var invoice in invoices)
                 {
                     invoice.OrderId = orderObj.Id;
@@ -184,11 +186,11 @@ namespace Avalia.Urdal.API.Controllers
             var result = new List<TripletexSupplierInvoiceViewModel>();
             if (projectid > 0)
             {
-                var allCustomers = await customerRepo.GetAll();
-                var allOrders = await ordersRepository.GetAll();
                 var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsDeleted != true);
-                if (supplierInvoices.Count() > 0)
+                if (supplierInvoices.Any())
                 {
+                    var allCustomers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                    var allOrders = await ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithName>();
                     result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
 
                     foreach (var invoice in result)
@@ -224,12 +226,12 @@ namespace Avalia.Urdal.API.Controllers
                 var projectObj = await projectRepo.GetById(projectid);
                 if (projectObj != null)
                 {
-                    var allCustomers = await customerRepo.GetAll();
-                    var allProjectOrdersEnumList = await orderRepo.GetMultiple(x => x.Project_Id == projectid);
-                    var allProjectOrders = allProjectOrdersEnumList.ToList();
                     var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && x.IsImported == false && x.IsDeleted != true);
-                    if (supplierInvoices.Count() > 0)
+                    if (supplierInvoices.Any())
                     {
+                        var allProjectOrdersEnumList = await orderRepo.GetMultiple(x => x.Project_Id == projectid);
+                        var allProjectOrders = allProjectOrdersEnumList.ToList();
+                        var allCustomers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                         result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
 
                         foreach (var invoice in result)
@@ -259,14 +261,12 @@ namespace Avalia.Urdal.API.Controllers
                 var projectObj = await projectRepo.GetSingle(x => x.Id == projectid);
                 if (projectObj != null)
                 {
-                    var allCustomers = await customerRepo.GetAll();
-                    var allProjectOrders = await orderRepo.GetMultiple(x => x.Project_Id == projectid);
                     var supplierInvoices = await _commonManipulations.GetMultiple(x => x.ProjectId == projectid && (x.OrderId == null || x.OrderId == 0) && x.IsImported == false && x.IsDeleted != true);
-                    if (supplierInvoices.Count() > 0)
+                    if (supplierInvoices.Any())
                     {
+                        var allCustomers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                        var allProjectOrders = await orderRepo.GetMultiple(x => x.Project_Id == projectid);
                         result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
-
-
 
                         foreach (var invoice in result)
                         {
@@ -295,14 +295,13 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await orderRepo.GetById(order_id);
             if (orderObj != null)
             {
-                var allCustomers = await customerRepo.GetAll();
-
-                var projectObj = await projectRepo.GetSingle(x => x.Id == orderObj.Project_Id);
-                if (projectObj == null) projectObj = new Project();
-
                 var supplierInvoices = await _commonManipulations.GetMultiple(x => x.OrderId != null && x.OrderId == order_id && x.IsImported == false && x.IsDeleted != true);
                 if (supplierInvoices.Count() > 0)
                 {
+                    var allCustomers = await customerRepo.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                    var projectObj = await projectRepo.GetSingle(x => x.Id == orderObj.Project_Id);
+                    if (projectObj == null) projectObj = new Project();
+
                     result = JsonConvert.DeserializeObject<List<TripletexSupplierInvoiceViewModel>>(JsonConvert.SerializeObject(supplierInvoices));
 
                     foreach (var invoice in result)

@@ -156,7 +156,6 @@ namespace Avalia.Urdal.API
             services.AddAutoMapper(typeof(Startup));
 
             services.AddSingleton<ILoggerManager, LoggerManager>();
-            services.AddTransient<IStartupFilter, DBMigrationFilter>();
             services.AddSingleton<IAuthServices, AuthServices>();
             services.AddSingleton<ITenantProvider, TenantProvider>();
 
@@ -168,6 +167,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
             services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
+            services.AddSingleton<IProcessDiagramApiConfiguration>(Configuration.GetSection("ProcessDiagramApiConfiguration").Get<ProcessDiagramApiConfiguration>());
             services.AddSingleton<IUniMicroAPIConfiguration>(Configuration.GetSection("UniMicroAPIConfiguration").Get<UniMicroAPIConfiguration>());
             services.AddSingleton<IFikenAPIConfiguration>(Configuration.GetSection("FikenAPIConfiguration").Get<FikenAPIConfiguration>());
             services.AddSingleton<IBoligmappaAPIConfiguration>(Configuration.GetSection("BoligmappaAPIConfiguration").Get<BoligmappaAPIConfiguration>());
@@ -181,7 +181,7 @@ namespace Avalia.Urdal.API
 
             services.AddHealthChecks();
 
-            services.AddHostedService<ReminderJobV1>();//only this was enabled
+            // services.AddHostedService<ReminderJobV1>();//only this was enabled
 
             // every 5 minutes
             //services.AddCronJob<AdvanceCronJob>(c =>

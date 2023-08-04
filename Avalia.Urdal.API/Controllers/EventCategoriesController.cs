@@ -48,14 +48,6 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<EventCategory>> Post(EventCategory obj)
-        {
-            var newObj = await _commonManipulations.Add(obj);
-            await UpdateDefaultListItem(newObj);
-            return newObj;
-        }
-
-        [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
@@ -63,6 +55,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<EventCategory>> Post(EventCategory obj)
+        {
+            var newObj = await _commonManipulations.Add(obj);
+            await UpdateDefaultListItem(newObj);
+            return newObj;
         }
 
         [HttpPut("{id}")]

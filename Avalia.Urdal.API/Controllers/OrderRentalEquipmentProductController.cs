@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -98,7 +99,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (rentalApproval != null && rentalApproval.StartDate != null && rentalApproval.EndDate != null)
             {
-                var allProducts = await productsRepository.GetAll();
+                var allProducts = await productsRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithNameAndGroupId>();
                 var productObj = allProducts.ToList().Find(x => x.Id == newObj.ProductId);
                 var rentalEquipment = await _orderRentalEquipmentRepository.GetById(newObj.RentalId);
                 if (productObj != null && rentalEquipment != null)
@@ -387,7 +388,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var rentalId = obj.RentalId;
                 await _commonManipulations.Delete(obj);
-                await orderRentalEquipmentServices.ReCalculateOrderRentalEquipmentPrice(rentalId);
+                await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(obj);
                 return true;
             }
             else
@@ -398,11 +399,19 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete]
         [Route("delete_multiple")]
-        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        public async Task<ActionResult<bool>> DeleteMultiple(
+            [FromServices] IOrderRentalEquipmentServices orderRentalEquipmentServices,
+            MultipleIntIds ids)
         {
             if (ids != null && ids.ids != null)
             {
-                return await _commonManipulations.DeleteMultiple(x => ids.ids.Contains(x.Id));
+                var objs = await _commonManipulations.GetMultiple(x => ids.ids.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    await _commonManipulations.Delete(obj);
+                    await orderRentalEquipmentServices.DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(obj);
+                }
+                return true;
             }
             else
             {

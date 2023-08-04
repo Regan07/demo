@@ -48,7 +48,7 @@ namespace Avalia.Urdal.API.Models
         public Customer CustomerObjData { get; set; }
         public CustomerAddress CustomerAddressObjData { get; set; }
         public Customer OrderCustomerObjData { get; set; }
-        public Project ProjectObjData { get; set; }
+        public ProjectSimplifiedModel ProjectObjData { get; set; }
         public CommonSetting CommonSettingObjData { get; set; }
         public InvoiceTotalValues TotalValues { get; set; }
         public InvoiceEquipmentModel InvoiceEquipmentModel { get; set; }

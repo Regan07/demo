@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task BulkSyncProjectFolders(List<Project> objs);
         Task<ChemicalList> SyncChemicalListFolder(ChemicalList obj);
         Task<Expertise> SyncExpertiseFolder(Expertise obj);
+        Task<HSEProcessDiagram> SyncProcessFolder(HSEProcessDiagram obj);
         Task<Event> SyncEventsFolder(Event obj);
         Task<User> SyncEmployeeFolder(User obj);
         Task<Project> SyncProjectFolder(Project obj);

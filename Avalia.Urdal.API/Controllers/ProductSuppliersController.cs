@@ -5,6 +5,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -117,7 +118,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var products = materials.Select(x => x.Product_Id).ToList();
                 var suppliers = await _dBRepository.GetMultiple(x => x.ProductId != null && products.Contains(x.ProductId ?? 0));
-                var allCustomers = await customersRepository.GetAll();
+                var allCustomers = await customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 foreach (var supplier in suppliers)
                 {
                     ProductSupplierViewModel supplierViewModel = mapper.Map<ProductSupplierViewModel>(supplier);

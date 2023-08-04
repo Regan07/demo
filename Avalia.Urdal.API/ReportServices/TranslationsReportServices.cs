@@ -126,7 +126,7 @@ namespace Avalia.Urdal.API.ReportServices
                     row++;
                     var translationKey = cells[$"A{row}"].Text;
                     string[] keyValues = translationKey.Split('.');
-                    if (!string.IsNullOrEmpty(translationKey) && keyValues.Count() == 3)
+                    if (!string.IsNullOrEmpty(translationKey) && keyValues.Length == 3)
                     {
                         var translationObj = allTranslations.FirstOrDefault(x => x.SectionKey == keyValues[1] && x.Key == keyValues[2]);
                         if (translationObj != null)

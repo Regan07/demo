@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using GenFu;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -111,18 +112,17 @@ namespace Avalia.Urdal.API.Controllers
             var offerObj = await offersRepo.GetById(offer_id);
             if (offerObj != null)
             {
-                buildings = await _dBRepository.GetAll();
                 var relatedObjs = await offerBuildingsRepo.GetMultiple(x => x.Offer_Id == offer_id);
-                if (relatedObjs != null && relatedObjs.Count() > 0)
+                if (relatedObjs != null && relatedObjs.Any())
                 {
                     var relatedIds = relatedObjs.Select(x => x.Building_Id);
-                    buildings = buildings.Where(x => !relatedIds.Contains(x.Id));
+                    buildings = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id));
                 }
                 if (!show_all && offerObj.Customer_Id != 0)
                 {
                     var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == offerObj.Customer_Id);
                     var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
-                    buildings = buildings.Where(x => buildingIds.Contains(x.Id)).ToList();
+                    buildings = await _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id));
                 }
 
             }
@@ -141,18 +141,17 @@ namespace Avalia.Urdal.API.Controllers
             var orderObj = await ordersRepo.GetById(order_id);
             if (orderObj != null)
             {
-                buildings = await _dBRepository.GetAll();
                 var relatedObjs = await orderBuildingsRepo.GetMultiple(x => x.Order_Id == order_id);
-                if (relatedObjs != null && relatedObjs.Count() > 0)
+                if (relatedObjs != null && relatedObjs.Any())
                 {
                     var relatedIds = relatedObjs.Select(x => x.Building_Id);
-                    buildings = buildings.Where(x => !relatedIds.Contains(x.Id));
+                    buildings = await _dBRepository.GetMultiple(x => !relatedIds.Contains(x.Id));
                 }
                 if (!show_all && orderObj.CustomerId != 0)
                 {
                     var customerBuildings = await customerBuildingRepo.GetMultiple(x => x.Customer_Id == orderObj.CustomerId);
                     var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
-                    buildings = buildings.Where(x => buildingIds.Contains(x.Id)).ToList();
+                    buildings = await _dBRepository.GetMultiple(x => buildingIds.Contains(x.Id));
                 }
 
             }
@@ -176,7 +175,7 @@ namespace Avalia.Urdal.API.Controllers
                 var buildingIds = customerBuildings.Select(x => x.Building_Id).ToList();
                 var orderEquipments = await orderEquipmentsRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                 var orderEquipmentIds = orderEquipments.Select(x => x.Equipment_Id).ToList();
-                var equipments = await equipmentsRepo.GetMultiple(x => orderEquipmentIds.Contains(x.Id));
+                var equipments = await equipmentsRepo.GetMultipleWithProjection<DTO_EquipmentSimplifiedModelWithOnlyBuildingId>(x => orderEquipmentIds.Contains(x.Id));
                 if (equipments != null && equipments.Count() > 0)
                 {
                     var relatedIds = equipments.Select(x => x.Building_Id);

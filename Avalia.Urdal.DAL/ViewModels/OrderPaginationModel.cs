@@ -27,8 +27,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int Is_My_Order_Or_UnAssigned { get; set; } // 1-myorder, 2-unassigned,
         public int? NewSupplierInvoicesCount { get; set; }
 
-        public float? Total_Ex_Vat { get; set; }
-        public float? Total_Incl_Vat { get; set; }
+        public decimal? Total_Ex_Vat { get; set; }
+        public decimal? Total_Incl_Vat { get; set; }
 
         public int? Total { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }
