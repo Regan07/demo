@@ -49,6 +49,9 @@ namespace Avalia.Urdal.DTO
         public string Barcode { get; set; }
         public decimal Total { get; set; }
         public bool? IsInvoiced { get; set; }
+        public string RentalPeriod { get; set; }
+        public bool SkipHolidays { get; set; }
+        public bool SkipWeekends { get; set; }
     }
 
     public class OrderEquipmentRentalPaginationRequest : PaginationRequestIntegration

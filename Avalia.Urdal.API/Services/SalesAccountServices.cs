@@ -90,8 +90,6 @@ namespace Avalia.Urdal.API.Services
                 bool read = true;
                 int row = 1;//start from the 2nd row
 
-                var allCustomers = await _salesAccountRepository.GetAll();
-
                 while (read)
                 {
                     row++;
@@ -108,13 +106,7 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
                         {
-                            var value = cells[$"B{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsedValue))
-                            {
-                            }
-                            model.AccountNumber = parsedValue;
-
+                            model.AccountNumber = CommonHelper.ParseStringToInt(cells[$"B{row}"].Text);
                             if (model.AccountNumber > 9999)
                             {
                                 throw new Exception($"Validation issue Row {row}: Account no must be less than 10000.");
@@ -124,28 +116,10 @@ namespace Avalia.Urdal.API.Services
                             model.Name = cells[$"C{row}"].Text;
                         }
                         {
-                            var value = cells[$"D{row}"].Text;
-                            bool parsedValue = false;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                            }
-                            if (value == "1")
-                            {
-                                parsedValue = true;
-                            }
-                            model.IsActive = parsedValue;
+                            model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"D{row}"].Text);
                         }
                         {
-                            var value = cells[$"E{row}"].Text;
-                            bool parsedValue = false;
-                            if (bool.TryParse(value, out parsedValue))
-                            {
-                            }
-                            if (value == "1")
-                            {
-                                parsedValue = true;
-                            }
-                            model.ForExpense = parsedValue;
+                            model.ForExpense = CommonHelper.ParseStringToBoolean(cells[$"E{row}"].Text);
                         }
 
                         models.Add(model);

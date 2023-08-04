@@ -7,7 +7,9 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Offer;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -35,7 +37,6 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Offer> _offerRepository;
         private readonly IOfferServices _offerServices;
-        private readonly IErrorTrackerService _errorTrackerService;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOfferOrderOverviewService _offerOrderOverviewService;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -54,7 +55,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IMapper _mapper;
         private int userId = 0;
         public OfferController(IDBRepository<Offer> offerRepository,
-            IAuthServices authServices, IErrorTrackerService errorTrackerService,
+            IAuthServices authServices,
             IModuleFolderServices sharePointFolderServices,
             IWebHostEnvironment hostingEnvironment,
             IOfferServices offerServices,
@@ -77,7 +78,6 @@ namespace Avalia.Urdal.API.Controllers
             _offerRepository = offerRepository;
             _authServices = authServices;
             _offerServices = offerServices;
-            _errorTrackerService = errorTrackerService;
             _usersRepository = usersRepository;
             _sharePointFolderServices = sharePointFolderServices;
             _offerOrderOverviewService = offerOrderOverviewService;
@@ -237,6 +237,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerid", paginationRequest.CustomerId);
             parameters.Add("@typeId", paginationRequest.TypeId);
             parameters.Add("@search", searchTerm);
+            parameters.Add("@createdOnFrom", paginationRequest.CreatedOnFrom);
+            parameters.Add("@createdOnTill", paginationRequest.CreatedOnTill);
 
             //restrict controlled & invoiced status orders to technician
             var userObj = await _usersRepository.GetById(userId);
@@ -282,103 +284,95 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Event> eventsRepository,
             Offer obj, int equipment_id, int building_id)
         {
-            try
+            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
+            var defaultCurrency = await _currencyServices.GetDefaultCurrency();
+            var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
+            if (nokCurrency == null) nokCurrency = new CurrencyList();
+
+            var sameNumberedOffer = await _offerRepository.GetSingle(x => x.Number == obj.Number);
+            if (sameNumberedOffer != null)
             {
-                var allCustomers = await _customerRepository.GetAll();
-                var defaultCurrency = await _currencyServices.GetDefaultCurrency();
-                var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
-                if (nokCurrency == null) nokCurrency = new CurrencyList();
+                throw new Exception("Offer med samme nummer eksisterer allerede!");
+            }
+            obj.Updated_By = _authServices.GetUserId();
+            obj.Updated_On = DateTime.Now;
+            obj.Created_By = _authServices.GetUserId();
+            obj.Created_On = DateTime.Now;
+            obj.Number = await getNumber();
 
-                var allExistingObjs = await _offerRepository.GetAll();
-                if (allExistingObjs.Any(x => x.Number == obj.Number))
+            if (obj.Customer_Id > 0)
+            {
+                var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                 {
-                    throw new Exception("Offer med samme nummer eksisterer allerede!");
-                }
-                obj.Updated_By = _authServices.GetUserId();
-                obj.Updated_On = DateTime.Now;
-                obj.Created_By = _authServices.GetUserId();
-                obj.Created_On = DateTime.Now;
-                obj.Number = await getNumber();
-
-                if (obj.Customer_Id > 0)
-                {
-                    var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
-                    if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
-                    {
-                        obj.InvoiceCurrencyId = customerObj.CurrencyId;
-                    }
-                    else
-                    {
-                        obj.InvoiceCurrencyId = nokCurrency.Id;
-                    }
+                    obj.InvoiceCurrencyId = customerObj.CurrencyId;
                 }
                 else
                 {
                     obj.InvoiceCurrencyId = nokCurrency.Id;
                 }
-
-                obj = await _sharePointFolderServices.SyncOfferFolder(obj);
-
-                var newObj = await _offerRepository.Add(obj);
-
-                // clone the earnings and discounts from customer
-                cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id);
-
-                //add history
-                await addHistory(newObj, "Created");
-
-                if (equipment_id > 0)
-                {
-                    //add orderequipment relation
-                    OfferEquipment offerEquipment = new OfferEquipment();
-                    offerEquipment.Offer_Id = newObj.Id;
-                    offerEquipment.Equipment_Id = equipment_id;
-                    await _offerEquipmentsRepository.Add(offerEquipment);
-
-                    //include the equipment products to orderoverview
-                    await _offerOrderOverviewService.AddProductsToOfferFromEquipment(equipment_id, newObj.Id, userId);
-                }
-
-                if (building_id > 0)
-                {
-                    //add orderequipment relation
-                    OfferBuilding offerBuilding = new OfferBuilding();
-                    offerBuilding.Offer_Id = newObj.Id;
-                    offerBuilding.Building_Id = building_id;
-                    await _offerBuildingRepository.Add(offerBuilding);
-                }
-
-                //set offer reference to deviation
-                if (newObj.DeviationId != null && newObj.DeviationId != 0)
-                {
-                    var deviationObj = await eventsRepository.GetById((int)newObj.DeviationId);
-                    if (deviationObj != null)
-                    {
-                        deviationObj.OfferId = newObj.Id;
-                        await eventsRepository.Update(deviationObj);
-                    }
-                }
-
-                return newObj;
             }
-            catch (Exception ex)
+            else
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
-                throw;
+                obj.InvoiceCurrencyId = nokCurrency.Id;
             }
+
+            obj = await _sharePointFolderServices.SyncOfferFolder(obj);
+
+            var newObj = await _offerRepository.Add(obj);
+
+            // clone the earnings and discounts from customer
+            cloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.Customer_Id);
+
+            //add history
+            await addHistory(newObj, "Created");
+
+            if (equipment_id > 0)
+            {
+                //add orderequipment relation
+                OfferEquipment offerEquipment = new OfferEquipment();
+                offerEquipment.Offer_Id = newObj.Id;
+                offerEquipment.Equipment_Id = equipment_id;
+                await _offerEquipmentsRepository.Add(offerEquipment);
+
+                //include the equipment products to orderoverview
+                await _offerOrderOverviewService.AddProductsToOfferFromEquipment(equipment_id, newObj.Id, userId);
+            }
+
+            if (building_id > 0)
+            {
+                //add orderequipment relation
+                OfferBuilding offerBuilding = new OfferBuilding();
+                offerBuilding.Offer_Id = newObj.Id;
+                offerBuilding.Building_Id = building_id;
+                await _offerBuildingRepository.Add(offerBuilding);
+            }
+
+            //set offer reference to deviation
+            if (newObj.DeviationId != null && newObj.DeviationId != 0)
+            {
+                var deviationObj = await eventsRepository.GetById((int)newObj.DeviationId);
+                if (deviationObj != null)
+                {
+                    deviationObj.OfferId = newObj.Id;
+                    await eventsRepository.Update(deviationObj);
+                }
+            }
+
+            return newObj;
         }
 
         private async Task<int> getNumber()
         {
             int numStarts = 0;
 
-            var allRecords = await _offerRepository.GetAll();
-            if (allRecords != null && allRecords.Count() > 0)
+            var allRecords = await _offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModel>();
+            if (allRecords != null && allRecords.Any())
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
             }
 
-            numStarts = numStarts + 1;
+            numStarts += 1;
 
             return numStarts;
         }
@@ -386,36 +380,28 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Offer>> Put(int id, Offer obj)
         {
-            try
+            var allExistingObjs = await _offerRepository.GetAllWithProjection<DTO_OfferSimplifiedModel>();
+            if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
             {
-                var allExistingObjs = await _offerRepository.GetAll();
-                if (allExistingObjs.Any(x => x.Id != id && x.Number == obj.Number))
-                {
-                    throw new Exception("Offer med samme nummer eksisterer allerede!");
-                }
-                var existingObj = await _offerRepository.GetById(id);
-                if (obj != null)
-                {
-                    obj.Updated_By = _authServices.GetUserId();
-                    obj.Updated_On = DateTime.Now;
-
-                    var newObj = await _sharePointFolderServices.SyncOfferFolder(obj);
-                    newObj = await _offerRepository.Update(newObj);
-
-                    //add history
-                    await addHistory(newObj);
-
-                    return newObj;
-                }
-                else
-                {
-                    return NotFound();
-                }
+                throw new Exception("Offer med samme nummer eksisterer allerede!");
             }
-            catch (Exception ex)
+            var existingObj = await _offerRepository.GetById(id);
+            if (obj != null)
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
-                throw;
+                obj.Updated_By = _authServices.GetUserId();
+                obj.Updated_On = DateTime.Now;
+
+                var newObj = await _sharePointFolderServices.SyncOfferFolder(obj);
+                newObj = await _offerRepository.Update(newObj);
+
+                //add history
+                await addHistory(newObj);
+
+                return newObj;
+            }
+            else
+            {
+                return NotFound();
             }
         }
 
@@ -503,7 +489,7 @@ namespace Avalia.Urdal.API.Controllers
             var offerIds = offerEquipments.Select(x => x.Offer_Id);
             var offers = await _offerRepository.GetMultiple(x => offerIds.Contains(x.Id));
             var offerTypes = await offerTypeRepository.GetAll();
-            var customers = await customerRepository.GetAll();
+            var customers = await customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
 
             foreach (var item in offers.ToList())
             {

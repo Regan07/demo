@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -50,6 +51,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Appointment> _appointmentRepository;
         private readonly IDBRepository<CalendarMeetingType> _calendarTypeRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarStateRepository;
+        private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
 
@@ -87,6 +89,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Appointment> appointmentRepository,
             IDBRepository<CalendarMeetingType> calendarTypeRepository,
             IDBRepository<CalendarMeetingState> calendarStateRepository,
+            IDBRepository<ProductionOrder> productionOrderRepository,
              IConfiguration configuration,
              IWebHostEnvironment hostingEnvironment
             )
@@ -124,6 +127,7 @@ namespace Avalia.Urdal.API.Services
             _appointmentRepository = appointmentRepository;
             _calendarTypeRepository = calendarTypeRepository;
             _calendarStateRepository = calendarStateRepository;
+            _productionOrderRepository = productionOrderRepository;
 
             _hostingEnvironment = hostingEnvironment;
             _configuration = configuration;
@@ -306,6 +310,17 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case (int)ModuleIdConstants.PRODUCTION_ORDER: //ProductionOrder
+                    {
+                        var obj = await _productionOrderRepository.GetById(recordId);
+                        if (obj != null)
+                        {
+                            obj = await SyncProductionOrder(obj);
+                            await _productionOrderRepository.Update(obj);
+                            folderId = obj.SharePoint_Id;
+                        }
+                    }
+                    break;
 
             }
             return folderId;
@@ -314,7 +329,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<Dictionary<string, object>> GetSharepointModuleFieldValues(int module, int recordId, Dictionary<string, string> properties)
         {
             var moduleFieldValues = new Dictionary<string, object>();
-            var allUsers = await _usersRepo.GetAll();
+            var allUsers = await _usersRepo.GetAllWithProjection<DTO_UserSimplifiedModel>();
             switch (module)
             {
                 case (int)ModuleIdConstants.ORDER: //Order
@@ -329,10 +344,6 @@ namespace Avalia.Urdal.API.Services
                             // status
                             moduleFieldValues["status"] = await getOrderStatusTextById(obj.Status ?? 0);
 
-                            // Customer Addresses
-
-                            var allCustomerAddresses = await _customerAddressRepository.GetAll();
-
                             // customer
                             string customerName = string.Empty;
                             if (obj.CustomerId > 0)
@@ -343,8 +354,8 @@ namespace Avalia.Urdal.API.Services
                                     customerName = customerObj.Name;
                                     if (string.IsNullOrEmpty(customerObj.City))
                                     {
-                                        var customerAddresses = allCustomerAddresses.Where(x => x.Customer_Id == customerObj.Id);
-                                        if (customerAddresses != null && customerAddresses.Count() > 0)
+                                        var customerAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
+                                        if (customerAddresses != null && customerAddresses.Any())
                                         {
                                             var defaultAddress = customerAddresses.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
                                             if (defaultAddress == null)
@@ -372,11 +383,23 @@ namespace Avalia.Urdal.API.Services
                             moduleFieldValues["customer"] = customerName;
                             moduleFieldValues["CustomerName"] = customerName;
 
+                            // invoiceto customer
+                            string invoiceToCustomerName = string.Empty;
+                            if (obj.InvoiceTo > 0)
+                            {
+                                var invoiceToCustomerObj = await _customerRepository.GetById(obj.InvoiceTo);
+                                if (invoiceToCustomerObj != null)
+                                {
+                                    invoiceToCustomerName = invoiceToCustomerObj.Name;
+                                }
+                            }
+                            moduleFieldValues["invoicetocustomername"] = invoiceToCustomerName;
+
                             // Customer address/delivery address
                             string customerAddress = string.Empty;
                             if (obj.DeliveryAddress > 0)
                             {
-                                var deliveryAddressObj = allCustomerAddresses.FirstOrDefault(x => x.Id == obj.DeliveryAddress);
+                                var deliveryAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == obj.DeliveryAddress);
                                 if (deliveryAddressObj != null)
                                 {
                                     var deliveryAddress = new List<string>() { deliveryAddressObj.Address1, deliveryAddressObj.Address2, deliveryAddressObj.City, deliveryAddressObj.PostCode }.Where(x => !string.IsNullOrEmpty(x));
@@ -388,7 +411,7 @@ namespace Avalia.Urdal.API.Services
                             string projectAddress = string.Empty;
                             if (obj.ProjectAddressId > 0)
                             {
-                                var projectAddressObj = allCustomerAddresses.FirstOrDefault(x => x.Id == obj.ProjectAddressId);
+                                var projectAddressObj = await _customerAddressRepository.GetSingle(x => x.Id == obj.ProjectAddressId);
                                 if (projectAddressObj != null)
                                 {
                                     var projectAddressItems = new List<string>() { projectAddressObj.Address1, projectAddressObj.Address2, projectAddressObj.City, projectAddressObj.PostCode }.Where(x => !string.IsNullOrEmpty(x));
@@ -439,7 +462,7 @@ namespace Avalia.Urdal.API.Services
                                 if (orderParticipants != null && orderParticipants.Count > 0)
                                 {
                                     var participantList = allUsers.Where(x => orderParticipants.Contains(x.Id));
-                                    if (participantList.Count() > 0)
+                                    if (participantList.Any())
                                     {
                                         var participantNamesList = new List<string>();
                                         foreach (var participant in participantList)
@@ -850,7 +873,7 @@ namespace Avalia.Urdal.API.Services
                             var startDateTime = DateTime.ParseExact(appointmentDate + " " + appointStartsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
                             var endDateTime = DateTime.ParseExact(appointmentDate + " " + appointEndsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
                             TimeSpan timeSpan = endDateTime - startDateTime;
-                            moduleFieldValues["Duration"] = timeSpan.TotalHours;
+                            moduleFieldValues["Duration"] = CommonHelper.FormatNumberToNorwegianFormat(timeSpan.TotalHours);
                         }
                     }
                     break;
@@ -1237,6 +1260,21 @@ namespace Avalia.Urdal.API.Services
             else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
             {
                 await _azureFolderServices.SyncBuildingFolder(obj);
+            }
+            return obj;
+        }
+
+        public async Task<ProductionOrder> SyncProductionOrder(ProductionOrder obj)
+        {
+            int dmsType = await getDMSType();
+
+            if (dmsType == Constants.DMS_TYPE_SHAREPOINT)
+            {
+                obj = await _sharePointFolderServices.SyncProductionOrderFolderAsync(obj);
+            }
+            else if (dmsType == Constants.DMS_TYPE_AZURE_SHARE)
+            {
+                await _azureFolderServices.SyncProductionOrder(obj);
             }
             return obj;
         }

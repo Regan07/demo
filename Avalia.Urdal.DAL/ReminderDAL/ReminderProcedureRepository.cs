@@ -149,7 +149,7 @@ namespace Avalia.Urdal.DAL.ReminderDAL
 
                 DynamicParameters parameters = new DynamicParameters();
                 parameters.Add("@TypeCode", TypeCode.ToString());
-                var result = _con.Query<NotificationTemplate>(query, parameters, commandType: CommandType.Text);
+                var result = await _con.QueryAsync<NotificationTemplate>(query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }
         }

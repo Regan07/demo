@@ -10,6 +10,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.SignalR;
 using Avalia.Urdal.DAL.Interfaces;
 using Hangfire;
+using Hangfire.Dashboard;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -155,7 +156,6 @@ namespace Avalia.Urdal.API
             services.AddAutoMapper(typeof(Startup));
 
             services.AddSingleton<ILoggerManager, LoggerManager>();
-            services.AddTransient<IStartupFilter, DBMigrationFilter>();
             services.AddSingleton<IAuthServices, AuthServices>();
             services.AddSingleton<ITenantProvider, TenantProvider>();
 
@@ -181,7 +181,7 @@ namespace Avalia.Urdal.API
 
             services.AddHealthChecks();
 
-            services.AddHostedService<ReminderJobV1>();//only this was enabled
+            // services.AddHostedService<ReminderJobV1>();//only this was enabled
 
             // every 5 minutes
             //services.AddCronJob<AdvanceCronJob>(c =>
@@ -240,7 +240,10 @@ namespace Avalia.Urdal.API
             app.UseAuthentication();
 
             // For hangfiredashboard
-            app.UseHangfireDashboard();
+            app.UseHangfireDashboard("/hangfire", new DashboardOptions()
+            {
+                Authorization = new[] { new HangFireCustomAuthorizationFilter() }
+            });
 
             app.UseEndpoints(endpoints =>
             {

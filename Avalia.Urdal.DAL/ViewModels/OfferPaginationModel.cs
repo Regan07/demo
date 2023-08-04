@@ -16,10 +16,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CustomerName { get; set; }
         public string Status_Name { get; set; }
         public bool IsActive { get; set; }
-        public float? Total_Ex_Vat { get; set; }
-        public float? Total_Incl_Vat { get; set; }
+        public decimal? Total_Ex_Vat { get; set; }
+        public decimal? Total_Incl_Vat { get; set; }
         public long? DeviationNumber { get; set; }
         public string DeviationTitle { get; set; }
+        public string LeadName { get; set; }
 
         public int? Total { get; set; }
     }

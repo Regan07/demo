@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -7,6 +8,67 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Updated_By_Name { get; set; }
         public string Created_By_Name { get; set; }
 
+        public int Total { get; set; }
+    }
+
+    public class AllModuleChecklistPagiantionModel
+    {
+        public int Id { get; set; }
+        public int Equipment_Id { get; set; }
+        public string Equipment_Name { get; set; }
+        public string Equipment_Number { get; set; }
+        public string Equipment_Serial_Number { get; set; }
+        public string Equipment_Barcode { get; set; }
+        public string Equipment_Model_Name { get; set; }
+        public string Equipment_Fabricate_Name { get; set; }
+        public decimal? Equipment_HourMeter { get; set; }
+        public string Checklist_Id { get; set; }
+        public string Name { get; set; }
+        public string Form_Id { get; set; }
+        public DateTime? Created_On { get; set; }
+        public int Created_By { get; set; }
+        public string Created_By_Name { get; set; }
+        public string Created_By_Initial { get; set; }
+        public DateTime? Updated_On { get; set; }
+        public int Updated_By { get; set; }
+        public string Updated_By_Name { get; set; }
+        public string Updated_By_Initial { get; set; }
+        public int Status { get; set; }
+        public string SharePoint_Id { get; set; }
+        public int? Order_Number { get; set; }
+        public string Order_Name { get; set; }
+        public int Order_Id { get; set; }
+        public decimal? DrainFill_DrainQty { get; set; }
+        public decimal? DrainFill_FillQty { get; set; }
+        public string DrainFill_DrainProductNumber { get; set; }
+        public string DrainFill_FillProductNumber { get; set; }
+
+        public bool? IncludeFillAndDrain { get; set; }
+        public string PdfTemplatePath { get; set; }
+        public string TemplateOriginalName { get; set; }
+        public bool? NameEdited { get; set; }
+        public bool IsMachineServiceChecklist { get; set; }
+        public string ChecklistHeader { get; set; }
+        public string ChecklistFooter { get; set; }
+        public bool IsBlikraComponent { get; set; }
+        public bool? HasOpenDeviation { get; set; }
+        public decimal? ChecklistProgressPercentage { get; set; }
+
+        public int? DeviationId { get; set; }
+        public long? DeviationNumber { get; set; }
+        public string DeviationTitle { get; set; }
+
+        public bool UpdateOrderOverview { get; set; }
+        public bool IsManualSave { get; set; }
+        public bool ShowWarningForOverview { get; set; }
+        public string OrderOverviewProducts { get; set; }
+        public string Equipment_SharePoint_Id { get; set; }
+        public bool Is_User_Included_In_Order { get; set; }
+        public int ChecklistModule { get; set; }
+        public string Offer_SharePoint_Id { get; set; }
+        public int Offer_Id { get; set; }
+        public string Offer_Name { get; set; }
+        public int? Offer_Number { get; set; }
         public int Total { get; set; }
     }
 }

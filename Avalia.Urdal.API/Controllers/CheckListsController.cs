@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -151,6 +152,52 @@ namespace Avalia.Urdal.API.Controllers
 
             PaginationResponse<ChecklistPaginationModel> paginationResult = new PaginationResponse<ChecklistPaginationModel>();
             paginationResult.items = await dBProcedureRepository.PaginateChecklists(parameters);
+            paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            return paginationResult;
+        }
+
+        [HttpPost]
+        [Route("module_checklists_paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<AllModuleChecklistPagiantionModel>>> ModuleChecklistsPaginateAndFilter(
+            [FromServices] IAuthServices authServices,
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            ChecklistPaginationRequest paginationRequest)
+        {
+            int start = 0;
+            int length = 10;
+            string searchTerm = string.Empty;
+
+            int sortOrder = 0;//0 - ASC , 1 - DESC
+            if (paginationRequest.descending)
+            {
+                sortOrder = 1;
+            }
+
+            start = paginationRequest.page;
+            length = paginationRequest.rowsPerPage;
+
+            DynamicParameters parameters = new DynamicParameters();
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
+
+            parameters.Add("@search", searchTerm);
+
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortOrder", sortOrder);
+            parameters.Add("@user_id", authServices.GetUserId());
+
+            PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
+            paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
             paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
             return paginationResult;
         }
@@ -306,8 +353,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         templateIds = JsonConvert.DeserializeObject<List<int>>(alWorkflowStates.Checklist_Template_Ids);
                     }
-                    var allTemplates = await _dBRepository.GetAll();
-                    return allTemplates.Where(x => x.Status == Constants.CHECKLIST_STATUS_COMPLETED && templateIds.Contains(x.Id)).ToList();
+                    var allTemplates = await _dBRepository.GetMultiple(x => x.Status == Constants.CHECKLIST_STATUS_COMPLETED && templateIds.Contains(x.Id));
+                    return allTemplates.ToList();
                 }
                 else return new List<CheckList>();
             }
@@ -355,9 +402,7 @@ namespace Avalia.Urdal.API.Controllers
                     recordId = obj.Equipment_Id;
                 }
             }
-
-
-            checklistName = checklistName.Trim();
+            checklistName = CommonHelper.getSafeName(checklistName);
 
             if (checklistTemplateId > 0)
             {

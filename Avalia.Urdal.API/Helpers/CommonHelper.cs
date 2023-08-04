@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -14,7 +15,7 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-        public static decimal Truncate(decimal d, byte decimals)
+        /*public static decimal Truncate(decimal d, byte decimals)
         {
             decimal r = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
             if (d > 0 && r > d)
@@ -26,7 +27,7 @@ namespace Avalia.Urdal.API.Helpers
                 return r + new decimal(1, 0, 0, false, decimals);
             }
             return r;
-        }
+        }*/
 
         public static string ToHashHmac(string key, string message)
         {
@@ -73,6 +74,25 @@ namespace Avalia.Urdal.API.Helpers
                 dates.Add(dt);
             }
             return dates;
+        }
+
+        public static int GetNumberOfMonths(DateTime startDate, DateTime endDate)
+        {
+            int monthsBetween = (endDate.Year - startDate.Year) * 12 + (endDate.Month - startDate.Month);
+
+            //if the enddate is the last date of the month, add 1 to it, so the that month will be calculated
+            var lastDateOfTheMonth = new DateTime(endDate.Year, endDate.Month + 1, 1).AddDays(-1);
+            if (lastDateOfTheMonth == endDate)
+            {
+                endDate = endDate.AddDays(1);
+            }
+
+            if (endDate.Day < startDate.Day)
+            {
+                monthsBetween--;
+            }
+
+            return monthsBetween;
         }
 
         public static T Clone<T>(this T source)
@@ -141,6 +161,25 @@ namespace Avalia.Urdal.API.Helpers
             return value;
         }
 
+        public static bool ParseStringToBoolean(string strVal)
+        {
+            bool value = false;
+            if (!string.IsNullOrEmpty(strVal))
+            {
+                bool parsedValue = false;
+                int parsedIntValue = 0;
+                if (bool.TryParse(strVal, out parsedValue))
+                {
+                    value = parsedValue;
+                }
+                else if (int.TryParse(strVal, out parsedIntValue))
+                {
+                    value = parsedIntValue == 1;
+                }
+            }
+            return value;
+        }
+
         public static bool ParseInt(string s, out int result)
         {
             int value = 0;
@@ -159,6 +198,33 @@ namespace Avalia.Urdal.API.Helpers
             }
             result = value;
             return false;
+        }
+
+        public static void CopyFile(string filePath, string destFilePath, bool overWrite = false)
+        {
+            string fileNameWithoutExtension = Path.GetFileNameWithoutExtension(destFilePath);
+            string fileExtension = Path.GetExtension(destFilePath);
+            string directoryPath = Path.GetDirectoryName(destFilePath);
+            
+            if (overWrite)
+            {
+                if (File.Exists(destFilePath))
+                {
+                    File.Delete(destFilePath);
+                }
+
+            } else
+            {
+                int counter = 1;
+                while (File.Exists(destFilePath))
+                {
+                    string newFileName = $"{fileNameWithoutExtension}_{counter}{fileExtension}";
+                    destFilePath = Path.Combine(directoryPath, newFileName);
+                    counter++;
+                }
+            }
+
+            File.Copy(filePath, destFilePath);
         }
 
         //Delete all older report files
@@ -197,6 +263,24 @@ namespace Avalia.Urdal.API.Helpers
                 {
 
                 }
+            }
+        }
+
+        public static void DeleteDirectoryFiles(string dirPath)
+        {
+            try
+            {
+                string[] files = Directory.GetFiles(dirPath);
+
+                foreach (string file in files)
+                {
+                    FileInfo fi = new FileInfo(file);
+                    fi.Delete();
+                }
+            }
+            catch
+            {
+
             }
         }
 
@@ -706,6 +790,249 @@ namespace Avalia.Urdal.API.Helpers
 
             startDate = new DateTime(year, startMonth, startDay);
             endDate = new DateTime(year, endMonth, endDay);
+        }
+
+        public static string StripHTML(string htmltext)
+        {
+            if(string.IsNullOrEmpty(htmltext))
+            {
+                return htmltext;
+            }
+            try
+            {
+                string result;
+
+                // Remove HTML Development formatting
+                // Replace line breaks with space
+                // because browsers inserts space
+                result = htmltext.Replace("\r", " ");
+                // Replace line breaks with space
+                // because browsers inserts space
+                result = result.Replace("\n", " ");
+                // Remove step-formatting
+                result = result.Replace("\t", string.Empty);
+                // Remove repeating spaces because browsers ignore them
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                                                                      @"( )+", " ");
+
+                // Remove the header (prepare first by clearing attributes)
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*head([^>])*>", "<head>",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"(<( )*(/)( )*head( )*>)", "</head>",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         "(<head>).*(</head>)", string.Empty,
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // remove all scripts (prepare first by clearing attributes)
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*script([^>])*>", "<script>",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"(<( )*(/)( )*script( )*>)", "</script>",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                //result = System.Text.RegularExpressions.Regex.Replace(result,
+                //         @"(<script>)([^(<script>\.</script>)])*(</script>)",
+                //         string.Empty,
+                //         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"(<script>).*(</script>)", string.Empty,
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // remove all styles (prepare first by clearing attributes)
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*style([^>])*>", "<style>",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"(<( )*(/)( )*style( )*>)", "</style>",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         "(<style>).*(</style>)", string.Empty,
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // insert tabs in spaces of <td> tags
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*td([^>])*>", "\t",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // insert line breaks in places of <BR> and <LI> tags
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*br( )*>", "\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*li( )*>", "\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // insert line breaks in places of <H1> and <H2> and <H3> tags
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*h1( )*>", "\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*h2( )*>", "\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                        @"<( )*h3( )*>", "\r",
+                        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // insert line paragraphs (double line breaks) in place
+                // if <P>, <DIV> and <TR> tags
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*div([^>])*>", "\r\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*tr([^>])*>", "\r\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<( )*p([^>])*>", "\r\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // Remove remaining tags like <a>, links, images,
+                // comments etc - anything that's enclosed inside < >
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"<[^>]*>", string.Empty,
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // replace special characters:
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @" ", " ",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&bull;", " * ",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&lsaquo;", "<",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&rsaquo;", ">",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&trade;", "(tm)",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&frasl;", "/",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&lt;", "<",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&gt;", ">",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&copy;", "(c)",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&reg;", "(r)",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                // Remove all others. More can be added, see
+                // http://hotwired.lycos.com/webmonkey/reference/special_characters/
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         @"&(.{2,6});", string.Empty,
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // for testing
+                //System.Text.RegularExpressions.Regex.Replace(result,
+                //       this.txtRegex.Text,string.Empty,
+                //       System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+                // make line breaking consistent
+                result = result.Replace("\n", "\r");
+
+                // Remove extra line breaks and tabs:
+                // replace over 2 breaks with 2 and over 4 tabs with 4.
+                // Prepare first to remove any whitespaces in between
+                // the escaped characters and remove redundant tabs in between line breaks
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         "(\r)( )+(\r)", "\r\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         "(\t)( )+(\t)", "\t\t",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         "(\t)( )+(\r)", "\t\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         "(\r)( )+(\t)", "\r\t",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                // Remove redundant tabs
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         "(\r)(\t)+(\r)", "\r\r",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                // Remove multiple tabs following a line break with just one tab
+                result = System.Text.RegularExpressions.Regex.Replace(result,
+                         "(\r)(\t)+", "\r\t",
+                         System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                // Initial replacement target string for line breaks
+                string breaks = "\r\r\r";
+                // Initial replacement target string for tabs
+                string tabs = "\t\t\t\t\t";
+                for (int index = 0; index < result.Length; index++)
+                {
+                    result = result.Replace(breaks, "\r\r");
+                    result = result.Replace(tabs, "\t\t\t\t");
+                    breaks = breaks + "\r";
+                    tabs = tabs + "\t";
+                }
+
+                // That's it.
+                return result;
+            }
+            catch
+            {
+                return htmltext;
+            }
+        }
+
+        public static string getSafeName(string name) // 
+        {
+            if (!string.IsNullOrEmpty(name))
+            {
+                string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
+                foreach (char c in invalidChars)
+                {
+                    name = name.Replace(c.ToString(), "_");
+                }
+                char[] defInvalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', '\\', ':', '<', '>', '?', '+', '/', '|', '“' };
+                foreach (char c in defInvalidChars)
+                {
+                    name = name.Replace(c.ToString(), "_");
+                }
+                while (new List<string> { ".", "/", "*", "|", ":" }.Contains(name.Last().ToString()))
+                {
+                    name = name.Remove(name.Length - 1);
+                }
+
+                name = name.Trim(); // if whitespaces exists on folder name end, throws error.
+
+            }
+
+            return name;
+        }
+
+        public static string FirstCharToUpper(string input)
+        {
+            var arr = input.ToCharArray();
+            arr[0] = Char.ToUpperInvariant(arr[0]);
+            return new String(arr);
+        }
+        public static string CamelCaseToTitleCase(string input)
+        {
+            string result = input;
+            const string pattern = @"[A-Z][a-z]*|[a-z]+|\d+";
+            var matches = Regex.Matches(input, pattern);
+            List<string> words = new List<string>();
+            foreach (Match match in matches)
+            {
+                words.Add(match.Value.ToString().ToLower());
+            }
+            if (words != null && words.Count > 0)
+            {
+                result = string.Join(" ", words);
+                result = FirstCharToUpper(result);
+            }
+            return result;
         }
     }
 }

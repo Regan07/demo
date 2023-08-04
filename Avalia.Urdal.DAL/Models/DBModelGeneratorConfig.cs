@@ -163,6 +163,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual string NotifyBy { get; set; }
         public virtual string MailSubject { get; set; }
+        public virtual string OrderStatusIds { get; set; }
     }
 
     /// <summary>
@@ -378,6 +379,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Model { get; set; }
         public virtual string Barcode { get; set; }
         public virtual bool? IsInvoiced { get; set; }
+        public virtual string RentalPeriod { get; set; }
+        public virtual bool? SkipHolidays { get; set; }
+        public virtual bool? SkipWeekends { get; set; }
     }
 
     /// <summary>
@@ -764,6 +768,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HR_ResponsibleIds { get; set; }
         public virtual bool? VisibleForResourcePlanner { get; set; }
         public virtual bool? IsSystemUser { get; set; }
+        public virtual string Default_Dashboard { get; set; }
+
     }
 
     /// <summary>
@@ -795,6 +801,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Reminder { get; set; }
         public virtual bool IsReminderSent { get; set; }
         public virtual string HangfireJobId { get; set; }
+        public virtual int? LeadId { get; set; }
+        public virtual int? OutcomeId { get; set; }
+        public virtual string OutcomeComments { get; set; }
+        public virtual int? CustomerId { get; set; }
     }
 
     /// <summary>
@@ -852,6 +862,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsInvoiced { get; set; }
         public virtual DateTime? InvoicedDate { get; set; }
         public virtual string Comments { get; set; }
+        public virtual string ProductNumber { get; set; }
+        public virtual string ProductName { get; set; }
     }
 
     /// <summary>
@@ -1707,6 +1719,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string WIN_Number { get; set; }
         public virtual int? ProductionOrderId { get; set; }
         public virtual int? ProductionProductId { get; set; }
+        public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
+        public virtual bool? Is_Locked { get; set; }
     }
 
     /// <summary>
@@ -1910,6 +1924,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? Updated_On { get; set; }
         public virtual bool? UpdateOrderOverview { get; set; }
         public virtual bool? MustCompleteToCloseOrderAndEnterHours { get; set; }
+        public virtual bool? IsManualSave { get; set; }
     }
 
     /// <summary>
@@ -2121,6 +2136,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual int? Type { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
+        public virtual int? LeadId { get; set; }
     }
 
     /// <summary>
@@ -2177,6 +2193,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual bool? GetInvoiceCopy { get; set; }
+        public string Phone_Dialcode { get; set; }
     }
 
     /// <summary>
@@ -2603,6 +2620,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime CreatedOn { get; set; }
         public virtual bool? IsInvoiced { get; set; }
         public virtual DateTime? InvoiceDate { get; set; }
+        public virtual int? Days { get; set; }
+        public virtual int? RecurringPeriodCount { get; set; }
     }
 
     /// <summary>
@@ -2874,6 +2893,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SharePoint_Id { get; set; }
         public virtual int? SaleOrderId { get; set; }
         public virtual string WorkOrderTypes { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>
@@ -3180,6 +3200,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual string CertificateNumber { get; set; }
         public virtual int? DrainFillType { get; set; }
+        public virtual int? ModuleId { get; set; }
     }
 
     /// <summary>
@@ -3512,6 +3533,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? PaidOn { get; set; }
         public virtual int? PaidBy { get; set; }
         public virtual bool IsPaid { get; set; }
+        public virtual string ProjectAddressData { get; set; }
     }
 
     /// <summary>
@@ -4509,6 +4531,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasOpenDeviation { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
+        public virtual bool? ShowWarningForOverview { get; set; }
+        public virtual string OrderOverviewProducts { get; set; }
     }
 
     /// <summary>
@@ -4946,6 +4970,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Operation_Type { get; set; }
         public virtual int? ProdDisplayWorkColumn { get; set; }
         public virtual int? EarningGroupId { get; set; }
+        public virtual string Tripletex_ElNumber { get; set; }
     }
 
     /// <summary>
@@ -5181,5 +5206,143 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string FilePath { get; set; }
     }
 
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("Lead", Schema = "dbo")]
+    public partial class Lead
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string OrganizationNumber { get; set; }
+        public virtual int? Responsible { get; set; }
+        public virtual string Email { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual string Phone { get; set; }
+        public virtual string Address { get; set; }
+        public virtual string PostCode { get; set; }
+        public virtual string City { get; set; }
+        public virtual int? NoOfEmployees { get; set; }
+        public virtual string CompanyFrom { get; set; }
+        public virtual string IndustryCode { get; set; }
+        public virtual string IndustryText { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int? Contact_Id { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("LeadHistory", Schema = "dbo")]
+    public partial class LeadHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int LeadId { get; set; }
+        public virtual int? OldStatus { get; set; }
+        public virtual int? NewStatus { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("LeadStatus", Schema = "dbo")]
+    public partial class LeadStatus
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("LeadAppointmentOutcome", Schema = "dbo")]
+    public partial class LeadAppointmentOutcome
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadStatus table.
+    /// </summary>
+    [Table("Note", Schema = "dbo")]
+    public partial class Note
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int? LeadId { get; set; }
+        public virtual int? CustomerId { get; set; }
+        public virtual DateTime? Date { get; set; }
+        public virtual string Content { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the LeadContact table.
+    /// </summary>
+    [Table("LeadContact", Schema = "dbo")]
+    public partial class LeadContact
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int LeadId { get; set; }
+        public virtual string FirstName { get; set; }
+        public virtual string LastName { get; set; }
+        public virtual string Email { get; set; }
+        public virtual string MobilePhone { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual bool IsMain { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the IframeDashboard table.
+    /// </summary>
+    [Table("IframeDashboard", Schema = "dbo")]
+    public partial class IframeDashboard
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Url { get; set; }
+        public virtual string Permission { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
+        public virtual int? UpdatedBy { get; set; }
+    }
+    
 }
 

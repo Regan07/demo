@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -43,7 +44,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IConfiguration _configuration;
-        private readonly IErrorTrackerService _errorTrackerService;
         private readonly IDeviationServices _deviationServices;
         public EventsController(IDBRepository<Event> dBRepository,
             IDBRepository<EventStatusList> eventStatusListRepository,
@@ -56,7 +56,6 @@ namespace Avalia.Urdal.API.Controllers
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
             IOrderOverviewServices orderOverviewServices,
-            IErrorTrackerService errorTrackerService,
             IDeviationServices deviationServices)
         {
             _configuration = configuration;
@@ -70,7 +69,6 @@ namespace Avalia.Urdal.API.Controllers
             _documentManagementServices = documentManagementServices;
             _sharePointFolderServices = sharePointFolderServices;
             _orderOverviewServices = orderOverviewServices;
-            _errorTrackerService = errorTrackerService;
             _deviationServices = deviationServices;
         }
 
@@ -270,7 +268,8 @@ namespace Avalia.Urdal.API.Controllers
             if (filter.Ids != null && filter.Ids.Count > 0)
             {
                 allEvents = await _dBRepository.GetMultiple(x => filter.Ids.Contains(x.Id));
-            } else
+            }
+            else
             {
                 allEvents = await _dBRepository.GetAll();
             }
@@ -311,9 +310,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             allEvents = allEvents.OrderBy(x => x.Sort_Order);
             var allEventsList = allEvents.ToList();
-            if (allEventsList.Count() > 0)
+            if (allEventsList.Any())
             {
-                var orders = await _orderRepository.GetAll();
+                var orders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
                 var eventLocations = await _eventLocationRepository.GetAll();
                 var eventCategories = await _eventCategoryRepository.GetAll();
                 var eventTypes = await _eventTypeRepository.GetAll();
@@ -341,71 +340,61 @@ namespace Avalia.Urdal.API.Controllers
                                         [FromServices] IModuleFolderServices sharePointFolderServices,
                                         Event obj)
         {
-            try
-            {
-                //set auto-incre number
-                obj.AutoNumber = await _deviationServices.GetNextEventNumber((int)obj.Type);
+            //set auto-incre number
+            obj.AutoNumber = await _deviationServices.GetNextEventNumber((int)obj.Type);
 
-                //relate building/facility address
-                if (obj.ProjectId != null && obj.ProjectId != 0)
+            //relate building/facility address
+            if (obj.ProjectId != null && obj.ProjectId != 0)
+            {
+                var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == obj.ProjectId);
+                if (orderBuildingObj != null)
                 {
-                    var orderBuildingObj = await orderBuildingRepository.GetSingle(x => x.Order_Id == obj.ProjectId);
-                    if (orderBuildingObj != null)
+                    obj.BuildingId = orderBuildingObj.Building_Id;
+                }
+            }
+
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            //sync to sharepoint
+            obj = await sharePointFolderServices.SyncEventsFolder(obj);
+            obj.ModifiedAt = DateTime.Now;
+            var newObj = await _dBRepository.Add(obj);
+
+
+            //add deviation cost to orderoverview
+            await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
+
+            var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
+            if (notificationObj != null)
+            {
+                if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
+                {
+                    var userObj = await userRepository.GetById(newObj.Responsible ?? 0);
+                    if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                     {
-                        obj.BuildingId = orderBuildingObj.Building_Id;
+                        var subject = "New Event Registered";
+                        var body = $"Hi {userObj.Name}, you have been assigned for event";
+
+                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
                     }
                 }
 
-                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-                //sync to sharepoint
-                obj = await sharePointFolderServices.SyncEventsFolder(obj);
-                obj.ModifiedAt = DateTime.Now;
-                var newObj = await _dBRepository.Add(obj);
-
-
-                //add deviation cost to orderoverview
-                await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
-
-                var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
-                var noti = await _notificationSettingRepository.GetAll();
-                if (notificationObj != null)
+                if (notificationObj.SendReminderToCopyToPersons != null && (bool)notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
                 {
-                    if (notificationObj.SendReminderToResponsible != null && (bool)notificationObj.SendReminderToResponsible && (newObj.Responsible != null || newObj.Responsible != 0))
+                    var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
+                    if (to != null && to.Count > 0)
                     {
-                        var userObj = await userRepository.GetById(newObj.Responsible ?? 0);
-                        if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
+                        var users = await userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
+                        if (users != null && users.Count() > 0)
                         {
                             var subject = "New Event Registered";
-                            var body = $"Hi {userObj.Name}, you have been assigned for event";
+                            var body = $"New Event is created";
 
-                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
-                        }
-                    }
-
-                    if (notificationObj.SendReminderToCopyToPersons != null && (bool)notificationObj.SendReminderToCopyToPersons && !string.IsNullOrEmpty(newObj.CopyTo))
-                    {
-                        var to = JsonConvert.DeserializeObject<List<string>>(newObj.CopyTo);
-                        if (to != null && to.Count > 0)
-                        {
-                            var users = await userRepository.GetMultiple(x => to.Contains(x.Email));
-                            if (users != null && users.Count() > 0)
-                            {
-                                var subject = "New Event Registered";
-                                var body = $"New Event is created";
-
-                                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
-                            }
+                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
                         }
                     }
                 }
-                return newObj;
             }
-            catch (Exception ex)
-            {
-                _errorTrackerService.LogError("Request Body " + Newtonsoft.Json.JsonConvert.SerializeObject(obj), this.GetType().Name + " at POST ", ErrorPriority.Severe);
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at POST ", ErrorPriority.Severe);
-                throw;
-            }
+            return newObj;
         }
 
         [HttpPut("{id}")]
@@ -413,40 +402,33 @@ namespace Avalia.Urdal.API.Controllers
 
             [FromBody] Dictionary<string, object> parameters)
         {
-            try
+
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
             {
-                var obj = await _dBRepository.GetById(id);
-                if (obj != null)
+
+                string oldTitle = obj.Title;
+                var newObj = await _dBRepository.Update(obj, parameters);
+                if (obj.ReminderDate != newObj.ReminderDate || obj.Date != newObj.Date)
                 {
-
-                    string oldTitle = obj.Title;
-                    var newObj = await _dBRepository.Update(obj, parameters);
-                    if (obj.ReminderDate != newObj.ReminderDate || obj.Date != newObj.Date)
-                    {
-                        newObj.ModifiedAt = DateTime.Now;
-                        newObj = await _dBRepository.Update(newObj);
-                    }
-
-                    newObj = await _sharePointFolderServices.SyncEventsFolder(newObj);
-                    if (oldTitle != newObj.Title)
-                    {
-                        await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
-                    }
-
-                    //add deviation cost to orderoverview
-                    await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
-
-                    return newObj;
+                    newObj.ModifiedAt = DateTime.Now;
+                    newObj = await _dBRepository.Update(newObj);
                 }
-                else
+
+                newObj = await _sharePointFolderServices.SyncEventsFolder(newObj);
+                if (oldTitle != newObj.Title)
                 {
-                    return NotFound();
+                    await _documentManagementServices.RenameFolder(newObj.SharePoint_Id, newObj.AzureSharePath, oldTitle, newObj.Title);
                 }
+
+                //add deviation cost to orderoverview
+                await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
+
+                return newObj;
             }
-            catch (Exception ex)
+            else
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
-                throw;
+                return NotFound();
             }
         }
 
@@ -468,7 +450,7 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-        
+
         [HttpPost]
         [Route("bulk_save")]
         public async Task<ActionResult<bool>> BulkUpdate([FromBody] List<Event> list)

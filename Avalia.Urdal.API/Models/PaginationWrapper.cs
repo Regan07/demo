@@ -9,11 +9,6 @@ namespace Avalia.Urdal.API.Models
 
     }
 
-    public class PaginationResponse<T>
-    {
-        public IEnumerable<T> items { get; set; }
-        public int total { get; set; }
-    }
 
     public class PaginationRequest
     {
@@ -50,6 +45,7 @@ namespace Avalia.Urdal.API.Models
         public int? ZipTo { get; set; }
         public int? ProjectAddress_Id { get; set; }
         public List<int> TypeId { get; set; }
+        public List<int> ProjectIds { get; set; }
         public List<int> Status { get; set; }
         public bool OnlyHavingSupplierInvoices { get; set; }
         public bool OnlyMyOrders { get; set; }
@@ -126,6 +122,8 @@ namespace Avalia.Urdal.API.Models
     {
         public int CustomerId { get; set; }
         public int TypeId { get; set; }
+        public DateTime? CreatedOnFrom { get; set; }
+        public DateTime? CreatedOnTill { get; set; }
         public List<int> Status { get; set; }
     }
 
@@ -140,6 +138,8 @@ namespace Avalia.Urdal.API.Models
     {
         public int ContactType { get; set; } // -1 - All, 1 - Customer, 2 - Supplier
         public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public int ResponsibleId { get; set; }
+        public int CustomerPriority { get; set; }
     }
 
 
@@ -213,5 +213,15 @@ namespace Avalia.Urdal.API.Models
         public List<int> OrderIds { get; set; }
         public List<int> TypeIds { get; set; }
         public List<int> StatusIds { get; set; }
+        public List<int> LeadIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+        public DateTime? AppointmentFrom { get; set; }
+        public DateTime? AppointmentTill { get; set; }
+    }
+
+    public class LeadNotePaginationRequest : PaginationRequest
+    {
+        public int LeadId { get; set; }
+        public int CustomerId { get; set; }
     }
 }

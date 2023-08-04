@@ -1,11 +1,13 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
-using Avalia.Urdal.API.Services.Customers;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using GenFu;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -15,6 +17,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
@@ -58,7 +61,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IEnumerable<Customer>> Get()
+        public async Task<IEnumerable<Customer>> Get(
+            )
         {
             var result = await _dBRepository.GetAll();
             return result.OrderBy(x => x.Name).ToList();
@@ -101,7 +105,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> BulkInsertDummyData(int count = 50)
         {
             var dummyCustomers = A.ListOf<Customer>(count);
-            var allCustomers = await _dBRepository.GetMultiple(x => x.Custom_Number != null && x.Custom_Number > 0);
+            var allCustomers = await _dBRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>(x => x.Custom_Number != null && x.Custom_Number > 0);
             var lastCustomNumber = allCustomers.Max(x => x.Custom_Number);
             lastCustomNumber += 1;
             foreach (var customer in dummyCustomers)
@@ -164,13 +168,16 @@ namespace Avalia.Urdal.API.Controllers
                         item.Customer.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
                     }
 
+                    item.Customer = await _dBRepository.Add(item.Customer);
+
                     item.Customer = await sharePointFolderServices.SyncCustomerFolder(item.Customer);
                     // sync to integrations
                     item.Customer = await _syncForIntegrations.On_CustomerCreate(item.Customer);
 
                     item.Customer.IsPrivateCustomer = item.Customer.IsCustomer == true ? false : item.Customer.IsPrivateCustomer;
 
-                    var customerObj = await _dBRepository.Add(item.Customer);
+                    var customerObj = await _dBRepository.Update(item.Customer);
+                    
                     contactWithAddress.Customer = customerObj;
                     contactWithAddress.CustomerAddresses = new List<CustomerAddress>();
                     if (item.CustomerAddresses != null && item.CustomerAddresses.Count > 0)
@@ -237,10 +244,10 @@ namespace Avalia.Urdal.API.Controllers
          CustomerPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
-            int sortOrder = 0;//0 - ASC , 1 - DESC
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
             if (paginationRequest.descending)
             {
-                sortOrder = 1;
+                sortOrder = "DESC";
             }
 
             int start = paginationRequest.page;
@@ -251,7 +258,7 @@ namespace Avalia.Urdal.API.Controllers
                 searchTerm = paginationRequest.search;
             }
 
-            PaginationResponse<CustomerPaginationModel> customerPaginationResult = new PaginationResponse<CustomerPaginationModel>();
+           // PaginationResponse<CustomerPaginationModel> customerPaginationResult = new PaginationResponse<CustomerPaginationModel>();
 
             if (length <= 0) length = Int32.MaxValue;
             if (length == 0) length = 1;//for safety
@@ -265,14 +272,16 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
 
             parameters.Add("@contacttype", paginationRequest.ContactType);
+            parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
+            parameters.Add("@responsibleId", paginationRequest.ResponsibleId);
 
-            customerPaginationResult.items = await dBProcedureRepository.PaginateCustomers(parameters);
-            customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count() > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
-            return customerPaginationResult;
+            return await dBProcedureRepository.PaginateCustomers(parameters);
+           // customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count() > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
+           // return customerPaginationResult;
         }
 
         [HttpPost]

@@ -377,7 +377,6 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Fiken error: " + ex.ToString() + "  Error Message: " + ex.Message);
             }
 
-            return null;
         }
 
     }

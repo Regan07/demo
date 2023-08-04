@@ -24,8 +24,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<InvoiceAndInvoiceItems> AddOrUpdateInvoiceItems(int invoiceId, InvoiceItemBulkSave items);
         Task<KidNumberStringObject> GenerateKidNunmber(string invoiceNumber, int customerId);
         Task<Invoice> PerformInvoicePOSTMethod(Invoice obj);
-        Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, string fileName);
+        Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters);
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
         Task ReleaseInvoicedHoursAndOrderlines(int invoiceId);
+
+        bool TestFunc(string num);
     }
 }

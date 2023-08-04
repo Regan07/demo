@@ -224,7 +224,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_production_order_documents_and_fields/{id}")]
         public async Task<ActionResult<SharePointMultiItemsAndFields>> GetProductionOrderDocumentsAndFieldsAsync(
-            [FromServices] ISharePointFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] IDBRepository<ProductionOrder> productionOrderRepository,
             int id)
         {
@@ -234,7 +234,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 if (string.IsNullOrEmpty(productionObj.SharePoint_Id))
                 {
-                    productionObj = await sharePointFolderServices.SyncProductionOrderFolderAsync(productionObj);
+                    productionObj = await sharePointFolderServices.SyncProductionOrder(productionObj);
                     await productionOrderRepository.Update(productionObj);
                 }
 
@@ -370,6 +370,14 @@ namespace Avalia.Urdal.API.Controllers
         {
             return await _sharePointGraphServices.RenameFolder(model.Id, model.Name);
         }
+
+        [HttpPost]
+        [Route("checkin_or_checkout_document/{id}")]
+        public async Task<ActionResult<bool>> CheckInOrCheckOutDocument(string id, bool isCheckIn)
+        {
+            return await _sharePointGraphServices.CheckinCheckoutDocument(id, isCheckIn);
+        }
+
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
@@ -900,6 +908,40 @@ namespace Avalia.Urdal.API.Controllers
             return null;
 
         }
+
+        [HttpGet]
+        [Route("get_permissions/{sharepoint_id}")]
+        public async Task<ActionResult<List<SharepointPermission>>> GetPermissions(string sharepoint_id)//file id
+        {
+            var result = await _sharePointGraphServices.GetPermissions(sharepoint_id);
+            return result;
+        }
+
+        [HttpPost]
+        [Route("add_permission")]
+        public async Task<ActionResult<bool>> AddSharingPermission(SharepointAddPermissionModel model)
+        {
+            var result = await _sharePointGraphServices.AddSharingPermission(model);
+            return true;
+        }
+
+        [HttpPost]
+        [Route("update_permission")]
+        public async Task<ActionResult<bool> > UpdateSharingPermission(SharepointUpdatePermissionModel model)
+        {
+            var result = await _sharePointGraphServices.UpdateSharingPermission(model);
+            return true;
+        }
+
+        [HttpPost]
+        [Route("delete_permission")]
+        public async Task<ActionResult<bool> > DeleteSharingPermission(SharepointDeletePermissionModel model)
+        {
+            var result = await _sharePointGraphServices.DeleteSharingPermission(model);
+            return true;
+        }
+
+
         #region PrivateMethods
 
         private Dictionary<string, object> PrepareSharePointProperties(SharePointSetting setting, Dictionary<string, string> parameters)

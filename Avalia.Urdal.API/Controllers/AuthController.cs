@@ -5,11 +5,11 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.API.Services.UserAccess;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -47,17 +47,25 @@ namespace Avalia.Urdal.API.Controllers
             _systemUsersRepository = systemUsersRepository;
         }
 
-        // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+       // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IHostingEnvironment _hostingEnvironment
-            )//[FromServices] ITwentyFourSevenServices twentyFourSevenServices
+            [FromServices] IHostingEnvironment _hostingEnvironment,
+            [FromServices] ITwentyFourSevenServices twentyFourSevenServices
+            //[FromServices] IDBRepository<Customer> customersRepository
+            
+            )//
         {
+            //await twentyFourSevenServices.GetInvoiceTest();
+            DBRepository<OrderRentalEquipment> orderRentalEquipmentRepository = new DBRepository<OrderRentalEquipment>(_configuration, "Urdal");
+            var allRentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.RentStart != null && x.RentStart.Value.Date <= DateTime.Now.Date &&
+                                                    (x.RentEnd == null
+                                                        || (x.RentEnd != null && x.RentEnd.Value.Date <= DateTime.Now.Date && (x.IsInvoiced == null || !(bool)x.IsInvoiced))
+                                                        || (x.RentEnd != null && x.RentEnd.Value.Date >= DateTime.Now.Date)));
+
             List<VoucherType> voucherTypes = new();
             var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
-
-
 
             if (System.IO.File.Exists(voucherTypeJsonFiles))
             {
@@ -126,7 +134,7 @@ namespace Avalia.Urdal.API.Controllers
                 User user = null;
                 SystemUser systemUser = null;
                 List<string> listOfDomains = null;
-                OAuthTokenResponse authResult = null;
+                MicrosoftAccessTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
@@ -199,7 +207,7 @@ namespace Avalia.Urdal.API.Controllers
                             user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim().Equals(systemUser.UserName.ToLower().Trim()));
                             if (user == null)
                             {
-                                var allUsers = await _commonManipulations.GetAll();
+                                var allUsers = await _commonManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
                                 if ((tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin) && allUsers != null && allUsers.Count() > 0)//cannot perform this validation for first logging in user
                                 {
                                     throw new Exception("New user login is restricted by your admin!");
@@ -318,12 +326,12 @@ namespace Avalia.Urdal.API.Controllers
                                 var site = await _sharePointGraphServices.GetSiteId(authResult.AccessToken, sharePointSetting.BaseUrl, sharePointSetting.SiteUrl);
                                 if (site != null && sharePointSetting.SiteId != site.id)
                                 {
-                                    return Unauthorized();
+                                    throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                                 }
                             }
                             catch
                             {
-                                return Unauthorized();
+                                throw new Exception("You don't have an access to domain's sharepoint site! Please contact your administrator");
                             }
                         }
                     }
@@ -338,7 +346,7 @@ namespace Avalia.Urdal.API.Controllers
                         user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower().Equals(sp_user.UserPrincipalName.ToLower()));
                         if (user == null)
                         {
-                            var allUsers = await _commonManipulations.GetAll();
+                            var allUsers = await _commonManipulations.GetAllWithProjection<DTO_UserSimplifiedModel>();
                             if ((tenant.AllowAllUserUnderOrganizationToLogin == null || !(bool)tenant.AllowAllUserUnderOrganizationToLogin) && allUsers != null && allUsers.Count() > 0)//cannot perform this validation for the first user
                             {
                                 throw new Exception("New user login is restricted by your admin!");
@@ -483,8 +491,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var EmployeesIdWhomIamHR = new List<int>();
-                var allEmployees = await usersRepository.GetAll();
-                foreach (User employee in allEmployees)
+                var allEmployees = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithOnlyHrResponsible>();
+                foreach (var employee in allEmployees)
                 {
                     if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
                     {
@@ -509,6 +517,7 @@ namespace Avalia.Urdal.API.Controllers
                     user.IsAdmin,
                     user.Role_Id,
                     user.Initial,
+                    user.Default_Dashboard,
                     commonSetting,
                     modules,
                     isSuperAdmin,
@@ -536,7 +545,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 User user = null;
                 SystemUser systemUser = null;
-                OAuthTokenResponse authResult = null;
+                MicrosoftAccessTokenResponse authResult = null;
                 List<int> permissionIds = new List<int>();
 
                 string dbName = string.Empty;//default for now
@@ -544,7 +553,7 @@ namespace Avalia.Urdal.API.Controllers
                 var sharePointConfigDone = false;
                 bool isSharePointUser = authServices.IsSharePointUser();
                 bool isSharePointUserFromAnotherDomain = false;
-                var tenant = await adminDBRepository.GetSingle(x => x.Domain == model.Domain);
+                var tenant = await adminDBRepository.GetSingle(x => x.Domain.ToLower() == model.Domain.ToLower());
                 if (tenant == null)
                 {
                     throw new Exception("No tenant found!");
@@ -675,18 +684,18 @@ namespace Avalia.Urdal.API.Controllers
                     await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, model.FromPwa);
                 }
                 string roleid = string.Empty;
-                if (user.Role_Id != null)
-                {
-                    roleid = Convert.ToInt32(user.Role_Id).ToString();
-                    if (user.Role_Id == 1)
-                    {
-                        user.IsAdmin = true;
-                    }
-                    else
-                    {
-                        user.IsAdmin = false;
-                    }
-                }
+                //if (user.Role_Id != null)
+                //{
+                //    roleid = Convert.ToInt32(user.Role_Id).ToString();
+                //    if (user.Role_Id == 1)
+                //    {
+                //        user.IsAdmin = true;
+                //    }
+                //    else
+                //    {
+                //        user.IsAdmin = false;
+                //    }
+                //}
 
                 //get all available domains for the user
                 Dictionary<string, string> availableTenants = new Dictionary<string, string>();
@@ -754,8 +763,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 var EmployeesIdWhomIamHR = new List<int>();
-                var allEmployees = await usersRepository.GetAll();
-                foreach (User employee in allEmployees)
+                var allEmployees = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithOnlyHrResponsible>();
+                foreach (var employee in allEmployees)
                 {
                     if (employee.Id != user.Id && !string.IsNullOrEmpty(employee.HR_ResponsibleIds))
                     {
@@ -877,17 +886,30 @@ namespace Avalia.Urdal.API.Controllers
         {
             string customerDomain = string.Empty;
             var domains = await _sharePointGraphServices.GetDomains(accessToken);
-            if (domains != null && domains.Any(x => x.IsDefault))
+            string customerDomainFromEmail = userEmail.Split("@")[1];
+            if(domains != null && domains.Count > 0 && !string.IsNullOrEmpty(customerDomainFromEmail))
             {
-                var defaultDomainObj = domains.FirstOrDefault(x => x.IsDefault);
-                if (defaultDomainObj != null)
+                var domainObj = domains.FirstOrDefault(x => x.Id != null && x.Id.ToLower() == customerDomainFromEmail.ToLower());
+                if(domainObj != null)
                 {
-                    customerDomain = defaultDomainObj.Id;
+                    return domainObj.Id;
+                }
+                else
+                {
+                    if (domains != null && domains.Any(x => x.IsDefault))
+                    {
+                        var defaultDomainObj = domains.FirstOrDefault(x => x.IsDefault);
+                        if (defaultDomainObj != null)
+                        {
+                            customerDomain = defaultDomainObj.Id;
+                        }
+                    }
                 }
             }
+            
             if (string.IsNullOrEmpty(customerDomain))
             {
-                customerDomain = userEmail.Split("@")[1];
+                customerDomain = customerDomainFromEmail;
             }
             return customerDomain;
         }

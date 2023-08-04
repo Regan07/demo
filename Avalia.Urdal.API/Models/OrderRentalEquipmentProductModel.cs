@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Models
         public List<RentalTypeForOneTime> RentalTypesForOneTime { get; set; }
         public decimal Total { get; set; }
         public DateTime? InvoiceDate { get; set; }
+        public string PricePeriod { get; set; }
     }
 
     public class RentalTypeForOneTime

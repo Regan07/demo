@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -21,7 +22,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task CalculateTotalStockOfProduct(List<OrderOverview> orders);
         Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials);
-        Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<Product> allProducts, int userId, bool isFromEquipmentRental = false);
+        Task AddProductsToOrderFromEquipment(int equipmentId, int orderId, List<DTO_ProductSimplifiedModelWithPriceAndSupplierId> allProducts, int userId, bool isFromEquipmentRental = false);
 
         Task<PackingList> SavePackingList(int orderId, List<PackingListSaveModel> models);
 
@@ -37,5 +38,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task ModifyOrderOverviewRowsFromChecklist(int orderId, List<ChecklistOrderOverviewModel> checklistOrderOverviews);
         Task<OrderProduct> AddOrderProductWithWWarehouseDetails(OrderProduct orderProduct, List<Warehouse> allWarehouses,
                 List<WarehouseLocation> allWarehouseLocations);
+        Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems);
     }
 }

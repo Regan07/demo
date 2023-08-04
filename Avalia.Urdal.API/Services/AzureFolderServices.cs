@@ -596,6 +596,22 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task<ProductionOrder> SyncProductionOrder(ProductionOrder obj)
+        {
+            if (obj == null)
+            {
+                return obj;
+            }
+
+            var setting = await getSetting();
+
+            string name = ModuleFolderNamingHelper.GetProductionFolderName(obj);
+            string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
+            var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.ProductionFolder, name, oldName);
+            obj.AzureSharePath = sPFolder.Path;
+            return obj;
+        }
+
         public async Task BulkSyncBuildingFolders(List<Building> objs)
         {
             //if (objs != null && objs.Count > 0)

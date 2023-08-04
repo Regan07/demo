@@ -6,10 +6,10 @@ namespace Avalia.Urdal.API.Models.Offers
     public class OfferProductReportResultView
     {
         public List<OfferProductReportResult> OfferProducts { get; set; }
-        public float Total_UsedQty { get; set; }
-        public float? Total_Cost { get; set; }
-        public float? Total_Sale_Price { get; set; }
-        public float? Total_Db { get; set; }
+        public decimal Total_UsedQty { get; set; }
+        public decimal? Total_Cost { get; set; }
+        public decimal? Total_Sale_Price { get; set; }
+        public decimal? Total_Db { get; set; }
     }
 
     public class OfferProductReportResult
@@ -29,12 +29,12 @@ namespace Avalia.Urdal.API.Models.Offers
         public string ProductNumber { get; set; }
         public string ProductName { get; set; }
         public string ProductType { get; set; }
-        public float UsedQty { get; set; }
+        public decimal UsedQty { get; set; }
         public DateTime? UsedDate { get; set; }
         public string UsedBy { get; set; }
-        public float? Cost { get; set; }
-        public float? Sale_Price { get; set; }
-        public float? Db { get; set; }
+        public decimal? Cost { get; set; }
+        public decimal? Sale_Price { get; set; }
+        public decimal? Db { get; set; }
     }
     public class OfferProductRequest
     {

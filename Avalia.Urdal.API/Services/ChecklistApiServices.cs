@@ -8,6 +8,7 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -37,7 +38,7 @@ namespace Avalia.Urdal.API.Services
         {
             bool isCreatedOnDigitool = false;
             var obj = await _checklistsRepository.GetById(checklistTemplateId);
-            if (obj != null && (obj.IsMachineServiceChecklist || obj.IsBlikraComponent))
+            if (obj != null && (obj.IsMachineServiceChecklist || obj.IsBlikraComponent || !string.IsNullOrEmpty(obj.PdfTemplatePath)))
             {
                 isCreatedOnDigitool = true;
             }
@@ -100,6 +101,28 @@ namespace Avalia.Urdal.API.Services
                         newChecklistObj.Id = 0;
                         newChecklistObj.Created_By = -100;
                         newChecklistObj.Created_On = DateTime.Now;
+
+                        if(!string.IsNullOrEmpty(newChecklistObj.PdfTemplatePath))
+                        {
+                            string templatePath = Path.Combine(_configuration["FilesStorageLocation"], fromTenant.Domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                            if (!Directory.Exists(templatePath))
+                            {
+                                Directory.CreateDirectory(templatePath);
+                            }
+
+                            var filePath = Path.Combine(templatePath, newChecklistObj.PdfTemplatePath);
+                            if (File.Exists(filePath))
+                            {
+                                string destinationTemplatePath = Path.Combine(_configuration["FilesStorageLocation"], toTenant.Domain, Constants.CHECKLIST_PDF_TEMPALTE_LOCATION);
+                                if (!Directory.Exists(destinationTemplatePath))
+                                {
+                                    Directory.CreateDirectory(destinationTemplatePath);
+                                }
+                                string destinationFilePath = Path.Combine(destinationTemplatePath, newChecklistObj.PdfTemplatePath);
+                                File.Copy(filePath, destinationFilePath);
+                            }
+                        }
+
                         await toTenantChecklistRepository.Add(newChecklistObj);
                     }
                 }

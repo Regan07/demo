@@ -7,4 +7,11 @@ namespace Avalia.Urdal.API.Models
         public List<int> ids { get; set; }
         public Dictionary<string, object> parameters { get; set; }
     }
+
+    public class LeadBulkUpdate
+    {
+        public List<int> RecordIds { get; set; }
+        public int ResponsibleId { get; set; }
+        public int StatusId { get; set; }
+    }
 }

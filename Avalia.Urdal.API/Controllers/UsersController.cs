@@ -6,6 +6,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -140,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
-        [Route("get_employees")]
+        [Route("get_employees_with_orders_count")]
         public async Task<ActionResult<List<EmployeeViewModel>>> GetEmployees(
             [FromServices] IDBRepository<Order> ordersRepository,
             EmployeeViewFilter filter)
@@ -148,7 +149,7 @@ namespace Avalia.Urdal.API.Controllers
             List<EmployeeViewModel> viewModels = new List<EmployeeViewModel>();
             var employeesEnumList = await _commonManipulations.GetMultiple(x => x.Is_Employee != null && (bool)x.Is_Employee && (x.IsSystemUser == null || !(bool)x.IsSystemUser));
             var employees = employeesEnumList.OrderBy(x => x.Name).ToList();
-            var allOrders = await ordersRepository.GetAll();
+            var allOrders = await ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
             if (filter != null)
             {
                 if (!string.IsNullOrEmpty(filter.Search))

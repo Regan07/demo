@@ -8,8 +8,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
     public interface IOrderRentalEquipmentServices
     {
         Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj);
-        Task<bool> ReCalculateOrderRentalEquipmentPrice(int rentalId);
-
+        Task<bool> DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(OrderRentalEquipmentProduct orderRentalEquipmentProduct);
+        Task DeleteApprovalAndOrderoverviews(OrderRentalEquipment rentalEquipment, bool shouldRecreateApproval);
         Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync();
     }
 }

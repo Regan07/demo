@@ -2,6 +2,8 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -54,7 +56,7 @@ namespace Avalia.Urdal.API.Controllers
             if (backgroundJobs != null && backgroundJobs.Count() > 0)
             {
                 result = JsonConvert.DeserializeObject<List<BackgroundJobViewModel>>(JsonConvert.SerializeObject(backgroundJobs));
-                var allUsers = await userRepository.GetAll();
+                var allUsers = await userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
                 foreach (var job in result)
                 {

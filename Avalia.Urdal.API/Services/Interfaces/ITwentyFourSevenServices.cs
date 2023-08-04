@@ -27,5 +27,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task SyncAllCustomersFrom24_7IntoDigitool();
         Task SyncAllProductsFrom24_7IntoDigitool();
+
+        Task GetInvoiceTest();
     }
 }

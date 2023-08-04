@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using CsvHelper;
 using CsvHelper.Configuration;
 using Microsoft.Extensions.Configuration;
@@ -147,7 +148,7 @@ namespace Avalia.Urdal.API.Services
 
                 List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
                 var allUnits = await _unitsRepository.GetAll();
-                var allProducts = await _productRepository.GetAll();
+                var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
 
                 var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
                 //add akonto rows
@@ -165,9 +166,9 @@ namespace Avalia.Urdal.API.Services
                 if (normalInvoices == null || normalInvoices.Count() == 0)
                 {
                     var akontoInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
-                && x.Type == Constants.INVOICE_TYPE_INVOICE
-                && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
-                && x.Is_Akonto != null && (bool)x.Is_Akonto);
+                                                                                   && x.Type == Constants.INVOICE_TYPE_INVOICE
+                                                                                   && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
+                                                                                   && x.Is_Akonto != null && (bool)x.Is_Akonto);
                     var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
                     foreach (var akontoInvoice in akontoInvoices)
                     {
@@ -305,7 +306,9 @@ namespace Avalia.Urdal.API.Services
                         mva = mva + (sumExtVatValue * vatVal / 100);
                     }
                 }
-                decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+                invoice.Type = totalSum >= 0 ? Constants.INVOICE_TYPE_INVOICE : Constants.INVOICE_TYPE_CREDITNOTE;//define whether it is an invoice or creditnote
+
+                decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
                 invoice = await _invoiceRepository.Update(invoice);
 
@@ -438,6 +441,14 @@ namespace Avalia.Urdal.API.Services
             }
             invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
 
+            // Project address
+            var projectAddress = await _customerAddressRepository.GetById(order.ProjectAddressId ?? 0);
+            if (projectAddress == null)
+            {
+                projectAddress = new CustomerAddress();
+            }
+            invoice.ProjectAddressData = JsonConvert.SerializeObject(projectAddress);
+
             if (customerObj == null)
             {
                 customerObj = new Customer();
@@ -486,7 +497,7 @@ namespace Avalia.Urdal.API.Services
             return invoice;
         }
 
-        private InvoiceItem constructInvoiceItem(OrderOverview item, Invoice invoice, IEnumerable<ProductUnit> allUnits, IEnumerable<Product> allProducts, List<string> enabledIntegrations)
+        private InvoiceItem constructInvoiceItem(OrderOverview item, Invoice invoice, IEnumerable<ProductUnit> allUnits, IEnumerable<DTO_ProductSimplifiedModel> allProducts, List<string> enabledIntegrations)
         {
             var invoiceItem = _mapper.Map<InvoiceItem>(item);
             invoiceItem.Qty = item.To_Invoice ?? 0;
@@ -590,7 +601,7 @@ namespace Avalia.Urdal.API.Services
 
             List<InvoiceItem> invoiceItems = new List<InvoiceItem>();
             var allUnits = await _unitsRepository.GetAll();
-            var allProducts = await _productRepository.GetAll();
+            var allProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
 
             var invoice = await constructNewInvoiceObj(orderObj, invoiceDate);
             var allOrderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id);
@@ -614,7 +625,7 @@ namespace Avalia.Urdal.API.Services
                 mva = mva + (sumExtVatValue * vatVal / 100);
             }
 
-            decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+            decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
             invoice.Grand_Total = grandTotal;
 
             result.Invoice = invoice;
@@ -1006,17 +1017,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED && obj.Invoice_Ref != null)
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE && obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
                 //when credit note is created, delete the respective akonto rows from overview
-                await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+                if (obj.Invoice_Ref != null) await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                 //put back warehouse qties
                 //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
-                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
+                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                await ReleaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
+                if (obj.Invoice_Ref != null) await ReleaseInvoicedHoursAndOrderlines((int)obj.Invoice_Ref);
 
             }
 
@@ -1035,7 +1046,7 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
-        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters, string fileName)
+        public async Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters)
         {
             if (obj.Status == Constants.INVOICE_STATUS_COMPLETED)
             {
@@ -1120,17 +1131,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED && newObj.Invoice_Ref != null)
+            if (newObj.Type == Constants.INVOICE_TYPE_CREDITNOTE && newObj.Status == Constants.INVOICE_STATUS_COMPLETED) //  && 
             {
                 //when credit note is created, delete the respective akonto rows from overview
-                await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
+                if (newObj.Invoice_Ref != null) await removedOverviewAkontoRowsWhenCreditNoteIsCreated((int)newObj.Invoice_Ref);
 
                 //put back warehouse qties
                 //THIS MUST BE CALLED BEFORE THE ReleaseInvoicedHoursAndOrderlines METHOD
-                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation((int)newObj.Invoice_Ref);
+                await putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(newObj);
 
                 //if it is credit note, then release shopbox entries of its respective invoice
-                await ReleaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
+                if (newObj.Invoice_Ref != null) await ReleaseInvoicedHoursAndOrderlines((int)newObj.Invoice_Ref);
             }
 
             return newObj;
@@ -1164,7 +1175,7 @@ namespace Avalia.Urdal.API.Services
             }
 
             int numStarts_fromDB = 0;
-            var allRecords = await _invoiceRepository.GetAll();
+            var allRecords = await _invoiceRepository.GetAllWithProjection<DTO_InvoiceSimplifiedModel>();
             if (allRecords != null && allRecords.Count() > 0)
             {
                 numStarts_fromDB = allRecords.Max(x => x.Number ?? numStarts);
@@ -1230,11 +1241,22 @@ namespace Avalia.Urdal.API.Services
             await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
         }
 
-        private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(int invoiceId)
+        private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice)
         {
+            var isPartialCreditNote = invoice.Invoice_Ref == null || invoice.Invoice_Ref == 0;//if the Invoice_Ref exists then it is a full credit, if not it will be a partial credit
+            var invoiceId = isPartialCreditNote ? invoice.Id : invoice.Invoice_Ref;
 
-            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0
-                                                                                && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+            var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
+
+            // 
+            if (isPartialCreditNote)
+            {
+                foreach (var record in records)
+                {
+                    record.Qty = (record.Qty ?? 0) * -1;
+                }
+            }
+
             await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
         }
 
@@ -1299,6 +1321,18 @@ namespace Avalia.Urdal.API.Services
             }
             kidNumberObject.KidNumber = InvoiceHelper.CreateInvoiceKIDNumber(invoiceNumber, customerAccNumber, await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
             return kidNumberObject;
+        }
+
+        public bool TestFunc(string num)
+        {
+            if(num == "100")
+            {
+                return true;
+            }
+            else
+            {
+                return false;
+            }
         }
 
         public async Task ReleaseEntriesFromInvoiceOnCreationFailed(Invoice invoice)
@@ -1422,15 +1456,30 @@ namespace Avalia.Urdal.API.Services
             invoice.Status = Constants.INVOICE_STATUS_DRAFT;
             invoice.Comments = order.Description;
             invoice.Tasks_Performed = order.Tasks_Performed;
+            invoice.ReferenceComment = order.InvoiceReference;
+            invoice.InvoiceCurrencyId = order.InvoiceCurrencyId;
+
+            bool isInvoiceToCustomerIsDifferent = false;
             var customerObj = await _companyRepository.GetById(order.CustomerId);
             if (customerObj != null)
             {
                 invoice.OrderCustomerData = JsonConvert.SerializeObject(customerObj);
                 invoice.OrderCustomerName = customerObj.Name;
-
-                if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
+                /*if (order.Ask_Customer_During_Invoice != null && (bool)order.Ask_Customer_During_Invoice && customerId != 0)
                 {
-                    customerObj = await _companyRepository.GetById(customerObj.Company_Id ?? 0);
+                    customerObj = _companyRepository.GetById(customerId);
+                }
+                else if (customerObj.Company_Id != null && customerObj.Company_Id != 0)
+                {
+                    customerObj = _companyRepository.GetById(customerObj.Company_Id ?? 0);
+                }*/
+                if (order.InvoiceTo > 0)
+                {
+                    customerObj = await _companyRepository.GetById(order.InvoiceTo);
+                    if (customerObj != null)
+                    {
+                        isInvoiceToCustomerIsDifferent = true;
+                    }
                 }
                 if (customerObj == null)
                 {
@@ -1441,10 +1490,42 @@ namespace Avalia.Urdal.API.Services
                 invoice.CustomerName = customerObj.Name;
                 invoice.CustomerSupplyDiscountRate = customerObj.Supply_Discount_Rate;
             }
+            else
+            {
+                invoice.OrderCustomerData = JsonConvert.SerializeObject(new Customer());
+                invoice.CustomerData = JsonConvert.SerializeObject(new Customer());
+            }
+
+            if (order.Project_Id != null)
+            {
+                var projectObj = await _projectsRepository.GetById(order.Project_Id ?? 0);
+                if (projectObj != null)
+                {
+                    var projectSimplifiedObj = _mapper.Map<ProjectSimplifiedModel>(projectObj);
+                    invoice.ProjectData = JsonConvert.SerializeObject(projectSimplifiedObj);
+                }
+            }
 
             //take and set the address
-            var customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
-                                        x.IsDefault != null && (bool)x.IsDefault);
+            var customerAddress = await _customerAddressRepository.GetById(order.DeliveryAddress);
+
+            if (isInvoiceToCustomerIsDifferent)//if the invoice to customer is different take the address from him
+            {
+                customerAddress = null;
+            }
+
+            if (customerAddress == null)
+            {
+                customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id && x.Type == Constants.CUSTOMER_INVOICE_ADDRESS);
+            }
+
+            if (customerAddress == null)
+            {
+                //take and set the address
+                customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id &&
+                                            x.IsDefault != null && (bool)x.IsDefault);
+            }
+
             if (customerAddress == null)
             {
                 customerAddress = await _customerAddressRepository.GetSingle(x => x.Customer_Id == invoice.Customer_Id);
@@ -1454,6 +1535,15 @@ namespace Avalia.Urdal.API.Services
                 customerAddress = new CustomerAddress();
             }
             invoice.CustomerAddressData = JsonConvert.SerializeObject(customerAddress);
+
+            // Project Address
+            var projectAddress = await _customerAddressRepository.GetById(order.ProjectAddressId ?? 0);
+            if (projectAddress == null)
+            {
+                projectAddress = new CustomerAddress();
+            }
+            invoice.ProjectAddressData = JsonConvert.SerializeObject(projectAddress);
+
 
             var orderPaymentTerm = order.Payment_Term ?? 0;
             int defaultPaymentTerms = orderPaymentTerm != 0 ? orderPaymentTerm : (customerObj.PaymentTerm ?? 0);
@@ -1556,7 +1646,7 @@ namespace Avalia.Urdal.API.Services
                 decimal totalSum = sumExtVatVal;
                 decimal mva = (sumExtVatVal * vatVal / 100);
 
-                decimal grandTotal = CommonHelper.Truncate(totalSum + mva, 0);
+                decimal grandTotal = Math.Round(totalSum + mva, 0, MidpointRounding.AwayFromZero);
                 invoice.Grand_Total = grandTotal;
                 invoice = await _invoiceRepository.Update(invoice);
             }
@@ -1575,7 +1665,7 @@ namespace Avalia.Urdal.API.Services
             List<InvoiceUniInvoiceInfo> invoiceUniInvoiceInfos = new List<InvoiceUniInvoiceInfo>();
             List<InvoiceUniLine> invoiceUniLines = new List<InvoiceUniLine>();
             var productTaxes = await _productTaxRepository.GetAll();
-            var products = await _productRepository.GetAll();
+            var products = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModel>();
             foreach (var invoice_id in invoiceIds)
             {
                 var invoiceObj = await _invoiceRepository.GetById(invoice_id);
@@ -1711,7 +1801,7 @@ namespace Avalia.Urdal.API.Services
                 var invoices = await _invoiceRepository.GetMultiple(x => ids.ids.Contains(x.Id));
                 if (invoices != null && invoices.Count() > 0)
                 {
-                    var allOrders = await _orderRepository.GetAll();
+                    var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
                     if (File.Exists(filePath))
                     {
                         File.Delete(filePath);

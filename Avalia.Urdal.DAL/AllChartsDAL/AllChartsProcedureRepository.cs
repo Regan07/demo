@@ -92,40 +92,106 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
         }
         public List<DashboardSaleModel> GetDashboardSaleData(List<string> Actions)
         {
-            string query = @"
-                    SELECT 	ISNULL(SUM(Total_Sum), 0) AS TotalValue,
-	                    1 AS RecordType FROM  [Invoice] AS inv
-	                    WHERE 
-		                    YEAR(inv.CreatedOn) = Year(GETDATE()) UNION ALL
-                  
-                    SELECT ISNULL(SUM(Total_Sum), 0) AS TotalValue,		  
-	                    2 AS RecordType  FROM  [Invoice] AS inv
-                        WHERE 
-		                    MONTH(inv.CreatedOn) = MONTH(GETDATE()) AND YEAR(inv.CreatedOn) = Year(GETDATE()) UNION ALL
-                
-                    SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
-	                    3 AS RecordType FROM  [OfferOrderOverview] AS inv
-		                    WHERE 
-			                    Offer_Id in (SELECT Id FROM Offer 
-				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status != 5) UNION ALL
-                    
-                    SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
-	                    4 AS RecordType FROM  [OfferOrderOverview] AS inv
-		                    WHERE 
-			                    Offer_Id in (SELECT Id FROM Offer 
-				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4) UNION ALL
 
+            string query = "";
+
+            List<string> widgetQueries = new List<string>();
+
+            if (Actions.Contains("thisYearSale"))
+            {
+                widgetQueries.Add(@"
+                    SELECT 	ISNULL(SUM(Total_Sum), 0) AS TotalValue,
+	                    'thisYearSale' AS RecordType FROM  [Invoice] AS inv
+	                    WHERE 
+		                    YEAR(inv.CreatedOn) = Year(GETDATE()) ");
+            }
+
+            if (Actions.Contains("thisMonthSale"))
+            {
+                widgetQueries.Add(@"
+                    SELECT ISNULL(SUM(Total_Sum), 0) AS TotalValue,		  
+	                    'thisMonthSale' AS RecordType  FROM  [Invoice] AS inv
+                        WHERE 
+		                    MONTH(inv.CreatedOn) = MONTH(GETDATE()) AND YEAR(inv.CreatedOn) = Year(GETDATE()) ");
+            }
+
+            if (Actions.Contains("offerSumInThisMonth"))
+            {
+                widgetQueries.Add(@"
                     SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
-	                    5 AS RecordType FROM  [OfferOrderOverview] AS inv
+	                    'offerSumInThisMonth' AS RecordType FROM  [OfferOrderOverview] AS inv
 		                    WHERE 
 			                    Offer_Id in (SELECT Id FROM Offer 
-				                    WHERE YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status != 5)  UNION ALL
-                
+				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status != 5) ");
+            }
+
+            if (Actions.Contains("acceptedOfferSumInThisMonth"))
+            {
+                widgetQueries.Add(@"
                     SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
-	                    6 AS RecordType FROM  [OfferOrderOverview] AS inv
+	                    'acceptedOfferSumInThisMonth' AS RecordType FROM  [OfferOrderOverview] AS inv
 		                    WHERE 
 			                    Offer_Id in (SELECT Id FROM Offer 
-				                    WHERE YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4)";
+				                    WHERE MONTH(Offer.StartDate) = MONTH(GETDATE()) AND YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4) ");
+            }
+
+            if (Actions.Contains("offerSumInThisYear"))
+            {
+                widgetQueries.Add(@"
+                    SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
+	                    'offerSumInThisYear' AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status != 5) ");
+            }
+
+            if (Actions.Contains("acceptedOfferSumInThisYear"))
+            {
+                widgetQueries.Add(@"
+                     SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
+	                    'acceptedOfferSumInThisYear' AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE YEAR(Offer.StartDate) = Year(GETDATE()) AND Offer.Status = 4) ");
+            }
+
+            if (Actions.Contains("totalOfferThisMonth"))
+            {
+                widgetQueries.Add(@"
+                   SELECT COUNT(*) AS TotalValue,
+                           'totalOfferThisMonth' AS RecordType FROM [Offer] AS inv
+                                WHERE Created_On >= DATEADD(month, DATEDIFF(month, 0, GETDATE()), 0) AND Created_On < DATEADD(month, DATEDIFF(month, 0, GETDATE()) +1, 0) ");
+            }
+
+            if (Actions.Contains("totalOfferThisYear"))
+            {
+                widgetQueries.Add(@"
+                   SELECT COUNT(*) AS TotalValue,
+                           'totalOfferThisYear' AS RecordType FROM [Offer]  AS inv
+                                WHERE Created_On >= DATEADD(year, DATEDIFF(year, 0, GETDATE()), 0) AND Created_On < DATEADD(year, DATEDIFF(year, 0, GETDATE()) + 1, 0) ");
+            }
+
+            if (Actions.Contains("totalOfferValueThisMonth"))
+            {
+                widgetQueries.Add(@"
+                   SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
+	                    'totalOfferValueThisMonth' AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE MONTH(Offer.Created_On) = MONTH(GETDATE()) AND YEAR(Offer.Created_On) = Year(GETDATE())) ");
+            }
+
+            if (Actions.Contains("totalOfferValueThisYear"))
+            {
+                widgetQueries.Add(@"
+                   SELECT  ISNULL(SUM(Sum_Ex_Vat), 0) AS TotalValue,
+	                    'totalOfferValueThisYear' AS RecordType FROM  [OfferOrderOverview] AS inv
+		                    WHERE 
+			                    Offer_Id in (SELECT Id FROM Offer 
+				                    WHERE YEAR(Offer.Created_On) = Year(GETDATE())) ");
+            }
+
+            query = string.Join(" UNION ALL ", widgetQueries);
 
             DynamicParameters parameters = new DynamicParameters();
 
