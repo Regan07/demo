@@ -414,3 +414,29 @@ BEGIN
 		offset @offset rows  
 		FETCH NEXT @limit rows only
 END
+
+GO
+
+CREATE TABLE [dbo].[CustomerHistory](
+	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[CustomerId] [int] NOT NULL,
+	[Comments] [varchar](max) NULL,
+	[CreatedOn] [datetime] NULL,
+	[CreatedBy] [int] NULL,
+	[Type] [varchar](10) NULL,
+	[Content] [varchar](max) NULL,
+	[MailSentId] [int] NULL,
+ CONSTRAINT [PK_CustomerHistory] PRIMARY KEY CLUSTERED 
+(
+	[Id] ASC
+)WITH (PAD_INDEX = OFF, STATISTICS_NORECOMPUTE = OFF, IGNORE_DUP_KEY = OFF, ALLOW_ROW_LOCKS = ON, ALLOW_PAGE_LOCKS = ON) ON [PRIMARY]
+) ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]
+GO
+
+INSERT INTO [WebPage] (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, Name_PO, Name_SW)
+	VALUES('Dashboard', 'Dashboard', 1, '/dashboard', 'dashboard', 'mdi-view-dashboard-edit-outline', 1, 1, 0, 0, 'Dashaboard', 'Dashaboard')
+
+GO
+
+  UPDATE WebPage set Order_No = 2 where  Path = '/orders?type=1' 
+  UPDATE WebPage set Order_No = 7 where  ModuleId = 'hse_documents' 

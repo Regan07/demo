@@ -29,4 +29,18 @@ namespace Avalia.Urdal.API.Models
         public decimal? Discount { get; set; }
         public decimal? Earning_Percentage { get; set; }
     }
+
+    public class CustomerHistoryWrapper : CustomerHistory
+    {
+        public string CreatedByName { get; set; }
+    }
+
+    public class AddHistoryForCustomer
+    {
+        public int CustomerId { get; set; }
+        public string Type { get; set; }
+        public string Comments { get; set; }
+        public string Content { get; set; }
+        public int? MailSentId { get; set; }
+    }
 }

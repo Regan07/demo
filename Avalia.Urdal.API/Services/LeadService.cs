@@ -16,12 +16,14 @@ namespace Avalia.Urdal.API.Services
     public class LeadService : ILeadService
     {
         private readonly IDBRepository<Lead> _leadRepository;
+        private readonly IDBRepository<Customer> _customerManipulations;
         private readonly IDBRepository<LeadContact> _leadContactRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<LeadStatus> _leadStatusRepository;
 
         public LeadService(IDBRepository<Lead> leadRepository,
             IDBRepository<LeadContact> leadContactRepository,
+            IDBRepository<Customer> customerManipulations,
             IDBRepository<User> userRepository,
             IDBRepository<LeadStatus> leadStatusRepository)
         {
@@ -29,6 +31,15 @@ namespace Avalia.Urdal.API.Services
             _leadContactRepository = leadContactRepository;
             _userRepository = userRepository;
             _leadStatusRepository = leadStatusRepository;
+            _customerManipulations = customerManipulations;
+        }
+        public async Task<bool> IsCustomerNameExists(int id, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+
+            var doesCustomerHaveSamename = await _customerManipulations.GetSingle(x => x.Id != id && x.Name == name);
+            var doesLeadHaveSamename = await _leadRepository.GetSingle(x => x.Id != id && x.Name == name);
+            return (doesCustomerHaveSamename != null || doesLeadHaveSamename != null);
         }
 
         public async Task<string> ExportLeads(List<int> leadIds)
@@ -160,15 +171,32 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task ImportLeads(string filePath)
+        public async Task<List<string>> ImportLeads(string filePath)
         {
-            var existingLeads = await _leadRepository.GetAll();
+            List<string> duplicatedNames = new List<string>();
 
-            var leads = await ExtractDataFromXlsx(filePath, existingLeads);
-            await importLeads(leads, existingLeads);
+            var leads = await ExtractDataFromXlsx(filePath);
+
+            var duplicatedItem = leads
+                    .GroupBy(x => x.Name)
+                    .Where(x => x.Count() > 1)
+                    .Select(x => x.First());
+
+            if (duplicatedItem != null && duplicatedItem.Count() > 0)
+            {
+                // items with duplciate names!
+                duplicatedNames.AddRange(duplicatedItem.Select(x => x.Name));
+            } else
+            {
+                var existingLeads = await _leadRepository.GetAll();
+                var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var allLeadContacts = await _leadContactRepository.GetAll();
+                await importLeads(leads, existingLeads, allCustomers, allLeadContacts);
+            }
+            return duplicatedNames;
         }
 
-        private async Task<List<LeadImport>> ExtractDataFromXlsx(string filePath, IEnumerable<Lead> allLeads)
+        private async Task<List<LeadImport>> ExtractDataFromXlsx(string filePath)
         {
             List<LeadImport> models = new List<LeadImport>();
             var allLeadContacts = await _leadContactRepository.GetAllWithProjection<DTO_LeadContactSimplifiedModel>();
@@ -243,18 +271,23 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task importLeads(List<LeadImport> leads, IEnumerable<Lead> existingLeads)
+        private async Task importLeads(List<LeadImport> leads, IEnumerable<Lead> existingLeads, IEnumerable<DTO_CustomerSimplifiedModel> allCustomers, IEnumerable<LeadContact> allLeadContacts)
         {
             foreach (var item in leads)
             {
-
                 try
                 {
-                    var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id);
+                    string nameOfTheLead = item.Name.TrimStart();
+                    nameOfTheLead = nameOfTheLead.TrimEnd();
+                    var isCustomerExists = allCustomers.FirstOrDefault(x => x.Name == nameOfTheLead);
+                    if (isCustomerExists != null) continue;
+
+                    // Check for existing by the ID and as well as by the Name!
+                    var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id || x.Name == nameOfTheLead);
 
                     if (existingObj == null) existingObj = new Lead();
 
-                    existingObj.Name = item.Name;
+                    existingObj.Name = nameOfTheLead;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
                     existingObj.Description = item.Description;
                     existingObj.Phone = item.Phone;
@@ -278,22 +311,37 @@ namespace Avalia.Urdal.API.Services
                         existingObj = await _leadRepository.Update(existingObj);
                     }
 
-                    var _contact= await _leadContactRepository.GetSingle(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.LeadId == existingObj.Id);
+                    if (!string.IsNullOrEmpty(item.ContactFirstName))
+                    {
+                         var _contact= await _leadContactRepository.GetSingle(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.LeadId == existingObj.Id);
 
-                     if (_contact ==null) _contact = new LeadContact();
-                     _contact.FirstName = item.ContactFirstName;
-                     _contact.LastName = item.ContactLastName;
-                     _contact.Email = item.Email;
-                     _contact.MobilePhone = item.Phone;
-                     _contact.LeadId = existingObj.Id;
+                         if (_contact ==null) _contact = new LeadContact();
+                         _contact.FirstName = item.ContactFirstName;
+                         _contact.LastName = item.ContactLastName;
+                         _contact.Email = item.Email;
+                         _contact.MobilePhone = item.Phone;
+                         _contact.LeadId = existingObj.Id;
+                         _contact.IsMain = true;
 
-                     if (_contact.Id == 0)
-                     {
-                         _contact = await _leadContactRepository.Add(_contact);
-                     } else
-                     {
-                        await _leadContactRepository.Update(_contact);
-                     }
+                         if (_contact.Id == 0)
+                         {
+                            _contact = await _leadContactRepository.Add(_contact);
+                         } else
+                         {
+                            _contact = await _leadContactRepository.Update(_contact);
+                         }
+
+                        var leadContacts = allLeadContacts.Where(x => x.LeadId == existingObj.Id && x.IsMain);
+                        foreach (var contact in leadContacts)
+                        {
+                            if (contact.Id != _contact.Id)
+                            {
+                                var param = new Dictionary<string, object>();
+                                param.Add(nameof(contact.IsMain).ToLower(), false);
+                                await _leadContactRepository.Update(contact, param);
+                            }
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {

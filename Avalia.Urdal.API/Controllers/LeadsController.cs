@@ -111,8 +111,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<bool>> ImportExcel([FromServices] ILeadService leadService)
+        public async Task<ActionResult<List<string>>> ImportExcel([FromServices] ILeadService leadService)
         {
+            List<string> listOfDuplicates = new List<string>();
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
             {
@@ -134,7 +135,8 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        await leadService.ImportLeads(fullPath);
+                        var duplicates = await leadService.ImportLeads(fullPath);
+                        listOfDuplicates.AddRange(duplicates);
                     }
                 }
             }
@@ -142,7 +144,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("Import file is missing!");
             }
-            return true;
+            return listOfDuplicates;
         }
 
         [HttpGet("get_history/{id}")]
@@ -183,19 +185,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost("is_customer_exists/{id}")]
-        public async Task<ActionResult<bool>> IsCustomerExists(int id, CustomerExistsModel model)
+        public async Task<ActionResult<bool>> IsCustomerExists(int id, CustomerExistsModel model,
+            [FromServices] ILeadService leadService)
         {
-            bool customerExists = await IsCustomerNameExists(id, model.Name);
+            bool customerExists = await leadService.IsCustomerNameExists(id, model.Name);
             return customerExists;
-        }
-
-        private async Task<bool> IsCustomerNameExists(int id, string name)
-        {
-            if (string.IsNullOrEmpty(name)) return false;
-
-            var doesCustomerHaveSamename = await _customerManipulations.GetSingle(x => x.Id != id && x.Name == name);
-            var doesLeadHaveSamename = await _commonManipulations.GetSingle(x => x.Id != id && x.Name == name);
-            return (doesCustomerHaveSamename != null || doesLeadHaveSamename != null);
         }
 
         [HttpPost]
