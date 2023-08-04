@@ -167,6 +167,7 @@ namespace Avalia.Urdal.API
             services.AddSingleton<IHolidayAPIConfiguration>(Configuration.GetSection("HolidayAPIConfiguration").Get<HolidayAPIConfiguration>());
             services.AddSingleton<IGraphAPIConfiguration>(Configuration.GetSection("GraphAPIConfig").Get<GraphAPIConfiguration>());
             services.AddSingleton<IChecklistApiConfiguration>(Configuration.GetSection("ChecklistApiConfiguration").Get<ChecklistApiConfiguration>());
+            services.AddSingleton<IProcessDiagramApiConfiguration>(Configuration.GetSection("ProcessDiagramApiConfiguration").Get<ProcessDiagramApiConfiguration>());
             services.AddSingleton<IUniMicroAPIConfiguration>(Configuration.GetSection("UniMicroAPIConfiguration").Get<UniMicroAPIConfiguration>());
             services.AddSingleton<IFikenAPIConfiguration>(Configuration.GetSection("FikenAPIConfiguration").Get<FikenAPIConfiguration>());
             services.AddSingleton<IBoligmappaAPIConfiguration>(Configuration.GetSection("BoligmappaAPIConfiguration").Get<BoligmappaAPIConfiguration>());

@@ -459,6 +459,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UserListId { get; set; }
         public virtual bool? EnablePropertyUpdateOnDoc { get; set; }
         public virtual string Production_Base_Folder_Id { get; set; }
+        public virtual string HSEProcess_Base_Folder_Id { get; set; }
     }
 
     /// <summary>
@@ -3139,6 +3140,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EndAt { get; set; }
         public virtual int? EmployeeId { get; set; }
         public virtual string Comments { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the HSEProcessDiagram table.
+    /// </summary>
+    [Table("HSEProcessDiagram", Schema = "dbo")]
+    public partial class HSEProcessDiagram
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DrawIO_Ref { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string AzureSharePath { get; set; }
     }
 
     /// <summary>

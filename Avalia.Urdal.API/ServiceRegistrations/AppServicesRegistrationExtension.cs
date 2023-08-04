@@ -81,6 +81,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICordelServices, CordelServices>();
             services.AddScoped<IVismaServices, VismaServices>();
             services.AddScoped<IVismaSignServices, VismaSignServices>();
+            services.AddScoped<IProcessDiagramApiServices, ProcessDiagramApiServices>();
+
 
             //document management related
             services.AddScoped<IDocumentManagementServices, DocumentManagementServices>();

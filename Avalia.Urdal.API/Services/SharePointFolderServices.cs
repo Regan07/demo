@@ -874,6 +874,31 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
+        public async Task<HSEProcessDiagram> SyncProcessFolder(HSEProcessDiagram obj)
+        {
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (folderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
+
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                string name = ModuleFolderNamingHelper.GetProcessFolderName(obj);
+                var moduleFolderId = await getProcessFolder();
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                if (sPFolder != null)
+                {
+                    obj.SharePoint_Link = sPFolder.WebUrl;
+                    obj.SharePoint_Id = sPFolder.Id;
+                }
+            }
+            return obj;
+        }
+
         public async Task<ToDo> SyncTodoFolder(ToDo obj)
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
@@ -1259,6 +1284,24 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             var moduleFolderId = setting.Expertise_Base_Folder_Id;
+            return moduleFolderId;
+        }
+
+        private async Task<string> getProcessFolder()
+        {
+            var setting = await getSharepointSetting();
+
+            if (string.IsNullOrEmpty(setting.HSEProcess_Base_Folder_Id))
+            {
+                var parentId = await getHseBaseFolder();
+                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(parentId, _sharePointFolderNames.ProcessFolder);
+                if (sPFolder != null)
+                {
+                    setting.HSEProcess_Base_Folder_Id = sPFolder.Id;
+                    await _sharePointSettingRepository.Update(setting);
+                }
+            }
+            var moduleFolderId = setting.HSEProcess_Base_Folder_Id;
             return moduleFolderId;
         }
 
