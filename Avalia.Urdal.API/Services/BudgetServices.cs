@@ -20,6 +20,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IMapper _mapper;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewRepository;
+        private readonly IDBRepository<OrderBalance> _orderBalanceRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
@@ -33,6 +34,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<OrderOverview> orderOverviewRepository,
+            IDBRepository<OrderBalance> orderBalanceRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypeRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
@@ -50,6 +52,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigRepository = systemConfigRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _projectRepository = projectRepository;
+            _orderBalanceRepository = orderBalanceRepository;
         }
 
         public async Task<BudgetViewModel> GetView(int module, int id, int year)
@@ -63,11 +66,13 @@ namespace Avalia.Urdal.API.Services
                 {
                     viewModel = _mapper.Map<BudgetViewModel>(obj);
 
-                    var orders = await _ordersRepository.GetMultiple(x => x.Project_Id != null && x.Project_Id == id);
+                    // var orders = await _ordersRepository.GetMultiple(x => x.Project_Id != null && x.Project_Id == id);
+                    var orders = await _ordersRepository.GetMultipleWithProjection<DTO_OrderPropertiesForBudgetModel>(x => x.Project_Id != null && x.Project_Id == id);
                     if (orders != null && orders.Count() > 0)
                     {
                         var orderIds = orders.Select(x => x.Id);
-                        var invoices = await _invoicesRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+                        // var invoices = await _invoicesRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+                        var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoicePropertiesForBudgetModel>(x => orderIds.Contains(x.Order_Id));
                         if (invoices != null && invoices.Count() > 0)
                         {
                             DateTime startDate = DateTime.Now;
@@ -111,7 +116,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         // order overview prodcts and hours total costs grouped by quarter
-                        var ordersOverviewProductsAndHours = await _orderOverviewRepository.GetMultiple(x => orderIds.Contains(x.Order_Id)
+                        var ordersOverviewProductsAndHours = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderlinePropertiesForBudgetModel>(x => orderIds.Contains(x.Order_Id)
                             && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
                             && x.Parent_Row == null || x.Parent_Row == 0);
                         List<int> overviewHoursIds = ordersOverviewProductsAndHours.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).Select(x => x.Entry_Id).ToList();
@@ -162,7 +167,8 @@ namespace Avalia.Urdal.API.Services
                         bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
                         var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
                         var allWorkTypes = await _workTypeRepository.GetAll();
-                        var ordersHours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
+                        // var ordersHours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
+                        var ordersHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourPropertiesForBudgetModel>(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
                         if (ordersHours != null && ordersHours.Count() > 0)
                         {
                             DateTime startDate = DateTime.Now;
@@ -178,7 +184,7 @@ namespace Avalia.Urdal.API.Services
                                     viewModel.Quarter1_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
                                 }
                             }
-                            
+
                             //calculate Q2 costs 
                             {
                                 CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
@@ -212,8 +218,51 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
                         }
-                    }
 
+                        // Get Orders Balances, group them by quarter and set
+                        var orderBalances = await _orderBalanceRepository.GetMultiple(x => orderIds.Contains(x.OrderId));
+                        if (orderBalances != null && orderBalances.Count() > 0)
+                        {
+                            DateTime startDate = DateTime.Now;
+                            DateTime endDate = DateTime.Now;
+                            //calculate Q1 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
+                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
+                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
+                                {
+                                    viewModel.Quarter1_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
+                                }
+                            }
+                            //calculate Q2 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
+                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
+                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
+                                {
+                                    viewModel.Quarter2_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                            //calculate Q3 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
+                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
+                                {
+                                    viewModel.Quarter3_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                            //calculate Q4 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
+                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
+                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
+                                {
+                                    viewModel.Quarter4_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
@@ -255,7 +304,7 @@ namespace Avalia.Urdal.API.Services
                 viewModel = _mapper.Map<BudgetViewModel>(result);
                 if (result.InvoiceResultByQuarter != null && result.InvoiceResultByQuarter.Count > 0)
                 {
-                    foreach(var item in result.InvoiceResultByQuarter)
+                    foreach (var item in result.InvoiceResultByQuarter)
                     {
                         switch (item.Quarter)
                         {
@@ -327,10 +376,10 @@ namespace Avalia.Urdal.API.Services
                 viewModel.ProjectIds = yearProjectBudgets.ToList().Where(x => x.ProjectId != null).Select(x => (int)x.ProjectId).ToList();
             }
             catch (Exception e) { }
-            
+
             return viewModel;
         }
-        private decimal GetHoursTotalCosts(IEnumerable<Hour> allHours, IEnumerable<WorkType> allWorkTypes, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, bool getHourCostFromEmployee, IEnumerable<Order> orders)
+        private decimal GetHoursTotalCosts(IEnumerable<DTO_HourPropertiesForBudgetModel> allHours, IEnumerable<WorkType> allWorkTypes, IEnumerable<DTO_UserSimplefiedModelWithCostPerHour> allUsers, bool getHourCostFromEmployee, IEnumerable<DTO_OrderPropertiesForBudgetModel> orders)
         {
             double hoursCost = 0;
             if (allHours != null && allHours.Count() > 0)
@@ -338,7 +387,7 @@ namespace Avalia.Urdal.API.Services
                 var hoursGroupedByOrderIds = allHours.GroupBy(x => x.Order_Id);
                 if (hoursGroupedByOrderIds != null && hoursGroupedByOrderIds.Count() > 0)
                 {
-                    foreach(var hours in hoursGroupedByOrderIds)
+                    foreach (var hours in hoursGroupedByOrderIds)
                     {
                         float orderHourCostPrice = 0;
                         var order = orders.FirstOrDefault(x => x.Id == hours.Key);
