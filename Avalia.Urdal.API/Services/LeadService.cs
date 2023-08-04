@@ -1,0 +1,353 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
+using OfficeOpenXml;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class LeadService : ILeadService
+    {
+        private readonly IDBRepository<Lead> _leadRepository;
+        private readonly IDBRepository<Customer> _customerManipulations;
+        private readonly IDBRepository<LeadContact> _leadContactRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<LeadStatus> _leadStatusRepository;
+
+        public LeadService(IDBRepository<Lead> leadRepository,
+            IDBRepository<LeadContact> leadContactRepository,
+            IDBRepository<Customer> customerManipulations,
+            IDBRepository<User> userRepository,
+            IDBRepository<LeadStatus> leadStatusRepository)
+        {
+            _leadRepository = leadRepository;
+            _leadContactRepository = leadContactRepository;
+            _userRepository = userRepository;
+            _leadStatusRepository = leadStatusRepository;
+            _customerManipulations = customerManipulations;
+        }
+        public async Task<bool> IsCustomerNameExists(int id, string name)
+        {
+            if (string.IsNullOrEmpty(name)) return false;
+
+            var doesCustomerHaveSamename = await _customerManipulations.GetSingle(x => x.Id != id && x.Name == name);
+            var doesLeadHaveSamename = await _leadRepository.GetSingle(x => x.Id != id && x.Name == name);
+            return (doesCustomerHaveSamename != null || doesLeadHaveSamename != null);
+        }
+
+        public async Task<string> ExportLeads(List<int> leadIds)
+        {
+            var allLeads = await _leadRepository.GetAll();
+            var allLeadContacts = await _leadContactRepository.GetAllWithProjection<DTO_LeadContactSimplifiedModelWithMainContact>();
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var allLeadStatus = await _leadStatusRepository.GetAll();
+            List<Lead> leads = new List<Lead>();
+            if (leadIds != null && leadIds.Count > 0)
+            {
+                leads = allLeads.Where(x => leadIds.Contains(x.Id)).ToList();
+            }
+            else
+            {
+                leads = allLeads.ToList();
+            }
+
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Lead_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                //headers
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Id";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = "Orgnr";
+                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"C{row}"].Value = "Kommentar";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = "Firmanavn";
+                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Telefon";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = "E-post";
+                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"G{row}"].Value = "Kontaktperson firstname";
+                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"H{row}"].Value = "Kontaktperson lastname";
+                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"I{row}"].Value = "Kontaktperson email";
+                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"J{row}"].Value = "Kontaktperson phone";
+                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"K{row}"].Value = "Responsible";
+                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"L{row}"].Value = "Status";
+                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"M{row}"].Value = "Antall ansatte";
+                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"N{row}"].Value = "Selskaps form";
+                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"O{row}"].Value = "Address";
+                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"P{row}"].Value = "Post";
+                worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"Q{row}"].Value = "City";
+                worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"R{row}"].Value = "Bransjekode";
+                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"S{row}"].Value = "bransjeteks";
+                worksheet.Cells[$"S{row}"].Style.Font.Bold = true;
+
+                foreach (var item in leads)
+                {
+                    row++;
+                    worksheet.Cells[$"A{row}"].Value = item.Id;
+                    worksheet.Cells[$"B{row}"].Value = item.OrganizationNumber;
+                    worksheet.Cells[$"C{row}"].Value = item.Description;
+                    worksheet.Cells[$"D{row}"].Value = item.Name;
+                    worksheet.Cells[$"E{row}"].Value = item.Phone;
+                    worksheet.Cells[$"F{row}"].Value = item.Email;
+                    var contactObj = allLeadContacts.FirstOrDefault(x => x.LeadId == item.Id && x.IsMain);
+                    string contactFirstName = string.Empty;
+                    string contactLastName = string.Empty;
+                    string contactEmail = string.Empty;
+                    string contactPhone = string.Empty;
+                    if (contactObj != null)
+                    {
+                        contactFirstName = contactObj.FirstName;
+                        contactLastName = contactObj.LastName;
+                        contactEmail = contactObj.Email;
+                        contactPhone = contactObj.MobilePhone;
+                    }
+                    worksheet.Cells[$"G{row}"].Value = contactFirstName;
+                    worksheet.Cells[$"H{row}"].Value = contactLastName;
+                    worksheet.Cells[$"I{row}"].Value = contactEmail;
+                    worksheet.Cells[$"J{row}"].Value = contactPhone;
+                    string userName = string.Empty;
+                    if (item.Responsible != null)
+                    {
+                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == item.Responsible);
+                        if (responsibleObj != null)
+                        {
+                            userName = responsibleObj.Name;
+                        }
+                    }
+                    worksheet.Cells[$"K{row}"].Value = userName;
+                    string statusName = string.Empty;
+                    if (item.Responsible != null)
+                    {
+                        var statusObj = allLeadStatus.FirstOrDefault(x => x.Id == item.Status);
+                        if (statusObj != null)
+                        {
+                            statusName = statusObj.Name;
+                        }
+                    }
+                    worksheet.Cells[$"L{row}"].Value = statusName;
+                    worksheet.Cells[$"M{row}"].Value = item.NoOfEmployees;
+                    worksheet.Cells[$"N{row}"].Value = item.CompanyFrom;
+                    worksheet.Cells[$"O{row}"].Value = item.Address;
+                    worksheet.Cells[$"P{row}"].Value = item.PostCode;
+                    worksheet.Cells[$"Q{row}"].Value = item.City;
+                    worksheet.Cells[$"R{row}"].Value = item.IndustryCode;
+                    worksheet.Cells[$"S{row}"].Value = item.IndustryText;
+                }
+
+                for (int i = 1; i <= 19; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        public async Task<List<string>> ImportLeads(string filePath)
+        {
+            List<string> duplicatedNames = new List<string>();
+
+            var leads = await ExtractDataFromXlsx(filePath);
+
+            var duplicatedItem = leads
+                    .GroupBy(x => x.Name)
+                    .Where(x => x.Count() > 1)
+                    .Select(x => x.First());
+
+            if (duplicatedItem != null && duplicatedItem.Count() > 0)
+            {
+                // items with duplciate names!
+                duplicatedNames.AddRange(duplicatedItem.Select(x => x.Name));
+            } else
+            {
+                var existingLeads = await _leadRepository.GetAll();
+                var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+                var allLeadContacts = await _leadContactRepository.GetAll();
+                await importLeads(leads, existingLeads, allCustomers, allLeadContacts);
+            }
+            return duplicatedNames;
+        }
+
+        private async Task<List<LeadImport>> ExtractDataFromXlsx(string filePath)
+        {
+            List<LeadImport> models = new List<LeadImport>();
+            var allLeadContacts = await _leadContactRepository.GetAllWithProjection<DTO_LeadContactSimplifiedModel>();
+            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
+            var allLeadStatus = await _leadStatusRepository.GetAll();
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                var workSheet = package.Workbook.Worksheets[0];
+                var cells = workSheet.Cells;
+                bool read = true;
+                int row = 1;//start from the 2nd row
+
+                while (read)
+                {
+                    row++;
+                    string name = cells[$"D{row}"].Text; // LeadName
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        LeadImport model = new LeadImport();
+
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
+                        model.OrganizationNumber = cells[$"B{row}"].Text;
+                        model.Description = cells[$"C{row}"].Text;
+                        model.Name = cells[$"D{row}"].Text;
+                        model.Phone = cells[$"E{row}"].Text;
+                        model.Email = cells[$"F{row}"].Text;
+
+                        // Contact
+                        model.ContactFirstName = cells[$"G{row}"].Text;
+                        model.ContactLastName = cells[$"H{row}"].Text;
+                        model.ContactEmail = cells[$"I{row}"].Text;
+                        model.ContactPhone = cells[$"J{row}"].Text;
+
+                        // Responsible
+                        var responsible = cells[$"K{row}"].Text;
+                        if (!string.IsNullOrEmpty(responsible))
+                        {
+                            var userObj = allUsers.FirstOrDefault(x => x.Name == responsible);
+                            if (userObj != null)
+                            {
+                                model.Responsible = userObj.Id;
+                            }
+                        }
+
+                        // Status
+                        var status = cells[$"L{row}"].Text;
+                        if (!string.IsNullOrEmpty(status))
+                        {
+                            var statusObj = allLeadStatus.FirstOrDefault(x => x.Name == status);
+                            if (statusObj != null)
+                            {
+                                model.Status = statusObj.Id;
+                            }
+                        }
+
+                        model.NoOfEmployees = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
+                        model.CompanyFrom = cells[$"N{row}"].Text;
+                        model.Address = cells[$"O{row}"].Text;
+                        model.PostCode = cells[$"P{row}"].Text;
+                        model.City = cells[$"Q{row}"].Text;
+                        model.IndustryCode = cells[$"R{row}"].Text;
+                        model.IndustryText = cells[$"S{row}"].Text;
+                        models.Add(model);
+                    }
+                    else
+                    {
+                        read = false;
+                    }
+                }
+            }
+            return models;
+        }
+
+        private async Task importLeads(List<LeadImport> leads, IEnumerable<Lead> existingLeads, IEnumerable<DTO_CustomerSimplifiedModel> allCustomers, IEnumerable<LeadContact> allLeadContacts)
+        {
+            foreach (var item in leads)
+            {
+                try
+                {
+                    string nameOfTheLead = item.Name.TrimStart();
+                    nameOfTheLead = nameOfTheLead.TrimEnd();
+                    var isCustomerExists = allCustomers.FirstOrDefault(x => x.Name == nameOfTheLead);
+                    if (isCustomerExists != null) continue;
+
+                    // Check for existing by the ID and as well as by the Name!
+                    var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id || x.Name == nameOfTheLead);
+
+                    if (existingObj == null) existingObj = new Lead();
+
+                    existingObj.Name = nameOfTheLead;
+                    existingObj.OrganizationNumber = item.OrganizationNumber;
+                    existingObj.Description = item.Description;
+                    existingObj.Phone = item.Phone;
+                    existingObj.Email = item.Email;
+                    existingObj.Responsible = item.Responsible;
+                    existingObj.Status = item.Status;
+                    existingObj.NoOfEmployees = item.NoOfEmployees;
+                    existingObj.CompanyFrom = item.CompanyFrom;
+                    existingObj.Address = item.Address;
+                    existingObj.PostCode = item.PostCode;
+                    existingObj.City = item.City;
+                    existingObj.IndustryCode = item.IndustryCode;
+                    existingObj.IndustryText = item.IndustryText;
+
+                    if (existingObj.Id == 0)
+                    {
+                        existingObj = await _leadRepository.Add(existingObj);
+                    }
+                    else
+                    {
+                        existingObj = await _leadRepository.Update(existingObj);
+                    }
+
+                    if (!string.IsNullOrEmpty(item.ContactFirstName))
+                    {
+                         var _contact= await _leadContactRepository.GetSingle(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.LeadId == existingObj.Id);
+
+                         if (_contact ==null) _contact = new LeadContact();
+                         _contact.FirstName = item.ContactFirstName;
+                         _contact.LastName = item.ContactLastName;
+                         _contact.Email = item.Email;
+                         _contact.MobilePhone = item.Phone;
+                         _contact.LeadId = existingObj.Id;
+                         _contact.IsMain = true;
+
+                         if (_contact.Id == 0)
+                         {
+                            _contact = await _leadContactRepository.Add(_contact);
+                         } else
+                         {
+                            _contact = await _leadContactRepository.Update(_contact);
+                         }
+
+                        var leadContacts = allLeadContacts.Where(x => x.LeadId == existingObj.Id && x.IsMain);
+                        foreach (var contact in leadContacts)
+                        {
+                            if (contact.Id != _contact.Id)
+                            {
+                                var param = new Dictionary<string, object>();
+                                param.Add(nameof(contact.IsMain).ToLower(), false);
+                                await _leadContactRepository.Update(contact, param);
+                            }
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    throw new Exception(ex.Message);
+                }
+            }
+        }
+    }
+}

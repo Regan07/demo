@@ -24,5 +24,4 @@ namespace Avalia.Urdal.API.Models
         public List<int> SelectedOrderLineIds { get; set; }
         public List<string> SelectedDocumentIds { get; set; }
     }
-
 }
