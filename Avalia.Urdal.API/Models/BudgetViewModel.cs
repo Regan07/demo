@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System;
 using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
@@ -19,6 +20,16 @@ namespace Avalia.Urdal.API.Models
         public decimal Quarter3_TotalSaleBalance { get; set; }
         public decimal Quarter4_TotalSaleBalance { get; set; }
         public List<int> ProjectIds { get; set; }
+    }
+    public class BudgetViewModelWithAndProjectName : BudgetViewModel
+    {
+        public string ProjectNumberWithName { get; set; }
+    }
+    public class BudgetReportFilter
+    {
+        public DateTime? DateFrom { get; set; }
+        public DateTime? DateTill { get; set; }
+        public int? ProjectLead_Id { get; set; }
     }
 
 }
