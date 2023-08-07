@@ -15,19 +15,6 @@ namespace Avalia.Urdal.API.Helpers
 {
     public static class CommonHelper
     {
-        /*public static decimal Truncate(decimal d, byte decimals)
-        {
-            decimal r = Math.Round(d, decimals, MidpointRounding.AwayFromZero);
-            if (d > 0 && r > d)
-            {
-                return r - new decimal(1, 0, 0, false, decimals);
-            }
-            else if (d < 0 && r < d)
-            {
-                return r + new decimal(1, 0, 0, false, decimals);
-            }
-            return r;
-        }*/
 
         public static string ToHashHmac(string key, string message)
         {
@@ -225,6 +212,30 @@ namespace Avalia.Urdal.API.Helpers
             }
 
             File.Copy(filePath, destFilePath);
+        }
+
+        public static string CreateUrlFile(string url, string fileName)
+        {
+            var filePath = GetTempFolderPath();
+
+            if (string.IsNullOrEmpty(fileName))
+            {
+                filePath = Path.Combine(filePath, fileName);
+            }
+
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+
+            // Create the .url file content
+            string fileContent = "[InternetShortcut]" + "\r\n";
+            fileContent += "URL=" + url;
+
+            // Write the content to the file
+            File.WriteAllText(filePath, fileContent);
+
+            return filePath;
         }
 
         //Delete all older report files
