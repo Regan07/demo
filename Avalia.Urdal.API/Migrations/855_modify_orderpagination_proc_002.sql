@@ -104,7 +104,7 @@ BEGIN
 				IN (Select OrderBuilding.Building_Id FROM OrderBuilding Where OrderBuilding.Order_Id = OrderRecords_3.Id) FOR JSON AUTO
 			) AS Buildings,
 			(SELECT COUNT(*) FROM TripletexSupplierInvoice WHERE 
-				TripletexSupplierInvoice.IsImported = 0 AND (TripletexSupplierInvoice.IsDeleted is null OR TripletexSupplierInvoice.IsDeleted = 0)AND (TripletexSupplierInvoice.ProjectId = OrderRecords_3.Project_Id OR TripletexSupplierInvoice.OrderId = OrderRecords_3.Id)) As NewSupplierInvoicesCount
+				TripletexSupplierInvoice.IsImported = 0 AND (TripletexSupplierInvoice.IsDeleted is null OR TripletexSupplierInvoice.IsDeleted = 0)AND (TripletexSupplierInvoice.OrderId = OrderRecords_3.Id)) As NewSupplierInvoicesCount
 			FROM 
 				(SELECT * FROM 
 					(SELECT *, ROW_NUMBER() OVER (ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM 
