@@ -165,17 +165,18 @@ namespace Avalia.Urdal.API.Services
         {
             List<BudgetViewModelWithAndProjectName> budgetViews = new List<BudgetViewModelWithAndProjectName>();
             var allProjects = await _projectRepository.GetAllWithProjection<DTO_ProjectPropertiesForBudgetModel>();
-            var budgetYear = DateTime.Now.Year;
+            // var budgetYear = DateTime.Now.Year;
             var module = (int)ModuleIdConstants.PROJECT;
-            if (filterModel != null) {
+            if (filterModel != null)
+            {
                 if (filterModel.ProjectLead_Id != null && filterModel.ProjectLead_Id != 0) allProjects = allProjects.Where(x => x.ProjectLead_Id == filterModel.ProjectLead_Id);
-                if (filterModel.DateFrom != null) budgetYear = filterModel.DateFrom.Value.Year;
+                // if (filterModel.DateFrom != null) budgetYear = filterModel.DateFrom.Value.Year;
             }
             if (allProjects != null && allProjects.Count() > 0)
             {
                 foreach (DTO_ProjectPropertiesForBudgetModel project in allProjects)
                 {
-                    var projectBudgetView = await getProjectBudgetResult(module, project.Id, budgetYear);
+                    var projectBudgetView = await getProjectBudgetResult(module, project.Id, filterModel.Year);
                     if (projectBudgetView != null && projectBudgetView.ProjectId > 0)
                     {
                         var projectBudget = _mapper.Map<BudgetViewModelWithAndProjectName>(projectBudgetView);
@@ -187,7 +188,7 @@ namespace Avalia.Urdal.API.Services
             }
             return budgetViews;
         }
-        private async Task<BudgetViewModel> getProjectBudgetResult(int module, int id, int year, BudgetReportFilter filterModel = null)
+        private async Task<BudgetViewModel> getProjectBudgetResult(int module, int id, int year) // , BudgetReportFilter filterModel = null
         {
             BudgetViewModel viewModel = new BudgetViewModel();
             if (module == (int)ModuleIdConstants.PROJECT)
@@ -204,11 +205,11 @@ namespace Avalia.Urdal.API.Services
                         var orderIds = orders.Select(x => x.Id);
                         // var invoices = await _invoicesRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
                         var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoicePropertiesForBudgetModel>(x => orderIds.Contains(x.Order_Id));
-                        if (filterModel != null)
+                        /*if (filterModel != null)
                         {
                             if (filterModel.DateFrom != null) invoices = invoices.Where(x => x.Invoice_Date >= filterModel.DateFrom.Value);
                             if (filterModel.DateTill != null) invoices = invoices.Where(x => x.Invoice_Date <= filterModel.DateTill.Value);
-                        }
+                        }*/
                         if (invoices != null && invoices.Count() > 0)
                         {
                             DateTime startDate = DateTime.Now;
@@ -256,11 +257,11 @@ namespace Avalia.Urdal.API.Services
                             && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
                             && x.Parent_Row == null || x.Parent_Row == 0);
                         List<int> overviewHoursIds = ordersOverviewProductsAndHours.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).Select(x => x.Entry_Id).ToList();
-                        if (filterModel != null)
+                        /*if (filterModel != null)
                         {
                             if (filterModel.DateFrom != null) ordersOverviewProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On >= filterModel.DateFrom.Value);
                             if (filterModel.DateTill != null) ordersOverviewProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On <= filterModel.DateTill.Value);
-                        }
+                        }*/
                         if (ordersOverviewProductsAndHours != null && ordersOverviewProductsAndHours.Count() > 0)
                         {
                             DateTime startDate = DateTime.Now;
@@ -310,11 +311,11 @@ namespace Avalia.Urdal.API.Services
                         var allWorkTypes = await _workTypeRepository.GetAll();
                         // var ordersHours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
                         var ordersHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourPropertiesForBudgetModel>(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
-                        if (filterModel != null)
+                        /*if (filterModel != null)
                         {
                             if (filterModel.DateFrom != null) ordersHours = ordersHours.Where(x => x.Start_Date >= filterModel.DateFrom.Value);
                             if (filterModel.DateTill != null) ordersHours = ordersHours.Where(x => x.Start_Date <= filterModel.DateTill.Value);
-                        }
+                        }*/
                         if (ordersHours != null && ordersHours.Count() > 0)
                         {
                             DateTime startDate = DateTime.Now;
@@ -367,11 +368,11 @@ namespace Avalia.Urdal.API.Services
 
                         // Get Orders Balances, group them by quarter and set
                         var orderBalances = await _orderBalanceRepository.GetMultiple(x => orderIds.Contains(x.OrderId));
-                        if (filterModel != null)
+                        /*if (filterModel != null)
                         {
                             if (filterModel.DateFrom != null) orderBalances = orderBalances.Where(x => x.Date >= filterModel.DateFrom.Value);
                             if (filterModel.DateTill != null) orderBalances = orderBalances.Where(x => x.Date <= filterModel.DateTill.Value);
-                        }
+                        }*/
                         if (orderBalances != null && orderBalances.Count() > 0)
                         {
                             DateTime startDate = DateTime.Now;

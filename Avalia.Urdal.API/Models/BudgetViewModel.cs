@@ -27,8 +27,9 @@ namespace Avalia.Urdal.API.Models
     }
     public class BudgetReportFilter
     {
-        public DateTime? DateFrom { get; set; }
-        public DateTime? DateTill { get; set; }
+        // public DateTime? DateFrom { get; set; }
+        // public DateTime? DateTill { get; set; }
+        public int Year { get; set; }
         public int? ProjectLead_Id { get; set; }
     }
 
