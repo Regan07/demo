@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
-using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Generic;
@@ -349,6 +348,20 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("create_url_file")]
+        public async Task<bool> CreateUrlFile(SharePointCreateUrlFile model)
+        {
+            if (!string.IsNullOrEmpty(model.Parent_Id))
+            {
+                var urlFilePath = CommonHelper.CreateUrlFile(model.Url, model.FileName);
+
+                await _sharePointGraphServices.UploadFile(model.Parent_Id, new List<string>() { urlFilePath }, new Dictionary<string, object>());
+            }
+
+            return true;
+        }
+
+        [HttpPost]
         [Route("create_from_template")]
         public async Task<ActionResult<bool>> CreateTemplate(SharePointCreateFromTemplateModel model)
         {
@@ -378,7 +391,7 @@ namespace Avalia.Urdal.API.Controllers
             return await _sharePointGraphServices.CheckinCheckoutDocument(id, isCheckIn);
         }
 
-
+        
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload")]
         public async Task<ActionResult<List<SharePointDocument>>> Upload(
