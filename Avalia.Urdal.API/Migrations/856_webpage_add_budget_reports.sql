@@ -1,0 +1,2 @@
+﻿INSERT [dbo].[WebPage] ([Name_EN], [Name_NO], [Name_PO], [Name_SW], [IsEnabled], [Path], ModuleId, [Url], Icon, Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, TranslationKey) 
+		VALUES (N'Budget reports', N'Budget reports', N'Budget reports', N'Budget reports', 1, N'/budget_reports', N'budget_reports', NULL, N'mdi-chart-areaspline', 18, 0, 16, 0, N'budget.budgetReports')
