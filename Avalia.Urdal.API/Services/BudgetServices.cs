@@ -57,225 +57,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<BudgetViewModel> GetView(int module, int id, int year)
         {
-            BudgetViewModel viewModel = new BudgetViewModel();
-
-            if (module == (int)ModuleIdConstants.PROJECT)
-            {
-                var obj = await _budgetsRepository.GetSingle(x => x.ProjectId != null && x.ProjectId == id && x.Year == year);
-                if (obj != null)
-                {
-                    viewModel = _mapper.Map<BudgetViewModel>(obj);
-
-                    // var orders = await _ordersRepository.GetMultiple(x => x.Project_Id != null && x.Project_Id == id);
-                    var orders = await _ordersRepository.GetMultipleWithProjection<DTO_OrderPropertiesForBudgetModel>(x => x.Project_Id != null && x.Project_Id == id);
-                    if (orders != null && orders.Count() > 0)
-                    {
-                        var orderIds = orders.Select(x => x.Id);
-                        // var invoices = await _invoicesRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
-                        var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoicePropertiesForBudgetModel>(x => orderIds.Contains(x.Order_Id));
-                        if (invoices != null && invoices.Count() > 0)
-                        {
-                            DateTime startDate = DateTime.Now;
-                            DateTime endDate = DateTime.Now;
-                            //calculate Q1 invoices 
-                            {
-                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
-                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
-                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
-                                {
-                                    viewModel.Quarter1_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
-                                }
-                            }
-                            //calculate Q2 invoices 
-                            {
-                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
-                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
-                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
-                                {
-                                    viewModel.Quarter2_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
-                                }
-                            }
-                            //calculate Q3 invoices 
-                            {
-                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
-                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
-                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
-                                {
-                                    viewModel.Quarter3_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
-                                }
-                            }
-                            //calculate Q4 invoices 
-                            {
-                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
-                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
-                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
-                                {
-                                    viewModel.Quarter4_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
-                                }
-                            }
-                        }
-
-                        // order overview prodcts and hours total costs grouped by quarter
-                        var ordersOverviewProductsAndHours = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderlinePropertiesForBudgetModel>(x => orderIds.Contains(x.Order_Id)
-                            && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
-                            && x.Parent_Row == null || x.Parent_Row == 0);
-                        List<int> overviewHoursIds = ordersOverviewProductsAndHours.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).Select(x => x.Entry_Id).ToList();
-                        if (ordersOverviewProductsAndHours != null && ordersOverviewProductsAndHours.Count() > 0)
-                        {
-                            DateTime startDate = DateTime.Now;
-                            DateTime endDate = DateTime.Now;
-                            //calculate Q1 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
-                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
-                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
-                                {
-                                    viewModel.Quarter1_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
-                                }
-                            }
-                            //calculate Q2 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
-                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
-                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
-                                {
-                                    viewModel.Quarter2_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
-                                }
-                            }
-                            //calculate Q3 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
-                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
-                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
-                                {
-                                    viewModel.Quarter3_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
-                                }
-                            }
-                            //calculate Q4 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
-                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
-                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
-                                {
-                                    viewModel.Quarter4_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
-                                }
-                            }
-                        }
-
-                        // Calculate hours cost that are not added into order overview yet
-                        var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
-                        bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
-                        var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
-                        var allWorkTypes = await _workTypeRepository.GetAll();
-                        // var ordersHours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
-                        var ordersHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourPropertiesForBudgetModel>(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
-                        if (ordersHours != null && ordersHours.Count() > 0)
-                        {
-                            DateTime startDate = DateTime.Now;
-                            DateTime endDate = DateTime.Now;
-
-                            //calculate Q1 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
-                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
-                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
-                                {
-                                    // Calculate total cost and add with exisitng total costs
-                                    viewModel.Quarter1_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
-                                }
-                            }
-
-                            //calculate Q2 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
-                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
-                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
-                                {
-                                    // Calculate total cost and add with exisitng total costs
-                                    viewModel.Quarter2_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
-                                }
-                            }
-
-                            //calculate Q3 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
-                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
-                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
-                                {
-                                    // Calculate total cost and add with exisitng total costs
-                                    viewModel.Quarter3_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
-                                }
-                            }
-
-                            //calculate Q4 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
-                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
-                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
-                                {
-                                    // Calculate total cost and add with exisitng total costs
-                                    viewModel.Quarter4_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
-                                }
-                            }
-                        }
-
-                        // Get Orders Balances, group them by quarter and set
-                        var orderBalances = await _orderBalanceRepository.GetMultiple(x => orderIds.Contains(x.OrderId));
-                        if (orderBalances != null && orderBalances.Count() > 0)
-                        {
-                            DateTime startDate = DateTime.Now;
-                            DateTime endDate = DateTime.Now;
-                            //calculate Q1 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
-                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
-                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
-                                {
-                                    viewModel.Quarter1_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
-                                }
-                            }
-                            //calculate Q2 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
-                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
-                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
-                                {
-                                    viewModel.Quarter2_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
-                                }
-                            }
-                            //calculate Q3 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
-                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
-                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
-                                {
-                                    viewModel.Quarter3_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
-                                }
-                            }
-                            //calculate Q4 costs 
-                            {
-                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
-                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
-                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
-                                {
-                                    viewModel.Quarter4_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (viewModel.UpdatedBy != null)
-            {
-                var userObj = await _usersRepository.GetById((int)viewModel.UpdatedBy);
-                if (userObj != null)
-                {
-                    viewModel.UpdatedBy_Username = userObj.Name;
-                }
-            }
-
-            return viewModel;
+            return await getProjectBudgetResult(module, id, year);
         }
 
         public async Task<Budget_ChartJsonData> GetDashboardData(int module, int id, int year)
@@ -376,6 +158,274 @@ namespace Avalia.Urdal.API.Services
                 viewModel.ProjectIds = yearProjectBudgets.ToList().Where(x => x.ProjectId != null).Select(x => (int)x.ProjectId).ToList();
             }
             catch (Exception e) { }
+
+            return viewModel;
+        }
+        public async Task<IEnumerable<BudgetViewModelWithAndProjectName>> GetBudgetReportResult(BudgetReportFilter filterModel)
+        {
+            List<BudgetViewModelWithAndProjectName> budgetViews = new List<BudgetViewModelWithAndProjectName>();
+            var allProjects = await _projectRepository.GetAllWithProjection<DTO_ProjectPropertiesForBudgetModel>();
+            // var budgetYear = DateTime.Now.Year;
+            var module = (int)ModuleIdConstants.PROJECT;
+            if (filterModel != null)
+            {
+                if (filterModel.ProjectLead_Id != null && filterModel.ProjectLead_Id != 0) allProjects = allProjects.Where(x => x.ProjectLead_Id == filterModel.ProjectLead_Id);
+                // if (filterModel.DateFrom != null) budgetYear = filterModel.DateFrom.Value.Year;
+            }
+            if (allProjects != null && allProjects.Count() > 0)
+            {
+                foreach (DTO_ProjectPropertiesForBudgetModel project in allProjects)
+                {
+                    var projectBudgetView = await getProjectBudgetResult(module, project.Id, filterModel.Year);
+                    if (projectBudgetView != null && projectBudgetView.ProjectId > 0)
+                    {
+                        var projectBudget = _mapper.Map<BudgetViewModelWithAndProjectName>(projectBudgetView);
+                        projectBudget.ProjectId = project.Id;
+                        projectBudget.ProjectNumberWithName = project.Number != 0 ? $"{project.Number} - {project.Name}" : project.Name;
+                        budgetViews.Add(projectBudget);
+                    }
+                }
+            }
+            return budgetViews;
+        }
+        private async Task<BudgetViewModel> getProjectBudgetResult(int module, int id, int year) // , BudgetReportFilter filterModel = null
+        {
+            BudgetViewModel viewModel = new BudgetViewModel();
+            if (module == (int)ModuleIdConstants.PROJECT)
+            {
+                var obj = await _budgetsRepository.GetSingle(x => x.ProjectId != null && x.ProjectId == id && x.Year == year);
+                if (obj != null)
+                {
+                    viewModel = _mapper.Map<BudgetViewModel>(obj);
+
+                    // var orders = await _ordersRepository.GetMultiple(x => x.Project_Id != null && x.Project_Id == id);
+                    var orders = await _ordersRepository.GetMultipleWithProjection<DTO_OrderPropertiesForBudgetModel>(x => x.Project_Id != null && x.Project_Id == id);
+                    if (orders != null && orders.Count() > 0)
+                    {
+                        var orderIds = orders.Select(x => x.Id);
+                        // var invoices = await _invoicesRepository.GetMultiple(x => orderIds.Contains(x.Order_Id));
+                        var invoices = await _invoicesRepository.GetMultipleWithProjection<DTO_InvoicePropertiesForBudgetModel>(x => orderIds.Contains(x.Order_Id));
+                        /*if (filterModel != null)
+                        {
+                            if (filterModel.DateFrom != null) invoices = invoices.Where(x => x.Invoice_Date >= filterModel.DateFrom.Value);
+                            if (filterModel.DateTill != null) invoices = invoices.Where(x => x.Invoice_Date <= filterModel.DateTill.Value);
+                        }*/
+                        if (invoices != null && invoices.Count() > 0)
+                        {
+                            DateTime startDate = DateTime.Now;
+                            DateTime endDate = DateTime.Now;
+                            //calculate Q1 invoices 
+                            {
+                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
+                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
+                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
+                                {
+                                    viewModel.Quarter1_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
+                                }
+                            }
+                            //calculate Q2 invoices 
+                            {
+                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
+                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
+                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
+                                {
+                                    viewModel.Quarter2_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
+                                }
+                            }
+                            //calculate Q3 invoices 
+                            {
+                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
+                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
+                                {
+                                    viewModel.Quarter3_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
+                                }
+                            }
+                            //calculate Q4 invoices 
+                            {
+                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
+                                var currentQuarterInvoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= startDate && x.Invoice_Date <= endDate);
+                                if (currentQuarterInvoices != null && currentQuarterInvoices.Count() > 0)
+                                {
+                                    viewModel.Quarter4_TotalInvoiceExVat = currentQuarterInvoices.Sum(x => x.Total_Sum ?? 0);
+                                }
+                            }
+                        }
+
+                        // order overview prodcts and hours total costs grouped by quarter
+                        var ordersOverviewProductsAndHours = await _orderOverviewRepository.GetMultipleWithProjection<DTO_OrderlinePropertiesForBudgetModel>(x => orderIds.Contains(x.Order_Id)
+                            && (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
+                            && x.Parent_Row == null || x.Parent_Row == 0);
+                        List<int> overviewHoursIds = ordersOverviewProductsAndHours.Where(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR).Select(x => x.Entry_Id).ToList();
+                        /*if (filterModel != null)
+                        {
+                            if (filterModel.DateFrom != null) ordersOverviewProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On >= filterModel.DateFrom.Value);
+                            if (filterModel.DateTill != null) ordersOverviewProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On <= filterModel.DateTill.Value);
+                        }*/
+                        if (ordersOverviewProductsAndHours != null && ordersOverviewProductsAndHours.Count() > 0)
+                        {
+                            DateTime startDate = DateTime.Now;
+                            DateTime endDate = DateTime.Now;
+                            //calculate Q1 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
+                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
+                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
+                                {
+                                    viewModel.Quarter1_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                            //calculate Q2 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
+                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
+                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
+                                {
+                                    viewModel.Quarter2_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                            //calculate Q3 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
+                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
+                                {
+                                    viewModel.Quarter3_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                            //calculate Q4 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
+                                var currentQuarterProductsAndHours = ordersOverviewProductsAndHours.Where(x => x.Created_On != null && x.Created_On >= startDate && x.Created_On <= endDate);
+                                if (currentQuarterProductsAndHours != null && currentQuarterProductsAndHours.Count() > 0)
+                                {
+                                    viewModel.Quarter4_TotalCost = currentQuarterProductsAndHours.Sum(x => x.Cost ?? 0);
+                                }
+                            }
+                        }
+
+                        // Calculate hours cost that are not added into order overview yet
+                        var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id > 0);
+                        bool getHourCostFromEmployee = systemConfig != null ? systemConfig.Get_Hour_Cost_From_Employee : false;
+                        var allUsers = await _usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithCostPerHour>();
+                        var allWorkTypes = await _workTypeRepository.GetAll();
+                        // var ordersHours = await _hoursRepository.GetMultiple(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
+                        var ordersHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourPropertiesForBudgetModel>(x => x.Order_Id != null && x.Invoice_Id == null && !overviewHoursIds.Contains(x.Id) && orderIds.Contains(x.Order_Id ?? 0) && x.To_Invoice != null && x.To_Invoice != 0);
+                        /*if (filterModel != null)
+                        {
+                            if (filterModel.DateFrom != null) ordersHours = ordersHours.Where(x => x.Start_Date >= filterModel.DateFrom.Value);
+                            if (filterModel.DateTill != null) ordersHours = ordersHours.Where(x => x.Start_Date <= filterModel.DateTill.Value);
+                        }*/
+                        if (ordersHours != null && ordersHours.Count() > 0)
+                        {
+                            DateTime startDate = DateTime.Now;
+                            DateTime endDate = DateTime.Now;
+
+                            //calculate Q1 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
+                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
+                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
+                                {
+                                    // Calculate total cost and add with exisitng total costs
+                                    viewModel.Quarter1_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
+                                }
+                            }
+
+                            //calculate Q2 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
+                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
+                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
+                                {
+                                    // Calculate total cost and add with exisitng total costs
+                                    viewModel.Quarter2_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
+                                }
+                            }
+
+                            //calculate Q3 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
+                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
+                                {
+                                    // Calculate total cost and add with exisitng total costs
+                                    viewModel.Quarter3_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
+                                }
+                            }
+
+                            //calculate Q4 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
+                                var currentQuarterHoursNotInOverview = ordersHours.Where(x => x.Start_Date != null && x.Start_Date >= startDate && x.Start_Date <= endDate);
+                                if (currentQuarterHoursNotInOverview != null && currentQuarterHoursNotInOverview.Count() > 0)
+                                {
+                                    // Calculate total cost and add with exisitng total costs
+                                    viewModel.Quarter4_TotalCost += GetHoursTotalCosts(currentQuarterHoursNotInOverview, allWorkTypes, allUsers, getHourCostFromEmployee, orders);
+                                }
+                            }
+                        }
+
+                        // Get Orders Balances, group them by quarter and set
+                        var orderBalances = await _orderBalanceRepository.GetMultiple(x => orderIds.Contains(x.OrderId));
+                        /*if (filterModel != null)
+                        {
+                            if (filterModel.DateFrom != null) orderBalances = orderBalances.Where(x => x.Date >= filterModel.DateFrom.Value);
+                            if (filterModel.DateTill != null) orderBalances = orderBalances.Where(x => x.Date <= filterModel.DateTill.Value);
+                        }*/
+                        if (orderBalances != null && orderBalances.Count() > 0)
+                        {
+                            DateTime startDate = DateTime.Now;
+                            DateTime endDate = DateTime.Now;
+                            //calculate Q1 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q1", year, out startDate, out endDate);
+                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
+                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
+                                {
+                                    viewModel.Quarter1_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
+                                }
+                            }
+                            //calculate Q2 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q2", year, out startDate, out endDate);
+                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
+                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
+                                {
+                                    viewModel.Quarter2_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
+                                }
+                            }
+                            //calculate Q3 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q3", year, out startDate, out endDate);
+                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
+                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
+                                {
+                                    viewModel.Quarter3_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
+                                }
+                            }
+                            //calculate Q4 costs 
+                            {
+                                CommonHelper.SetQuarterDates("Q4", year, out startDate, out endDate);
+                                var currentQuarterSaleBalance = orderBalances.Where(x => x.Date != null && x.Date >= startDate && x.Date <= endDate);
+                                if (currentQuarterSaleBalance != null && currentQuarterSaleBalance.Count() > 0)
+                                {
+                                    viewModel.Quarter4_TotalSaleBalance = currentQuarterSaleBalance.Sum(x => x.Sale ?? 0);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (viewModel.UpdatedBy != null)
+            {
+                var userObj = await _usersRepository.GetById((int)viewModel.UpdatedBy);
+                if (userObj != null)
+                {
+                    viewModel.UpdatedBy_Username = userObj.Name;
+                }
+            }
 
             return viewModel;
         }

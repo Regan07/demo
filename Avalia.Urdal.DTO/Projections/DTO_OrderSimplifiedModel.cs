@@ -89,8 +89,13 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int Entry_Id { get; set; }
         public virtual decimal? Cost { get; set; }
     }
-
-    public class DTO_HourPropertiesForBudgetModel : DTO_IdEntity
+    public class DTO_ProjectPropertiesForBudgetModel : DTO_IdEntity
+    {
+        public int? ProjectLead_Id { get; set; }
+        public int Number { get; set; }
+        public string Name { get; set; }
+    }
+        public class DTO_HourPropertiesForBudgetModel : DTO_IdEntity
     {
         public virtual DateTime? Start_Date { get; set; }
         public virtual int? Order_Id { get; set; }
