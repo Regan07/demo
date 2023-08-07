@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -80,6 +81,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
+        }
+        [HttpPost]
+        [Route("generate_report")]
+        public async Task<IEnumerable<BudgetViewModelWithAndProjectName>> GetReports(BudgetReportFilter filterModel)
+        {
+            return await _budgetServices.GetBudgetReportResult(filterModel);
         }
     }
 }
