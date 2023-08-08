@@ -54,7 +54,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
-            [FromServices] IHostingEnvironment _hostingEnvironment,
+            [FromServices] IWebHostEnvironment _hostingEnvironment,
             [FromServices] ITwentyFourSevenServices twentyFourSevenServices
             //[FromServices] IDBRepository<Customer> customersRepository
 
@@ -365,7 +365,7 @@ namespace Avalia.Urdal.API.Controllers
                     return Unauthorized();
                 }
 
-                IDBRepository<SharePointCredential> _sharePointCredential = new DBRepository<SharePointCredential>(_configuration, dbName);
+                IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
                 IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
                 IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
                 IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
@@ -566,7 +566,7 @@ namespace Avalia.Urdal.API.Controllers
                     return Unauthorized();
                 }
 
-                IDBRepository<SharePointCredential> _sharePointCredential = new DBRepository<SharePointCredential>(_configuration, dbName);
+                IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
                 IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
                 IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
                 IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
@@ -590,7 +590,7 @@ namespace Avalia.Urdal.API.Controllers
                         string scopes = graphAPIConfiguration.Scopes;
                         string url = graphAPIConfiguration.MSTokenCreationUrl;
                         //if it is the own domain then do sharepoint auth
-                        var sharePointCred = await _sharePointCredential.GetSingle(x => x.User_Id == user.Id);
+                        var sharePointCred = await _sharePointCredential.GetSingle(x => x.Username == user.UserName);
                         if (sharePointCred == null)
                         {
                             return Unauthorized();
@@ -921,16 +921,14 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         private async Task MakeSureSharePointCreds(
-            IDBRepository<SharePointCredential> _sharePointCredential,
+            IAdminDBRepository<SharePointCredential> _sharePointCredential,
             User user, string accessToken, string refreshToken, DateTime accessTokenExpiresAt, bool fromPwa)
         {
-            var obj = await _sharePointCredential.GetSingle(x => x.User_Id == user.Id);
+            var obj = await _sharePointCredential.GetSingle(x => x.Username == user.UserName);
             if (obj == null)
             {
                 obj = new SharePointCredential();
-                obj.User_Id = user.Id;
-                obj.Username = string.Empty;
-                obj.Password = string.Empty;
+                obj.Username = user.UserName.ToLower();
                 if (fromPwa)
                 {
                     obj.PWAAccessToken = accessToken;
@@ -949,7 +947,6 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 obj.Username = string.Empty;
-                obj.Password = string.Empty;
                 if (fromPwa)
                 {
                     obj.PWAAccessToken = accessToken;

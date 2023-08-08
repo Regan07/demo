@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Graph;
@@ -20,7 +21,7 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
-        private readonly IDBRepository<SharePointCredential> _sharePointCredentialsRepository;
+        private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly IDBRepository<SharePointSetting> _sharePointSettingRepository;
 
 
@@ -29,7 +30,7 @@ namespace Avalia.Urdal.API.Services
         public SharePointGraphServices(ILoggerManager logger,
             IAuthServices authServices,
             IGraphAPIConfiguration graphAPIConfiguration,
-            IDBRepository<SharePointCredential> sharePointCredentialsRepository,
+            IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository,
             IDBRepository<SharePointSetting> sharePointSettingRepository
             )
         {
@@ -44,7 +45,7 @@ namespace Avalia.Urdal.API.Services
         {
             SharePointInitializeModel initModel = new SharePointInitializeModel();
 
-            var userId = _authServices.GetUserId();
+            var userName = _authServices.GetUserName();
             var isSharePointUser = _authServices.IsSharePointUser();
             var isSharePointUserFromAnotherDomain = _authServices.IsSharePointUserFromAnotherDomain();
 
@@ -63,7 +64,7 @@ namespace Avalia.Urdal.API.Services
 
             if (isSharePointUser && !isSharePointUserFromAnotherDomain)
             {
-                var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => x.User_Id == userId);
+                var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => x.Username == userName);
                 if (currentUserTokenObj != null)
                 {
                     var fromPwaStr = _authServices.GetFromPwa();
