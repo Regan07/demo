@@ -30,6 +30,7 @@ namespace Avalia.Urdal.API.Services
 
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<OfferChecklist> _offerChecklistRepository;
+        private readonly IDBRepository<HseChecklist> _hseChecklistRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<InternalEquipmentChecklist> _internalEquipmentChecklistRepository;
         private readonly IDBRepository<CheckList> _checklistFormsRepository;
@@ -44,6 +45,7 @@ namespace Avalia.Urdal.API.Services
                                         IMapper mapper,
                                         IDBRepository<OrderChecklist> orderChecklistRepository,
                                         IDBRepository<OfferChecklist> offerChecklistRepository,
+                                        IDBRepository<HseChecklist> hseChecklistRepository,
                                         IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
                                         IDBRepository<InternalEquipmentChecklist> internalEquipmentChecklistRepository,
                                         IChecklistApiServices checklistApiServices,
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             _mapper = mapper;
             _orderChecklistRepository = orderChecklistRepository;
             _offerChecklistRepository = offerChecklistRepository;
+            _hseChecklistRepository = hseChecklistRepository;
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _internalEquipmentChecklistRepository = internalEquipmentChecklistRepository;
             _checklistApiServices = checklistApiServices;
@@ -79,9 +82,8 @@ namespace Avalia.Urdal.API.Services
                 bool copied = false;
                 switch (module)
                 {
-                    case 1:
-                        var allOrderChecklists = await _orderChecklistRepository.GetAll();
-                        var orderChecklistsForCopy = allOrderChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                    case (int)ModuleIdConstants.ORDER:
+                        var orderChecklistsForCopy = await _orderChecklistRepository.GetMultiple(x => checklistIds.Contains(x.Id));
                         foreach (var orderChecklist in orderChecklistsForCopy)
                         {
                             var newChecklistObj = await _checklistApiServices.CopyChecklist(orderChecklist.Checklist_Id);
@@ -99,9 +101,8 @@ namespace Avalia.Urdal.API.Services
                         }
                         copied = true;
                         break;
-                    case 3:
-                        var allEquipmentChecklists = await _equipmentChecklistRepository.GetAll();
-                        var equipmentChecklistsForCopy = allEquipmentChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                    case (int)ModuleIdConstants.EQUIPMENT:
+                        var equipmentChecklistsForCopy = await _equipmentChecklistRepository.GetMultiple(x => checklistIds.Contains(x.Id));
                         foreach (var equipmentChecklist in equipmentChecklistsForCopy)
                         {
                             var newChecklistObj = await _checklistApiServices.CopyChecklist(equipmentChecklist.Checklist_Id);
@@ -119,9 +120,8 @@ namespace Avalia.Urdal.API.Services
                         }
                         copied = true;
                         break;
-                    case 4:
-                        var allOfferChecklists = await _offerChecklistRepository.GetAll();
-                        var offerChecklistsForCopy = allOfferChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                    case (int)ModuleIdConstants.OFFER:
+                        var offerChecklistsForCopy = await _offerChecklistRepository.GetMultiple(x => checklistIds.Contains(x.Id));
                         foreach (var offerChecklist in offerChecklistsForCopy)
                         {
                             var newChecklistObj = await _checklistApiServices.CopyChecklist(offerChecklist.Checklist_Id);
@@ -139,9 +139,27 @@ namespace Avalia.Urdal.API.Services
                         }
                         copied = true;
                         break;
-                    case 15:
-                        var allInternalEquipmentChecklists = await _internalEquipmentChecklistRepository.GetAll();
-                        var internalEquipmentChecklistsForCopy = allInternalEquipmentChecklists.Where(x => checklistIds.Contains(x.Id)).ToList();
+                    case (int)ModuleIdConstants.HSE:
+                        var hseChecklistsForCopy = await _hseChecklistRepository.GetMultiple(x => checklistIds.Contains(x.Id));
+                        foreach (var hseChecklist in hseChecklistsForCopy)
+                        {
+                            var newChecklistObj = await _checklistApiServices.CopyChecklist(hseChecklist.Checklist_Id);
+                            if (newChecklistObj != null)
+                            {
+                                hseChecklist.Id = 0;
+                                hseChecklist.Checklist_Id = newChecklistObj._id;
+                                hseChecklist.Status = null;
+                                hseChecklist.Created_On = DateTime.Now;
+                                hseChecklist.Created_By = UserId;
+                                hseChecklist.Updated_On = DateTime.Now;
+                                hseChecklist.Updated_By = UserId;
+                                await _hseChecklistRepository.Add(hseChecklist);
+                            }
+                        }
+                        copied = true;
+                        break;
+                    case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
+                        var internalEquipmentChecklistsForCopy = await _internalEquipmentChecklistRepository.GetMultiple(x => checklistIds.Contains(x.Id));
                         foreach (var internalEquipmentChecklist in internalEquipmentChecklistsForCopy)
                         {
                             var newChecklistObj = await _checklistApiServices.CopyChecklist(internalEquipmentChecklist.Checklist_Id);
