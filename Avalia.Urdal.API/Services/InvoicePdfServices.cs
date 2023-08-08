@@ -228,7 +228,7 @@ namespace Avalia.Urdal.API.Services
 
 
         #region INVOICE_HTML_GENERATION_LOGIC
-        private async Task<string> generateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null , bool isReminderInvoice = false)
+        private async Task<string> generateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null, bool isReminderInvoice = false)
         {
             Invoice invoiceObj = null;
             IEnumerable<InvoiceItem> listOfInvoiceItems = null;
@@ -251,7 +251,7 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _orderRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemInfomation == null) systemInfomation = new SystemConfiguration();
-            
+
             var allTranslations = await _translationRepository.GetAll();
 
             var orderEquipments = new List<EquipmentData>();
@@ -279,7 +279,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            
+
             if (orderEquipments != null && orderEquipments.Count > 0)
             {
                 var listOfMachineNames = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Machine)).Select(x => x.Equipment_Machine).ToList();
@@ -1032,13 +1032,37 @@ namespace Avalia.Urdal.API.Services
                     .hide-element { display: none !important; }
                     .text-uppercase { text-transform: uppercase; }
                     .reminder-section-bottom-space { margin-bottom: 12px }
+                    /* Invoice PDF fit to envelop #19484*/  
+                    .customer-address {
+                        position: absolute;
+                        top: 38mm; /* Position from top */
+                        left: 15mm; /* Position from left */
+                        width: 82mm;
+                        height: 27mm;
+                        padding: 5px;
+                    }
+                    .customer-address h2 {
+                        margin: 0;
+                    }
+                    .customer-address p {
+                        margin: 5px 0;
+                    }
+                    .invoice_details_section {
+                        position: absolute;
+                        top: 38mm;
+                        left: 115mm;
+                        padding: 5px;
+                    }
+                    .other_sections {
+                        position: absolute;
+                    }
                     </style>
                   </head>
                   <body>
                   <div class='container-fluid'>
                     <div class='row'>
                       <div class='col-xs-6'>
-                        <div class='col-xs-12'>
+                        <div class='col-xs-12 customer-address'>
                           <br>
                           <div class='col-xs-12'>
                             <h4>" + payload.CustomerObjData.Name + @"</h4>
@@ -1055,7 +1079,7 @@ namespace Avalia.Urdal.API.Services
                           <div class='clearfix'></div>
                         </div>
                       </div>
-                      <div class='col-xs-6'>
+                      <div class='col-xs-6 invoice_details_section' id='invoice_section'>
                         <div class='row'><br></div>
                         <div class='col-xs-5'>
                             " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
@@ -1143,6 +1167,8 @@ namespace Avalia.Urdal.API.Services
                         </div>
                         <div class='clearfix'></div>
                       </div>
+                    </div>
+                    <div class='row other_sections' id='other_sections'>
                       <div class='" + (payload.IsReminderInvoice ? "col-xs-12 padding-top reminder-section-bottom-space" : "hide-element") + @"'>
                         <h5 class='text-uppercase'><strong>BETALINGSPÅMINNELSE</strong></h5>
                         <p>
@@ -1198,6 +1224,13 @@ namespace Avalia.Urdal.API.Services
                     </div>
                     </div>
                   </div>
+                    <script>
+                        var invoiceSection = document.getElementById('invoice_section')
+                        var otherSections = document.getElementById('other_sections')
+                        if (otherSections) {
+                          otherSections.style.top = (invoiceSection.clientHeight / 2) + 65 + 'px';
+                        }
+                    </script>
                 </body>
                 </html>";
                 return content;
@@ -1243,7 +1276,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 propVal = decimal.ToDouble((decimal)propertyValue);
                             }
-                            
+
                             getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
                         }
                         else if (head.Value == "Vat")
@@ -1265,7 +1298,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 propVal = (string)propertyValue;
                             }
-                            
+
                             getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
                         }
                     }
@@ -1534,8 +1567,8 @@ namespace Avalia.Urdal.API.Services
                                     <th class='text-right'>" + translation.mva + @"</th>
                                   </tr>
                                 </thead>
-                                <tbody>" 
-                                + vatContent 
+                                <tbody>"
+                                + vatContent
                             + @"</tbody>
                               </table>
                             </div>
