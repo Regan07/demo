@@ -149,7 +149,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
-            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortcolumn", paginationRequest.sortBy ?? "productnumber");
 
             parameters.Add("@sortOrder", sortOrder);
 
