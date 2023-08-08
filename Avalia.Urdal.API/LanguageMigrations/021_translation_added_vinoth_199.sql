@@ -1850,3 +1850,26 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'budget', N'quarter4', N'Quarter4', N'Quarter4', N'Quarter4', N'Quarter4')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'productNotFoundCreateNew')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'productNotFoundCreateNew', N'Product not found! Add new product', N'Product not found! Add new product', N'Product not found! Add new product', N'Product not found! Add new product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'productNotFoundCreateNew')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'productNotFoundCreateNew', N'Product not found! Add new product', N'Product not found! Add new product', N'Product not found! Add new product', N'Product not found! Add new product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'searchForProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'searchForProduct', N'Search for product', N'Search for product', N'Search for product', N'Search for product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'productWithSameNumberExists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'productWithSameNumberExists',
+    N'A product with the same number already exists. It will be set automatically.',
+    N'A product with the same number already exists. It will be set automatically.',
+    N'A product with the same number already exists. It will be set automatically.',
+    N'A product with the same number already exists. It will be set automatically.')
+END;
