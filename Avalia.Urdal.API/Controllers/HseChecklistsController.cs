@@ -64,12 +64,12 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_checklists")]
-        public async Task<ActionResult<List<OfferChecklistViewModel>>> GetOfferAndEquipmentChecklists(
+        public async Task<ActionResult<List<EquipmentChecklistViewModel>>> GetOfferAndEquipmentChecklists(
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IDBRepository<Event> eventsRepository)
         {
-            List<OfferChecklistViewModel> checklists = new List<OfferChecklistViewModel>();
+            List<EquipmentChecklistViewModel> checklists = new List<EquipmentChecklistViewModel>();
             var checklistTemplates = await checklistTemplatesRepository.GetAll();
             var hseChecklists = await _dBRepository.GetAll();
             var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Controllers
 
             foreach (var item in hseChecklists)
             {
-                OfferChecklistViewModel checklist = new OfferChecklistViewModel();
+                EquipmentChecklistViewModel checklist = new EquipmentChecklistViewModel();
                 checklist.ChecklistModule = (int)ModuleIdConstants.HSE;
                 checklist.Checklist_Id = item.Checklist_Id;
                 checklist.Form_Id = item.Form_Id;
