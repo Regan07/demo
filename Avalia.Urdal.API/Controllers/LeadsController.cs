@@ -344,46 +344,21 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (bulkUpdate != null && bulkUpdate.RecordIds.Count() > 0)
             {
-                if (bulkUpdate.ResponsibleId != 0)
+                var updateableRecords = await _commonManipulations.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
+                if (updateableRecords != null && updateableRecords.Count() > 0)
                 {
-                    // Update responsible
-                    var updateableRecords = await _commonManipulations.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
-                    if (updateableRecords != null && updateableRecords.Count() > 0)
+                    var userId = _authServices.GetUserId();
+                    if (bulkUpdate.ResponsibleId != 0 || bulkUpdate.StatusId != 0)
                     {
                         foreach (var model in updateableRecords)
                         {
                             var oldObj = CommonHelper.Clone(model);
-                            model.Responsible = bulkUpdate.ResponsibleId;
-                            model.UpdatedBy = _authServices.GetUserId();
+                            if (bulkUpdate.ResponsibleId != 0) model.Responsible = bulkUpdate.ResponsibleId;
+                            if (bulkUpdate.StatusId != 0) model.Status = bulkUpdate.StatusId;
+                            model.UpdatedBy = userId;
                             model.UpdatedOn = DateTime.Now;
-                            //var param = new Dictionary<string, object>();
-                            //param.Add(nameof(Lead.Responsible).ToString(), bulkUpdate.ResponsibleId);
-                            //param.Add(nameof(Lead.UpdatedOn).ToString(), DateTime.Now);
-                            //param.Add(nameof(Lead.UpdatedBy).ToString(), _authServices.GetUserId());
                             var newObj = await _commonManipulations.Update(model);
-                            
-                            await addHistoryAsync(newObj, oldObj);
-                        }
-                    }
-                }
-                if (bulkUpdate.StatusId != 0)
-                {
-                    // Update Status
-                    var updateableRecords = await _commonManipulations.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
-                    if (updateableRecords != null && updateableRecords.Count() > 0)
-                    {
-                        foreach (var model in updateableRecords)
-                        {
-                            var oldObj = CommonHelper.Clone(model);
-                            model.Status = bulkUpdate.StatusId;
-                            model.UpdatedBy = _authServices.GetUserId();
-                            model.UpdatedOn = DateTime.Now;
-                            //var param = new Dictionary<string, object>();
-                            //param.Add(nameof(Lead.Status).ToString(), bulkUpdate.StatusId);
-                            //param.Add(nameof(Lead.UpdatedOn).ToString(), DateTime.Now);
-                            //param.Add(nameof(Lead.UpdatedBy).ToString(), _authServices.GetUserId());
-                            var newObj = await _commonManipulations.Update(model);
-                            
+
                             await addHistoryAsync(newObj, oldObj);
                         }
                     }
