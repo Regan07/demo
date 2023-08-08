@@ -290,11 +290,8 @@ namespace Avalia.Urdal.API.Controllers
          CustomerPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
-            string sortOrder = "ASC";//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = "DESC";
-            }
+
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
 
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;

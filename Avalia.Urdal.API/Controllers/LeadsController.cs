@@ -270,17 +270,13 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<LeadPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            AppointmentPaginationRequest paginationRequest)
+            LeadPaginationRequest paginationRequest)
         {
             int start = 0;
             int length = 10;
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
 
             start = paginationRequest.page;
             length = paginationRequest.rowsPerPage;
@@ -291,47 +287,40 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             DynamicParameters parameters = new DynamicParameters();
-            string responsible = string.Empty;
-            if (paginationRequest.OrderIds != null && paginationRequest.OrderIds.Count > 0)
-            {
-                responsible = string.Join(",", paginationRequest.OrderIds);
-            }
-
             parameters.Add("@search", searchTerm);
 
-            string status = string.Empty;
+
+            var statusIds = string.Empty;
             if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Count > 0)
             {
-                status = string.Join(",", paginationRequest.StatusIds.Select(x => x.ToString()));
+                statusIds = JsonConvert.SerializeObject(paginationRequest.StatusIds);
             }
-            parameters.Add("@statusIds", status);
+            parameters.Add("@statusIds", statusIds);
+
+            var responsibleIds = string.Empty;
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
+            {
+                responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
+            }
+            parameters.Add("@responsibleIds", responsibleIds);
+
 
             parameters.Add("@appointmentFrom", paginationRequest.AppointmentFrom);
             parameters.Add("@appointmentTill", paginationRequest.AppointmentTill);
 
             PaginationResponse<LeadPaginationModel> leadPaginationResult = new PaginationResponse<LeadPaginationModel>();
 
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1; // for safety
-            }
+            if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
+            
+            if (offset < 0) offset = 0;
 
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
             leadPaginationResult.items = await dBProcedureRepository.PaginateLeads(parameters);
             leadPaginationResult.total = leadPaginationResult.items != null && leadPaginationResult.items.Count() > 0 ? (int)leadPaginationResult.items.FirstOrDefault().Total : 0;
 

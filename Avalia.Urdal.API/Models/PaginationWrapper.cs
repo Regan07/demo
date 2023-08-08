@@ -208,6 +208,14 @@ namespace Avalia.Urdal.API.Models
         public List<int> Status { get; set; }
     }
 
+    public class LeadPaginationRequest : PaginationRequest
+    {
+        public List<int> ResponsibleIds { get; set; }
+        public List<int> StatusIds { get; set; }
+        public DateTime? AppointmentFrom { get; set; }
+        public DateTime? AppointmentTill { get; set; }
+    }
+
     public class AppointmentPaginationRequest : PaginationRequest
     {
         public List<int> OrderIds { get; set; }
@@ -215,8 +223,6 @@ namespace Avalia.Urdal.API.Models
         public List<int> StatusIds { get; set; }
         public List<int> LeadIds { get; set; }
         public List<int> CustomerIds { get; set; }
-        public DateTime? AppointmentFrom { get; set; }
-        public DateTime? AppointmentTill { get; set; }
     }
 
     public class LeadNotePaginationRequest : PaginationRequest
