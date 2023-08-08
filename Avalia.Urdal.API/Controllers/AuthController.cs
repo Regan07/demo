@@ -37,14 +37,17 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly ISecondarySharePointGraphServices _sharePointGraphServices;
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
 
         public AuthController(IConfiguration configuration,
             ISecondarySharePointGraphServices sharePointGraphServices,
-            IAdminDBRepository<SystemUser> systemUsersRepository)
+            IAdminDBRepository<SystemUser> systemUsersRepository,
+            IAdminDBRepository<Tenant> tenantsRepository)
         {
             _configuration = configuration;
             _sharePointGraphServices = sharePointGraphServices;
             _systemUsersRepository = systemUsersRepository;
+            _tenantsRepository = tenantsRepository;
         }
 
         // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -122,7 +125,6 @@ namespace Avalia.Urdal.API.Controllers
         [AllowAnonymous]
         [HttpPost]
         public async Task<ActionResult> Post(
-            [FromServices] IAdminDBRepository<Tenant> adminDBRepository,
             [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
             LoginModel login)
@@ -151,32 +153,20 @@ namespace Avalia.Urdal.API.Controllers
                     if (systemUser != null && !string.IsNullOrEmpty(systemUser.Tenants))
                     {
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
-                        string customerDomain = login.CustomerDomain ?? String.Empty;//login.CustomerDomain must be the customer subdomain 
-                        if (!string.IsNullOrEmpty(customerDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
+                        string customerSubDomain = login.CustomerDomain ?? String.Empty;//login.CustomerDomain must be the customer subdomain 
+                        if (!string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)//if the customer domain was passed, make sure he has access
                         {
-                            if (!listOfDomains.Contains(customerDomain, StringComparer.OrdinalIgnoreCase))
+                            if (!listOfDomains.Contains(customerSubDomain, StringComparer.OrdinalIgnoreCase))
                             {
                                 return Unauthorized();
                             }
                         }
-                        if (string.IsNullOrEmpty(customerDomain) && listOfDomains != null && listOfDomains.Count > 0)
+                        if (string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)
                         {
                             string ownDomain = systemUser.UserName.Split("@")[1];
-
-                            //need to get all tenants with same domain and get the subdomain
-                            var tenantsWithSameCustomerDomain = await adminDBRepository.GetMultiple(x => x.CustomerDomain.ToLower() == ownDomain.ToLower());
-                            var subDomains = tenantsWithSameCustomerDomain.Select(x => x.CustomerSubDomain).ToList();
-
-                            foreach (var item in subDomains)
-                            {
-                                if (listOfDomains.Contains(item, StringComparer.OrdinalIgnoreCase))
-                                {
-                                    customerDomain = item;
-                                    break;
-                                }
-                            }
+                            customerSubDomain = await getCorrectSubDomainOfTenant(ownDomain, listOfDomains);
                         }
-                        var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
+                        var tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                         if (tenant == null)
                         {
                             throw new Exception("No tenant found!");
@@ -268,7 +258,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         throw new Exception($"Domain '{customerDomain}' is not allowed, please use your organization's domain.");
                     }
-
+                    string customerSubDomain = string.Empty;
                     systemUser = await _systemUsersRepository.GetSingle(x => x.UserName != null && x.UserName.ToLower().Trim() == sp_user.UserPrincipalName.ToLower().Trim());
                     if (systemUser != null)
                     {
@@ -276,15 +266,11 @@ namespace Avalia.Urdal.API.Controllers
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                         if (listOfDomains != null && listOfDomains.Count > 0)
                         {
-                            customerDomain = listOfDomains.FirstOrDefault(x => x.ToLower() == customerDomain.ToLower());
-                            if (string.IsNullOrEmpty(customerDomain))
-                            {
-                                customerDomain = listOfDomains.FirstOrDefault();
-                            }
+                            customerSubDomain = await getCorrectSubDomainOfTenant(customerDomain, listOfDomains);
                         }
                     }
 
-                    var tenant = await adminDBRepository.GetSingle(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
+                    var tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                     if (tenant == null)
                     {
                         throw new Exception("No tenant found!");
@@ -293,6 +279,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     dbName = tenant.DBName;
                     domain = tenant.Domain;
+
+                    customerDomain = tenant.CustomerDomain;//Assign this because we are doing a validation below with originalDomain
 
                     //if the tenant is not using sharepoint set sharepointconfigdone flag to true so that they will not get redirected to the sharepoint setting page after login
                     if (tenant.NotUsingSharePoint != null && (bool)tenant.NotUsingSharePoint)
@@ -305,7 +293,6 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (originalDomain.ToLower() == customerDomain.ToLower())
                     {
-
                         //check for same site if only the 
                         var sharePointSetting = await sharePointSettingRepository.GetSingle(x => x.Id != 0);
                         if (sharePointSetting != null && !string.IsNullOrEmpty(sharePointSetting.BaseUrl))
@@ -402,24 +389,12 @@ namespace Avalia.Urdal.API.Controllers
                     await MakeSureSharePointCreds(_sharePointCredential, user, authResult.AccessToken, authResult.RefreshToken, expiresIn, login.FromPwa);
                 }
                 string roleid = string.Empty;
-                //if (user.Role_Id != null && (user.IsAdmin == null || user.IsAdmin == false))
-                //{
-                //    roleid = Convert.ToInt32(user.Role_Id).ToString();
-                //    if (user.Role_Id == 1)
-                //    {
-                //        user.IsAdmin = true;
-                //    }
-                //    else
-                //    {
-                //        user.IsAdmin = false;
-                //    }
-                //}
 
                 //get all available domains for the user
                 Dictionary<string, string> availableTenants = new Dictionary<string, string>();
                 if (listOfDomains != null && listOfDomains.Count > 0)
                 {
-                    var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerDomain, StringComparer.OrdinalIgnoreCase));
+                    var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase));
                     foreach (var tenant in tenants)
                     {
                         availableTenants.Add(tenant.Domain, tenant.Name);
@@ -586,7 +561,7 @@ namespace Avalia.Urdal.API.Controllers
                     return Unauthorized();
                 }
 
-                if (!listOfDomains.Contains(tenant.CustomerDomain, StringComparer.OrdinalIgnoreCase))
+                if (!listOfDomains.Contains(tenant.CustomerSubDomain, StringComparer.OrdinalIgnoreCase))
                 {
                     return Unauthorized();
                 }
@@ -601,7 +576,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (systemUser.IsSharePointUser != null && (bool)systemUser.IsSharePointUser)
                 {
                     string ownDomain = systemUser.UserName.Split("@")[1];
-                    if (ownDomain.ToLower() == tenant.CustomerDomain.ToLower())
+                    if (ownDomain.ToLower() == tenant.CustomerDomain.ToLower())//this condition has to happen against the CustomerDomain
                     {
                         string clientId = graphAPIConfiguration.ClientId;
                         string secretKey = graphAPIConfiguration.SecretKey;
@@ -693,7 +668,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (listOfDomains != null && listOfDomains.Count > 0)
                     {
-                        var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerDomain, StringComparer.OrdinalIgnoreCase));
+                        var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase));
                         foreach (var tenantObj in tenants)
                         {
                             availableTenants.Add(tenantObj.Domain, tenantObj.Name);
@@ -907,8 +882,10 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> getCorrectSubDomainOfTenant(string customerDomain, List<string> listOfDomains)
         {
             string customerSubDomain = string.Empty;
+
             //need to get all tenants with same domain and get the subdomain
-            var tenantsWithSameCustomerDomain = await adminDBRepository.GetMultiple(x => x.CustomerDomain.ToLower() == ownDomain.ToLower());
+            var tenantsWithSameCustomerDomain = await _tenantsRepository.GetMultiple(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
+
             var subDomains = tenantsWithSameCustomerDomain.Select(x => x.CustomerSubDomain).ToList();
 
             foreach (var item in subDomains)
@@ -919,7 +896,11 @@ namespace Avalia.Urdal.API.Controllers
                     break;
                 }
             }
-            return null;
+            if(string.IsNullOrEmpty(customerSubDomain))
+            {
+                customerSubDomain = listOfDomains.FirstOrDefault();
+            }
+            return customerSubDomain;
         }
 
         private async Task<SystemUser> makeSureSystemUserForNewSharePointUser(User user, string customerDomain)
