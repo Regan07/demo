@@ -64,7 +64,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_checklists")]
-        public async Task<ActionResult<List<EquipmentChecklistViewModel>>> GetOfferAndEquipmentChecklists(
+        public async Task<ActionResult<List<EquipmentChecklistViewModel>>> GetChecklists(
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<CheckList> checklistTemplatesRepository,
             [FromServices] IDBRepository<Event> eventsRepository)
