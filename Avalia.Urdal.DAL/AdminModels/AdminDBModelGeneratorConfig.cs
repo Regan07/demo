@@ -56,6 +56,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string CustomerDomain { get; set; }
+        public virtual string CustomerSubDomain { get; set; }
         public virtual string Name { get; set; }
         public virtual string Domain { get; set; }
         public virtual string DBName { get; set; }

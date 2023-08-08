@@ -43,11 +43,11 @@ namespace Avalia.Urdal.API.Services
             var tenant = _mapper.Map<Tenant>(model);
             //construct the dbname
             string dbNamePrefix = _configuration["DBNamePrefix"];
-            var dbName = $"{dbNamePrefix}{tenant.CustomerDomain}_{tenant.Name}";
+            var dbName = $"{dbNamePrefix}{tenant.CustomerSubDomain}_{tenant.Name}";
             dbName = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(dbName);
             dbName = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(dbName);
 
-            var domain = tenant.CustomerDomain;
+            var domain = tenant.CustomerSubDomain;
             domain = CommonHelper.ReplaceAllSpecialCharsWithUnderscore(domain);
             domain = CommonHelper.ReplaceAllWhiteSpacesWithUnderscore(domain);
 
@@ -56,7 +56,7 @@ namespace Avalia.Urdal.API.Services
 
             var existingTenants = await _tenantsRepository.GetAll();
 
-            if (existingTenants.Any(x => x.CustomerDomain.ToLower() == tenant.CustomerDomain.ToLower()))
+            if (existingTenants.Any(x => x.CustomerSubDomain.ToLower() == tenant.CustomerSubDomain.ToLower()))
             {
                 throw new Exception("Tenant with same domain exist!");
             }
