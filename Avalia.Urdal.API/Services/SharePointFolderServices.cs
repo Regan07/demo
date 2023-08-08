@@ -1200,22 +1200,6 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
-        private async Task<string> getOfferBaseFolder()
-        {
-            var setting = await getSharepointSetting();
-
-            if (string.IsNullOrEmpty(setting.Offers_Base_Folder_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(null, _sharePointFolderNames.OfferFolder);
-                if (sPFolder != null)
-                {
-                    setting.Offers_Base_Folder_Id = sPFolder.Id;
-                    await _sharePointSettingRepository.Update(setting);
-                }
-            }
-            return setting.Offers_Base_Folder_Id;
-        }
-
         private async Task<string> getHseBaseFolder()
         {
             var setting = await getSharepointSetting();
