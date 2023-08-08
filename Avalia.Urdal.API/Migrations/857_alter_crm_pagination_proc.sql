@@ -33,7 +33,7 @@ BEGIN
     '
     -- QUERY TO RETURN RECORDS
     SET @SqlQuery = '
-    SELECT *
+    SELECT *,
 		(SELECT ISNULL(SUM(Total_Sum), 0) FROM  [Invoice] 
                         WHERE 
 							[Invoice].Customer_Id = CustomersWithRowNumbers_2.Id
@@ -41,8 +41,8 @@ BEGIN
 		(SELECT ISNULL(SUM(Total_Sum), 0) FROM  [Invoice] 
                         WHERE 
 							[Invoice].Customer_Id = CustomersWithRowNumbers_2.Id
-		                    AND YEAR([Invoice].CreatedOn) = (Year(GETDATE()) - 1) ) As TotalSaleLastYear
-        FROM  ( SELECT *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM (
+		                    AND YEAR([Invoice].CreatedOn) = (Year(GETDATE()) - 1)) As TotalSaleLastYear
+        FROM  (SELECT *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM (
         SELECT  Customer.*,
         U.Name as ResponsibleName,
 		DATEADD(MONTH, Customer.IntervalVisit, IIF(lad.StartDate is null, GETDATE(), lad.StartDate)) as NextVisitDate
