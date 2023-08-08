@@ -103,6 +103,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<InternalEquipmentChecklist>, DBRepository<InternalEquipmentChecklist>>();
             services.AddScoped<IPDOData<InternalEquipmentChecklist>, PDOData<InternalEquipmentChecklist>>();
 
+            services.AddScoped<IDBRepository<HseChecklist>, DBRepository<HseChecklist>>();
+            services.AddScoped<IPDOData<HseChecklist>, PDOData<HseChecklist>>();
+
             services.AddScoped<IDBRepository<Contact>, DBRepository<Contact>>();
             services.AddScoped<IPDOData<Contact>, PDOData<Contact>>();
 
