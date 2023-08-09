@@ -1873,3 +1873,24 @@ BEGIN
     N'A product with the same number already exists. It will be set automatically.',
     N'A product with the same number already exists. It will be set automatically.')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'columnsLg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'columnsLg', N'Columns lg', N'Columns lg', N'Columns lg', N'Columns lg')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'columnsMd')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'columnsMd', N'Columns md', N'Columns md', N'Columns md', N'Columns md')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'columnsSm')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'columnsSm', N'Columns sm', N'Columns sm', N'Columns sm', N'Columns sm')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'columnsXs')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'columnsXs', N'Columns xs', N'Columns xs', N'Columns xs', N'Columns xs')
+END;
