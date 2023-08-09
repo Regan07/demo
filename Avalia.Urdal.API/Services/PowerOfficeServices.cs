@@ -1227,9 +1227,9 @@ namespace Avalia.Urdal.API.Services
                 invoiceItem.Amount = roundValue;// Price Changed into Base_Price
                 invoiceItem.Quantity = 1;
                 invoiceItem.DiscountPercent = 0;
-                long accountCode = 7740;
+                long standardRoundingAccountCode = 7740;
 
-                invoiceItem.AccountCode = accountCode;//
+                invoiceItem.AccountCode = _powerOfficeConfiguration.RoundingAccountCode ?? standardRoundingAccountCode;//
                 lines.Add(invoiceItem);
             }
 
