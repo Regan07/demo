@@ -290,11 +290,8 @@ namespace Avalia.Urdal.API.Controllers
          CustomerPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
-            string sortOrder = "ASC";//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = "DESC";
-            }
+
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
 
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
@@ -442,6 +439,30 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
+        [HttpPost]
+        [Route("bulk_update")]
+        public async Task<ActionResult<bool>> BulkUpdate(BulkUpdateOnProperty bulkUpdate)
+        {
+            if (bulkUpdate != null && bulkUpdate.RecordIds.Count() > 0 && !string.IsNullOrEmpty(bulkUpdate.PropertyKey))
+            {
+                var updateableRecords = await _dBRepository.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
+                if (updateableRecords != null && updateableRecords.Count() > 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    foreach (var model in updateableRecords)
+                    {
+                        var oldObj = CommonHelper.Clone(model);
+                        if (bulkUpdate.PropertyKey == "ResponsibleId".ToLower()) model.ResponsibleId = bulkUpdate.PropertyIntValue;
+
+                        var newObj = await _dBRepository.Update(model);
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
         private async Task<bool> canDeleteCustomer(Customer customer)
         {
             /* Can be replaced with this SP query 
