@@ -229,6 +229,12 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var appointment in allAppointments)
                 {
                     List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+                    if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+                    {
+                        var user = allUsers.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
+                        if (user != null) employees.Add(user);
+                    }
+
                     if (!string.IsNullOrEmpty(appointment.Responsible))
                     {
                         var responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
@@ -241,14 +247,18 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
-                        Lead leadObj = leads.FirstOrDefault(x => x.Id == appointment.LeadId);
-                        DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == appointment.CustomerId);
+                        int leadId = appointment.LeadId != null && appointment.LeadId != 0 ? (int)appointment.LeadId : 0;
+                        Lead leadObj = leads.FirstOrDefault(x => x.Id == leadId);
+
+                        int customerId = appointment.CustomerId != null && appointment.CustomerId != 0 ? (int)appointment.CustomerId : 0;
+                        DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == customerId);
 
                         foreach (var user in employees)
                         {
                             AppointmentView appointmentView = new AppointmentView();
                             appointmentView = _mapper.Map<AppointmentView>(appointment);
                             appointmentView.EmployeeColor = user.Color;
+                            appointmentView.EmployeeId = user.Id;
                             appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
                             appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
                             appointmentViewModels.Add(appointmentView);
