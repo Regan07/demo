@@ -24,14 +24,14 @@
         </script>
 		<style>
 		.header_logo_section {
-            height: 15mm;
+            height: 22mm;
             margin: 0 auto;
             padding: 5px;
 			overflow: hidden;
         }
 		.header_logo {
 			max-width: 100%;
-			max-height: 12.5mm;
+			max-height: 20.5mm;
 		}
 		</style>
     </head>

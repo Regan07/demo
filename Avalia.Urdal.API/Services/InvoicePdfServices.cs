@@ -1035,7 +1035,7 @@ namespace Avalia.Urdal.API.Services
                     /* Invoice PDF fit to envelop #19484*/  
                     .customer-address {
                         position: absolute;
-                        top: 38mm; /* Position from top */
+                        top: 5mm; /* Position from top */
                         left: 15mm; /* Position from left */
                         width: 82mm;
                         height: 27mm;
@@ -1049,7 +1049,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     .invoice_details_section {
                         position: absolute;
-                        top: 38mm;
+                        top: 5mm;
                         left: 115mm;
                         padding: 5px;
                     }
