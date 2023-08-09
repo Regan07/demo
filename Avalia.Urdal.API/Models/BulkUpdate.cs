@@ -14,4 +14,11 @@ namespace Avalia.Urdal.API.Models
         public int ResponsibleId { get; set; }
         public int StatusId { get; set; }
     }
+
+    public class BulkUpdateOnProperty
+    {
+        public List<int> RecordIds { get; set; }
+        public string PropertyKey { get; set; }
+        public int PropertyIntValue { get; set; }
+    }
 }
