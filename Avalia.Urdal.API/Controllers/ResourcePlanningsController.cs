@@ -237,7 +237,15 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (!string.IsNullOrEmpty(appointment.Responsible) && appointment.Responsible != "[]")
                     {
-                        var responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                        var responsibles = new List<int>();
+                        try
+                        {
+                            responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                        }
+                        catch
+                        {
+                            responsibles = new List<int>();
+                        }
                         if (responsibles != null && responsibles.Count > 0)
                         {
                             var users = allUsers.Where(x => responsibles.Contains(x.Id)).ToList();
