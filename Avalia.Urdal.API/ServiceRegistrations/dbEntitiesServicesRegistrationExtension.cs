@@ -49,6 +49,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<VismaBusinessApiConfiguration>, DBRepository<VismaBusinessApiConfiguration>>();
             services.AddScoped<IPDOData<VismaBusinessApiConfiguration>, PDOData<VismaBusinessApiConfiguration>>();
 
+            services.AddScoped<IDBRepository<VismaLakksApiConfiguration>, DBRepository<VismaLakksApiConfiguration>>();
+            services.AddScoped<IPDOData<VismaLakksApiConfiguration>, PDOData<VismaLakksApiConfiguration>>();
+
             services.AddScoped<IDBRepository<DashboardWidget>, DBRepository<DashboardWidget>>();
             services.AddScoped<IPDOData<DashboardWidget>, PDOData<DashboardWidget>>();
 

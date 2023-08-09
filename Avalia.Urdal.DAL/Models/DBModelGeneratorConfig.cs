@@ -3644,6 +3644,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaLakksApiConfiguration table.
+    /// </summary>
+    [Table("VismaLakksApiConfiguration", Schema = "dbo")]
+    public partial class VismaLakksApiConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string API_Key { get; set; }
+        public virtual string API_Url { get; set; }
+        public virtual int? CompanyNo { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ReturnProductionItem table.
     /// </summary>
     [Table("ReturnProductionItem", Schema = "dbo")]
