@@ -77,6 +77,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<Order, DTO_OrderSimplifiedModelForOrderReport>();
             CreateMap<BudgetViewModel, BudgetViewModelWithAndProjectName>();
             CreateMap<BudgetViewModelWithAndProjectName, BudgetViewModel> ();
+            CreateMap<Order, OrderWithExtraProps> ();
         }
     }
 }
