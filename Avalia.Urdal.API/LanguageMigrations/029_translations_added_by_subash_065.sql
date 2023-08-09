@@ -774,6 +774,11 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'duplicatesFound', N'Duplicates found from the Import file!', N'Duplicates found from the Import file!', N'Duplicates found from the Import file!', N'Duplicates found from the Import file!')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'duplicatesFoundFromSystem')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'duplicatesFoundFromSystem', N'Duplicates found from the System!', N'Duplicates found from the System!', N'Duplicates found from the System!', N'Duplicates found from the System!')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'addAppointment')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'addAppointment', N'Add appointment', N'Add appointment', N'Add appointment', N'Add appointment')
@@ -997,4 +1002,39 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'addLead')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'addLead', N'Add lead', N'Add lead', N'Add lead', N'Add lead')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'appointmentFor')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'appointmentFor', N'Appointment for', N'Appointment for', N'Appointment for', N'Appointment for')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'addAsAttendee')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'addAsAttendee', N'Add as attendee', N'Add as attendee', N'Add as attendee', N'Add as attendee')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'attendeesOrResponsible')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'attendeesOrResponsible', N'Attendees/Responsible', N'Attendees/Responsible', N'Attendees/Responsible', N'Attendees/Responsible')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'notifyAboutChanges')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'notifyAboutChanges', N'Notify about reminder & changes', N'Notify about reminder & changes', N'Notify about reminder & changes', N'Notify about reminder & changes')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'bySMS')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'bySMS', N'By SMS', N'By SMS', N'By SMS', N'By SMS')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'byEmail')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'byEmail', N'By Email', N'By Email', N'By Email', N'By Email')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'addForOthers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'addForOthers', N'Add appointment(s) for others', N'Add appointment(s) for others', N'Add appointment(s) for others', N'Add appointment(s) for others')
 END;

@@ -171,8 +171,9 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<List<string>> ImportLeads(string filePath)
+        public async Task<Dictionary<string, List<string>>> ImportLeads(string filePath)
         {
+            Dictionary<string, List<string>> keyValues = new Dictionary<string, List<string>>();
             List<string> duplicatedNames = new List<string>();
 
             var leads = await ExtractDataFromXlsx(filePath);
@@ -186,14 +187,16 @@ namespace Avalia.Urdal.API.Services
             {
                 // items with duplciate names!
                 duplicatedNames.AddRange(duplicatedItem.Select(x => x.Name));
+                keyValues.Add(Constants.LEAD_IMPORT_DUPLICATES_IN_EXCEL, duplicatedNames);
             } else
             {
                 var existingLeads = await _leadRepository.GetAll();
                 var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 var allLeadContacts = await _leadContactRepository.GetAll();
-                await importLeads(leads, existingLeads, allCustomers, allLeadContacts);
+                duplicatedNames = await importLeads(leads, existingLeads, allCustomers, allLeadContacts);
+                keyValues.Add(Constants.LEAD_IMPORT_DUPLICATES_FROM_SYSTEM, duplicatedNames);
             }
-            return duplicatedNames;
+            return keyValues;
         }
 
         private async Task<List<LeadImport>> ExtractDataFromXlsx(string filePath)
@@ -271,8 +274,9 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task importLeads(List<LeadImport> leads, IEnumerable<Lead> existingLeads, IEnumerable<DTO_CustomerSimplifiedModel> allCustomers, IEnumerable<LeadContact> allLeadContacts)
+        private async Task<List<string>> importLeads(List<LeadImport> leads, IEnumerable<Lead> existingLeads, IEnumerable<DTO_CustomerSimplifiedModel> allCustomers, IEnumerable<LeadContact> allLeadContacts)
         {
+            List<string> skippedDuplicates = new List<string>();
             foreach (var item in leads)
             {
                 try
@@ -280,7 +284,11 @@ namespace Avalia.Urdal.API.Services
                     string nameOfTheLead = item.Name.TrimStart();
                     nameOfTheLead = nameOfTheLead.TrimEnd();
                     var isCustomerExists = allCustomers.FirstOrDefault(x => x.Name == nameOfTheLead);
-                    if (isCustomerExists != null) continue;
+                    if (isCustomerExists != null)
+                    {
+                        skippedDuplicates.Add(nameOfTheLead);
+                        continue;
+                    }
 
                     // Check for existing by the ID and as well as by the Name!
                     var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id || x.Name == nameOfTheLead);
@@ -313,13 +321,13 @@ namespace Avalia.Urdal.API.Services
 
                     if (!string.IsNullOrEmpty(item.ContactFirstName))
                     {
-                         var _contact= await _leadContactRepository.GetSingle(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.Email && x.LeadId == existingObj.Id);
+                         var _contact= await _leadContactRepository.GetSingle(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.ContactEmail && x.LeadId == existingObj.Id);
 
                          if (_contact ==null) _contact = new LeadContact();
                          _contact.FirstName = item.ContactFirstName;
                          _contact.LastName = item.ContactLastName;
-                         _contact.Email = item.Email;
-                         _contact.MobilePhone = item.Phone;
+                         _contact.Email = item.ContactEmail;
+                         _contact.MobilePhone = item.ContactPhone;
                          _contact.LeadId = existingObj.Id;
                          _contact.IsMain = true;
 
@@ -348,6 +356,7 @@ namespace Avalia.Urdal.API.Services
                     throw new Exception(ex.Message);
                 }
             }
+            return skippedDuplicates;
         }
     }
 }

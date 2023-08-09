@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Models
         public string CustomerName { get; set; }
         public string LeadName { get; set; }
         public string EmployeeColor { get; set; }
+        public int EmployeeId { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning

@@ -111,9 +111,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<List<string>>> ImportExcel([FromServices] ILeadService leadService)
+        public async Task<ActionResult<Dictionary<string, List<string>>>> ImportExcel([FromServices] ILeadService leadService)
         {
-            List<string> listOfDuplicates = new List<string>();
+            Dictionary<string, List<string>> duplicates = new Dictionary<string, List<string>>();
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
             {
@@ -135,8 +135,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        var duplicates = await leadService.ImportLeads(fullPath);
-                        listOfDuplicates.AddRange(duplicates);
+                        duplicates = await leadService.ImportLeads(fullPath);
                     }
                 }
             }
@@ -144,7 +143,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("Import file is missing!");
             }
-            return listOfDuplicates;
+            return duplicates;
         }
 
         [HttpGet("get_history/{id}")]

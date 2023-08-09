@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
 using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -16,16 +17,22 @@ namespace Avalia.Urdal.API.Services
         private readonly IDefaultMailContentServices _defaultMailContentServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Lead> _leadRepository;
 
         public CalendarServices(ISmsServices smsServices,
             IDefaultMailContentServices defaultMailContentServices,
             ISmtpMailboxServices smtpMailboxServices,
-            IDBRepository<User> userRepository)
+            IDBRepository<User> userRepository,
+            IDBRepository<Customer> customerRepository,
+            IDBRepository<Lead> leadRepository)
         {
             _smsServices = smsServices;
             _defaultMailContentServices = defaultMailContentServices;
             _smtpMailboxServices = smtpMailboxServices;
             _userRepository = userRepository;
+            _customerRepository = customerRepository;
+            _leadRepository = leadRepository;
         }
 
         public async Task<AppointmentNotificationView> GetNotificationOfAppointmentContentAndSend(Appointment appointment, string action)
@@ -82,10 +89,29 @@ namespace Avalia.Urdal.API.Services
             var body = await _defaultMailContentServices.GetBodyContent(mailContentGetModel);
 
             List<string> attendees = new List<string>();
-            if (!string.IsNullOrEmpty(appointment.Email))
+            //if (!string.IsNullOrEmpty(appointment.Email))
+            //{
+            //    attendees.Add(appointment.Email);
+            //}
+
+            // check if customer/lead added as attendees and add them on the list!
+            if (appointment.CustomerId != null && appointment.CustomerId > 0 && appointment.AddAsAttendee)
             {
-                attendees.Add(appointment.Email);
+                var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
+                if (customerObj != null)
+                {
+                    attendees.Add(customerObj.Email);
+                }
             }
+            if (appointment.LeadId != null && appointment.LeadId > 0 && appointment.AddAsAttendee)
+            {
+                var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
+                if (leadObj != null)
+                {
+                    attendees.Add(leadObj.Email);
+                }
+            }
+
             if (!string.IsNullOrEmpty(appointment.Responsible))
             {
                 var responsibleUsers = new List<int>();
@@ -94,7 +120,7 @@ namespace Avalia.Urdal.API.Services
                     responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
                     if (responsibleUsers != null && responsibleUsers.Count > 0)
                     {
-                        var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
+                        var participants = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModelWithUserNameAndEmail>(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
                         foreach (var participant in participants)
                         {
                             attendees.Add(participant.Email);
@@ -121,10 +147,29 @@ namespace Avalia.Urdal.API.Services
         public async Task<AppointmentNotificationView> SmsForAppointment(Appointment appointment, string action)
         {
             List<string> attendees = new List<string>();
-            if (!string.IsNullOrEmpty(appointment.MobileNumber))
+            //if (!string.IsNullOrEmpty(appointment.MobileNumber))
+            //{
+            //    attendees.Add(appointment.MobileNumber);
+            //}
+
+            // check if customer/lead added as attendees and add them on the list!
+            if (appointment.CustomerId != null && appointment.CustomerId > 0 && appointment.AddAsAttendee)
             {
-                attendees.Add(appointment.MobileNumber);
+                var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
+                if (customerObj != null)
+                {
+                    attendees.Add($"{customerObj.Phone_Dialcode} {customerObj.Phone}");
+                }
             }
+            if (appointment.LeadId != null && appointment.LeadId > 0 && appointment.AddAsAttendee)
+            {
+                var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
+                if (leadObj != null)
+                {
+                    attendees.Add($"{leadObj.Phone_Dialcode} {leadObj.Phone}");
+                }
+            }
+
             if (!string.IsNullOrEmpty(appointment.Responsible))
             {
                 var responsibleUsers = new List<int>();
