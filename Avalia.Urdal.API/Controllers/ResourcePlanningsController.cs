@@ -247,8 +247,11 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
 
-                        Lead leadObj = leads.FirstOrDefault(x => x.Id == appointment.LeadId);
-                        DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == appointment.CustomerId);
+                        int leadId = appointment.LeadId != null && appointment.LeadId != 0 ? (int)appointment.LeadId : 0;
+                        Lead leadObj = leads.FirstOrDefault(x => x.Id == leadId);
+
+                        int customerId = appointment.CustomerId != null && appointment.CustomerId != 0 ? (int)appointment.CustomerId : 0;
+                        DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == customerId);
 
                         foreach (var user in employees)
                         {
