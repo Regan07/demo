@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Models
 
     public class OrderConfirmationReportInfo
     {
-        public Order Order { get; set; }
+        public OrderWithExtraProps Order { get; set; }
         public Customer Customer { get; set; }
         public Contact Contact { get; set; }
         public CustomerAddress Customer_Address { get; set; }
@@ -32,5 +32,10 @@ namespace Avalia.Urdal.API.Models
     public class OrderRentalEquipmentView : OrderRentalEquipment
     {
         public string EquipmentName { get; set; }
+    }
+    public class OrderWithExtraProps : Order
+    {
+        public string Category_Name { get; set; }
+        public string Type_Name { get; set; }
     }
 }
