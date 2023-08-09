@@ -979,6 +979,18 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //Get the rounding value
+            var getInvoice = await _dBProcedureRepository.GetInvoiceEHFResult(dynamicParameters);
+
+            decimal sumExVat = (decimal)getInvoice.GetInvoiceSumExVat;
+            sumExVat = Math.Round(sumExVat, 2, MidpointRounding.AwayFromZero);
+            decimal sumMva = getInvoice.GetInvoiceMVA.Value;
+            sumMva = Math.Round(sumMva, 2, MidpointRounding.AwayFromZero);
+            var getTotalAmount = Math.Round(sumExVat + sumMva, 2, MidpointRounding.AwayFromZero);
+
+            decimal totalSumRoundedValue = Math.Round(getTotalAmount, MidpointRounding.AwayFromZero);
+            decimal roundValue = Math.Round(totalSumRoundedValue - getTotalAmount, 2, MidpointRounding.AwayFromZero);
+
             OutgoingInvoiceVoucher outgoingInvoice = new OutgoingInvoiceVoucher();
             int customerNumber = 0;
 
@@ -1206,6 +1218,21 @@ namespace Avalia.Urdal.API.Services
                     lines.Add(invoiceItem);
                 }
             }
+
+            //Need to add the rounding line as well
+            if(roundValue != 0)
+            {
+                OutgoingInvoiceVoucherLine invoiceItem = new OutgoingInvoiceVoucherLine();
+                invoiceItem.UnitCostPrice = roundValue;
+                invoiceItem.Amount = roundValue;// Price Changed into Base_Price
+                invoiceItem.Quantity = 1;
+                invoiceItem.DiscountPercent = 0;
+                long accountCode = 7740;
+
+                invoiceItem.AccountCode = accountCode;//
+                lines.Add(invoiceItem);
+            }
+
             outgoingInvoice.Lines = lines;
             var invoicenNew = api.Voucher.OutgoingInvoice.Save(outgoingInvoice);
 
