@@ -356,5 +356,9 @@ namespace Avalia.Urdal.API.Models
         public const int INVOICE_PDF_TEMPLATE_URDAL = 2;
         public const int INVOICE_PDF_TEMPLATE_TRUCKTECH = 3;
         public const int INVOICE_PDF_TEMPLATE_DF_RENTAL = 4;
+
+        // Lead excel import
+        public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
+        public const string LEAD_IMPORT_DUPLICATES_FROM_SYSTEM = "duplicates_from_system";
     }
 }
