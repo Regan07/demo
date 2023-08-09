@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
@@ -38,6 +39,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderBuilding> _orderBuildingRepository;
         private readonly IDBRepository<Contact> _contactsRepository;
         private readonly IDBRepository<OrderType> _orderTypesRepository;
+        private readonly IDBRepository<OrderCategory> _orderCategoriesRepository;
         private readonly IDBRepository<CommonSetting> _settingsRepository;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentsRepository;
         private readonly IDBRepository<OrderRentalEquipment> _orderRentalEquipmentsRepository;
@@ -55,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<OrderBuilding> orderBuildingRepository,
             IDBRepository<Contact> contactsRepository,
             IDBRepository<OrderType> orderTypesRepository,
+            IDBRepository<OrderCategory> orderCategoriesRepository,
             IDBRepository<CommonSetting> settingsRepository,
             IDBRepository<OrderEquipment> orderEquipmentsRepository,
             IDBRepository<Equipment> equipmentsRepository,
@@ -73,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderBuildingRepository = orderBuildingRepository;
             _contactsRepository = contactsRepository;
             _orderTypesRepository = orderTypesRepository;
+            _orderCategoriesRepository = orderCategoriesRepository;
             _settingsRepository = settingsRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _equipmentsRepository = equipmentsRepository;
@@ -86,13 +90,14 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_confirmation_report_info/{order_id}")]
-        public async Task<ActionResult<OrderConfirmationReportInfo>> GetConfirmationReportInfo(int order_id)
+        public async Task<ActionResult<OrderConfirmationReportInfo>> GetConfirmationReportInfo(int order_id,
+            [FromServices] IMapper mapper)
         {
             OrderConfirmationReportInfo reportInfo = new OrderConfirmationReportInfo();
             var orderObj = await _ordersRepository.GetById(order_id);
             if (orderObj != null)
             {
-                reportInfo.Order = orderObj;
+                reportInfo.Order = mapper.Map<OrderWithExtraProps>(orderObj);
                 var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
                 if (customerObj != null)
                 {
@@ -180,6 +185,20 @@ namespace Avalia.Urdal.API.Controllers
                 if (contactObj != null)
                 {
                     reportInfo.Contact = contactObj;
+                }
+                
+                // Category
+                var categoryObj = await _orderCategoriesRepository.GetById(orderObj.Category_Id ?? 0);
+                if (categoryObj != null)
+                {
+                    reportInfo.Order.Category_Name = categoryObj.Name;
+                }
+
+                // Type
+                var typeObj = await _orderTypesRepository.GetById(orderObj.Type_Id ?? 0);
+                if (typeObj != null)
+                {
+                    reportInfo.Order.Type_Name= typeObj.Name;
                 }
 
                 //order buildings
