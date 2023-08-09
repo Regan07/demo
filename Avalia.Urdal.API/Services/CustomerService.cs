@@ -75,6 +75,25 @@ namespace Avalia.Urdal.API.Services
 
             await CreateMainAddressAndFacilityAddress(newObj);
 
+            //if the customer is a private customer, create a contact for the customer with same name as mentioned in the task #19528
+            if (newObj.IsPrivateCustomer != null && (bool)newObj.IsPrivateCustomer)
+            {
+                Contact contact = new Contact();
+                contact.Customer_Id = newObj.Id;
+
+                string firstName = string.Empty;
+                string lastName = string.Empty;
+                CommonHelper.GetFirstAndLastNameFromName(newObj.Name, out firstName, out lastName);
+                contact.FirstName = firstName;
+                contact.LastName = lastName;
+                contact.Email = newObj.Email;
+                contact.Phone_Dialcode = newObj.Phone_Dialcode;
+                contact.Telephone = newObj.Phone;
+                contact.MobilePhone = newObj.Phone;
+                contact.IsActive = true;
+                await _contactRepository.Add(contact);
+            }
+
             return await _customerRepository.GetById(newObj.Id);
         }
 
