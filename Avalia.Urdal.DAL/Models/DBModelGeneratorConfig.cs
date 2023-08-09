@@ -770,6 +770,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? VisibleForResourcePlanner { get; set; }
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
 
     }
 
@@ -1724,6 +1725,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductionProductId { get; set; }
         public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
         public virtual bool? Is_Locked { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -2197,6 +2199,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Cordel_Id { get; set; }
         public virtual bool? GetInvoiceCopy { get; set; }
         public string Phone_Dialcode { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -4484,6 +4487,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Boligmappa_Number { get; set; }
         public virtual string Boligmappa_PropertyName { get; set; }
         public virtual string AdminComments { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
