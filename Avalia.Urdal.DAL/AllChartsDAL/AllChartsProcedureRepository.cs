@@ -93,6 +93,11 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
         public List<DashboardSaleModel> GetDashboardSaleData(List<string> Actions)
         {
 
+            if(Actions == null || Actions.Count == 0)
+            {
+                return new List<DashboardSaleModel>();
+            }
+
             string query = "";
 
             List<string> widgetQueries = new List<string>();
