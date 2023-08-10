@@ -322,26 +322,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the SharePointCredential table.
-    /// </summary>
-    [Table("SharePointCredential", Schema = "dbo")]
-    public partial class SharePointCredential
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int User_Id { get; set; }
-        public virtual string Username { get; set; }
-        public virtual string Password { get; set; }
-        public virtual string AccessToken { get; set; }
-        public virtual string PWAAccessToken { get; set; }
-        public virtual string PWARefreshToken { get; set; }
-        public virtual DateTime? AccessTokenExpiresAt { get; set; }
-        public virtual DateTime? PWAAccessTokenExpiresAt { get; set; }
-        public virtual string RefreshToken { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the OrderEearningAndDiscount table.
     /// </summary>
     [Table("OrderEearningAndDiscount", Schema = "dbo")]
