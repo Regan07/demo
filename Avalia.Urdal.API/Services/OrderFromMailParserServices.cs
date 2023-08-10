@@ -238,7 +238,7 @@ namespace Avalia.Urdal.API.Services
                         productObj.Name = pcKasseProduct.Name;
                         productObj.Number = pcKasseProduct.Number;
                         productObj.SalesPrice = pcKasseProduct.SalesPrice;
-                        productObj.VATId = pcKasseProduct.VATId;
+                        //  productObj.VATId = pcKasseProduct.VATId; //#18631 As informed by client, we will not update VAT from PC Kasse
                         productObj.Length = pcKasseProduct.Length;
                         productObj.Width = pcKasseProduct.Width;
 
@@ -278,7 +278,7 @@ namespace Avalia.Urdal.API.Services
                         product.Group_Id = pcKasseProduct.Group_Id;
                         product.Type = Constants.PRODUCT_TYPE_PRODUCT;
                         product.PriceValidFrom = DateTime.Now;
-                        product.VATId = pcKasseProduct.VATId;
+                        product.VATId = 15; //#19525 As informed by Kent, we will Set Vat to 15% always when syncing newly from PCKasse
                         product.Length = pcKasseProduct.Length;
                         product.Width = pcKasseProduct.Width;
                         if (defaultSaleAccount != null)
@@ -502,6 +502,16 @@ namespace Avalia.Urdal.API.Services
                         // Loop throgh the rental products
                         foreach (var line in pcKassesOrderLines)
                         {
+                            int createdBy = 0;
+                            if(!string.IsNullOrEmpty(line.EmployeeEmail))
+                            {
+                                var userObj = allUsers.FirstOrDefault(x => !string.IsNullOrEmpty(x.Email) && x.Email.Trim().ToLower() == line.EmployeeEmail.Trim().ToLower());
+                                if(userObj != null)
+                                {
+                                    createdBy = userObj.Id;
+                                }
+                            }
+                            
                             var orderLineObj = line.OrderProduct;
                             if (orderLineObj != null)
                             {
@@ -509,6 +519,7 @@ namespace Avalia.Urdal.API.Services
                                 if (orderProductObj == null)
                                 {
                                     OrderProduct orderProduct = new OrderProduct();
+                                    orderProduct.UserId = createdBy;
                                     orderProduct.OrderId = addedOrUpdatedOrderId;
                                     orderProduct.PcKasse_Id = orderLineObj.PcKasse_Id;
                                     orderProduct.Cost = (orderLineObj.Cost ?? 0);
@@ -537,6 +548,7 @@ namespace Avalia.Urdal.API.Services
                                 } else
                                 {
                                     OrderProduct orderProduct = orderProductObj;
+                                    orderProduct.UserId = createdBy;
                                     orderProductObj.Cost = (orderLineObj.Cost ?? 0);
                                     orderProductObj.Price = (orderLineObj.Price ?? 0);
                                     orderProductObj.Discount = orderLineObj.Discount;

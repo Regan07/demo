@@ -1675,7 +1675,7 @@ namespace Avalia.Urdal.API.Services
                             //make sure the customer exists
                             string customerGetUrl = tripletexSetting.Api_Url + $"/customer/{customerId}";
                             var tripletexExistCustomer = await getExistTripletexCustomer(authToken, customerGetUrl);
-                            if (tripletexExistCustomer != null)
+                            if (tripletexExistCustomer == null)//if the customer is not found from tripletex then try to sync it
                             {
                                 customerObj.Tripletex_Id = null;
                                 customerObj.Tripletex_Url = null;
