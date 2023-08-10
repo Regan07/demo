@@ -1726,7 +1726,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductionProductId { get; set; }
         public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
         public virtual bool? Is_Locked { get; set; }
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
