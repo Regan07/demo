@@ -451,6 +451,15 @@ namespace Avalia.Urdal.API.Services
                     DisplayName = string.Empty
                 };
 
+                if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+                {
+                    var organizer = await _userRepository.GetSingle(x => x.Id == (int)appointment.AppointmentFor && !string.IsNullOrEmpty(x.Email));
+                    if (organizer != null)
+                    {
+                        outlookEvent.Organizer = new Recipient() { EmailAddress = new EmailAddress { Address = organizer.Email } };
+                    }
+                }
+
                 var attendees = new List<Attendee>();
 
                 if (!string.IsNullOrEmpty(appointment.Responsible))
