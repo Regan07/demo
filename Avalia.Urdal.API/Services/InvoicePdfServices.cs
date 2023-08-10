@@ -1034,34 +1034,19 @@ namespace Avalia.Urdal.API.Services
                     .reminder-section-bottom-space { margin-bottom: 12px }
                     /* Invoice PDF fit to envelop #19484*/  
                     .customer-address {
-                        position: absolute;
-                        top: 5mm; /* Position from top */
-                        left: 15mm; /* Position from left */
                         width: 82mm;
                         height: 27mm;
-                        padding: 5px;
+                        padding-left: 0;
                     }
-                    .customer-address h2 {
-                        margin: 0;
-                    }
-                    .customer-address p {
-                        margin: 5px 0;
-                    }
-                    .invoice_details_section {
-                        position: absolute;
-                        top: 5mm;
-                        left: 115mm;
-                        padding: 5px;
-                    }
-                    .other_sections {
-                        position: absolute;
+                    .pl-0 {
+                        padding-left: 0;
                     }
                     </style>
                   </head>
                   <body>
                   <div class='container-fluid'>
                     <div class='row'>
-                      <div class='col-xs-6'>
+                      <div class='col-xs-6 pl-0'>
                         <div class='col-xs-12 customer-address'>
                           <br>
                           <div class='col-xs-12'>
@@ -1079,7 +1064,7 @@ namespace Avalia.Urdal.API.Services
                           <div class='clearfix'></div>
                         </div>
                       </div>
-                      <div class='col-xs-6 invoice_details_section' id='invoice_section'>
+                      <div class='col-xs-6'>
                         <div class='row'><br></div>
                         <div class='col-xs-5'>
                             " + (isCreditNote ? translation.creditNote : translation.invoice) + @":
@@ -1168,7 +1153,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='clearfix'></div>
                       </div>
                     </div>
-                    <div class='row other_sections' id='other_sections'>
+                    <div class='row'>
                       <div class='" + (payload.IsReminderInvoice ? "col-xs-12 padding-top reminder-section-bottom-space" : "hide-element") + @"'>
                         <h5 class='text-uppercase'><strong>BETALINGSPÅMINNELSE</strong></h5>
                         <p>
@@ -1224,13 +1209,6 @@ namespace Avalia.Urdal.API.Services
                     </div>
                     </div>
                   </div>
-                    <script>
-                        var invoiceSection = document.getElementById('invoice_section')
-                        var otherSections = document.getElementById('other_sections')
-                        if (otherSections) {
-                          otherSections.style.top = (invoiceSection.clientHeight / 2) + 65 + 'px';
-                        }
-                    </script>
                 </body>
                 </html>";
                 return content;
@@ -1426,21 +1404,21 @@ namespace Avalia.Urdal.API.Services
                           }
                         .hide-element { display: none !important; }
                         .products_list tr { page-break-inside: avoid; }
+                        .customer-address {
+                            width: 82mm;
+                            height: 27mm;
+                            padding-left: 0;
+                        }
+                        .pl-0 {
+                            padding-left: 0;
+                        }
                         </style>
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row'>
-                            <div class='col-xs-12'>
-                              <h1 class='text-right'>
-                                <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
-                                <span class='fw-normal'>#" + payload.Number + @"</span>
-                              </h1>
-                            </div>
-                          </div>
                           <div class='row mb-3'>
-                            <div class='col-xs-6 pr-2'>
-                              <div class='col-xs-12 pl-3'>
+                            <div class='col-xs-6 pr-2 pl-0'>
+                              <div class='col-xs-12 customer-address'>
                                 <h4><strong>" + payload.CustomerObjData.Name + @"</strong></h4>
                               </div>
                               <div class='col-xs-12 pl-3'>
@@ -1454,6 +1432,12 @@ namespace Avalia.Urdal.API.Services
                               </div>
                             </div>
                             <div class='col-xs-6 pr-2'>
+                                <div class='col-xs-12'>
+                                  <h1 class='text-right'>
+                                    <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
+                                    <span class='fw-normal'>#" + payload.Number + @"</span>
+                                  </h1>
+                                </div>
                               <div class='col-xs-12 pl-3'>
                                 <h4><strong>" + payload.CommonSettingObjData.PartyName + @"</strong></h4>
                               </div>
@@ -2131,6 +2115,10 @@ namespace Avalia.Urdal.API.Services
                         tr.mt-1 {
                             margin-top: 0.75rem !important;
                         }
+                        .customer-address {
+                            width: 82mm;
+                            height: 27mm;
+                        }
                         </style>
                         </head>
                         <body>
@@ -2138,7 +2126,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='row'>
                             <div class='col-xs-6'>
                             <br>
-                            <div class='col-xs-12 p-0 section-border pb-2'>
+                            <div class='col-xs-12 p-0 section-border pb-2 customer-address'>
                                 <div class='col-xs-12 pl-3'>
                                 <h4>" + payload.CustomerObjData.Name + @"</h4>
                                 </div>
