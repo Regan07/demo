@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using System;
@@ -11,11 +12,11 @@ namespace Avalia.Urdal.API.Services
     public class SharePointTokenServices : ISharePointTokenServices
     {
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
-        private readonly IDBRepository<SharePointCredential> _sharePointCredentialsRepository;
+        private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly IAuthServices _authServices;
 
         public SharePointTokenServices(IGraphAPIConfiguration graphAPIConfiguration,
-            IDBRepository<SharePointCredential> sharePointCredentialsRepository,
+            IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository,
             IAuthServices authServices)
         {
             _graphAPIConfiguration = graphAPIConfiguration;
@@ -25,8 +26,8 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<SharePointCredential> MakeSureCurrentUserTokens()
         {
-            var userId = _authServices.GetUserId();
-            var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => x.User_Id == userId);
+            var userName = _authServices.GetUserName();
+            var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == userName.ToLower());
             if (currentUserTokenObj != null)
             {
                 var fromPwaStr = _authServices.GetFromPwa();

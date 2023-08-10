@@ -18,9 +18,10 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
             services.AddScoped<IAdminDBRepository<VismaSignApiConfiguration>, AdminDBRepository<VismaSignApiConfiguration>>();
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
+            services.AddScoped<IAdminDBRepository<SharePointCredential>, AdminDBRepository<SharePointCredential>>();
 
             //EF Entities
-         //   services.AddScoped<IEFDBRepository<Customer>, EFDBRepository<Customer>>();
+            //   services.AddScoped<IEFDBRepository<Customer>, EFDBRepository<Customer>>();
 
             //Tenant DB entities
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
@@ -30,6 +31,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
+
+            services.AddScoped<IDBRepository<HSEProcessDiagram>, DBRepository<HSEProcessDiagram>>();
+            services.AddScoped<IPDOData<HSEProcessDiagram>, PDOData<HSEProcessDiagram>>();
 
             services.AddScoped<IDBRepository<VismaSignTrack>, DBRepository<VismaSignTrack>>();
             services.AddScoped<IPDOData<VismaSignTrack>, PDOData<VismaSignTrack>>();
@@ -79,8 +83,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<TwentyFourSevenConfiguration>, DBRepository<TwentyFourSevenConfiguration>>();
             services.AddScoped<IPDOData<TwentyFourSevenConfiguration>, PDOData<TwentyFourSevenConfiguration>>();
 
-            services.AddScoped<IDBRepository<SharePointCredential>, DBRepository<SharePointCredential>>();
-            services.AddScoped<IPDOData<SharePointCredential>, PDOData<SharePointCredential>>();
 
             services.AddScoped<IDBRepository<InternalEquipment>, DBRepository<InternalEquipment>>();
             services.AddScoped<IPDOData<InternalEquipment>, PDOData<InternalEquipment>>();
@@ -99,6 +101,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<InternalEquipmentChecklist>, DBRepository<InternalEquipmentChecklist>>();
             services.AddScoped<IPDOData<InternalEquipmentChecklist>, PDOData<InternalEquipmentChecklist>>();
+
+            services.AddScoped<IDBRepository<HseChecklist>, DBRepository<HseChecklist>>();
+            services.AddScoped<IPDOData<HseChecklist>, PDOData<HseChecklist>>();
 
             services.AddScoped<IDBRepository<Contact>, DBRepository<Contact>>();
             services.AddScoped<IPDOData<Contact>, PDOData<Contact>>();
@@ -737,6 +742,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<Appointment>, DBRepository<Appointment>>();
             services.AddScoped<IPDOData<Appointment>, PDOData<Appointment>>();
 
+            services.AddScoped<IDBRepository<HSEProcessDiagram>, DBRepository<HSEProcessDiagram>>();
+            services.AddScoped<IPDOData<HSEProcessDiagram>, PDOData<HSEProcessDiagram>>();
+
             services.AddScoped<IDBRepository<Lead>, DBRepository<Lead>>();
             services.AddScoped<IPDOData<Lead>, PDOData<Lead>>();
 
@@ -757,6 +765,15 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             
             services.AddScoped<IDBRepository<IframeDashboard>, DBRepository<IframeDashboard>>();
             services.AddScoped<IPDOData<IframeDashboard>, PDOData<IframeDashboard>>();
+            
+            services.AddScoped<IDBRepository<MailTemplate>, DBRepository<MailTemplate>>();
+            services.AddScoped<IPDOData<MailTemplate>, PDOData<MailTemplate>>();
+
+            services.AddScoped<IDBRepository<MailSentHistory>, DBRepository<MailSentHistory>>();
+            services.AddScoped<IPDOData<MailSentHistory>, PDOData<MailSentHistory>>();
+
+            services.AddScoped<IDBRepository<CustomerHistory>, DBRepository<CustomerHistory>>();
+            services.AddScoped<IPDOData<CustomerHistory>, PDOData<CustomerHistory>>();
         }
     }
 }

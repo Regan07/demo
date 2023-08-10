@@ -13,6 +13,7 @@ using GenFu;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -33,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
     public class CustomersController : ControllerBase
     {
         private readonly IDBRepository<Customer> _dBRepository;
+        private readonly IDBRepository<CustomerHistory> _customerHistoryRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly ILoggerManager _loggerManager;
@@ -40,15 +42,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly ICustomerService _customerServiceRepository;
+        private readonly IAuthServices _authServices;
 
         public CustomersController(IDBRepository<Customer> dBRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<CustomerBuilding> buildingsRepository,
+            IDBRepository<CustomerHistory> customerHistoryRepository,
             IDBRepository<Equipment> equipmentsRepository,
             ISyncForIntegrations syncForIntegrations,
             ILoggerManager loggerManager,
-            ICustomerService customerServiceRepository)
+            ICustomerService customerServiceRepository,
+            IAuthServices authServices)
         {
             _customerAddressRepository = customerAddressRepository;
             _loggerManager = loggerManager;
@@ -58,6 +63,8 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentsRepository = equipmentsRepository;
             _syncForIntegrations = syncForIntegrations;
             _customerServiceRepository = customerServiceRepository;
+            _customerHistoryRepository = customerHistoryRepository;
+            _authServices = authServices;
         }
 
         [HttpGet]
@@ -124,6 +131,45 @@ namespace Avalia.Urdal.API.Controllers
             }
             await _dBRepository.AddMultiple(dummyCustomers);
             return true;
+        }
+
+        [HttpPost]
+        [Route("add_history")]
+        public async Task<ActionResult<bool>> AddHistory(AddHistoryForCustomer obj)
+        {
+            if (obj != null)
+            {
+                await addHistoryWithCommnets(obj);
+                return true;
+            }
+            return false;
+        }
+
+        [HttpGet("get_history/{id}")]
+        public async Task<ActionResult<List<CustomerHistoryWrapper>>> GetHistoryForLead(int id,
+            [FromServices] IDBRepository<User> _usersRepo)
+        {
+            if (id > 0)
+            {
+                var alUsers = await _usersRepo.GetAll();
+                List<CustomerHistoryWrapper> leadHistories = new List<CustomerHistoryWrapper>();
+                var lists = await _customerHistoryRepository.GetMultiple(x => x.CustomerId == id);
+                if (lists != null)
+                {
+                    foreach (var obj in lists)
+                    {
+                        CustomerHistoryWrapper leadHistory = new CustomerHistoryWrapper();
+                        var stringObj = JsonConvert.SerializeObject(obj);
+                        leadHistory = JsonConvert.DeserializeObject<CustomerHistoryWrapper>(stringObj);
+
+                        User createdBy = alUsers.FirstOrDefault(x => x.Id == obj.CreatedBy);
+                        leadHistory.CreatedByName = createdBy != null ? createdBy.Name : string.Empty;
+                        leadHistories.Add(leadHistory);
+                    }
+                    return leadHistories;
+                }
+            }
+            return new List<CustomerHistoryWrapper>();
         }
 
         [HttpGet]
@@ -244,11 +290,8 @@ namespace Avalia.Urdal.API.Controllers
          CustomerPaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
-            string sortOrder = "ASC";//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = "DESC";
-            }
+
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
 
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
@@ -278,6 +321,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
             parameters.Add("@responsibleId", paginationRequest.ResponsibleId);
+            
+            parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
+            parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 
             return await dBProcedureRepository.PaginateCustomers(parameters);
            // customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count() > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
@@ -396,6 +442,30 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
+
+        [HttpPost]
+        [Route("bulk_update")]
+        public async Task<ActionResult<bool>> BulkUpdate(BulkUpdateOnProperty bulkUpdate)
+        {
+            if (bulkUpdate != null && bulkUpdate.RecordIds.Count() > 0 && !string.IsNullOrEmpty(bulkUpdate.PropertyKey))
+            {
+                var updateableRecords = await _dBRepository.GetMultiple(x => bulkUpdate.RecordIds.Contains(x.Id));
+                if (updateableRecords != null && updateableRecords.Count() > 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    foreach (var model in updateableRecords)
+                    {
+                        var oldObj = CommonHelper.Clone(model);
+                        if (bulkUpdate.PropertyKey == "ResponsibleId".ToLower()) model.ResponsibleId = bulkUpdate.PropertyIntValue;
+
+                        var newObj = await _dBRepository.Update(model);
+                    }
+                }
+                return true;
+            }
+            return false;
+        }
+
         private async Task<bool> canDeleteCustomer(Customer customer)
         {
             /* Can be replaced with this SP query 
@@ -430,5 +500,17 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        private async Task addHistoryWithCommnets(AddHistoryForCustomer obj)
+        {
+            CustomerHistory cstomerHistory = new CustomerHistory();
+            cstomerHistory.CustomerId = obj.CustomerId;
+            cstomerHistory.Comments = obj.Comments;
+            cstomerHistory.Content = obj.Content;
+            cstomerHistory.Type = obj.Type;
+            cstomerHistory.MailSentId = obj.MailSentId;
+            cstomerHistory.CreatedOn = DateTime.Now;
+            cstomerHistory.CreatedBy = _authServices.GetUserId();
+            await _customerHistoryRepository.Add(cstomerHistory);
+        }
     }
 }

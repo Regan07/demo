@@ -1,4 +1,4 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.DAL.AdminModels;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.Interfaces

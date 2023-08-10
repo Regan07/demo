@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Controllers
             var otp = CommonHelper.GenerateCode();
             obj.Password = otp;
             var tenants = new List<string>();
-            tenants.Add(tenant.CustomerDomain);
+            tenants.Add(tenant.CustomerSubDomain);
             obj.Tenants = JsonConvert.SerializeObject(tenants);
 
             obj.UserName = obj.UserName.Trim();
@@ -149,9 +149,9 @@ namespace Avalia.Urdal.API.Controllers
                     availableTenants = JsonConvert.DeserializeObject<List<string>>(existingObj.Tenants);
                 }
 
-                if (!availableTenants.Contains(tenant.CustomerDomain))
+                if (!availableTenants.Contains(tenant.CustomerSubDomain))
                 {
-                    availableTenants.Add(tenant.CustomerDomain);
+                    availableTenants.Add(tenant.CustomerSubDomain);
                 }
 
                 existingObj.Tenants = JsonConvert.SerializeObject(availableTenants);

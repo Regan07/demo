@@ -1824,3 +1824,73 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'editOthersOrders', N'Edit other''s orders', N'Edit other''s orders', N'Edit other''s orders', N'Edit other''s orders')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'budget' AND [Key] = 'budgetReports')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'budget', N'budgetReports', N'Budget reports', N'Budget reports', N'Budget reports', N'Budget reports')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'budget' AND [Key] = 'quarter1')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'budget', N'quarter1', N'Quarter1', N'Quarter1', N'Quarter1', N'Quarter1')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'budget' AND [Key] = 'quarter2')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'budget', N'quarter2', N'Quarte2', N'Quarter2', N'Quarter2', N'Quarter2')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'budget' AND [Key] = 'quarter3')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'budget', N'quarter3', N'Quarter3', N'Quarter3', N'Quarter3', N'Quarter3')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'budget' AND [Key] = 'quarter4')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'budget', N'quarter4', N'Quarter4', N'Quarter4', N'Quarter4', N'Quarter4')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'productNotFoundCreateNew')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'productNotFoundCreateNew', N'Product not found! Add new product', N'Product not found! Add new product', N'Product not found! Add new product', N'Product not found! Add new product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'productNotFoundCreateNew')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'productNotFoundCreateNew', N'Product not found! Add new product', N'Product not found! Add new product', N'Product not found! Add new product', N'Product not found! Add new product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'searchForProduct')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'searchForProduct', N'Search for product', N'Search for product', N'Search for product', N'Search for product')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'productWithSameNumberExists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'productWithSameNumberExists',
+    N'A product with the same number already exists. It will be set automatically.',
+    N'A product with the same number already exists. It will be set automatically.',
+    N'A product with the same number already exists. It will be set automatically.',
+    N'A product with the same number already exists. It will be set automatically.')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'columnsLg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'columnsLg', N'Columns lg', N'Columns lg', N'Columns lg', N'Columns lg')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'columnsMd')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'columnsMd', N'Columns md', N'Columns md', N'Columns md', N'Columns md')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'columnsSm')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'columnsSm', N'Columns sm', N'Columns sm', N'Columns sm', N'Columns sm')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props' AND [Key] = 'columnsXs')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'columnsXs', N'Columns xs', N'Columns xs', N'Columns xs', N'Columns xs')
+END;

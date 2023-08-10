@@ -69,4 +69,38 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual DateTime? StartDate { get; set; }
         public virtual DateTime? EndDate { get; set; }
     }
+    public class DTO_OrderPropertiesForBudgetModel : DTO_IdEntity
+    {
+        public virtual int? Project_Id { get; set; }
+        public virtual decimal? HourCostPrice { get; set; }
+        public virtual decimal? HourSalePrice { get; set; }
+        public virtual bool? IsHourlyBased { get; set; }
+    }
+    public class DTO_InvoicePropertiesForBudgetModel : DTO_IdEntity
+    {
+        public virtual DateTime? Invoice_Date { get; set; }
+        public virtual decimal? Total_Sum { get; set; }
+    }
+
+    public class DTO_OrderlinePropertiesForBudgetModel : DTO_IdEntity
+    {
+        public virtual int Entry_Type { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual int Entry_Id { get; set; }
+        public virtual decimal? Cost { get; set; }
+    }
+    public class DTO_ProjectPropertiesForBudgetModel : DTO_IdEntity
+    {
+        public int? ProjectLead_Id { get; set; }
+        public int Number { get; set; }
+        public string Name { get; set; }
+    }
+        public class DTO_HourPropertiesForBudgetModel : DTO_IdEntity
+    {
+        public virtual DateTime? Start_Date { get; set; }
+        public virtual int? Order_Id { get; set; }
+        public virtual int? Work_Id { get; set; }
+        public virtual int? User_Id { get; set; }
+        public virtual decimal? To_Invoice { get; set; }
+    }
 }

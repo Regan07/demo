@@ -1508,3 +1508,26 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'customerUpdatedWouldYouLikeToUpdateSettingsAsWell', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'folder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'folder', N'Folder', N'Folder', N'Folder', N'Folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'link')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'link', N'Link', N'Link', N'Link', N'Link')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'createLink')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'createLink', N'Create link', N'Create link', N'Create link', N'Create link')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'totalSaleThisYear')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'totalSaleThisYear', N'Total sale this year', N'Total sale this year', N'Total sale this year', N'Total sale this year')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'totalSaleLastYear')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'totalSaleLastYear', N'Total sale last year', N'Total sale last year', N'Total sale last year', N'Total sale last year')
+END;

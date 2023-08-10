@@ -322,26 +322,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the SharePointCredential table.
-    /// </summary>
-    [Table("SharePointCredential", Schema = "dbo")]
-    public partial class SharePointCredential
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int User_Id { get; set; }
-        public virtual string Username { get; set; }
-        public virtual string Password { get; set; }
-        public virtual string AccessToken { get; set; }
-        public virtual string PWAAccessToken { get; set; }
-        public virtual string PWARefreshToken { get; set; }
-        public virtual DateTime? AccessTokenExpiresAt { get; set; }
-        public virtual DateTime? PWAAccessTokenExpiresAt { get; set; }
-        public virtual string RefreshToken { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the OrderEearningAndDiscount table.
     /// </summary>
     [Table("OrderEearningAndDiscount", Schema = "dbo")]
@@ -459,6 +439,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UserListId { get; set; }
         public virtual bool? EnablePropertyUpdateOnDoc { get; set; }
         public virtual string Production_Base_Folder_Id { get; set; }
+        public virtual string HSEProcess_Base_Folder_Id { get; set; }
     }
 
     /// <summary>
@@ -626,6 +607,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Cordel_Id { get; set; }
         public virtual string RentalInvoicePeriod { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
+        public virtual int? IntervalVisit { get; set; }
     }
 
     /// <summary>
@@ -804,6 +786,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OutcomeId { get; set; }
         public virtual string OutcomeComments { get; set; }
         public virtual int? CustomerId { get; set; }
+        public virtual int? AppointmentFor { get; set; }
+        public virtual bool AddAsAttendee { get; set; }
     }
 
     /// <summary>
@@ -3142,6 +3126,25 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HSEProcessDiagram table.
+    /// </summary>
+    [Table("HSEProcessDiagram", Schema = "dbo")]
+    public partial class HSEProcessDiagram
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string DrawIO_Ref { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual string SharePoint_Link { get; set; }
+        public virtual string AzureSharePath { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the DeviationMeasure table.
     /// </summary>
     [Table("DeviationMeasure", Schema = "dbo")]
@@ -3815,6 +3818,34 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the HseChecklist table.
+    /// </summary>
+    [Table("HseChecklist", Schema = "dbo")]
+    public partial class HseChecklist
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Checklist_Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Form_Id { get; set; }
+        public virtual DateTime? Updated_On { get; set; }
+        public virtual int? Updated_By { get; set; }
+        public virtual int? Status { get; set; }
+        public virtual string SharePoint_Id { get; set; }
+        public virtual bool? IncludeFillAndDrain { get; set; }
+        public virtual int? Checklist_Template_Id { get; set; }
+        public virtual bool? NameEdited { get; set; }
+        public virtual string AzureSharePath { get; set; }
+        public virtual bool? Is_Approved { get; set; }
+        public virtual int? Created_By { get; set; }
+        public virtual DateTime? Created_On { get; set; }
+        public virtual bool? HasOpenDeviation { get; set; }
+        public virtual decimal? ChecklistProgressPercentage { get; set; }
+        public virtual int? DeviationId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CalendarMeetingState table.
     /// </summary>
     [Table("CalendarMeetingState", Schema = "dbo")]
@@ -3828,6 +3859,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderNo { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool WillCalculateNextVisit { get; set; }
     }
 
     /// <summary>
@@ -5211,11 +5243,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string IndustryCode { get; set; }
         public virtual string IndustryText { get; set; }
         public virtual string Description { get; set; }
-        public virtual int? Contact_Id { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
+        public virtual int? IntervalVisit { get; set; }
     }
 
     /// <summary>
@@ -5231,6 +5263,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OldStatus { get; set; }
         public virtual int? NewStatus { get; set; }
         public virtual string Comments { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string Content { get; set; }
+        public virtual int? MailSentId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
@@ -5275,6 +5310,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int? LeadId { get; set; }
         public virtual int? CustomerId { get; set; }
+        public virtual int? AppointmentId { get; set; }
         public virtual DateTime? Date { get; set; }
         public virtual string Content { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
@@ -5324,6 +5360,63 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
     }
-    
+
+    /// <summary>
+    /// A class which represents the MailTemplate table.
+    /// </summary>
+    [Table("MailTemplate", Schema = "dbo")]
+    public partial class MailTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string Body { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the MailTemplate table.
+    /// </summary>
+    [Table("MailSentHistory", Schema = "dbo")]
+    public partial class MailSentHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string FromAddress { get; set; }
+        public virtual string To { get; set; }
+        public virtual string Cc { get; set; }
+        public virtual string Bcc { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string Body { get; set; }
+        public virtual DateTime SentOn { get; set; }
+        public virtual int SentBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("CustomerHistory", Schema = "dbo")]
+    public partial class CustomerHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual string Comments { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string Content { get; set; }
+        public virtual int? MailSentId { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
+        public virtual int? CreatedBy { get; set; }
+    }
 }
 

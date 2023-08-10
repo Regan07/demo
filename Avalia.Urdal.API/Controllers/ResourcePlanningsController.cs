@@ -229,6 +229,12 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var appointment in allAppointments)
                 {
                     List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+                    if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+                    {
+                        var user = allUsers.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
+                        if (user != null) employees.Add(user);
+                    }
+
                     if (!string.IsNullOrEmpty(appointment.Responsible))
                     {
                         var responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
@@ -249,6 +255,7 @@ namespace Avalia.Urdal.API.Controllers
                             AppointmentView appointmentView = new AppointmentView();
                             appointmentView = _mapper.Map<AppointmentView>(appointment);
                             appointmentView.EmployeeColor = user.Color;
+                            appointmentView.EmployeeId = user.Id;
                             appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
                             appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
                             appointmentViewModels.Add(appointmentView);
