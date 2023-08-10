@@ -628,6 +628,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalInvoicePeriod { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
         public virtual int? IntervalVisit { get; set; }
+        public virtual int? VismaBusiness_Associate_Id { get; set; }
     }
 
     /// <summary>
@@ -1833,6 +1834,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatCode { get; set; }
         public virtual int? ProductionOrderId { get; set; }
         public virtual int? ProductionProductId { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -3658,6 +3660,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string API_Key { get; set; }
         public virtual string API_Url { get; set; }
         public virtual int? CompanyNo { get; set; }
+        public virtual DateTime? LastSyncedAt { get; set; }
     }
 
     /// <summary>
@@ -5049,6 +5052,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProdDisplayWorkColumn { get; set; }
         public virtual int? EarningGroupId { get; set; }
         public virtual string Tripletex_ElNumber { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
