@@ -27,6 +27,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Event> _eventRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<DashboardWidget> _dashboardWidgetRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAllChartsProcedureRepository _dBChartsProcedureRepository;
         public DashboardServices(
@@ -37,6 +38,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Event> eventRepository,
             IDBRepository<Invoice> invoicesRepository,
             IDBRepository<DashboardWidget> dashboardWidgetRepository,
+            IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBProcedureRepository dBProcedureRepository,
             IAllChartsProcedureRepository dBChartsProcedureRepository)
         {
@@ -49,6 +51,7 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _dBChartsProcedureRepository = dBChartsProcedureRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
         }
 
         public async Task<DashboardWrapper> GetDashboard()
@@ -77,78 +80,82 @@ namespace Avalia.Urdal.API.Services
             List<DashboardWidgetViewModel> dashboardWidgets = new List<DashboardWidgetViewModel>();
             var activeWidgetActions = allWidgets.Where(x => x.IsEnabled == true).Select(x => x.ActionFor).ToList();
             List<DashboardSaleModel> result = _dBChartsProcedureRepository.GetDashboardSaleData(activeWidgetActions);
-
-
+            var orderDisabledWidgets = new List<string>() { "totalCustomers", "totalDeviationInThisYear" };
+            var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            string[] array = JsonConvert.DeserializeObject<string[]>(systemConfiguration.EnabledModules);
+            var isOrdersEnabled = array.Contains("orders");
             foreach (var widget in allWidgets)
             {
                 var dashboardWidgetObj = JsonConvert.DeserializeObject<DashboardWidgetViewModel>(JsonConvert.SerializeObject(widget));
                 dashboardWidgetObj.Value = 0;
-
-                if (dashboardWidgetObj.IsEnabled == true)
+                if ((isOrdersEnabled ? true : orderDisabledWidgets.Contains(dashboardWidgetObj.ActionFor)))
                 {
-                    switch (dashboardWidgetObj.ActionFor)
+                    if (dashboardWidgetObj.IsEnabled == true)
                     {
-                        case "totalCustomers":
-                            dashboardWidgetObj.Value = await _customersRepository.GetTotalCount(x => x.IsActive != null && (bool)x.IsActive);
-                            break;
-                        case "totalOrders":
-                            if (fromPwa)
-                            {
-                                DynamicParameters parameters = new DynamicParameters();
-                                parameters.Add("@user_id", _authServices.GetUserId());
-                                var orders = await _dBProcedureRepository.GetMyOrders(parameters);
-                                dashboardWidgetObj.Value = orders.Count();
-                            }
-                            else
-                            {
-                                dashboardWidgetObj.Value = await _ordersRepository.GetTotalCount();
-                            }
-                            break;
-                        case "totalHours":
-                            {
-                                int _thisMonth = DateTime.Now.Month;
-                                var allHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id == null);
-                                dashboardWidgetObj.Value = allHours.Sum(x => x.Amount ?? 0);
-                            }
-                            break;
-                        case "totalAbsenceHours":
-                            {
-                                int _thisMonth = DateTime.Now.Month;
-                                var allAbsenceHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id != null);
-                                dashboardWidgetObj.Value = allAbsenceHours.Sum(x => x.Amount ?? 0);
-                            }
-                            break;
-                        case "totalDeviationInThisYear":
-                            {
-                                int thisYear = DateTime.Now.Year;
-                                dashboardWidgetObj.Value = await _eventRepository.GetTotalCount(x => x.Date != null && x.Date.Value.Year == thisYear);
-                            }
-                            break;
-                        case "thisYearSale":
-                        case "thisMonthSale":
-                        case "offerSumInThisMonth":
-                        case "acceptedOfferSumInThisMonth":
-                        case "offerSumInThisYear":
-                        case "acceptedOfferSumInThisYear":
-                        case "totalOfferThisMonth":
-                        case "totalOfferThisYear":
-                        case "totalOfferValueThisMonth":
-                        case "totalOfferValueThisYear":
-                            {
-                                if (result != null)
+                        switch (dashboardWidgetObj.ActionFor)
+                        {
+                            case "totalCustomers":
+                                dashboardWidgetObj.Value = await _customersRepository.GetTotalCount(x => x.IsActive != null && (bool)x.IsActive);
+                                break;
+                            case "totalOrders":
+                                if (fromPwa)
                                 {
-                                    var widgetResult = result.FirstOrDefault(c => c.RecordType == dashboardWidgetObj.ActionFor);
-                                    if (widgetResult != null)
-                                    {
-                                        dashboardWidgetObj.Value = widgetResult.TotalValue;
-                                    }   
+                                    DynamicParameters parameters = new DynamicParameters();
+                                    parameters.Add("@user_id", _authServices.GetUserId());
+                                    var orders = await _dBProcedureRepository.GetMyOrders(parameters);
+                                    dashboardWidgetObj.Value = orders.Count();
                                 }
-                            }
-                            break;
+                                else
+                                {
+                                    dashboardWidgetObj.Value = await _ordersRepository.GetTotalCount();
+                                }
+                                break;
+                            case "totalHours":
+                                {
+                                    int _thisMonth = DateTime.Now.Month;
+                                    var allHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id == null);
+                                    dashboardWidgetObj.Value = allHours.Sum(x => x.Amount ?? 0);
+                                }
+                                break;
+                            case "totalAbsenceHours":
+                                {
+                                    int _thisMonth = DateTime.Now.Month;
+                                    var allAbsenceHours = await _hoursRepository.GetMultipleWithProjection<DTO_HourSimplifiedModel>(x => x.Start_Date.Value.Month == _thisMonth && x.AbsenceType_Id != null);
+                                    dashboardWidgetObj.Value = allAbsenceHours.Sum(x => x.Amount ?? 0);
+                                }
+                                break;
+                            case "totalDeviationInThisYear":
+                                {
+                                    int thisYear = DateTime.Now.Year;
+                                    dashboardWidgetObj.Value = await _eventRepository.GetTotalCount(x => x.Date != null && x.Date.Value.Year == thisYear);
+                                }
+                                break;
+                            case "thisYearSale":
+                            case "thisMonthSale":
+                            case "offerSumInThisMonth":
+                            case "acceptedOfferSumInThisMonth":
+                            case "offerSumInThisYear":
+                            case "acceptedOfferSumInThisYear":
+                            case "totalOfferThisMonth":
+                            case "totalOfferThisYear":
+                            case "totalOfferValueThisMonth":
+                            case "totalOfferValueThisYear":
+                                {
+                                    if (result != null)
+                                    {
+                                        var widgetResult = result.FirstOrDefault(c => c.RecordType == dashboardWidgetObj.ActionFor);
+                                        if (widgetResult != null)
+                                        {
+                                            dashboardWidgetObj.Value = widgetResult.TotalValue;
+                                        }   
+                                    }
+                                }
+                                break;
+                        }
                     }
-                }
+                    dashboardWidgets.Add(dashboardWidgetObj);
 
-                dashboardWidgets.Add(dashboardWidgetObj);
+                }
             }
 
             return dashboardWidgets;
