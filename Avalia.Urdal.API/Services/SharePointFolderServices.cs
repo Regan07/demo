@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Event> _eventsRepo;
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<WarehouseOrder> _warehouseOrderRepository;
+        private readonly IDBRepository<Inspection> _inspectionRepository;
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
 
         public SharePointFolderServices(ISharePointGraphServices sharePointGraphServices,
@@ -60,6 +61,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Event> eventsRepo,
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
+            IDBRepository<Inspection> inspectionRepository,
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository
             )
         {
@@ -86,6 +88,7 @@ namespace Avalia.Urdal.API.Services
             _todoRepo = todoRepo;
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
+            _inspectionRepository = inspectionRepository;
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
         }
 
@@ -526,6 +529,12 @@ namespace Avalia.Urdal.API.Services
                         if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
                     }
                     break;
+                case (int)ModuleIdConstants.INSPECTION: // Inspection
+                    {
+                        var obj = await _inspectionRepository.GetById(recordId);
+                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                    }
+                    break;
             }
 
             // do the template filling action here
@@ -619,6 +628,41 @@ namespace Avalia.Urdal.API.Services
                     var orderFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
                     var moduleFolderId = orderFolder.Id;
                     string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
+                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
+                    if (sPFolder != null)
+                    {
+                        obj.SharePoint_Link = sPFolder.WebUrl;
+                        obj.SharePoint_Id = sPFolder.Id;
+                    }
+                }
+
+            }
+
+            return obj;
+        }
+        public async Task<Inspection> SyncInspectionFolder(Inspection obj)
+        {
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+                var inspectionFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                if (inspectionFolderObj == null)
+                {
+                    obj.SharePoint_Id = null;
+                }
+            }
+
+            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            {
+
+                var customerObj = await _customerRepository.GetById(obj.CustomerId ?? 0);
+                if (customerObj != null)
+                {
+                    customerObj = await SyncCustomerFolder(customerObj);
+
+                    var orderFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
+                    var moduleFolderId = orderFolder.Id;
+                    string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
                     var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                     if (sPFolder != null)
                     {

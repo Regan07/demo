@@ -21,6 +21,7 @@
         WAREHOUSE_ORDER = 17,
         PRODUCTION_ORDER = 18,
         APPOINTMENT = 19,
-        LEAD = 20
+        INSPECTION = 20,
+        LEAD = 21
     }
 }
