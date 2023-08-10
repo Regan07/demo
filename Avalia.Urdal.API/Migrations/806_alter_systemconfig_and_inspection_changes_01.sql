@@ -71,6 +71,6 @@ GO
 INSERT INTO WebPage (Name_EN, Name_NO, IsEnabled, Path, ModuleId, Icon, 
 		Order_No, Is_Mobile_Page, Parent_Id, Is_Setting_Page, TranslationKey, Name_PO, Name_SW)
 		VALUES ('Inspections', 'Inspections', 1, '/inspections', 'inspections' , 'mdi-package-variant-closed-check',
-		(Select (Order_No + 1) FROM [Urdal].[dbo].[WebPage] where path = '/equipments' and Is_Setting_Page != 1 and Is_Mobile_Page != 1), 0, 0, 0, 'layout.inspections', 'Inspections', 'Inspections');
+		(Select (Order_No + 1) FROM [dbo].[WebPage] where path = '/equipments' and Is_Setting_Page != 1 and Is_Mobile_Page != 1), 0, 0, 0, 'layout.inspections', 'Inspections', 'Inspections');
 
 Go
