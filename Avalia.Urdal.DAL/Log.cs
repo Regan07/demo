@@ -12,7 +12,7 @@ namespace Avalia.Urdal.Lib
     {
         static readonly object _locker = new object();
 
-        static readonly string logPath = "c:/Api_Logs/staging/db/";
+        static readonly string logPath = "c:/Api_Logs/novap_live/db/";
 
         public static void Error(string logMessage)
         {
