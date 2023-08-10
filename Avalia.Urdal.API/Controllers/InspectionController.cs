@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -26,7 +27,6 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Inspection> _dbRepository;
         private readonly IAuthServices _authServices;
         private readonly IModuleFolderServices _sharePointFolderServices;
-        private readonly IErrorTrackerService _errorTrackerService;
         private readonly IDBRepository<CheckList> _checklistRepository;
         private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
         private readonly IChecklistApiServices _checklistApiServices;
@@ -34,7 +34,6 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Inspection> dbRepository,
             IAuthServices authServices,
             IModuleFolderServices sharePointFolderServices,
-            IErrorTrackerService errorTrackerService,
             IDBRepository<CheckList> checklistRepository,
             IDBRepository<InspectionChecklist> inspectionChecklistRepository,
             IChecklistApiServices checklistApiServices)
@@ -42,7 +41,6 @@ namespace Avalia.Urdal.API.Controllers
             _dbRepository = dbRepository;
             _authServices = authServices;
             _sharePointFolderServices = sharePointFolderServices;
-            _errorTrackerService = errorTrackerService;
             _checklistRepository = checklistRepository;
             _inspectionChecklistRepository = inspectionChecklistRepository;
             _checklistApiServices = checklistApiServices;
@@ -152,44 +150,36 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Inspection>> Put(int id, Inspection obj)
         {
-            try
+            var existingObj = await _dbRepository.GetById(id);
+            if (obj != null)
             {
-                var existingObj = await _dbRepository.GetById(id);
-                if (obj != null)
+                var newObj = await _sharePointFolderServices.SyncInspectionFolder(obj);
+                if (newObj.isFinalized != null && (bool)newObj.isFinalized)
                 {
-                    var newObj = await _sharePointFolderServices.SyncInspectionFolder(obj);
-                    if (newObj.isFinalized != null && (bool)newObj.isFinalized)
+                    // Set status based on the checklist's defect status
+                    var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
+                    string inspectionStatus = string.Empty;
+                    if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
                     {
-                        // Set status based on the checklist's defect status
-                        var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
-                        string inspectionStatus = string.Empty;
-                        if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
-                        {
-                            var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
-                            inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
-                        }
-                        else // No defects in checklists
-                        {
-                            inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
-                        }
-                        newObj.Status = inspectionStatus;
+                        var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
+                        inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
                     }
-
-                    obj.ModifiedBy = _authServices.GetUserId();
-                    obj.ModifiedAt = DateTime.Now;
-
-                    newObj = await _dbRepository.Update(obj);
-                    return newObj;
+                    else // No defects in checklists
+                    {
+                        inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
+                    }
+                    newObj.Status = inspectionStatus;
                 }
-                else
-                {
-                    return NotFound();
-                }
+
+                obj.ModifiedBy = _authServices.GetUserId();
+                obj.ModifiedAt = DateTime.Now;
+
+                newObj = await _dbRepository.Update(obj);
+                return newObj;
             }
-            catch (Exception ex)
+            else
             {
-                _errorTrackerService.LogError(ex, this.GetType().Name + " at PUT ", ErrorPriority.Severe);
-                throw;
+                return NotFound();
             }
         }
 
