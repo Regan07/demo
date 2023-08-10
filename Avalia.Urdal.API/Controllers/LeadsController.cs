@@ -303,9 +303,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
-
             parameters.Add("@appointmentFrom", paginationRequest.AppointmentFrom);
             parameters.Add("@appointmentTill", paginationRequest.AppointmentTill);
+            
+            parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
+            parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 
             PaginationResponse<LeadPaginationModel> leadPaginationResult = new PaginationResponse<LeadPaginationModel>();
 
