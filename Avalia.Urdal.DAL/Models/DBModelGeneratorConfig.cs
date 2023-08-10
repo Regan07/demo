@@ -3879,6 +3879,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? OrderNo { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool WillCalculateNextVisit { get; set; }
     }
 
     /// <summary>

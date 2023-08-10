@@ -140,6 +140,8 @@ namespace Avalia.Urdal.API.Models
         public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
         public int ResponsibleId { get; set; }
         public int CustomerPriority { get; set; }
+        public DateTime? NextVisitFrom { get; set; }
+        public DateTime? NextVisitTill { get; set; }
     }
 
 
@@ -214,6 +216,8 @@ namespace Avalia.Urdal.API.Models
         public List<int> StatusIds { get; set; }
         public DateTime? AppointmentFrom { get; set; }
         public DateTime? AppointmentTill { get; set; }
+        public DateTime? NextVisitFrom { get; set; }
+        public DateTime? NextVisitTill { get; set; }
     }
 
     public class AppointmentPaginationRequest : PaginationRequest
