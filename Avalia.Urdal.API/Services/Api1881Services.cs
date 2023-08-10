@@ -121,7 +121,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+               // var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
                 _logger.LogError("ReportActionByWebhook() " + ex.ToString());
             }
         }

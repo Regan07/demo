@@ -278,7 +278,7 @@ namespace Avalia.Urdal.API.Services
                         product.Group_Id = pcKasseProduct.Group_Id;
                         product.Type = Constants.PRODUCT_TYPE_PRODUCT;
                         product.PriceValidFrom = DateTime.Now;
-                        // product.VATId = pcKasseProduct.VATId; //#18631 As informed by client, we will not update VAT from PC Kasse
+                        product.VATId = 15; //#19525 As informed by Kent, we will Set Vat to 15% always when syncing newly from PCKasse
                         product.Length = pcKasseProduct.Length;
                         product.Width = pcKasseProduct.Width;
                         if (defaultSaleAccount != null)

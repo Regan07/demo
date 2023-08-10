@@ -4245,6 +4245,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DepartmentCode { get; set; }
         public virtual string CurrencyCode { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
+        public virtual int? RoundingAccountCode { get; set; }
     }
 
     /// <summary>
