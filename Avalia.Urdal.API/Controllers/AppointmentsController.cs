@@ -37,10 +37,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Appointment> _commonManipulations;
         private readonly IDBRepository<Order> _ordersRepository;
-        public AppointmentsController(IDBRepository<Appointment> commonManipulations, IDBRepository<Order> ordersRepository)
+        private readonly IOutlookServices _outlookServices;
+        public AppointmentsController(IDBRepository<Appointment> commonManipulations, 
+                                      IDBRepository<Order> ordersRepository,
+                                      IOutlookServices outlookServices)
         {
             _commonManipulations = commonManipulations;
             _ordersRepository = ordersRepository;
+            _outlookServices = outlookServices;
         }
 
         [HttpGet]
@@ -100,6 +104,8 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _commonManipulations.Add(obj);
             // Call Appointment created event!
             await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_CREATED);
+            // Sync appointment to Outlook!
+            await _outlookServices.SyncAppointmentAsOutlookEvent(newObj);
             if (!string.IsNullOrEmpty(newObj.Reminder))
             {
 
@@ -298,6 +304,10 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
                 updateDataModel = await _commonManipulations.Update(updateDataModel);
+
+                // Update synced appointment to Outlook!
+                await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(updateDataModel));
+
                 return updateDataModel;
             }
             else
@@ -318,7 +328,13 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
                 }
-                return await _commonManipulations.Delete(obj);
+                
+                await _commonManipulations.Delete(obj);
+
+                // Delete appointment from outlook calendar!
+                await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
+
+                return true;
             }
             else
             {
@@ -344,6 +360,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     await _commonManipulations.Delete(obj);
+
+                    // Delete appointment from outlook calendar!
+                    await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
                 }
                 return true;
             }
