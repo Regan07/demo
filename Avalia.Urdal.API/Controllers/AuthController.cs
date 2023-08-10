@@ -590,7 +590,7 @@ namespace Avalia.Urdal.API.Controllers
                         string scopes = graphAPIConfiguration.Scopes;
                         string url = graphAPIConfiguration.MSTokenCreationUrl;
                         //if it is the own domain then do sharepoint auth
-                        var sharePointCred = await _sharePointCredential.GetSingle(x => x.Username == user.UserName);
+                        var sharePointCred = await _sharePointCredential.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == user.UserName.ToLower());
                         if (sharePointCred == null)
                         {
                             return Unauthorized();
@@ -924,7 +924,7 @@ namespace Avalia.Urdal.API.Controllers
             IAdminDBRepository<SharePointCredential> _sharePointCredential,
             User user, string accessToken, string refreshToken, DateTime accessTokenExpiresAt, bool fromPwa)
         {
-            var obj = await _sharePointCredential.GetSingle(x => x.Username == user.UserName);
+            var obj = await _sharePointCredential.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == user.UserName.ToLower());
             if (obj == null)
             {
                 obj = new SharePointCredential();
@@ -946,7 +946,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
-                obj.Username = string.Empty;
                 if (fromPwa)
                 {
                     obj.PWAAccessToken = accessToken;
@@ -962,39 +961,6 @@ namespace Avalia.Urdal.API.Controllers
 
                 await _sharePointCredential.Update(obj);
             }
-        }
-
-        private User CheckStaticUser(LoginModel login)
-        {
-            List<User> users = new List<User>();
-            User user = new User();
-            try
-            {
-                users.Add(new User { UserName = "superadmin", Password = "Admin123!", Id = -1 });
-                users.Add(new User { UserName = "kentkjernes@gmail.com", Password = "kentkjernes", Id = -2 });
-
-                var _data = users.Where(c => c.UserName == login.UserName).FirstOrDefault();
-                if (_data != null)
-                {
-                    if (_data.Password.Equals(login.Password))
-                    {
-                        user = new User();
-                        user.Id = _data.Id;
-                        user.Name = _data.UserName;
-                        user.UserName = login.UserName;
-                        user.IsAdmin = true;
-                        user.Email = "";
-                        user.Role_Id = 1;
-                        return user;
-                    }
-                }
-            }
-            catch (Exception)
-            {
-
-                return null;
-            }
-            return null;
         }
     }
 }

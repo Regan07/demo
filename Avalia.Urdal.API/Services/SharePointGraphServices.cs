@@ -64,7 +64,7 @@ namespace Avalia.Urdal.API.Services
 
             if (isSharePointUser && !isSharePointUserFromAnotherDomain)
             {
-                var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => x.Username == userName);
+                var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == userName.ToLower());
                 if (currentUserTokenObj != null)
                 {
                     var fromPwaStr = _authServices.GetFromPwa();

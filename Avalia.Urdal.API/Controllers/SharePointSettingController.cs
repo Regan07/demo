@@ -252,7 +252,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<string> getAccessToken(SharePointSetting sharePointSetting)
         {
             var userName = _authServices.GetUserName();
-            var currentUserTokenObj = await _sharepointCredRepository.GetSingle(x => x.Username == userName);
+            var currentUserTokenObj = await _sharepointCredRepository.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == userName.ToLower());
             if (currentUserTokenObj != null && !string.IsNullOrEmpty(currentUserTokenObj.AccessToken))
             {
                 if (currentUserTokenObj.AccessTokenExpiresAt <= DateTime.Now)
