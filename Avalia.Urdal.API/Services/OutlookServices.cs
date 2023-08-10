@@ -1,0 +1,555 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.Graph;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+using TimeZoneConverter;
+using User = Avalia.Urdal.DAL.Models.User;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class OutlookServices : IOutlookServices
+    {
+
+        private readonly IAdminDBRepository<DAL.AdminModels.Tenant> _tenantRepository;
+        private readonly IDBRepository<OutlookEventReference> _outlookEventReferenceRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemconfigRepositroy;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly ISharePointTokenServices _sharePointTokenServices;
+        private readonly IAuthServices _authServices;
+        public OutlookServices(
+                                IAdminDBRepository<DAL.AdminModels.Tenant> tenantRepository,
+                                IDBRepository<OutlookEventReference> outlookEventReferenceRepository,
+                                IDBRepository<User> userRepository,
+                                IDBRepository<OrderType> orderTypeRepository,
+                                IDBRepository<SystemConfiguration> systemconfigRepositroy,
+                                IAuthServices authServices,
+                                ISharePointTokenServices sharePointTokenServices)
+        {
+            _outlookEventReferenceRepository = outlookEventReferenceRepository;
+            _userRepository = userRepository;
+            _tenantRepository = tenantRepository;
+            _orderTypeRepository = orderTypeRepository;
+            _systemconfigRepositroy = systemconfigRepositroy;
+            _authServices = authServices;
+            _sharePointTokenServices = sharePointTokenServices;
+        }
+
+
+        private async Task<GraphServiceClient> initialize(string username)
+        {
+            var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
+            if (userTokenObj != null)
+            {
+                var authProvider = new DelegateAuthenticationProvider((requestMessage) => {
+                    requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", userTokenObj.AccessToken);
+                    return Task.FromResult(0);
+                });
+                return new GraphServiceClient(authProvider);
+            }
+
+            return null;
+        }
+
+        public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
+        {
+            var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
+            bool haveOutlookEventSync = false;
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+            if (systemConfig != null)
+            {
+                if (systemConfig.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+
+                if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                {
+                    _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                }
+            }
+            if (haveOutlookEventSync)
+            {
+                if (isDelete)
+                {
+                    var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.ORDER && x.RecordId == order.Id);
+                    if (outlookEventRef != null)
+                    {
+                        // delete the event
+                        await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                        await _outlookEventReferenceRepository.Delete(outlookEventRef);
+                    }
+
+                }
+                else
+                {
+                    if (order.Type_Id != null && order.Type_Id > 0)
+                    {
+                        var orderTypeObj = await _orderTypeRepository.GetById(order.Type_Id ?? 0);
+                        if (orderTypeObj != null && orderTypeObj.SyncToOutlookCalendar == true)
+                        {
+                            var outlookEvent = await constructEventFromOrder(order, _headerTimeZone);
+                            if (outlookEvent != null)
+                            {
+                                var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.ORDER && x.RecordId == order.Id);
+                                if (outlookEventRef != null)
+                                {
+                                    if (order.Responsible_Id != null && order.Responsible_Id > 0)
+                                    {
+                                        var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
+                                        if (responsible != null)
+                                        {
+                                            if (outlookEventRef.Organizer == responsible.UserName)
+                                            {
+                                                // update the event
+                                                outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                                                if (outlookEvent != null)
+                                                {
+                                                    outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                                    outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
+                                                }
+
+                                            }
+                                            else
+                                            {
+                                                // delete the event from old responsible 
+                                                await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                                                // create a new event on new responsible
+                                                outlookEvent = await CreateEventOnOutlook(outlookEvent, responsible.UserName);
+
+                                                if (outlookEvent != null)
+                                                {
+                                                    outlookEventRef.Organizer = responsible.UserName;
+                                                    outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                                    outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
+                                                }
+
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        // delete the event
+                                        await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                                        await _outlookEventReferenceRepository.Delete(outlookEventRef);
+                                    }
+
+                                }
+                                else
+                                {
+                                    outlookEventRef = new OutlookEventReference();
+
+                                    // create event
+                                    if (order.Responsible_Id != null && order.Responsible_Id > 0)
+                                    {
+                                        var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
+                                        if (responsible != null)
+                                        {
+                                            // outlookEvent.TransactionId = order.Id;
+                                            outlookEvent = await CreateEventOnOutlook(outlookEvent, responsible.UserName);
+
+                                            if (outlookEvent != null)
+                                            {
+                                                outlookEventRef.Organizer = responsible.UserName;
+                                                outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                                outlookEventRef.ModuleId = (int)ModuleIdConstants.ORDER;
+                                                outlookEventRef.RecordId = order.Id;
+                                                // outlookEventRef.ICalUid = outlookEvent.ICalUId;
+                                                // outlookEventRef.Attendees = attendeesIds;
+
+                                                if (outlookEvent.OnlineMeeting != null && !string.IsNullOrEmpty(outlookEvent.OnlineMeeting.JoinUrl))
+                                                {
+                                                    outlookEventRef.MeetingUrl = outlookEvent.OnlineMeeting.JoinUrl;
+                                                }
+                                                else if (!string.IsNullOrEmpty(outlookEvent.OnlineMeetingUrl))
+                                                {
+                                                    outlookEventRef.MeetingUrl = outlookEvent.OnlineMeetingUrl;
+                                                }
+
+                                                await _outlookEventReferenceRepository.Add(outlookEventRef);
+                                            }
+
+                                        }
+                                    }
+
+                                }
+                            }
+                        }
+                    }
+
+                }
+            }
+        }
+
+        private async Task<Microsoft.Graph.Event> constructEventFromOrder(Order order, TimeZoneInfo _headerTimeZone)
+        {
+            if (order.StartDate != null)
+            {
+                var outlookEvent = new Microsoft.Graph.Event();
+                outlookEvent.Subject = $"#{order.Number} - {order.Name}";
+                outlookEvent.Body = new ItemBody
+                {
+                    ContentType = BodyType.Html,
+                    Content = order.Description ?? string.Empty
+                };
+
+                if (!string.IsNullOrEmpty(order.StartAt))
+                {
+                    order.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{order.StartDate.Value.ToString("yyyy-MM-dd")}T{order.StartAt}:00");
+                }
+
+                if (order.EndDate == null)
+                {
+                    order.EndDate = order.StartDate;
+                }
+
+                if (!string.IsNullOrEmpty(order.EndAt))
+                {
+                    order.EndDate = (DateTime)CommonHelper.ParseStringToDate($"{order.EndDate.Value.ToString("yyyy-MM-dd")}T{order.EndAt}:00");
+                }
+
+                if ((DateTime)order.StartDate > (DateTime)order.EndDate)
+                {
+                    //if the start is higher than the end date , dont do anything.
+                    return null;
+                }
+
+                outlookEvent.Start = new DateTimeTimeZone
+                {
+                    DateTime = order.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    TimeZone = _headerTimeZone.StandardName
+                };
+
+                outlookEvent.End = new DateTimeTimeZone
+                {
+                    DateTime = order.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    TimeZone = _headerTimeZone.StandardName
+                };
+
+                outlookEvent.Location = new Location
+                {
+                    DisplayName = string.Empty
+                };
+
+                var attendees = new List<Attendee>();
+
+                if (!string.IsNullOrEmpty(order.Participant))
+                {
+
+                    var orderParticipants = new List<int>();
+                    try
+                    {
+                        orderParticipants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
+                        if (orderParticipants != null && orderParticipants.Count > 0)
+                        {
+                            var participants = await _userRepository.GetMultiple(x => orderParticipants.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
+                            foreach (var participant in participants)
+                            {
+                                attendees.Add(new Attendee
+                                {
+                                    EmailAddress = new EmailAddress
+                                    {
+                                        Address = participant.Email
+                                    },
+                                    Type = AttendeeType.Required
+                                });
+                            }
+                        }
+
+                    }
+                    catch
+                    {
+                        orderParticipants = new List<int>();
+                    }
+                }
+                outlookEvent.Attendees = attendees;
+
+                // outlookEvent.ShowAs = FreeBusyStatus.Unknown;
+
+                return outlookEvent;
+            }
+
+            return null;
+        }
+
+        #region Appointment
+        public async Task SyncAppointmentAsOutlookEvent(Appointment appointment, bool isDelete = false)
+        {
+            var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
+            bool haveOutlookEventSync = false;
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+            if (systemConfig != null)
+            {
+                if (systemConfig.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+
+                if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                {
+                    _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                }
+            }
+            if (haveOutlookEventSync)
+            {
+                if (isDelete)
+                {
+                    var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == appointment.Id);
+                    if (outlookEventRef != null)
+                    {
+                        // delete the event
+                        await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                        await _outlookEventReferenceRepository.Delete(outlookEventRef);
+                    }
+                }
+                else
+                {
+                    var outlookEvent = await constructEventFromAppointment(appointment, _headerTimeZone);
+                    if (outlookEvent != null)
+                    {
+                        var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == appointment.Id);
+                        if (outlookEventRef != null)
+                        {
+                            if (appointment.CreatedBy > 0)
+                            {
+                                var responsible = await _userRepository.GetById(appointment.CreatedBy);
+                                if (responsible != null)
+                                {
+                                    if (outlookEventRef.Organizer == responsible.UserName)
+                                    {
+                                        // update the event
+                                        outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                                        if (outlookEvent != null)
+                                        {
+                                            outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                            outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
+                                        }
+
+                                    }
+                                    else
+                                    {
+                                        // delete the event from old responsible 
+                                        await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                                        // create a new event on new responsible
+                                        outlookEvent = await CreateEventOnOutlook(outlookEvent, responsible.UserName);
+
+                                        if (outlookEvent != null)
+                                        {
+                                            outlookEventRef.Organizer = responsible.UserName;
+                                            outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                            outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
+                                        }
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                // delete the event
+                                await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                                await _outlookEventReferenceRepository.Delete(outlookEventRef);
+                            }
+                        }
+                        else
+                        {
+                            outlookEventRef = new OutlookEventReference();
+
+                            // create event
+                            if (appointment.CreatedBy > 0)
+                            {
+                                var responsible = await _userRepository.GetById(appointment.CreatedBy);
+                                if (responsible != null)
+                                {
+                                    // outlookEvent.TransactionId = order.Id;
+                                    outlookEvent = await CreateEventOnOutlook(outlookEvent, responsible.UserName);
+
+                                    if (outlookEvent != null)
+                                    {
+                                        outlookEventRef.Organizer = responsible.UserName;
+                                        outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                        outlookEventRef.ModuleId = (int)ModuleIdConstants.APPOINTMENT;
+                                        outlookEventRef.RecordId = appointment.Id;
+                                        // outlookEventRef.ICalUid = outlookEvent.ICalUId;
+                                        // outlookEventRef.Attendees = attendeesIds;
+
+                                        if (outlookEvent.OnlineMeeting != null && !string.IsNullOrEmpty(outlookEvent.OnlineMeeting.JoinUrl))
+                                        {
+                                            outlookEventRef.MeetingUrl = outlookEvent.OnlineMeeting.JoinUrl;
+                                        }
+                                        else if (!string.IsNullOrEmpty(outlookEvent.OnlineMeetingUrl))
+                                        {
+                                            outlookEventRef.MeetingUrl = outlookEvent.OnlineMeetingUrl;
+                                        }
+
+                                        await _outlookEventReferenceRepository.Add(outlookEventRef);
+                                    }
+
+                                }
+                            }
+
+                        }
+                    }
+
+                }
+            }
+        }
+
+        private async Task<Microsoft.Graph.Event> constructEventFromAppointment(Appointment appointment, TimeZoneInfo _headerTimeZone)
+        {
+            if (appointment.StartDate != null)
+            {
+                var outlookEvent = new Microsoft.Graph.Event();
+                outlookEvent.Subject = $"#{appointment.Name}";
+                outlookEvent.Body = new ItemBody
+                {
+                    Content = appointment.Description ?? string.Empty
+                };
+
+                DateTime endDate = (DateTime)appointment.StartDate;
+
+                if (!string.IsNullOrEmpty(appointment.StartAt))
+                {
+                    appointment.StartDate = (DateTime)CommonHelper.ParseStringToDate($"{appointment.StartDate.Value.ToString("yyyy-MM-dd")}T{appointment.StartAt}:00");
+                }
+
+                if (!string.IsNullOrEmpty(appointment.EndAt))
+                {
+                    endDate = (DateTime)CommonHelper.ParseStringToDate($"{endDate.ToString("yyyy-MM-dd")}T{appointment.EndAt}:00");
+                }
+
+                if ((DateTime)appointment.StartDate > endDate)
+                {
+                    //if the start is higher than the end date , dont do anything.
+                    return null;
+                }
+
+                outlookEvent.Start = new DateTimeTimeZone
+                {
+                    DateTime = appointment.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    TimeZone = _headerTimeZone.StandardName
+                };
+
+                outlookEvent.End = new DateTimeTimeZone
+                {
+                    DateTime = endDate.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    TimeZone = _headerTimeZone.StandardName
+                };
+
+                outlookEvent.Location = new Location
+                {
+                    DisplayName = string.Empty
+                };
+
+                var attendees = new List<Attendee>();
+
+                if (!string.IsNullOrEmpty(appointment.Responsible))
+                {
+
+                    var responsibleUsers = new List<int>();
+                    try
+                    {
+                        responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                        if (responsibleUsers != null && responsibleUsers.Count > 0)
+                        {
+                            var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
+                            foreach (var participant in participants)
+                            {
+                                attendees.Add(new Attendee
+                                {
+                                    EmailAddress = new EmailAddress
+                                    {
+                                        Address = participant.Email
+                                    },
+                                    Type = AttendeeType.Required
+                                });
+                            }
+                        }
+
+                    }
+                    catch
+                    {
+                        responsibleUsers = new List<int>();
+                    }
+                }
+                outlookEvent.Attendees = attendees;
+                // Set reminder!
+                if (!string.IsNullOrEmpty(appointment.Reminder))
+                {
+                    switch (appointment.Reminder)
+                    {
+                        case Models.Constants.APPOINTMENT_REMINDER_ONEHOUR:
+                            outlookEvent.ReminderMinutesBeforeStart = 60;
+                            outlookEvent.IsReminderOn = true;
+                            break;
+                        case Models.Constants.APPOINTMENT_REMINDER_THIRTYMINS:
+                            outlookEvent.ReminderMinutesBeforeStart = 30;
+                            outlookEvent.IsReminderOn = true;
+                            break;
+                        default:
+                            break;
+                    }
+                }
+                return outlookEvent;
+            }
+            return null;
+        }
+        #endregion
+
+        private async Task<Microsoft.Graph.Event> CreateEventOnOutlook(Microsoft.Graph.Event obj, string username)
+        {
+            var _graphClient = await initialize(username);
+
+            if (_graphClient != null)
+            {
+                obj = _graphClient.Me.Calendar.Events.Request().AddAsync(obj).Result;
+                return obj;
+            }
+
+            return null;
+
+        }
+
+        private async Task<Microsoft.Graph.Event> UpdateEventOnOutlook(Microsoft.Graph.Event obj, string eventId, string username)
+        {
+            var _graphClient = await initialize(username);
+
+            if (_graphClient != null)
+            {
+                obj = _graphClient.Me.Calendar.Events[eventId].Request().UpdateAsync(obj).Result;
+                return obj;
+            }
+
+            return null;
+        }
+
+        private async Task DeleteEventOnOutlook(string eventId, string username)
+        {
+            var _graphClient = await initialize(username);
+
+            if (_graphClient != null)
+            {
+                try
+                {
+                    _graphClient.Me.Calendar.Events[eventId].Request().DeleteAsync().Wait();
+
+                }
+                catch
+                {
+
+                }
+            }
+        }
+
+    }
+}
