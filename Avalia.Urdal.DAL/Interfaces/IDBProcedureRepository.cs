@@ -35,7 +35,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<UniMicroReportViewModel>> GetExternalReportViewModels();
         // Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters);
         Task<PaginationResponse<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters);
-         Task<IEnumerable<ExpertisePaginationModel>> PaginateExpertise(DynamicParameters parameters);
+        Task<IEnumerable<ExpertisePaginationModel>> PaginateExpertise(DynamicParameters parameters);
+        Task<IEnumerable<PagianteUserExpertiseResult>> PaginateExpertiseMatrixView(DynamicParameters parameters);
         Task<IEnumerable<DeviationMeasurePaginationModel>> PaginateDeviationMeasure(DynamicParameters parameters);
         Task<IEnumerable<ChemicalListPaginationModel>> PaginateChemicalList(DynamicParameters parameters);
         Task<IEnumerable<ContactPaginationModel>> PaginateContacts(DynamicParameters parameters);
