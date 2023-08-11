@@ -89,6 +89,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Followup_From { get; set; }
         public DateTime? Followup_To { get; set; }
         public string DistrictSearchTerm { get; set; }
+        public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
     }
 
     public class EquipmentPaginationRequest : PaginationRequest
@@ -138,7 +139,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int ContactType { get; set; } // -1 - All, 1 - Customer, 2 - Supplier
         public int Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
-        public int ResponsibleId { get; set; }
+        public List<int> ResponsibleIds { get; set; }
         public int CustomerPriority { get; set; }
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }

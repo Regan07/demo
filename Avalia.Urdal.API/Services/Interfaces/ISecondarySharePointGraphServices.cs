@@ -18,5 +18,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
 
         Task<List<SharePointItem>> GetFolderItems(string id, string accessToken, SharePointSetting sharePointSetting);
         Task<List<SharePointField>> GetSelectedFields(string accessToken, SharePointSetting sharePointSetting);
+        Task<Microsoft.Graph.Event> GetEvent(string accessToken, string id);
     }
 }

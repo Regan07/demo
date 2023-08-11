@@ -1,0 +1,13 @@
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services.Interfaces
+{
+    public interface IGraphSubscriptionServices
+    {
+        Task CreateOrRenewEventSubscriptions();
+    }
+}

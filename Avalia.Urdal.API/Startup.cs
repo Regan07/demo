@@ -245,6 +245,10 @@ namespace Avalia.Urdal.API
                 Authorization = new[] { new HangFireCustomAuthorizationFilter() }
             });
 
+            // var graphSUbscriptionService = new GraphSubscriptionServices();
+
+            // RecurringJob.AddOrUpdate("RenewOutlookWebhook_Subscription", () => graphSUbscriptionService.CreateOrRenewEventSubscriptions(), Cron.Daily());
+
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapHub<DigitoolHub>("/digitoolhub"); //Signal R implementation
