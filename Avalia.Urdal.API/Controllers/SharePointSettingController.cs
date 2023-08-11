@@ -206,8 +206,8 @@ namespace Avalia.Urdal.API.Controllers
            )
         {
             var sharePointSetup = await _sharePointTokenServices.MakeSureCurrentUserTokens();
-            if (sharePointSetup == null)
-                throw new Exception("Sharepoint Credential was Empty");
+            
+            if (sharePointSetup == null) throw new Exception("Sharepoint Credential was Empty");
 
             SharePointSiteWithAccessToken siteWithAccessToken = new SharePointSiteWithAccessToken();
             if (sharePointSetup != null && !string.IsNullOrEmpty(sharePointSetup.AccessToken))
