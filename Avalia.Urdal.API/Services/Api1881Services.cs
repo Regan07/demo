@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting.Internal;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -21,18 +22,21 @@ namespace Avalia.Urdal.API.Services
         private readonly ILoggerManager _logger;
         private readonly IApi1881Configuration _api1881Configuration;
         private readonly IAuthServices _authServices;
+        private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         public Api1881Services(
             IConfiguration configuration,
             ILoggerManager logger,
             IApi1881Configuration api1881Configuration,
             IAuthServices authServices,
+            IWebHostEnvironment hostingEnvironment,
             IDBRepository<SystemConfiguration> systemConfigurationRepository)
         {
             _configuration = configuration;
             _logger = logger;
             _api1881Configuration = api1881Configuration;
             _authServices = authServices;
+            _hostingEnvironment = hostingEnvironment;
             _systemConfigurationRepository = systemConfigurationRepository;
         }
 
@@ -48,7 +52,7 @@ namespace Avalia.Urdal.API.Services
             string response = null;
             if (_configuration.GetValue<bool>("IsDebugMode"))
             {
-                var filePath = Path.Combine(_configuration["FilesStorageLocation"], "sample1881response.txt");
+                var filePath = Path.Combine(_hostingEnvironment.WebRootPath, "sample1881response.txt");
                 response = File.ReadAllText(filePath);
             }
             else
@@ -121,7 +125,7 @@ namespace Avalia.Urdal.API.Services
             }
             catch (WebException ex)
             {
-                var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
+               // var resp = new StreamReader(ex.Response.GetResponseStream()).ReadToEnd();
                 _logger.LogError("ReportActionByWebhook() " + ex.ToString());
             }
         }

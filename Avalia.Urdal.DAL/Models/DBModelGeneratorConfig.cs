@@ -322,26 +322,6 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
-    /// A class which represents the SharePointCredential table.
-    /// </summary>
-    [Table("SharePointCredential", Schema = "dbo")]
-    public partial class SharePointCredential
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual int User_Id { get; set; }
-        public virtual string Username { get; set; }
-        public virtual string Password { get; set; }
-        public virtual string AccessToken { get; set; }
-        public virtual string PWAAccessToken { get; set; }
-        public virtual string PWARefreshToken { get; set; }
-        public virtual DateTime? AccessTokenExpiresAt { get; set; }
-        public virtual DateTime? PWAAccessTokenExpiresAt { get; set; }
-        public virtual string RefreshToken { get; set; }
-    }
-
-    /// <summary>
     /// A class which represents the OrderEearningAndDiscount table.
     /// </summary>
     [Table("OrderEearningAndDiscount", Schema = "dbo")]
@@ -922,6 +902,23 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OutlookEventReference table.
+    /// </summary>
+    [Table("OutlookEventReference", Schema = "dbo")]
+    public partial class OutlookEventReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
+        public virtual int RecordId { get; set; }
+        public virtual string OutlookEventId { get; set; }
+        public virtual string Organizer { get; set; }
+        public virtual string Attendees { get; set; }
+        public virtual string MeetingUrl { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the OfferHistory table.
     /// </summary>
     [Table("OfferHistory", Schema = "dbo")]
@@ -1263,6 +1260,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Equipment_Default_ServiceInterval { get; set; }
         public virtual bool? HasLabelPrintingOnProduct { get; set; }
         public virtual string RentalCalendarColumns { get; set; }
+        public virtual string Timezone { get; set; }
+        public virtual bool? HaveOutlookEventSync { get; set; }
     }
 
     /// <summary>
@@ -4345,6 +4344,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string DepartmentCode { get; set; }
         public virtual string CurrencyCode { get; set; }
         public virtual DateTime? SupplierInvoicesSyncedAt { get; set; }
+        public virtual int? RoundingAccountCode { get; set; }
     }
 
     /// <summary>
@@ -4914,6 +4914,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AvailableOrderTabs { get; set; }
         public virtual bool? HasNextServiceCalculation { get; set; }
         public virtual bool? SetCurrentUserAsResponsible { get; set; }
+        public virtual bool? SyncToOutlookCalendar { get; set; }
     }
 
     /// <summary>

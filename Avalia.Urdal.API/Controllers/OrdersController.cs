@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.CommonSettings;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.API.Services.Production;
@@ -71,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IModuleFolderServices _sharePointFolderServices;
         private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly IOutlookServices _outlookServices;
         private readonly IOrderServices _orderServices;
 
         private readonly IMapper _mapper;
@@ -111,6 +113,7 @@ namespace Avalia.Urdal.API.Controllers
             IOrderOverviewServices orderOverviewServices,
             ISmtpMailboxServices smtpMailboxServices,
             IOrderServices orderServices,
+            IOutlookServices outlookServices,
             IMapper mapper
            )
         {
@@ -148,6 +151,7 @@ namespace Avalia.Urdal.API.Controllers
             _productionProductRepository = productionProductRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
+            _outlookServices = outlookServices;
             _mapper = mapper;
         }
 
@@ -878,6 +882,9 @@ namespace Avalia.Urdal.API.Controllers
 
             // create default checklists
             await Task.Run(() => createDefaultChecklists(new List<Order> { newObj }));
+
+            // sync order in outlook calendar
+            await _outlookServices.SyncOrderAsOutlookEvent(newObj);
 
             return newObj;
         }
@@ -1912,6 +1919,9 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
+                // sync order in outlook calendar
+                await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
+
                 return newObj;
             }
             else
@@ -2204,6 +2214,9 @@ namespace Avalia.Urdal.API.Controllers
             //add history
             await addHistory(newObj, "Created from offer");
 
+            // sync order in outlook calendar
+            await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(newObj));
+
             return newObj;
         }
 
@@ -2239,6 +2252,9 @@ namespace Avalia.Urdal.API.Controllers
                 //delete relation
                 await orderEquipmentRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
                 await orderBuildingsRepo.DeleteMultiple(x => x.Order_Id == obj.Id);
+
+                // sync order in outlook calendar
+                await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(obj, true));
 
                 //delete the rentals
                 var rentalEquipments = await orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);
@@ -2291,6 +2307,9 @@ namespace Avalia.Urdal.API.Controllers
 
                     //delete all orderlines
                     await _orderOverviewRepository.DeleteMultiple(x => x.Order_Id == obj.Id);
+
+                    // sync order in outlook calendar
+                    await Task.Run(() => _outlookServices.SyncOrderAsOutlookEvent(obj, true));
 
                     //delete the rentals
                     var rentalEquipments = await orderEquipmentRentalRepo.GetMultiple(x => x.OrderId == obj.Id);

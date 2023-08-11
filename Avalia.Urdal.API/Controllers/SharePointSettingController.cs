@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -20,13 +21,13 @@ namespace Avalia.Urdal.API.Controllers
     public class SharePointSettingController : ControllerBase
     {
         private readonly IDBRepository<SharePointSetting> _dBRepository;
-        private readonly IDBRepository<SharePointCredential> _sharepointCredRepository;
+        private readonly IAdminDBRepository<SharePointCredential> _sharepointCredRepository;
         private readonly IAuthServices _authServices;
         private readonly IGraphAPIConfiguration _graphAPIConfiguration;
 
         public SharePointSettingController(
             IDBRepository<SharePointSetting> dBRepository,
-            IDBRepository<SharePointCredential> sharepointCredRepository,
+            IAdminDBRepository<SharePointCredential> sharepointCredRepository,
             IAuthServices authServices,
             IGraphAPIConfiguration graphAPIConfiguration)
         {
@@ -205,8 +206,8 @@ namespace Avalia.Urdal.API.Controllers
            )
         {
             var sharePointSetup = await _sharePointTokenServices.MakeSureCurrentUserTokens();
-            if (sharePointSetup == null)
-                throw new Exception("Sharepoint Credential was Empty");
+            
+            if (sharePointSetup == null) throw new Exception("Sharepoint Credential was Empty");
 
             SharePointSiteWithAccessToken siteWithAccessToken = new SharePointSiteWithAccessToken();
             if (sharePointSetup != null && !string.IsNullOrEmpty(sharePointSetup.AccessToken))
@@ -250,8 +251,8 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> getAccessToken(SharePointSetting sharePointSetting)
         {
-            var userId = _authServices.GetUserId();
-            var currentUserTokenObj = await _sharepointCredRepository.GetSingle(x => x.User_Id == userId);
+            var userName = _authServices.GetUserName();
+            var currentUserTokenObj = await _sharepointCredRepository.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == userName.ToLower());
             if (currentUserTokenObj != null && !string.IsNullOrEmpty(currentUserTokenObj.AccessToken))
             {
                 if (currentUserTokenObj.AccessTokenExpiresAt <= DateTime.Now)

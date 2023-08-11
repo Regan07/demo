@@ -17,6 +17,24 @@ namespace Avalia.Urdal.DAL.AdminModels
     using System.Collections.Generic;
 
     /// <summary>
+    /// A class which represents the SharePointCredential table.
+    /// </summary>
+    [Table("SharePointCredential", Schema = "dbo")]
+    public partial class SharePointCredential
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Username { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual string PWAAccessToken { get; set; }
+        public virtual string PWARefreshToken { get; set; }
+        public virtual DateTime? AccessTokenExpiresAt { get; set; }
+        public virtual DateTime? PWAAccessTokenExpiresAt { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the DigiCareApiConfiguration table.
     /// </summary>
     [Table("DigiCareApiConfiguration", Schema = "dbo")]
@@ -56,6 +74,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string CustomerDomain { get; set; }
+        public virtual string CustomerSubDomain { get; set; }
         public virtual string Name { get; set; }
         public virtual string Domain { get; set; }
         public virtual string DBName { get; set; }

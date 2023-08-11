@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int OfferId { get; set; }
         public int TenantId { get; set; }
-        public string CustomerDomain { get; set; }
+       // public string CustomerDomain { get; set; }
         public DateTime SentAt { get; set; }
     }
 

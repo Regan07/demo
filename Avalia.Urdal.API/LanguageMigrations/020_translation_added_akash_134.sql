@@ -1533,3 +1533,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'custo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'totalSaleLastYear', N'Total sale last year', N'Total sale last year', N'Total sale last year', N'Total sale last year')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'doOutlookEventSync')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'doOutlookEventSync', N'Do outlook event sync', N'Do outlook event sync', N'Do outlook event sync', N'Do outlook event sync')
+END;
