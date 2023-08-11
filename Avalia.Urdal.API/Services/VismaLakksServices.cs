@@ -1,0 +1,186 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO.Projections;
+using Newtonsoft.Json;
+using System;
+using System.Net;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class VismaLakksServices : IVismaLakksServices
+    {
+        private readonly IDBRepository<VismaLakksApiConfiguration> _vismaLakksConfigRepo;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Contact> _contactRepository;
+        private readonly IDBRepository<User> _userRepository;
+        private readonly IDBRepository<CurrencyList> _currencyRepository;
+        private readonly ILoggerManager _logger;
+        public VismaLakksServices(
+           IDBRepository<VismaLakksApiConfiguration> vismaLakksConfigRepo,
+           IDBRepository<Customer> customerRepository,
+           IDBRepository<Contact> contactRepository,
+           IDBRepository<User> userRepository,
+           IDBRepository<CurrencyList> currencyRepository,
+           IAuthServices authServices,
+           ILoggerManager logger)
+        {
+            _vismaLakksConfigRepo = vismaLakksConfigRepo;
+            _customerRepository = customerRepository;
+            _contactRepository = contactRepository;
+            _userRepository = userRepository;
+            _currencyRepository = currencyRepository;
+            _logger = logger;
+        }
+
+        public async Task<VismaLakksOrder> SyncOrder(Order order)
+        {
+            var vismaConfig = await getVismaLakksConfiguration();
+            VismaLakksOrder lakksOrder = new VismaLakksOrder();
+
+            if (order.CustomerId != 0)
+            {
+                // Get the customer vismaid from digitool and map it with Visma
+                var orderCustomer = await _customerRepository.GetSingle(x => x.Id == order.CustomerId && x.VismaBusiness_Id != null && x.VismaBusiness_Id > 0);
+                if (orderCustomer != null)
+                {
+                    lakksOrder.CustomerNo = (int)orderCustomer.VismaBusiness_Id;
+                    lakksOrder.CustomerName = orderCustomer.Name;
+
+                } else
+                {
+                    throw new Exception("VismaBusiness customer doesn't exists!");
+                }
+            } else
+            {
+                throw new Exception("Customer doesn't exists!");
+            }
+
+            if (order.InvoiceTo != 0)
+            {
+                // Get the invoice customer vismaid from digitool and map it with Visma
+                var orderInvoiceCustomer = await _customerRepository.GetSingle(x => x.Id == order.InvoiceTo && x.VismaBusiness_Id != null && x.VismaBusiness_Id > 0);
+                if (orderInvoiceCustomer != null)
+                {
+                    lakksOrder.InvoiceCustomerNo = (int)orderInvoiceCustomer.VismaBusiness_Id;
+
+                }
+            }
+
+            if (order.Responsible_Id != null)
+            {
+                // Get the user vismaid from digitool and map it with Visma
+                var orderResponsible = await _userRepository.GetSingle(x => x.Id == order.Responsible_Id && x.VismaBusiness_Id != null && x.VismaBusiness_Id > 0);
+                if (orderResponsible != null)
+                {
+                    lakksOrder.EmployeeNo = (int)orderResponsible.VismaBusiness_Id;
+                }
+            }
+
+            if (order.Contact_Id != null)
+            {
+                // Get the contact vismaid from digitool and map it with Visma
+                var orderContact = await _contactRepository.GetSingle(x => x.Id == order.Contact_Id && x.VismaBusiness_Id != null && x.VismaBusiness_Id > 0);
+                if (orderContact != null)
+                {
+                    lakksOrder.DeliveryAssociateNo = (int)orderContact.VismaBusiness_Id;
+                }
+            }
+
+            if (order.InvoiceCurrencyId != null)
+            {
+                // Get the currency and map the name with Visma
+                var currency = await _currencyRepository.GetSingle(x => x.Id == order.InvoiceCurrencyId);
+                if (currency != null)
+                {
+                    lakksOrder.Currency = currency.Name;
+                }
+            }
+
+            if (order.StartDate != null)
+            {
+                lakksOrder.OrderDate = (DateTime)order.StartDate;
+            }
+
+            lakksOrder.YourReference = order.Your_Reference;
+            // lakksOrder.GrandTotal = order.OrderTotalExVat;
+            // lakksOrder.TotalVat = (order.OrderTotalIncVat - order.OrderTotalExVat);
+
+
+            var url = "api/SalesOrder";
+            var method = "POST";
+            if (order.VismaBusiness_Id != null && order.VismaBusiness_Id != 0)
+            {
+                lakksOrder.OrderNo = (int)order.VismaBusiness_Id;
+                url = $"{url}?orderNo=${lakksOrder.OrderNo}";
+                method = "PUT";
+            }
+
+            var responseString = MakeAPIRequest(vismaConfig, method, url, lakksOrder).Result;
+            var response = JsonConvert.DeserializeObject<VismaLakksPaginationResponse<VismaLakksOrder>>(responseString);
+
+            if (response.Item != null && response.Item.Count > 1)
+            {
+                var vismaOrder = response.Item[0];
+                return vismaOrder;
+            }
+            return null;
+        }
+
+        private async Task<VismaLakksApiConfiguration> getVismaLakksConfiguration()
+        {
+            var vismaLakksConfig = await _vismaLakksConfigRepo.GetSingle(x => x.Id != 0);
+            if (vismaLakksConfig != null)
+            {
+                return vismaLakksConfig;
+            }
+            else
+            {
+                throw new Exception("No VismaLakks Configuration Found!");
+            }
+        }
+
+        private async Task<string> MakeAPIRequest(VismaLakksApiConfiguration vismaLakksConfig, string method, string url, object formData)
+        {
+            try
+            {
+                HttpClient httpClient = new HttpClient();
+                HttpResponseMessage response = new HttpResponseMessage();
+
+                var uri = new Uri(vismaLakksConfig.API_Url + url);
+
+                httpClient.DefaultRequestHeaders.Add("Apikey", vismaLakksConfig.API_Key);
+                httpClient.DefaultRequestHeaders.Add("Companyno", vismaLakksConfig.CompanyNo.ToString());
+
+                var jsonData = JsonConvert.SerializeObject(formData);
+                StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(uri);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(uri, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
+                        break;
+                }
+                return await response.Content.ReadAsStringAsync();
+            }
+            catch (WebException ex)
+            {
+                throw new Exception("VismaBusiness Lakks error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+        }
+    }
+}

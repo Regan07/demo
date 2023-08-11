@@ -48,4 +48,9 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual string Ext_Employee_Number { get; set; }
     }
+
+    public class DTO_UserimplifiedModelWithVismaBusniess : DTO_UserSimplifiedModel
+    {
+        public virtual int? VismaBusiness_Id { get; set; }
+    }
 }

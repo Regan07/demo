@@ -17,4 +17,9 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual string Tripletex_Id { get; set; }
     }
+
+    public class DTO_ContactSimplifiedModelWithVismaBusniess : DTO_ContactSimplifiedModel
+    {
+        public virtual int? VismaBusiness_Id { get; set; }
+    }
 }
