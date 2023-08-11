@@ -35,6 +35,37 @@ namespace Avalia.Urdal.DAL.AdminModels
     }
 
     /// <summary>
+    /// A class which represents the OutlookEventReference table.
+    /// </summary>
+    [Table("OutlookEventReference", Schema = "dbo")]
+    public partial class OutlookEventReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TenantId { get; set; }
+        public virtual string OutlookEventId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the GraphSubscription table.
+    /// </summary>
+    [Table("GraphSubscription", Schema = "dbo")]
+    public partial class GraphSubscription
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string SubscriptionId { get; set; }
+        public virtual string ChangeType { get; set; }
+        public virtual string Resource { get; set; }
+        public virtual string NotificationUrl { get; set; }
+        public virtual DateTime? ExpiresAt { get; set; }
+        public virtual DateTime? Created_At { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the DigiCareApiConfiguration table.
     /// </summary>
     [Table("DigiCareApiConfiguration", Schema = "dbo")]
@@ -86,6 +117,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual bool? NotUsingSharePoint { get; set; }
         public virtual string Comments { get; set; }
         public virtual string OrganizationNumber { get; set; }
+        public virtual bool? HaveOutlookEventSync { get; set; }
     }
 
     /// <summary>

@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Controllers
         private async Task deleteEvent(Tenant tenant, MSGraphWebhookNotification notification)
         {
             string dbName = tenant.DBName;
-            IDBRepository<OutlookEventReference> outlookObjReferecenRepository = new DBRepository<OutlookEventReference>(_configuration, dbName);
+            IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
             var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
             if (refObj != null)
             {
@@ -142,7 +142,7 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 string dbName = tenant.DBName;
-                IDBRepository<OutlookEventReference> outlookObjReferecenRepository = new DBRepository<OutlookEventReference>(_configuration, dbName);
+                IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
                 var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
                 if (refObj != null)
                 {

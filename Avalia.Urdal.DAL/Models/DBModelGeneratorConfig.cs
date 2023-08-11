@@ -1261,7 +1261,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasLabelPrintingOnProduct { get; set; }
         public virtual string RentalCalendarColumns { get; set; }
         public virtual string Timezone { get; set; }
-        public virtual bool? HaveOutlookEventSync { get; set; }
     }
 
     /// <summary>
@@ -4094,24 +4093,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
-    }
-
-    /// <summary>
-    /// A class which represents the GraphSubscription table.
-    /// </summary>
-    [Table("GraphSubscription", Schema = "dbo")]
-    public partial class GraphSubscription
-    {
-        [Key]
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public virtual int Id { get; set; }
-        public virtual string UserName { get; set; }
-        public virtual string SubscriptionId { get; set; }
-        public virtual string ChangeType { get; set; }
-        public virtual string Resource { get; set; }
-        public virtual string NotificationUrl { get; set; }
-        public virtual DateTime? ExpiresAt { get; set; }
-        public virtual DateTime? Created_At { get; set; }
     }
 
     /// <summary>

@@ -21,7 +21,8 @@ namespace Avalia.Urdal.API.Services
     {
 
         private readonly IAdminDBRepository<DAL.AdminModels.Tenant> _tenantRepository;
-        private readonly IDBRepository<OutlookEventReference> _outlookEventReferenceRepository;
+        private readonly IDBRepository<DAL.Models.OutlookEventReference> _outlookEventReferenceRepository;
+        private readonly IAdminDBRepository<DAL.AdminModels.OutlookEventReference> _adminOutlookEventReferenceRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<SystemConfiguration> _systemconfigRepositroy;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
@@ -29,7 +30,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         public OutlookServices(
                                 IAdminDBRepository<DAL.AdminModels.Tenant> tenantRepository,
-                                IDBRepository<OutlookEventReference> outlookEventReferenceRepository,
+                                IDBRepository<DAL.Models.OutlookEventReference> outlookEventReferenceRepository,
+                                IAdminDBRepository<DAL.AdminModels.OutlookEventReference> adminOutlookEventReferenceRepository,
                                 IDBRepository<User> userRepository,
                                 IDBRepository<OrderType> orderTypeRepository,
                                 IDBRepository<SystemConfiguration> systemconfigRepositroy,
@@ -37,6 +39,7 @@ namespace Avalia.Urdal.API.Services
                                 ISharePointTokenServices sharePointTokenServices)
         {
             _outlookEventReferenceRepository = outlookEventReferenceRepository;
+            _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
             _userRepository = userRepository;
             _tenantRepository = tenantRepository;
             _orderTypeRepository = orderTypeRepository;
@@ -63,12 +66,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
         {
+            var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
             bool haveOutlookEventSync = false;
             TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
             if (systemConfig != null)
             {
-                if (systemConfig.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+                if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
 
                 if (!string.IsNullOrEmpty(systemConfig.Timezone))
                 {
@@ -178,6 +182,12 @@ namespace Avalia.Urdal.API.Services
                                                 }
 
                                                 await _outlookEventReferenceRepository.Add(outlookEventRef);
+
+                                                //Add outlook event reference to admin table
+                                                DAL.AdminModels.OutlookEventReference adminOutlookReference = new DAL.AdminModels.OutlookEventReference();
+                                                adminOutlookReference.TenantId = tenantObj.Id;
+                                                adminOutlookReference.OutlookEventId = outlookEvent.Id;
+                                                await _adminOutlookEventReferenceRepository.Add(adminOutlookReference);
                                             }
 
                                         }
@@ -286,12 +296,13 @@ namespace Avalia.Urdal.API.Services
         #region Appointment
         public async Task SyncAppointmentAsOutlookEvent(Appointment appointment, bool isDelete = false)
         {
+            var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
             bool haveOutlookEventSync = false;
             TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
             if (systemConfig != null)
             {
-                if (systemConfig.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+                if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
 
                 if (!string.IsNullOrEmpty(systemConfig.Timezone))
                 {
@@ -393,6 +404,12 @@ namespace Avalia.Urdal.API.Services
                                         }
 
                                         await _outlookEventReferenceRepository.Add(outlookEventRef);
+
+                                        //Add outlook event reference to admin table
+                                        DAL.AdminModels.OutlookEventReference adminOutlookReference = new DAL.AdminModels.OutlookEventReference();
+                                        adminOutlookReference.TenantId = tenantObj.Id;
+                                        adminOutlookReference.OutlookEventId = outlookEvent.Id;
+                                        await _adminOutlookEventReferenceRepository.Add(adminOutlookReference);
                                     }
 
                                 }

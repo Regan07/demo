@@ -19,6 +19,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAdminDBRepository<VismaSignApiConfiguration>, AdminDBRepository<VismaSignApiConfiguration>>();
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
             services.AddScoped<IAdminDBRepository<SharePointCredential>, AdminDBRepository<SharePointCredential>>();
+            services.AddScoped<IAdminDBRepository<DAL.AdminModels.OutlookEventReference>, AdminDBRepository<DAL.AdminModels.OutlookEventReference>>();
 
             //EF Entities
             //   services.AddScoped<IEFDBRepository<Customer>, EFDBRepository<Customer>>();
@@ -766,8 +767,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<Note>, DBRepository<Note>>();
             services.AddScoped<IPDOData<Note>, PDOData<Note>>();
 
-            services.AddScoped<IDBRepository<OutlookEventReference>, DBRepository<OutlookEventReference>>();
-            services.AddScoped<IPDOData<OutlookEventReference>, PDOData<OutlookEventReference>>();
+            services.AddScoped<IDBRepository<DAL.Models.OutlookEventReference>, DBRepository<DAL.Models.OutlookEventReference>>();
+            services.AddScoped<IPDOData<DAL.Models.OutlookEventReference>, PDOData<DAL.Models.OutlookEventReference>>();
 
             services.AddScoped<IDBRepository<LeadHistory>, DBRepository<LeadHistory>>();
             services.AddScoped<IPDOData<LeadHistory>, PDOData<LeadHistory>>();
