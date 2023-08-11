@@ -302,6 +302,20 @@ namespace Avalia.Urdal.API.Services
             return sharePointUsers;
         }
 
+        public async Task<Microsoft.Graph.Event> GetEvent(string accessToken, string id)
+        {
+            var authProvider = new DelegateAuthenticationProvider(
+            (requestMessage) =>
+            {
+                requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", accessToken);
+                return Task.FromResult(0);
+            });
+            var _graphClient = new GraphServiceClient(authProvider);
+
+            var eventObj = await _graphClient.Me.Calendar.Events[id].Request().GetAsync();
+            return eventObj;
+        }
+
         public async Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId, string _userListId)//incomplete
         {
             var authProvider = new DelegateAuthenticationProvider(

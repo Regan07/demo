@@ -4097,6 +4097,24 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the GraphSubscription table.
+    /// </summary>
+    [Table("GraphSubscription", Schema = "dbo")]
+    public partial class GraphSubscription
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string UserName { get; set; }
+        public virtual string SubscriptionId { get; set; }
+        public virtual string ChangeType { get; set; }
+        public virtual string Resource { get; set; }
+        public virtual string NotificationUrl { get; set; }
+        public virtual DateTime? ExpiresAt { get; set; }
+        public virtual DateTime? Created_At { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the InvoiceChecklist table.
     /// </summary>
     [Table("InvoiceChecklist", Schema = "dbo")]

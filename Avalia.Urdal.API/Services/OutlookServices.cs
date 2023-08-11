@@ -319,9 +319,9 @@ namespace Avalia.Urdal.API.Services
                         var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == appointment.Id);
                         if (outlookEventRef != null)
                         {
-                            if (appointment.CreatedBy > 0)
+                            if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
                             {
-                                var responsible = await _userRepository.GetById(appointment.CreatedBy);
+                                var responsible = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
                                 if (responsible != null)
                                 {
                                     if (outlookEventRef.Organizer == responsible.UserName)

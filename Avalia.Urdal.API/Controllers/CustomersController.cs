@@ -320,14 +320,19 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@contacttype", paginationRequest.ContactType);
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
-            parameters.Add("@responsibleId", paginationRequest.ResponsibleId);
             
             parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
             parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 
+            var responsibleIds = string.Empty;
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
+            {
+                responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
+            }
+            parameters.Add("@responsibleIds", responsibleIds);
+
+
             return await dBProcedureRepository.PaginateCustomers(parameters);
-           // customerPaginationResult.total = customerPaginationResult.items != null && customerPaginationResult.items.Count() > 0 ? (int)customerPaginationResult.items.FirstOrDefault().Total : 0;
-           // return customerPaginationResult;
         }
 
         [HttpPost]
