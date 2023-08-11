@@ -89,6 +89,12 @@ namespace Avalia.Urdal.API.Services
                         // delete the event
                         await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
 
+                        var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                        if (adminOutlookEventRef != null)
+                        {
+                            await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
+                        }
+
                         await _outlookEventReferenceRepository.Delete(outlookEventRef);
                     }
 
@@ -118,6 +124,14 @@ namespace Avalia.Urdal.API.Services
 
                                                 if (outlookEvent != null)
                                                 {
+                                                    // update it on admin table
+                                                    var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                                    if (adminOutlookEventRef != null)
+                                                    {
+                                                        adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
+                                                        await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
+                                                    }
+
                                                     outlookEventRef.OutlookEventId = outlookEvent.Id;
                                                     outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
                                                 }
@@ -133,6 +147,14 @@ namespace Avalia.Urdal.API.Services
 
                                                 if (outlookEvent != null)
                                                 {
+                                                    // update it on admin table
+                                                    var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                                    if (adminOutlookEventRef != null)
+                                                    {
+                                                        adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
+                                                        await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
+                                                    }
+
                                                     outlookEventRef.Organizer = responsible.UserName;
                                                     outlookEventRef.OutlookEventId = outlookEvent.Id;
                                                     outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
@@ -145,6 +167,12 @@ namespace Avalia.Urdal.API.Services
                                     {
                                         // delete the event
                                         await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                                        var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                        if (adminOutlookEventRef != null)
+                                        {
+                                            await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
+                                        }
 
                                         await _outlookEventReferenceRepository.Delete(outlookEventRef);
                                     }
@@ -319,6 +347,12 @@ namespace Avalia.Urdal.API.Services
                         // delete the event
                         await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
 
+                        var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                        if (adminOutlookEventRef != null)
+                        {
+                            await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
+                        }
+
                         await _outlookEventReferenceRepository.Delete(outlookEventRef);
                     }
                 }
@@ -342,10 +376,17 @@ namespace Avalia.Urdal.API.Services
 
                                         if (outlookEvent != null)
                                         {
+                                            // update it on admin table
+                                            var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                            if (adminOutlookEventRef != null)
+                                            {
+                                                adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
+                                                await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
+                                            }
+
                                             outlookEventRef.OutlookEventId = outlookEvent.Id;
                                             outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
                                         }
-
                                     }
                                     else
                                     {
@@ -357,6 +398,14 @@ namespace Avalia.Urdal.API.Services
 
                                         if (outlookEvent != null)
                                         {
+                                            // update it on admin table
+                                            var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                            if (adminOutlookEventRef != null)
+                                            {
+                                                adminOutlookEventRef.OutlookEventId = outlookEvent.Id;
+                                                await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
+                                            }
+
                                             outlookEventRef.Organizer = responsible.UserName;
                                             outlookEventRef.OutlookEventId = outlookEvent.Id;
                                             outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
@@ -368,6 +417,12 @@ namespace Avalia.Urdal.API.Services
                             {
                                 // delete the event
                                 await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+
+                                var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                if (adminOutlookEventRef != null)
+                                {
+                                    await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
+                                }
 
                                 await _outlookEventReferenceRepository.Delete(outlookEventRef);
                             }
