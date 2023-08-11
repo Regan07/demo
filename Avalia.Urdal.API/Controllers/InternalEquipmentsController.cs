@@ -377,6 +377,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@nextVisitFrom", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@nextVisitTo", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
+            parameters.Add("@status", paginationRequest.Status);
 
             productsPaginationResult.items = await _dBProcedureRepository.PaginateInternalEquipments(parameters);
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
