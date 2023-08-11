@@ -26,6 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IOpencartServices _opencartServices;
         private readonly IVismaBusinessServices _vismaBusinessServices;
         private readonly ICordelServices _cordelServices;
+        private readonly IVismaLakksServices _vismaLakksServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -51,6 +52,7 @@ namespace Avalia.Urdal.API.Services
             IOpencartServices opencartServices,
             IVismaBusinessServices vismaBusinessServices,
             ICordelServices cordelServices,
+            IVismaLakksServices vismaLakksServices,
 
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
@@ -79,6 +81,7 @@ namespace Avalia.Urdal.API.Services
             _opencartServices = opencartServices;
             _vismaBusinessServices = vismaBusinessServices;
             _cordelServices = cordelServices;
+            _vismaLakksServices = vismaLakksServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -1243,6 +1246,16 @@ namespace Avalia.Urdal.API.Services
                     await _ordersRepository.Update(order);
                 }
             }
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                // Make sure that we can write to the live, then enable this!
+                //var vismaOrder = await _vismaLakksServices.SyncOrder(order);
+                //if (vismaOrder != null && vismaOrder.OrderNo > 0)
+                //{
+                //    order.VismaBusiness_Id = vismaOrder.OrderNo;
+                //    await _ordersRepository.Update(order);
+                //}
+            }
 
             return order;
         }
@@ -1288,6 +1301,16 @@ namespace Avalia.Urdal.API.Services
                     order.Cordel_Id = cordelOrder.OrderNumber;
                     await _ordersRepository.Update(order);
                 }
+            }
+            if (_enabledIntegrations.Contains(Integrations.VISMA_LAKKS))
+            {
+                // Make sure that we can write to the live, then enable this!
+                //var vismaOrder = await _vismaLakksServices.SyncOrder(order);
+                //if (vismaOrder != null && vismaOrder.OrderNo > 0)
+                //{
+                //    order.VismaBusiness_Id = vismaOrder.OrderNo;
+                //    await _ordersRepository.Update(order);
+                //}
             }
 
             return order;
