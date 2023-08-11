@@ -34,9 +34,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
         [HttpPost]
-        public async Task<ActionResult<CordelConfiguration>> Post(
-            [FromServices] ICordelServices cordelServices,
-            CordelConfiguration obj)
+        public async Task<ActionResult<CordelConfiguration>> Post(CordelConfiguration obj)
         {
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (existingObj == null)
@@ -46,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 existingObj.APIKey = obj.APIKey;
+                existingObj.BaseUrl = obj.BaseUrl;
                 existingObj = await _commonManipulations.Update(existingObj);
             }
 

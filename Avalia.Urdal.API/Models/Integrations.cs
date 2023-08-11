@@ -16,5 +16,6 @@
         public const string SHOPBOX = "shopbox";
         public const string OPENCART = "opencart";
         public const string CORDEL = "cordel";
+        public const string VISMA_LAKKS = "visma_lakks";
     }
 }

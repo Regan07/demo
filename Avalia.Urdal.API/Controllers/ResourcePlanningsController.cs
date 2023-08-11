@@ -235,9 +235,17 @@ namespace Avalia.Urdal.API.Controllers
                         if (user != null) employees.Add(user);
                     }
 
-                    if (!string.IsNullOrEmpty(appointment.Responsible))
+                    if (!string.IsNullOrEmpty(appointment.Responsible) && appointment.Responsible != "[]")
                     {
-                        var responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                        var responsibles = new List<int>();
+                        try
+                        {
+                            responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                        }
+                        catch
+                        {
+                            responsibles = new List<int>();
+                        }
                         if (responsibles != null && responsibles.Count > 0)
                         {
                             var users = allUsers.Where(x => responsibles.Contains(x.Id)).ToList();
@@ -246,20 +254,23 @@ namespace Avalia.Urdal.API.Controllers
                                 employees.AddRange(users);
                             }
                         }
+                    }
 
-                        Lead leadObj = leads.FirstOrDefault(x => x.Id == appointment.LeadId);
-                        DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == appointment.CustomerId);
+                    int leadId = appointment.LeadId != null && appointment.LeadId != 0 ? (int)appointment.LeadId : 0;
+                    Lead leadObj = leads.FirstOrDefault(x => x.Id == leadId);
 
-                        foreach (var user in employees)
-                        {
-                            AppointmentView appointmentView = new AppointmentView();
-                            appointmentView = _mapper.Map<AppointmentView>(appointment);
-                            appointmentView.EmployeeColor = user.Color;
-                            appointmentView.EmployeeId = user.Id;
-                            appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
-                            appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
-                            appointmentViewModels.Add(appointmentView);
-                        }
+                    int customerId = appointment.CustomerId != null && appointment.CustomerId != 0 ? (int)appointment.CustomerId : 0;
+                    DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == customerId);
+
+                    foreach (var user in employees)
+                    {
+                        AppointmentView appointmentView = new AppointmentView();
+                        appointmentView = _mapper.Map<AppointmentView>(appointment);
+                        appointmentView.EmployeeColor = user.Color;
+                        appointmentView.EmployeeId = user.Id;
+                        appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
+                        appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
+                        appointmentViewModels.Add(appointmentView);
                     }
                 }
             }

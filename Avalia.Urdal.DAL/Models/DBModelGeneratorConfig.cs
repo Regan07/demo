@@ -608,6 +608,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalInvoicePeriod { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
         public virtual int? IntervalVisit { get; set; }
+        public virtual int? VismaBusiness_Associate_Id { get; set; }
     }
 
     /// <summary>
@@ -750,6 +751,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? VisibleForResourcePlanner { get; set; }
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
 
     }
 
@@ -1723,6 +1725,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductionProductId { get; set; }
         public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
         public virtual bool? Is_Locked { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -1830,6 +1833,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatCode { get; set; }
         public virtual int? ProductionOrderId { get; set; }
         public virtual int? ProductionProductId { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -2196,6 +2200,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Cordel_Id { get; set; }
         public virtual bool? GetInvoiceCopy { get; set; }
         public string Phone_Dialcode { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -3643,6 +3648,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the VismaLakksApiConfiguration table.
+    /// </summary>
+    [Table("VismaLakksApiConfiguration", Schema = "dbo")]
+    public partial class VismaLakksApiConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string API_Key { get; set; }
+        public virtual string API_Url { get; set; }
+        public virtual int? CompanyNo { get; set; }
+        public virtual DateTime? LastSyncedAt { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ReturnProductionItem table.
     /// </summary>
     [Table("ReturnProductionItem", Schema = "dbo")]
@@ -3678,6 +3698,34 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recepient { get; set; }
         public virtual string SharePointId { get; set; }
         public virtual string AzurePath { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChecklistCategory table.
+    /// </summary>
+    [Table("ChecklistCategory", Schema = "dbo")]
+    public partial class ChecklistCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ChecklistPeriod table.
+    /// </summary>
+    [Table("ChecklistPeriod", Schema = "dbo")]
+    public partial class ChecklistPeriod
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsActive { get; set; }
+        public virtual bool IsDefault { get; set; }
     }
 
     /// <summary>
@@ -4443,6 +4491,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Boligmappa_Number { get; set; }
         public virtual string Boligmappa_PropertyName { get; set; }
         public virtual string AdminComments { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -5004,6 +5053,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProdDisplayWorkColumn { get; set; }
         public virtual int? EarningGroupId { get; set; }
         public virtual string Tripletex_ElNumber { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>

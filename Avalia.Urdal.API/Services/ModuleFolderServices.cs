@@ -1353,7 +1353,7 @@ namespace Avalia.Urdal.API.Services
                     moduleName = nameof(Project);
                     break;
                 case (int)ModuleIdConstants.EMPLOYEE:
-                    moduleName = nameof(DAL.Models.User);
+                    moduleName = nameof(User);
                     break;
                 case (int)ModuleIdConstants.BUILDING:
                     moduleName = nameof(Building);
@@ -1383,27 +1383,31 @@ namespace Avalia.Urdal.API.Services
                     moduleName = nameof(Appointment);
                     break;
             }
-            string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
-            if (File.Exists(filePath))
+
+            if (!string.IsNullOrEmpty(moduleName))
             {
-                var fileContent = File.ReadAllText(filePath);
-                if (!string.IsNullOrEmpty(fileContent))
+                string filePath = Path.Combine(placeHoldersPath, moduleName + ".txt");
+                if (File.Exists(filePath))
                 {
-                    if (fileContent.Contains("\r"))
+                    var fileContent = File.ReadAllText(filePath);
+                    if (!string.IsNullOrEmpty(fileContent))
                     {
-                        fileContent = fileContent.Replace("\r", string.Empty);
+                        if (fileContent.Contains("\r"))
+                        {
+                            fileContent = fileContent.Replace("\r", string.Empty);
+                        }
+                        if (fileContent.Contains("\n"))
+                        {
+                            fileContent = fileContent.Replace("\n", string.Empty);
+                        }
+                        var variables = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
+                        moduleFields = variables.Where(x => x.isHide != true).ToList();
                     }
-                    if (fileContent.Contains("\n"))
-                    {
-                        fileContent = fileContent.Replace("\n", string.Empty);
-                    }
-                    var variables = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
-                    moduleFields = variables.Where(x => x.isHide != true).ToList();
                 }
-            }
-            else
-            {
-                throw new Exception("No such file found: " + filePath);
+                else
+                {
+                    throw new Exception("No such file found: " + filePath);
+                }
             }
             return moduleFields;
         }

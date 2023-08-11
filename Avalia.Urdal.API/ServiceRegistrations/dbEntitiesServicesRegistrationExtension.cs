@@ -50,6 +50,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<VismaBusinessApiConfiguration>, DBRepository<VismaBusinessApiConfiguration>>();
             services.AddScoped<IPDOData<VismaBusinessApiConfiguration>, PDOData<VismaBusinessApiConfiguration>>();
 
+            services.AddScoped<IDBRepository<VismaLakksApiConfiguration>, DBRepository<VismaLakksApiConfiguration>>();
+            services.AddScoped<IPDOData<VismaLakksApiConfiguration>, PDOData<VismaLakksApiConfiguration>>();
+
             services.AddScoped<IDBRepository<DashboardWidget>, DBRepository<DashboardWidget>>();
             services.AddScoped<IPDOData<DashboardWidget>, PDOData<DashboardWidget>>();
 
@@ -230,6 +233,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<CheckList>, DBRepository<CheckList>>();
             services.AddScoped<IPDOData<CheckList>, PDOData<CheckList>>();
+
+            services.AddScoped<IDBRepository<ChecklistPeriod>, DBRepository<ChecklistPeriod>>();
+            services.AddScoped<IPDOData<ChecklistPeriod>, PDOData<ChecklistPeriod>>();
+
+            services.AddScoped<IDBRepository<ChecklistCategory>, DBRepository<ChecklistCategory>>();
+            services.AddScoped<IPDOData<ChecklistCategory>, PDOData<ChecklistCategory>>();
 
             services.AddScoped<IDBRepository<OrderChecklist>, DBRepository<OrderChecklist>>();
             services.AddScoped<IPDOData<OrderChecklist>, PDOData<OrderChecklist>>();
