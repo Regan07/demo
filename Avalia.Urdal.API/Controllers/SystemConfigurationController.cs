@@ -13,6 +13,7 @@ using System.IO;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Configuration;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -132,6 +133,22 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return await _dbRepository.Add(existingObj);
             }
+        }
+
+        [HttpGet]
+        [Route("get_all_time_zones")]
+        public ActionResult<List<TimeZoneModel>> GetTimeZones()
+        {
+            List<TimeZoneModel> result = new List<TimeZoneModel>();
+            var timeZones = TimeZoneInfo.GetSystemTimeZones();
+            foreach (var item in timeZones)
+            {
+                TimeZoneModel timeZoneModel = new TimeZoneModel();
+                timeZoneModel.StandardName = item.StandardName;
+                timeZoneModel.DisplayName = item.DisplayName;
+                result.Add(timeZoneModel);
+            }
+            return result;
         }
 
     }

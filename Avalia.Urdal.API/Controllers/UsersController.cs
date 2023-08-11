@@ -398,7 +398,7 @@ namespace Avalia.Urdal.API.Controllers
                     availableTenants = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                 }
 
-                string currentTenantCustomerDomain = tenantObj.CustomerDomain;
+                string currentTenantCustomerDomain = tenantObj.CustomerSubDomain;
                 if (!availableTenants.Contains(currentTenantCustomerDomain))
                 {
                     availableTenants.Add(currentTenantCustomerDomain);

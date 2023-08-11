@@ -74,6 +74,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IProjectServices, ProjectServices>();
             services.AddScoped<IApi1881Services, Api1881Services>();
             services.AddScoped<ISmsServices, SmsServices>();
+            services.AddScoped<IOutlookServices, OutlookServices>();
 
             services.AddScoped<IUniMicroServices, UniMicroServices>();
             services.AddScoped<IFikenServices, FikenServices>();

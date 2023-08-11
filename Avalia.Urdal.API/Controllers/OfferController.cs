@@ -609,7 +609,6 @@ namespace Avalia.Urdal.API.Controllers
                     throw new Exception("Critital: No tenant is found! Please contact support.");
                 }
                 offerOpenApiLink.TenantId = tenantObj.Id;
-                offerOpenApiLink.CustomerDomain = tenantObj.CustomerDomain;
                 offerOpenApiLink.OfferId = obj.Id;
                 offerOpenApiLink.SentAt = DateTime.Now;
 
