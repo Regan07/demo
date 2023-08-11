@@ -1,11 +1,4 @@
-﻿USE [Urdal]
-GO
-/****** Object:  StoredProcedure [dbo].[P_PaginateInternalEquipments]    Script Date: 11-08-2023 11:04:32 ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-ALTER PROCEDURE [dbo].[P_PaginateInternalEquipments]
+﻿ALTER PROCEDURE [dbo].[P_PaginateInternalEquipments]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
