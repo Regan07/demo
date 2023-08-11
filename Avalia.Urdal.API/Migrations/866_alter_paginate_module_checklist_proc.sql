@@ -1,4 +1,4 @@
-﻿ALTER   PROCEDURE [dbo].[P_PaginateModuleChecklists]
+﻿ALTER PROCEDURE [dbo].[P_PaginateModuleChecklists]
 	-- Add the parameters for the stored procedure here
 	@offset int,
     @limit int,
