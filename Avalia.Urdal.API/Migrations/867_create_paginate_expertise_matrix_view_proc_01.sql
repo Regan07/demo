@@ -9,14 +9,9 @@ BEGIN
 	SELECT
     ET.Id as ExpertiseId,
 	U.Id as UserId,
-    CASE 
-		WHEN E.ExpertiseType IS NOT NULL 
-			THEN
-				CASE WHEN E.Expires is not null AND E.Expires >= CAST(GETDATE() AS DATE)
-					THEN 'green'
-					ELSE 'red'
-				END
-		ELSE '' 
+    CASE WHEN E.Expires is not null AND E.Expires >= CAST(GETDATE() AS DATE)
+		THEN 'green'
+		ELSE 'red'
 	END AS ExpertiseStatus,
 	IIF(E.ExpertiseType IS NOT NULL, 1, 0) As HasExpertise
 	FROM
@@ -25,6 +20,8 @@ BEGIN
 	 (SELECT * FROM [User] WHERE [User].Is_Active = 1 AND ([User].IsSystemUser is null OR [User].IsSystemUser = 0)) U
 	LEFT JOIN
 		Expertise E ON ET.Id = E.ExpertiseType AND U.Id = E.UserId
+	WHERE
+		E.ExpertiseType IS NOT NULL
 	ORDER BY
-		ET.Id, Username; 
+		ET.Id, Username;
 END
