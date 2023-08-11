@@ -204,6 +204,27 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(filePath);
         }
 
+        [HttpPost]
+        [Route("check_if_same_already_exists")]
+        public async Task<bool> ExportXlsx(Expertise expertiseObj)
+        {
+            if (expertiseObj != null)
+            {
+                return await CheckIfUserWithExpertiseAlreadyAdded(expertiseObj);
+            }
+            else return false;
+        }
+        private async Task<bool> CheckIfUserWithExpertiseAlreadyAdded(Expertise expertiseObj)
+        {
+            var isExists = false;
+            var obj = await _dBRepository.GetSingle(x => x.UserId == expertiseObj.UserId && x.ExpertiseType == expertiseObj.ExpertiseType);
+            if (obj != null && obj.Id != 0)
+            {
+                isExists = true;
+            }
+            return isExists;
+        }
+
 
         private string ConstructXlsx(IEnumerable<ExpertisePaginationModel> expertises)
         {
