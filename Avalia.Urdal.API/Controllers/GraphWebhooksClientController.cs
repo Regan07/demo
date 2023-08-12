@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
@@ -7,12 +8,16 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Graph;
+using System.Linq;
 using Newtonsoft.Json;
 using System;
 using System.Threading.Tasks;
 using System.Web;
 using TimeZoneConverter;
+using System.Collections.Generic;
+using Avalia.Urdal.API.Services;
+using Microsoft.Graph;
+using Avalia.Urdal.DTO.Projections;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -21,29 +26,42 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class GraphWebhooksClientController : ControllerBase
     {
-        private readonly IAdminDBRepository<Tenant> _tenantRepo;
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
+        private readonly IAdminDBRepository<DAL.AdminModels.OutlookEventReference> _adminOutlookEventReferenceRepository;
+        private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
-        private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly ISecondarySharePointGraphServices _secondarySharePointGraphServices;
+        private readonly ITenantOpenServices _tenantOpenServices;
+        private readonly IGraphAPIConfiguration _graphApiConfiguration;
+
+
         public GraphWebhooksClientController(
-            IAdminDBRepository<Tenant> tenantRepo,
+            IAdminDBRepository<Tenant> tenantsRepository,
+            IAdminDBRepository<SystemUser> systemUsersRepository,
+            IAdminDBRepository<DAL.AdminModels.OutlookEventReference> adminOutlookEventReferenceRepository,
+            IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository,
             ILoggerManager logger,
             IConfiguration configuration,
-            ISharePointTokenServices sharePointTokenServices,
-            ISecondarySharePointGraphServices secondarySharePointGraphServices)
+            ISecondarySharePointGraphServices secondarySharePointGraphServices,
+            ITenantOpenServices tenantOpenServices,
+            IGraphAPIConfiguration graphApiConfiguration)
         {
-            _tenantRepo = tenantRepo;
+            _tenantsRepository = tenantsRepository;
+            _systemUsersRepository = systemUsersRepository;
+            _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
+            _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _logger = logger;
             _configuration = configuration;
-            _sharePointTokenServices = sharePointTokenServices;
             _secondarySharePointGraphServices = secondarySharePointGraphServices;
+            _tenantOpenServices = tenantOpenServices;
+            _graphApiConfiguration = graphApiConfiguration;
         }
 
         [HttpPost]
         [Route("event")]
         public async Task<ActionResult<string>> EventActions(
-           [FromServices] IAdminDBRepository<Tenant> tenantRepository,
            string validationToken)
         {
             _logger.LogInfo("event action from webhook is called!");
@@ -64,32 +82,54 @@ namespace Avalia.Urdal.API.Controllers
                             MSGraphWebhookNotificationResponse notificationResponse = JsonConvert.DeserializeObject<MSGraphWebhookNotificationResponse>(body);
                             _logger.LogInfo($"Outlook webhook is called! content: " + JsonConvert.SerializeObject(notificationResponse));
 
-                            var tenants = await tenantRepository.GetMultiple(x => x.IsActive == true); // && x.DoOutlookSync
                             foreach (var notification in notificationResponse.value)
                             {
                                 try
                                 {
-                                    var tenantAndUserIdObj = JsonConvert.DeserializeObject<TenantIdAndUserName>(notification.clientState);
-                                    if (tenantAndUserIdObj != null)
+
+                                    var userName = CommonHelper.Base64Decode(notification.clientState);
+
+                                    Tenant tenantObj = null;
+
+                                    var outlookEventRefObj = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
+                                    if(outlookEventRefObj != null)
                                     {
-                                        var tenant = await _tenantRepo.GetSingle(x => x.Id == tenantAndUserIdObj.TenantId);
-                                        if (tenant != null)
+                                        tenantObj = await _tenantsRepository.GetById(outlookEventRefObj.TenantId);
+                                    }
+                                    else
+                                    {
+                                        //find the tenant by user name
+                                        var systemUserObj = await _systemUsersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName.ToLower());
+                                        if (systemUserObj != null)
                                         {
-                                            if (notification.changeType == "deleted")
+                                            string ownDomain = systemUserObj.UserName.Split("@")[1];
+                                            List<string> availableDomains = new List<string>();
+
+                                            if(!string.IsNullOrEmpty(systemUserObj.Tenants))
                                             {
-                                                await deleteEvent(tenant, notification);
+                                                availableDomains = JsonConvert.DeserializeObject<List<string>>(systemUserObj.Tenants);
                                             }
-                                            else
-                                            {
-                                                //create or update
-                                                /*lock (_lockObject)
-                                                {*/
-                                                await createOrUpdateEvent(tenant, tenantAndUserIdObj.UserName, notification);
-                                                //}
-                                            }
+
+                                            var customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, availableDomains);
+                                            tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == customerSubDomain);
                                         }
                                     }
 
+                                    if(tenantObj != null)
+                                    {
+                                        if (notification.changeType == "deleted")
+                                        {
+                                            await deleteEvent(tenantObj, notification, outlookEventRefObj);
+                                        }
+                                        else
+                                        {
+                                            await createOrUpdateEvent(tenantObj, userName, notification);
+                                        }
+                                    }
+                                    else
+                                    {
+                                        _logger.LogError("NO TENANT FOUND FOR THIS EVENT!");
+                                    }
                                 }
                                 catch (Exception ex)
                                 {
@@ -108,7 +148,7 @@ namespace Avalia.Urdal.API.Controllers
             return StatusCode(202);
         }
 
-        private async Task deleteEvent(Tenant tenant, MSGraphWebhookNotification notification)
+        private async Task deleteEvent(Tenant tenant, MSGraphWebhookNotification notification, DAL.AdminModels.OutlookEventReference adminOutlookRef)
         {
             string dbName = tenant.DBName;
             IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
@@ -123,7 +163,6 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         await orderRepository.Delete(orderObj);
                     }
-
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
                 {
@@ -135,6 +174,12 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+
+            //Delete from admin outlook event reference table
+            if (adminOutlookRef != null)
+            {
+                await _adminOutlookEventReferenceRepository.Delete(adminOutlookRef);
+            }
         }
 
         private async Task createOrUpdateEvent(Tenant tenant, string userName, MSGraphWebhookNotification notification)
@@ -142,40 +187,53 @@ namespace Avalia.Urdal.API.Controllers
             try
             {
                 string dbName = tenant.DBName;
-                IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
-                var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
-                if (refObj != null)
+                ISharePointTokenServices _sharePointTokenServices = new SharePointTokenServices(tenant, _configuration, _graphApiConfiguration, _sharePointCredentialsRepository);
+                var sharePointCredential = await _sharePointTokenServices.MakeSureUserTokens(userName);
+                if (sharePointCredential != null)
                 {
-                    var sharePointCredential = await _sharePointTokenServices.MakeSureUserTokens(userName);
-                    if (sharePointCredential != null)
+                    var eventObj = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, notification.resourceData.id);
+                    if (eventObj != null)
                     {
-                        var eventObj = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, notification.resourceData.id);
-                        if (eventObj != null)
+                        IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
+                        IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
+
+                        IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
+                        var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
+
+                        IDBRepository<DAL.Models.User> usersRepository = new DBRepository<DAL.Models.User>(_configuration, dbName);
+                        var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithUserName>();
+
+                        IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
+                        var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
+                        if (refObj != null)
                         {
                             if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                             {
-                                IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
                                 var orderObj = await orderRepository.GetById(refObj.RecordId);
                                 if (orderObj != null)
                                 {
-                                    mapFromEvent(orderObj, eventObj);
+                                    orderObj = mapOrderFromEvent(orderObj, eventObj, systemConfig, users);
+                                    await orderRepository.Update(orderObj);
                                 }
-
                             }
                             else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
                             {
-                                IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
                                 var appointmentObj = await appointmentRepository.GetById(refObj.RecordId);
                                 if (appointmentObj != null)
                                 {
-                                    //
+                                    appointmentObj = mapEventToAppointment(appointmentObj, eventObj, systemConfig, userName, users);
+                                    await appointmentRepository.Update(appointmentObj);
                                 }
                             }
                         }
-
-
+                        else
+                        {
+                            //it is a new appointment created directly on outlook add it as a new appointment
+                            Appointment appointment = new Appointment();
+                            appointment = mapEventToAppointment(appointment, eventObj, systemConfig, userName, users);
+                            await appointmentRepository.Add(appointment);
+                        }
                     }
-                    
                 }
 
             }
@@ -186,263 +244,140 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
-        private Order mapFromEvent(Order order, Microsoft.Graph.Event eventObj)
+        private Order mapOrderFromEvent(Order order, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, IEnumerable<DTO_UserSimplifiedModelWithUserName> users)
         {
-            /*var eventObj = await _secondarySharePointGraphServices.GetEvent(accessTokenObj.AccessToken, notification.resourceData.id);
-            if (eventObj != null)
+
+            order.Name = eventObj.Subject ?? order.Name;
+
+            if(eventObj.Body != null)
             {
-
-                string currentUserEmail = currentUserObj != null ? currentUserObj.Email : string.Empty;
-                if (eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null
-                    && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address)
-                    && eventObj.Organizer.EmailAddress.Address.ToLower() == currentUserEmail.ToLower())
-                //if only the event organizer is the current user then sync it
+                order.Description = eventObj.Body.Content ?? order.Description;
+            }
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+            if (systemConfig != null)
+            {
+                if (!string.IsNullOrEmpty(systemConfig.Timezone))
                 {
-                    IDBRepository<Module> modulesRepository = new DBRepository<Module>(connString, dbName);
-                    var moduleObj = await modulesRepository.GetSingle(x => x.Name == DefaultModules.EVENT);
-                    if (moduleObj != null)
+                    _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                }
+            }
+
+            if (eventObj.Start != null)
+            {
+                DateTime? startDate = CommonHelper.ParseStringToDate(eventObj.Start.DateTime);
+                if (startDate != null)
+                {
+                    var date = TimeZoneInfo.ConvertTimeFromUtc(startDate.Value, _headerTimeZone);
+                    order.StartDate = date.Date;
+                    order.StartAt = date.ToString("HH:mm");
+                }
+            }
+
+            if (eventObj.End != null)
+            {
+                DateTime? endDate = CommonHelper.ParseStringToDate(eventObj.End.DateTime);
+                if (endDate != null)
+                {
+                    var date = TimeZoneInfo.ConvertTimeFromUtc(endDate.Value, _headerTimeZone);
+                    order.EndDate = date.Date;
+                    order.EndAt = date.ToString("HH:mm");
+                }
+            }
+
+            if(eventObj.Attendees != null && eventObj.Attendees.Count() > 0)
+            {
+                List<int> participants = new List<int>();
+                List<OrderStateModel> participantsStates = new List<OrderStateModel>();
+                foreach (var attendee in eventObj.Attendees)
+                {
+                    if(attendee.EmailAddress != null && !string.IsNullOrEmpty(attendee.EmailAddress.Address))
                     {
-                        IDataRepository dataRepository = new DataRepository(connString, dbName);
-                        IDBRepository<OutlookObjectReference> outlookObjReferecenRepository = new DBRepository<OutlookObjectReference>(connString, dbName);
-                        //IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(connString, dbName);
-                        IDynamicAdminRepository<UserLicense> userLicenseRepository = new DynamicAdminRepository<UserLicense>(_configuration);
-                        var allUsers = await usersRepository.GetAll();
-                        string timeZone = "Pacific Standard Time";
-                        // var systemConfig = systemConfigurationRepository.GetSingle(x => !string.IsNullOrEmpty(x._id));
-                        var systemConfig = await userLicenseRepository.GetSingle(x => x.CustomerDomain == tenant.CustomerDomain);
-                        if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.TimeZone))
+                        var email = attendee.EmailAddress.Address.ToLower();
+                        var userObj = users.FirstOrDefault(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email);
+                        if(userObj != null)
                         {
-                            timeZone = systemConfig.TimeZone;
-                        }
-                        var timeZoneInfo = TZConvert.GetTimeZoneInfo(timeZone);
-
-                        var refObj = await outlookObjReferecenRepository.GetSingle(x => x.ModuleId == moduleObj._id && x.ICalUid == eventObj.ICalUId);
-                        ModuleData moduleData = new ModuleData();
-                        moduleData.Data = new Dictionary<string, object>();
-                        moduleData.Permissions = moduleObj.Permissions;
-                        if (refObj != null)
-                        {
-                            var moduleDataObj = await dataRepository.GetSingle(moduleObj.Name, x => x._id == refObj.ModuleObjId);
-                            if (moduleDataObj != null)
-                            {
-                                moduleData = moduleDataObj;
-                            }
-                        }
-
-                        if (eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address))
-                        {
-                            var organizerUser = allUsers.FirstOrDefault(x => x.Email == eventObj.Organizer.EmailAddress.Address);
-                            if (organizerUser != null)
-                            {
-                                moduleData.OutlookOrganizerId = organizerUser._id;
-                            }
-                        }
-
-                        var data = new Dictionary<string, object>();
-                        data.Add("outlook_id", eventObj.Id);
-                        data.Add("type", "appointment");
-                        data.Add("name", eventObj.Subject);
-                        data.Add("description", eventObj.BodyPreview);
-                        if (eventObj.Start != null)
-                        {
-                            DateTime? startDate = CommonHelper.ParseStringToDate(eventObj.Start.DateTime);
-                            if (startDate != null)
-                            {
-
-                                var date = TimeZoneInfo.ConvertTimeFromUtc(startDate.Value, timeZoneInfo);
-                                data.Add("start_date", date);
-                                data.Add("start_time", date.ToString("HH:mm"));
-                            }
-                            // data.Add("start_date", CommonHelper.ParseStringToDate(eventObj.Start.DateTime.ToString()));
-                            try
-                            {
-                                data.Add("start_time", Convert.ToDateTime(eventObj.Start.DateTime).ToString("HH:mm"));
-                            }
-                            catch (Exception)
-                            {
-                                data.Add("start_time", DateTime.Parse(eventObj.Start.DateTime).ToString("HH:mm"));
-                            }
-                        }
-
-                        if (eventObj.End != null)
-                        {
-                            DateTime? endDate = CommonHelper.ParseStringToDate(eventObj.End.DateTime);
-                            if (endDate != null)
-                            {
-                                var date = TimeZoneInfo.ConvertTimeFromUtc(endDate.Value, timeZoneInfo);
-                                data.Add("end_date", date);
-                                data.Add("end_at", date.ToString("HH:mm"));
-                            }
-                            // data.Add("end_date", CommonHelper.ParseStringToDate(eventObj.End.DateTime.ToString()));
-                            try
-                            {
-                                data.Add("end_date", eventObj.End.DateTime);
-                                //data.Add("end_at", Convert.ToDateTime(eventObj.End.DateTime).ToString("HH:mm"));
-                            }
-                            catch (Exception)
-                            {
-                                data.Add("end_at", DateTime.Parse(eventObj.End.DateTime).ToString("HH:mm"));
-                            }
-                        }
-                        if (eventObj.Attendees != null)
-                        {
-                            string attendeesString = string.Empty;
-                            foreach (var item in eventObj.Attendees)
-                            {
-                                if (item.EmailAddress != null)
-                                {
-                                    attendeesString = attendeesString + item.EmailAddress.Address + ";";
-                                }
-                            }
-                            data.Add("attendees", attendeesString);
-                        }
-                        if (eventObj.ShowAs != null)
-                        {
-                            int showAsValue = 0;
-                            switch (eventObj.ShowAs)
-                            {
-
-                                case FreeBusyStatus.Free:
-                                    showAsValue = 1;
-                                    break;
-                                case FreeBusyStatus.WorkingElsewhere:
-                                    showAsValue = 2;
-                                    break;
-                                case FreeBusyStatus.Tentative:
-                                    showAsValue = 3;
-                                    break;
-                                case FreeBusyStatus.Busy:
-                                    showAsValue = 4;
-                                    break;
-                                case FreeBusyStatus.Oof:
-                                    showAsValue = 5;
-                                    break;
-                                default:
-                                    showAsValue = 0;
-                                    break;
-                            }
-                            data.Add("show_as", showAsValue.ToString()); // show as value needs to be string
-                        }
-                        if (eventObj.IsReminderOn != null && (bool)eventObj.IsReminderOn)
-                        {
-
-                        }
-
-                        if (moduleData.Data == null)
-                        {
-                            moduleData.Data = new Dictionary<string, object>();
-                        }
-                        foreach (var item in data)
-                        {
-                            if (moduleData.Data.ContainsKey(item.Key))
-                            {
-                                moduleData.Data[item.Key] = item.Value;
-                            }
-                            else
-                            {
-                                moduleData.Data.Add(item.Key, item.Value);
-                            }
-                        }
-
-                        List<string> attendeesIds = new List<string>();
-                        if (eventObj.Attendees != null)
-                        {
-
-                            foreach (var item in eventObj.Attendees)
-                            {
-                                if (item.EmailAddress != null && !string.IsNullOrEmpty(item.EmailAddress.Address))
-                                {
-                                    var emailAddress = item.EmailAddress.Address;
-                                    var userobj = allUsers.FirstOrDefault(x => x.Email == emailAddress);
-                                    if (userobj != null)
-                                    {
-                                        attendeesIds.Add(userobj._id);
-
-                                        if (string.IsNullOrEmpty(moduleData._id))//if it is a new obj
-                                        {
-                                            // set view permission to all attendees
-                                            if (moduleData.Permissions == null)
-                                            {
-                                                moduleData.Permissions = new List<DTO.ModulePermission>();
-                                            }
-                                            moduleData.Permissions.Add(new DTO.ModulePermission { User_Id = userobj._id, Access_Level = BusinessFlow365.Models.Constants.Constants.PERMISSION_LEVEL_VIEW });
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        var existModule = await modulesRepository.GetSingle(x => x.Name == moduleObj.Name);
-                        var existModuleData = await dataRepository.GetSingle(moduleObj.Name, x => x.Data["outlook_id"] == eventObj.Id);
-
-                        //verify the fields values
-                        IModuleDataServices moduleDataServices = new ModuleDataServices(connString, dbName);
-                        var objWithRelations = await moduleDataServices.VerifyFieldValues(moduleObj.Name, existModule, moduleData);
-                        moduleData = objWithRelations.ModuleData;
-                        if (string.IsNullOrEmpty(moduleData._id))
-                        {
-
-                            if (existModuleData == null)
-                            {
-                                moduleData = await dataRepository.Add(moduleObj.Name, moduleData);
-                            }
-                            else
-                            {
-                                moduleData.Data["type"] = existModuleData.Data["type"];
-                                moduleData = await dataRepository.Update(moduleObj.Name, x => x._id == existModuleData._id, moduleData);
-                            }
-
-                            //sync to sharepoint
-                            await _sharePointFolderSyncingService.SyncToSharePoint(moduleObj, moduleData, tenant);
-
-                            refObj = new OutlookObjectReference();
-                            refObj.OutlookId = eventObj.Id;
-                            refObj.ICalUid = eventObj.ICalUId;
-                            refObj.ModuleObjId = moduleData._id;
-                            refObj.ModuleId = moduleObj._id;
-
-                            refObj.Attendees = attendeesIds;
-
-                            if (eventObj.OnlineMeeting != null && !string.IsNullOrEmpty(eventObj.OnlineMeeting.JoinUrl))
-                            {
-                                refObj.MeetingUrl = eventObj.OnlineMeeting.JoinUrl;
-                            }
-                            else if (!string.IsNullOrEmpty(eventObj.OnlineMeetingUrl))
-                            {
-                                refObj.MeetingUrl = eventObj.OnlineMeetingUrl;
-                            }
-
-                            await outlookObjReferecenRepository.Add(refObj);
-                        }
-                        else //if (existModule.Do_Outlook_Sync)
-                        {
-                            if (existModuleData != null)
-                            {
-                                moduleData.Data["type"] = existModuleData.Data["type"];
-                            }
-                            moduleData = await dataRepository.Update(moduleObj.Name, x => x._id == moduleData._id, moduleData);
-
-                            if (refObj != null)
-                            {
-                                refObj.Attendees = attendeesIds;
-
-                                if (eventObj.OnlineMeeting != null && !string.IsNullOrEmpty(eventObj.OnlineMeeting.JoinUrl))
-                                {
-                                    refObj.MeetingUrl = eventObj.OnlineMeeting.JoinUrl;
-                                }
-                                else if (!string.IsNullOrEmpty(eventObj.OnlineMeetingUrl))
-                                {
-                                    refObj.MeetingUrl = eventObj.OnlineMeetingUrl;
-                                }
-
-                                await outlookObjReferecenRepository.Update(x => x._id == refObj._id, refObj);
-                            }
+                            participants.Add(userObj.Id);
+                            participantsStates.Add(new OrderStateModel() { userid = userObj.Id});
                         }
                     }
                 }
-            }*/
+                if(participants.Count() > 0)
+                {
+                    order.Participant = JsonConvert.SerializeObject(participants);
+                    order.Participant_Status = JsonConvert.SerializeObject(participantsStates);
+                }
+            }
 
             return order;
+        }
+
+        private Appointment mapEventToAppointment(Appointment appointment, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, string currentUserName, IEnumerable<DTO_UserSimplifiedModelWithUserName> users)
+        {
+            appointment.Name = eventObj.Subject ?? appointment.Name;
+            if(eventObj.Body != null)
+            {
+                appointment.Description = eventObj.Body.Content ?? appointment.Description;
+            }
+
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+            if (systemConfig != null)
+            {
+                if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                {
+                    _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                }
+            }
+
+            if (eventObj.Start != null)
+            {
+                DateTime? startDate = CommonHelper.ParseStringToDate(eventObj.Start.DateTime);
+                if (startDate != null)
+                {
+                    var date = TimeZoneInfo.ConvertTimeFromUtc(startDate.Value, _headerTimeZone);
+                    appointment.StartDate = date.Date;
+                    appointment.StartAt = date.ToString("HH:mm");
+                }
+            }
+
+            if (eventObj.End != null)
+            {
+                DateTime? endDate = CommonHelper.ParseStringToDate(eventObj.End.DateTime);
+                if (endDate != null)
+                {
+                    var date = TimeZoneInfo.ConvertTimeFromUtc(endDate.Value, _headerTimeZone);
+                    appointment.EndAt = date.ToString("HH:mm");
+                }
+            }
+
+            var userObj = users.FirstOrDefault(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == currentUserName.ToLower());
+            if(userObj != null)
+            {
+                appointment.AppointmentFor = userObj.Id;
+            }
+
+            //set attendees
+            if (eventObj.Attendees != null && eventObj.Attendees.Count() > 0)
+            {
+                List<int> attendees = new List<int>();
+                foreach (var attendee in eventObj.Attendees)
+                {
+                    if (attendee.EmailAddress != null && !string.IsNullOrEmpty(attendee.EmailAddress.Address))
+                    {
+                        var email = attendee.EmailAddress.Address.ToLower();
+                        var currentUserObj = users.FirstOrDefault(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email);
+                        if (currentUserObj != null)
+                        {
+                            attendees.Add(currentUserObj.Id);
+                        }
+                    }
+                }
+                if (attendees.Count() > 0)
+                {
+                    appointment.Responsible = JsonConvert.SerializeObject(attendees);
+                }
+            }
+
+            return appointment;
         }
 
     }

@@ -67,20 +67,20 @@ namespace Avalia.Urdal.API.Services
         public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
         {
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
-            var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
             bool haveOutlookEventSync = false;
+            if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
             TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
-            if (systemConfig != null)
-            {
-                if (tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
-
-                if (!string.IsNullOrEmpty(systemConfig.Timezone))
-                {
-                    _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
-                }
-            }
             if (haveOutlookEventSync)
             {
+                var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
+                if (systemConfig != null)
+                {
+                    if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                    {
+                        _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                    }
+                }
+
                 if (isDelete)
                 {
                     var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.ORDER && x.RecordId == order.Id);
@@ -368,7 +368,6 @@ namespace Avalia.Urdal.API.Services
                             {
                                 // delete the event
                                 await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
-
                                 await _outlookEventReferenceRepository.Delete(outlookEventRef);
                             }
                         }
