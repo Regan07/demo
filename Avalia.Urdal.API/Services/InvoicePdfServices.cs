@@ -1428,10 +1428,10 @@ namespace Avalia.Urdal.API.Services
                                 <div class='col-xs-12'>
                                     " + payload.CustomerAddressObjData.Address1 + @"
                                 </div>
-                                <div class='col-xs-12 pl-3'>
+                                <div class='col-xs-12'>
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
-                                <div class='col-xs-12 pl-3'>
+                                <div class='col-xs-12'>
                                     " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
                                 </div>
                                </div>
@@ -1791,10 +1791,10 @@ namespace Avalia.Urdal.API.Services
                                 <div class='col-xs-12'>
                                     " + payload.CustomerAddressObjData.Address1 + @"
                                 </div>
-                                <div class='col-xs-12 pl-3'>
+                                <div class='col-xs-12'>
                                     " + payload.CustomerAddressObjData.Address2 + @"
                                 </div>
-                                <div class='col-xs-12 pl-3'>
+                                <div class='col-xs-12'>
                                     " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
                                 </div>
                                </div>
