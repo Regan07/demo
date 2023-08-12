@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     using (var inputStream = new System.IO.StreamReader(Request.Body))
                     {
-                        var body = inputStream.ReadToEnd();
+                        var body = await inputStream.ReadToEndAsync();
                         if (!string.IsNullOrEmpty(body))
                         {
                             MSGraphWebhookNotificationResponse notificationResponse = JsonConvert.DeserializeObject<MSGraphWebhookNotificationResponse>(body);
@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Controllers
                                             }
 
                                             var customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, availableDomains);
-                                            tenantObj = await _tenantsRepository.GetSingle(x => x.Domain == customerSubDomain);
+                                            tenantObj = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain == customerSubDomain);
                                         }
                                     }
 
@@ -222,6 +222,7 @@ namespace Avalia.Urdal.API.Controllers
                                 if (appointmentObj != null)
                                 {
                                     appointmentObj = mapEventToAppointment(appointmentObj, eventObj, systemConfig, userName, users);
+                                    appointmentObj.UpdatedOn = DateTime.Now;
                                     await appointmentRepository.Update(appointmentObj);
                                 }
                             }
@@ -230,8 +231,24 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             //it is a new appointment created directly on outlook add it as a new appointment
                             Appointment appointment = new Appointment();
+                            appointment.CreatedOn = DateTime.Now;
+                            appointment.UpdatedOn = DateTime.Now;
                             appointment = mapEventToAppointment(appointment, eventObj, systemConfig, userName, users);
-                            await appointmentRepository.Add(appointment);
+                            appointment = await appointmentRepository.Add(appointment);
+
+                            //add outlook references
+                            DAL.AdminModels.OutlookEventReference adminOutlookRef = new DAL.AdminModels.OutlookEventReference();
+                            adminOutlookRef.TenantId = tenant.Id;
+                            adminOutlookRef.OutlookEventId = notification.resourceData.id;
+                            await _adminOutlookEventReferenceRepository.Add(adminOutlookRef);
+
+                            //add outlook reference in tenant
+                            DAL.Models.OutlookEventReference outlookRef = new DAL.Models.OutlookEventReference();
+                            outlookRef.RecordId = appointment.Id;
+                            outlookRef.ModuleId = (int)ModuleIdConstants.APPOINTMENT;
+                            outlookRef.OutlookEventId = notification.resourceData.id;
+                            outlookRef.Organizer = userName;
+                            await outlookObjReferecenRepository.Add(outlookRef);
                         }
                     }
                 }
