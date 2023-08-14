@@ -1,3 +1,3 @@
 ﻿Update WebPage Set 
-	ModuleId = 'hse_wheel'
+	ModuleId = 'wheel'
 Where ModuleId = 'hms_wheel'
