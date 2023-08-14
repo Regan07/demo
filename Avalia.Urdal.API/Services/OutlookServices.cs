@@ -26,6 +26,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<SystemConfiguration> _systemconfigRepositroy;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<Customer> _customerRepository;
+        private readonly IDBRepository<Lead> _leadRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly IAuthServices _authServices;
         public OutlookServices(
@@ -35,6 +37,8 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<User> userRepository,
                                 IDBRepository<OrderType> orderTypeRepository,
                                 IDBRepository<SystemConfiguration> systemconfigRepositroy,
+                                IDBRepository<Customer> customerRepository,
+                                IDBRepository<Lead> leadRepository,
                                 IAuthServices authServices,
                                 ISharePointTokenServices sharePointTokenServices)
         {
@@ -46,6 +50,8 @@ namespace Avalia.Urdal.API.Services
             _systemconfigRepositroy = systemconfigRepositroy;
             _authServices = authServices;
             _sharePointTokenServices = sharePointTokenServices;
+            _customerRepository = customerRepository;
+            _leadRepository = leadRepository;
         }
 
 
@@ -377,9 +383,9 @@ namespace Avalia.Urdal.API.Services
                             outlookEventRef = new OutlookEventReference();
 
                             // create event
-                            if (appointment.CreatedBy > 0)
+                            if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
                             {
-                                var responsible = await _userRepository.GetById(appointment.CreatedBy);
+                                var responsible = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
                                 if (responsible != null)
                                 {
                                     // outlookEvent.TransactionId = order.Id;
@@ -478,6 +484,37 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var attendees = new List<Attendee>();
+
+                if (appointment.CustomerId != null && appointment.CustomerId > 0 && appointment.AddAsAttendee)
+                {
+                    var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
+                    if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
+                    {
+                        attendees.Add(new Attendee
+                        {
+                            EmailAddress = new EmailAddress
+                            {
+                                Address = customerObj.Email
+                            },
+                            Type = AttendeeType.Required
+                        });
+                    }
+                }
+                if (appointment.LeadId != null && appointment.LeadId > 0 && appointment.AddAsAttendee)
+                {
+                    var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
+                    if (leadObj != null && !string.IsNullOrEmpty(leadObj.Email))
+                    {
+                        attendees.Add(new Attendee
+                        {
+                            EmailAddress = new EmailAddress
+                            {
+                                Address = leadObj.Email
+                            },
+                            Type = AttendeeType.Required
+                        });
+                    }
+                }
 
                 if (!string.IsNullOrEmpty(appointment.Responsible))
                 {

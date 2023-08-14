@@ -298,6 +298,10 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Name = nameOfTheLead;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
                     existingObj.Description = item.Description;
+                    if (string.IsNullOrEmpty(existingObj.Phone_Dialcode))
+                    {
+                        existingObj.Phone_Dialcode = "+41";
+                    }
                     existingObj.Phone = item.Phone;
                     existingObj.Email = item.Email;
                     existingObj.Responsible = item.Responsible;

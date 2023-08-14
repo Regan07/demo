@@ -102,6 +102,36 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("bulksave_for_1881lookup")]
+        public async Task<IEnumerable<Lead>> BulkSaveFor1881(
+           [FromBody] List<Lead> leadData,
+           [FromServices] ILeadService leadService)
+        {
+            List<Lead> result = new List<Lead>();
+            if (leadData != null && leadData.Count > 0)
+            {
+                foreach (var item in leadData)
+                {
+                    Lead leadDetail = new Lead();
+
+                    bool isCustomerExists = await leadService.IsCustomerNameExists(0, item.Name);
+                    if (isCustomerExists) throw new Exception($"{item.Name} already exists!");
+
+                    item.CreatedOn = DateTime.Now;
+                    item.CreatedBy = _authServices.GetUserId();
+                    item.UpdatedOn = DateTime.Now;
+                    item.UpdatedBy = _authServices.GetUserId();
+
+                    await _commonManipulations.Add(item);
+
+                    result.Add(leadDetail);
+                }
+            }
+            return result;
+        }
+
+
+        [HttpPost]
         [Route("export")]
         public async Task<ActionResult<string>> Export([FromServices] ILeadService leadService, MultipleIntIds ids)
         {

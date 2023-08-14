@@ -59,6 +59,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Project> projectRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<Lead> leadRepository,
+            [FromServices] IDBRepository<Permission> permissionRepository,
+            [FromServices] IAuthServices _authServices,
             ResourcePlanningFilter filter)
         {
             CalendarView calendarView = new CalendarView();
@@ -71,6 +73,7 @@ namespace Avalia.Urdal.API.Controllers
                                                                             && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
                                                                                 && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
             var allCustomerAddresses = await _customerAddressRepository.GetAll();
+            var allAppointmentPermissions = await permissionRepository.GetMultiple(x => x.Action == Permissions.APPOINTMENT_FULL_ACCESS || x.Action == Permissions.APPOINTMENT_FOR_OTHERS);
 
             if (!string.IsNullOrEmpty(filter.DistrictSearch))
             {
@@ -262,7 +265,29 @@ namespace Avalia.Urdal.API.Controllers
                     int customerId = appointment.CustomerId != null && appointment.CustomerId != 0 ? (int)appointment.CustomerId : 0;
                     DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == customerId);
 
-                    foreach (var user in employees)
+                    // check the permission here!
+                    List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
+                    // Check if the user is an admin or has specific permissions
+                    bool isAdmin = _authServices.IsAdmin();
+                    bool hasFullAccess = allAppointmentPermissions.Any(x => x.Action == Permissions.APPOINTMENT_FULL_ACCESS);
+                    bool hasAddForOthers = allAppointmentPermissions.Any(x => x.Action == Permissions.APPOINTMENT_FOR_OTHERS);
+
+                    // If admin or has full access or permission to add for others, show all employees
+                    if (isAdmin || hasFullAccess || hasAddForOthers)
+                    {
+                        allowedEmployees.AddRange(employees);
+                    }
+                    else
+                    {
+                        // If not, only show the current user
+                        var currentUserEmployee = employees.Find(x => x.Id == _authServices.GetUserId());
+                        if (currentUserEmployee != null)
+                        {
+                            allowedEmployees.Add(currentUserEmployee);
+                        }
+                    }
+
+                    foreach (var user in allowedEmployees)
                     {
                         AppointmentView appointmentView = new AppointmentView();
                         appointmentView = _mapper.Map<AppointmentView>(appointment);

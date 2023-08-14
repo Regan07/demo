@@ -98,7 +98,7 @@ namespace Avalia.Urdal.API.Services
             if (appointment.CustomerId != null && appointment.CustomerId > 0 && appointment.AddAsAttendee)
             {
                 var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
-                if (customerObj != null)
+                if (customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
                 {
                     attendees.Add(customerObj.Email);
                 }
@@ -106,7 +106,7 @@ namespace Avalia.Urdal.API.Services
             if (appointment.LeadId != null && appointment.LeadId > 0 && appointment.AddAsAttendee)
             {
                 var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
-                if (leadObj != null)
+                if (leadObj != null && !string.IsNullOrEmpty(leadObj.Email))
                 {
                     attendees.Add(leadObj.Email);
                 }
@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Services
             if (appointment.CustomerId != null && appointment.CustomerId > 0 && appointment.AddAsAttendee)
             {
                 var customerObj = await _customerRepository.GetById((int)appointment.CustomerId);
-                if (customerObj != null)
+                if (customerObj != null && !string.IsNullOrEmpty(customerObj.Phone))
                 {
                     attendees.Add($"{customerObj.Phone_Dialcode} {customerObj.Phone}");
                 }
@@ -164,7 +164,7 @@ namespace Avalia.Urdal.API.Services
             if (appointment.LeadId != null && appointment.LeadId > 0 && appointment.AddAsAttendee)
             {
                 var leadObj = await _leadRepository.GetById((int)appointment.LeadId);
-                if (leadObj != null)
+                if (leadObj != null && !string.IsNullOrEmpty(leadObj.Phone))
                 {
                     attendees.Add($"{leadObj.Phone_Dialcode} {leadObj.Phone}");
                 }
