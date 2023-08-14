@@ -69,7 +69,10 @@ namespace Avalia.Urdal.API.Models
 
     public class ChecklistPaginationRequest : PaginationRequest
     {
-        //
+        public int Module { get; set; }
+        public List<int> CategoryIds { get; set; }
+        public List<int> PeriodIds { get; set; }
+        public int Status { get; set; } // -1 - all, 1 - not completed, 2- completed
     }
 
     public class InternalEquipmentPaginationRequest : PaginationRequest

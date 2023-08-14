@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -77,6 +78,13 @@ namespace Avalia.Urdal.API.Controllers
             return await PaginateExpertise(paginationRequest);
         }
 
+        [HttpPost]
+        [Route("get_matrix_view")]
+        public async Task<ActionResult<ExpertiseMatrixViewResponse>> ExpertiseListByMatrixView() // ExpertisePaginationRequest paginationRequest
+        {
+            return await PaginateExpertiseMatrixView(); // paginationRequest
+        }
+
         private async Task<PaginationResponse<ExpertisePaginationModel>> PaginateExpertise(ExpertisePaginationRequest paginationRequest)
         {
             string searchTerm = string.Empty;
@@ -120,6 +128,30 @@ namespace Avalia.Urdal.API.Controllers
             expertisePaginationResult.total = expertisePaginationResult.items != null && expertisePaginationResult.items.Count() > 0 ? (int)expertisePaginationResult.items.FirstOrDefault().Total : 0;
 
             return expertisePaginationResult;
+        }
+
+
+        private async Task<ExpertiseMatrixViewResponse> PaginateExpertiseMatrixView()
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            ExpertiseMatrixViewResponse expertiseMatrixViewResponse = new ExpertiseMatrixViewResponse();
+            expertiseMatrixViewResponse.Users = await _userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModelWithUserName>(x => x.Is_Active != null && (bool)x.Is_Active && x.IsSystemUser != true);
+            expertiseMatrixViewResponse.ExpertiseTypes = await _expertiseTypeRepository.GetMultiple(x => x.IsActive != null && (bool)x.IsActive);
+            var expertiseUserReport = await _dBProcedureRepository.PaginateExpertiseMatrixView(parameters);
+            if (expertiseUserReport != null && expertiseUserReport.Count() > 0)
+            {
+                expertiseMatrixViewResponse.UsersExpertiseReport = new Dictionary<string, UserExpertise>();
+                foreach (var item in expertiseUserReport)
+                {
+                    UserExpertise userExpertise = new UserExpertise();
+                    userExpertise.HasExpertise = item.HasExpertise;
+                    userExpertise.ExpertiseStatus = item.ExpertiseStatus;
+
+                    string key = $"{item.ExpertiseId}_{item.UserId}";
+                    expertiseMatrixViewResponse.UsersExpertiseReport[key] = userExpertise;
+                }
+            }
+            return expertiseMatrixViewResponse;
         }
 
         [HttpPost]
@@ -202,6 +234,27 @@ namespace Avalia.Urdal.API.Controllers
             var expertises = await PaginateExpertise(paginationRequest);
             var filePath = ConstructXlsx(expertises.items);
             return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
+        [Route("check_if_same_already_exists")]
+        public async Task<bool> ExportXlsx(Expertise expertiseObj)
+        {
+            if (expertiseObj != null)
+            {
+                return await CheckIfUserWithExpertiseAlreadyAdded(expertiseObj);
+            }
+            else return false;
+        }
+        private async Task<bool> CheckIfUserWithExpertiseAlreadyAdded(Expertise expertiseObj)
+        {
+            var isExists = false;
+            var obj = await _dBRepository.GetSingle(x => x.UserId == expertiseObj.UserId && x.ExpertiseType == expertiseObj.ExpertiseType);
+            if (obj != null && obj.Id != 0)
+            {
+                isExists = true;
+            }
+            return isExists;
         }
 
 

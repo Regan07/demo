@@ -220,6 +220,10 @@ namespace Avalia.Urdal.API.Controllers
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                     if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
+                    obj.Assigned_To = checklistObj.Assigned_To;
+                    obj.Deadline_Date = checklistObj.Deadline_Date;
+                    obj.Category_Id = checklistObj.Category_Id;
+                    obj.Period_Id = checklistObj.Period_Id;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();

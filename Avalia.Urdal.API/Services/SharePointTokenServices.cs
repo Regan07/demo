@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Threading.Tasks;
 
@@ -26,6 +27,16 @@ namespace Avalia.Urdal.API.Services
             _sharePointSettingRepository = sharePointSettingRepository;
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _authServices = authServices;
+        }
+
+        public SharePointTokenServices(Tenant tenantObj, 
+            IConfiguration configuration,
+            IGraphAPIConfiguration graphAPIConfiguration,
+            IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository)
+        {
+            _graphAPIConfiguration = graphAPIConfiguration;
+            _sharePointCredentialsRepository = sharePointCredentialsRepository;
+            _sharePointSettingRepository = new DBRepository<SharePointSetting>(configuration, tenantObj.DBName);
         }
 
         public async Task<SharePointCredential> MakeSureCurrentUserTokens()

@@ -38,16 +38,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISecondarySharePointGraphServices _sharePointGraphServices;
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly ITenantOpenServices _tenantOpenServices;
 
         public AuthController(IConfiguration configuration,
             ISecondarySharePointGraphServices sharePointGraphServices,
             IAdminDBRepository<SystemUser> systemUsersRepository,
-            IAdminDBRepository<Tenant> tenantsRepository)
+            IAdminDBRepository<Tenant> tenantsRepository,
+            ITenantOpenServices tenantOpenServices)
         {
             _configuration = configuration;
             _sharePointGraphServices = sharePointGraphServices;
             _systemUsersRepository = systemUsersRepository;
             _tenantsRepository = tenantsRepository;
+            _tenantOpenServices = tenantOpenServices;
         }
 
         // [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
@@ -164,7 +167,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (string.IsNullOrEmpty(customerSubDomain) && listOfDomains != null && listOfDomains.Count > 0)
                         {
                             string ownDomain = systemUser.UserName.Split("@")[1];
-                            customerSubDomain = await getCorrectSubDomainOfTenant(ownDomain, listOfDomains);
+                            customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, listOfDomains);
                         }
                         var tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                         if (tenant == null)
@@ -266,7 +269,7 @@ namespace Avalia.Urdal.API.Controllers
                         listOfDomains = JsonConvert.DeserializeObject<List<string>>(systemUser.Tenants);
                         if (listOfDomains != null && listOfDomains.Count > 0)
                         {
-                            customerSubDomain = await getCorrectSubDomainOfTenant(customerDomain, listOfDomains);
+                            customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(customerDomain, listOfDomains);
                         }
                     }
 
@@ -394,7 +397,7 @@ namespace Avalia.Urdal.API.Controllers
                 Dictionary<string, string> availableTenants = new Dictionary<string, string>();
                 if (listOfDomains != null && listOfDomains.Count > 0)
                 {
-                    var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase));
+                    var tenants = await _tenantsRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive != null && (bool)x.IsActive);
                     foreach (var tenant in tenants)
                     {
                         availableTenants.Add(tenant.Domain, tenant.Name);
@@ -668,7 +671,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (listOfDomains != null && listOfDomains.Count > 0)
                     {
-                        var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase));
+                        var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive != null && (bool)x.IsActive);
                         foreach (var tenantObj in tenants)
                         {
                             availableTenants.Add(tenantObj.Domain, tenantObj.Name);
@@ -877,30 +880,6 @@ namespace Avalia.Urdal.API.Controllers
                 customerDomain = customerDomainFromEmail;
             }
             return customerDomain;
-        }
-
-        private async Task<string> getCorrectSubDomainOfTenant(string customerDomain, List<string> listOfDomains)
-        {
-            string customerSubDomain = string.Empty;
-
-            //need to get all tenants with same domain and get the subdomain
-            var tenantsWithSameCustomerDomain = await _tenantsRepository.GetMultiple(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
-
-            var subDomains = tenantsWithSameCustomerDomain.Select(x => x.CustomerSubDomain).ToList();
-
-            foreach (var item in subDomains)
-            {
-                if (listOfDomains.Contains(item, StringComparer.OrdinalIgnoreCase))
-                {
-                    customerSubDomain = item;
-                    break;
-                }
-            }
-            if(string.IsNullOrEmpty(customerSubDomain))
-            {
-                customerSubDomain = listOfDomains.FirstOrDefault();
-            }
-            return customerSubDomain;
         }
 
         private async Task<SystemUser> makeSureSystemUserForNewSharePointUser(User user, string customerDomain)

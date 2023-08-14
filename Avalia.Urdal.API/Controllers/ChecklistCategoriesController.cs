@@ -108,9 +108,9 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task UpdateDefaultListItem(ChecklistCategory obj)
         {
-            if (obj.IsDefault)
+            if (obj.IsDefault != null && (bool)obj.IsDefault)
             {
-                var allRecords = await _commonManipulations.GetMultiple(x => x.IsDefault);
+                var allRecords = await _commonManipulations.GetMultiple(x => (bool)x.IsDefault);
                 foreach (var item in allRecords)
                 {
                     if (item.Id != obj.Id)

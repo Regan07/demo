@@ -228,7 +228,7 @@ namespace Avalia.Urdal.API.Services
 
 
         #region INVOICE_HTML_GENERATION_LOGIC
-        private async Task<string> generateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null , bool isReminderInvoice = false)
+        private async Task<string> generateInvoiceHtmlContent(int invoiceId, InvoiceAndInvoiceItems invoiceAndInvoiceItems, string locale = null, bool isReminderInvoice = false)
         {
             Invoice invoiceObj = null;
             IEnumerable<InvoiceItem> listOfInvoiceItems = null;
@@ -251,7 +251,7 @@ namespace Avalia.Urdal.API.Services
             var orderObj = await _orderRepository.GetSingle(x => x.Id == invoiceObj.Order_Id);
             var systemInfomation = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
             if (systemInfomation == null) systemInfomation = new SystemConfiguration();
-            
+
             var allTranslations = await _translationRepository.GetAll();
 
             var orderEquipments = new List<EquipmentData>();
@@ -279,7 +279,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            
+
             if (orderEquipments != null && orderEquipments.Count > 0)
             {
                 var listOfMachineNames = orderEquipments.Where(x => !string.IsNullOrEmpty(x.Equipment_Machine)).Select(x => x.Equipment_Machine).ToList();
@@ -1032,13 +1032,22 @@ namespace Avalia.Urdal.API.Services
                     .hide-element { display: none !important; }
                     .text-uppercase { text-transform: uppercase; }
                     .reminder-section-bottom-space { margin-bottom: 12px }
+                    /* Invoice PDF fit to envelop #19484*/  
+                    .customer-address {
+                        width: 82mm;
+                        height: 27mm;
+                        padding-left: 0;
+                    }
+                    .pl-0 {
+                        padding-left: 0;
+                    }
                     </style>
                   </head>
                   <body>
                   <div class='container-fluid'>
                     <div class='row'>
-                      <div class='col-xs-6'>
-                        <div class='col-xs-12'>
+                      <div class='col-xs-6 pl-0'>
+                        <div class='col-xs-12 customer-address'>
                           <br>
                           <div class='col-xs-12'>
                             <h4>" + payload.CustomerObjData.Name + @"</h4>
@@ -1143,6 +1152,8 @@ namespace Avalia.Urdal.API.Services
                         </div>
                         <div class='clearfix'></div>
                       </div>
+                    </div>
+                    <div class='row'>
                       <div class='" + (payload.IsReminderInvoice ? "col-xs-12 padding-top reminder-section-bottom-space" : "hide-element") + @"'>
                         <h5 class='text-uppercase'><strong>BETALINGSPÅMINNELSE</strong></h5>
                         <p>
@@ -1243,7 +1254,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 propVal = decimal.ToDouble((decimal)propertyValue);
                             }
-                            
+
                             getContent += $"<td class='th-fontsize text-right' style = 'border-top:none;'>{CommonHelper.FormatNumberToNorwegianFormat(propVal, true)}</ td >";
                         }
                         else if (head.Value == "Vat")
@@ -1265,7 +1276,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 propVal = (string)propertyValue;
                             }
-                            
+
                             getContent += $"<td class='th-fontsize' style='border-top:none;'>{propVal}</td>";
                         }
                     }
@@ -1343,6 +1354,9 @@ namespace Avalia.Urdal.API.Services
                         <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
                         <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-utilities@4.1.3/bootstrap-utilities.css'>
                         <style>
+                          body {
+                            padding-top: 3.5mm;
+                          }
                           .table-custom-grey1 {
                             background-color: #cccccc !important;
                           }
@@ -1393,34 +1407,42 @@ namespace Avalia.Urdal.API.Services
                           }
                         .hide-element { display: none !important; }
                         .products_list tr { page-break-inside: avoid; }
+                        .customer-address {
+                            width: 82mm;
+                            height: 27mm;
+                            padding-left: 0;
+                        }
+                        .pl-0 {
+                            padding-left: 0;
+                        }
                         </style>
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row'>
-                            <div class='col-xs-12'>
-                              <h1 class='text-right'>
-                                <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
-                                <span class='fw-normal'>#" + payload.Number + @"</span>
-                              </h1>
-                            </div>
-                          </div>
                           <div class='row mb-3'>
-                            <div class='col-xs-6 pr-2'>
-                              <div class='col-xs-12 pl-3'>
-                                <h4><strong>" + payload.CustomerObjData.Name + @"</strong></h4>
-                              </div>
-                              <div class='col-xs-12 pl-3'>
-                                " + payload.CustomerAddressObjData.Address1 + @"
-                              </div>
-                              <div class='col-xs-12 pl-3'>
-                                " + payload.CustomerAddressObjData.Address2 + @"
-                              </div>
-                              <div class='col-xs-12 pl-3'>
-                                " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
-                              </div>
+                            <div class='col-xs-6 pr-2 pl-0'>
+                              <div class='col-xs-12 customer-address'>
+                                <div class='col-xs-12'>
+                                    <h4><strong>" + payload.CustomerObjData.Name + @"</strong></h4>
+                                </div>
+                                <div class='col-xs-12'>
+                                    " + payload.CustomerAddressObjData.Address1 + @"
+                                </div>
+                                <div class='col-xs-12'>
+                                    " + payload.CustomerAddressObjData.Address2 + @"
+                                </div>
+                                <div class='col-xs-12'>
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                </div>
+                               </div>
                             </div>
                             <div class='col-xs-6 pr-2'>
+                                <div class='col-xs-12'>
+                                  <h1 class='text-right'>
+                                    <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
+                                    <span class='fw-normal'>#" + payload.Number + @"</span>
+                                  </h1>
+                                </div>
                               <div class='col-xs-12 pl-3'>
                                 <h4><strong>" + payload.CommonSettingObjData.PartyName + @"</strong></h4>
                               </div>
@@ -1534,8 +1556,8 @@ namespace Avalia.Urdal.API.Services
                                     <th class='text-right'>" + translation.mva + @"</th>
                                   </tr>
                                 </thead>
-                                <tbody>" 
-                                + vatContent 
+                                <tbody>"
+                                + vatContent
                             + @"</tbody>
                               </table>
                             </div>
@@ -1695,6 +1717,9 @@ namespace Avalia.Urdal.API.Services
                         <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
                         <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-utilities@4.1.3/bootstrap-utilities.css'>
                         <style>
+                          body {
+                            padding-top: 3.5mm;
+                          }
                           .table-custom-grey1 {
                             background-color: #cccccc !important;
                           }
@@ -1745,34 +1770,42 @@ namespace Avalia.Urdal.API.Services
                           }
                         .hide-element { display: none !important; }
                         .products_list tr { page-break-inside: avoid; }
+                        .customer-address {
+                            width: 82mm;
+                            height: 27mm;
+                            padding-left: 0;
+                        }
+                        .pl-0 {
+                            padding-left: 0;
+                        }
                         </style>
                       </head>
                       <body>
                         <div class='container-fluid mt-3'>
-                          <div class='row'>
-                            <div class='col-xs-12'>
-                              <h1 class='text-right'>
-                                <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
-                                <span class='fw-normal'>#" + payload.Number + @"</span>
-                              </h1>
-                            </div>
-                          </div>
                           <div class='row mb-3'>
-                            <div class='col-xs-6 pr-2'>
-                              <div class='col-xs-12 pl-3'>
-                                <h4><strong>" + payload.CustomerObjData.Name + @"</strong></h4>
-                              </div>
-                              <div class='col-xs-12 pl-3'>
-                                " + payload.CustomerAddressObjData.Address1 + @"
-                              </div>
-                              <div class='col-xs-12 pl-3'>
-                                " + payload.CustomerAddressObjData.Address2 + @"
-                              </div>
-                              <div class='col-xs-12 pl-3'>
-                                " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
-                              </div>
+                            <div class='col-xs-6 pr-2 pl-0'>
+                              <div class='col-xs-12 customer-address'>
+                                <div class='col-xs-12'>
+                                    <h4><strong>" + payload.CustomerObjData.Name + @"</strong></h4>
+                                </div>
+                                <div class='col-xs-12'>
+                                    " + payload.CustomerAddressObjData.Address1 + @"
+                                </div>
+                                <div class='col-xs-12'>
+                                    " + payload.CustomerAddressObjData.Address2 + @"
+                                </div>
+                                <div class='col-xs-12'>
+                                    " + payload.CustomerAddressObjData.PostCode + " " + payload.CustomerAddressObjData.City + " " + payload.CustomerAddressObjData.Country + @"
+                                </div>
+                               </div>
                             </div>
                             <div class='col-xs-6 pr-2'>
+                              <div class='col-xs-12'>
+                                  <h1 class='text-right'>
+                                    <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
+                                    <span class='fw-normal'>#" + payload.Number + @"</span>
+                                  </h1>
+                                </div>
                               <div class='col-xs-12 pl-3'>
                                 <h4><strong>" + payload.CommonSettingObjData.PartyName + @"</strong></h4>
                               </div>
@@ -2098,6 +2131,10 @@ namespace Avalia.Urdal.API.Services
                         tr.mt-1 {
                             margin-top: 0.75rem !important;
                         }
+                        .customer-address {
+                            width: 82mm;
+                            height: 27mm;
+                        }
                         </style>
                         </head>
                         <body>
@@ -2105,7 +2142,7 @@ namespace Avalia.Urdal.API.Services
                         <div class='row'>
                             <div class='col-xs-6'>
                             <br>
-                            <div class='col-xs-12 p-0 section-border pb-2'>
+                            <div class='col-xs-12 p-0 section-border pb-2 customer-address'>
                                 <div class='col-xs-12 pl-3'>
                                 <h4>" + payload.CustomerObjData.Name + @"</h4>
                                 </div>
