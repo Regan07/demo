@@ -126,6 +126,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.IsActive = tenant.IsActive;
                 obj.AllowAllUserUnderOrganizationToLogin = tenant.AllowAllUserUnderOrganizationToLogin;
                 obj.NotUsingSharePoint = tenant.NotUsingSharePoint;
+                obj.HaveOutlookEventSync = tenant.HaveOutlookEventSync;
                 var newObj = await _dBRepository.Update(obj);
 
                 await updateSystemConfigurationAndIntegrations(model, newObj.DBName);
