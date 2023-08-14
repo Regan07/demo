@@ -218,7 +218,7 @@ BEGIN
 			(
 				Results.Name LIKE '%'+@search+'%'
 				AND (@categoryIds = '' OR (Results.Category_Id IN (SELECT value FROM OPENJSON(@categoryIds)))) -- category filter
-				AND (@periodIds = '' OR (Results.Category_Id IN (SELECT value FROM OPENJSON(@categoryIds)))) -- period filter
+				AND (@periodIds = '' OR (Results.Period_Id IN (SELECT value FROM OPENJSON(@periodIds)))) -- period filter
 				AND ((@status = -1) OR (@status = 1 AND (Results.[Status] = 1 OR Results.[Status] = 0 OR Results.[Status] is null)) OR (@status = 2 AND Results.[Status] = 2)) -- status filter
 			)
 			ORDER BY Id
