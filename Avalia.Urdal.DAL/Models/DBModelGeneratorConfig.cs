@@ -3710,8 +3710,8 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
-        public virtual bool IsActive { get; set; }
-        public virtual bool IsDefault { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -3724,8 +3724,8 @@ namespace Avalia.Urdal.DAL.Models
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
         public virtual string Name { get; set; }
-        public virtual bool IsActive { get; set; }
-        public virtual bool IsDefault { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
     }
 
     /// <summary>
@@ -3910,7 +3910,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasOpenDeviation { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
-    }
+        public virtual int? Category_Id { get; set; }
+		public virtual int? Period_Id { get; set; }
+        public virtual int? Assigned_To { get; set; }
+        public virtual DateTime? Deadline_Date { get; set; }
+}
 
     /// <summary>
     /// A class which represents the CalendarMeetingState table.
