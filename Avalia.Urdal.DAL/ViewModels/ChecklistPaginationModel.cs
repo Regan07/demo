@@ -75,6 +75,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? Category_Id { get; set; }
         public int? Period_Id { get; set; }
         public int? Assigned_To { get; set; }
+        public string Assigned_To_Name { get; set; }
         public DateTime? Deadline_Date { get; set; }
     }
 }

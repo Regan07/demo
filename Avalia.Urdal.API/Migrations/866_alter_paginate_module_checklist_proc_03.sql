@@ -48,6 +48,7 @@ BEGIN
 		CreatedByUser.Initial as Created_By_Initial,
 		UpdatedByUser.Name as Updated_By_Name,
 		UpdatedByUser.Initial as Updated_By_Initial,
+		AssignedToUser.Name as Assigned_To_Name,
 		[CheckList].PdfTemplatePath as PdfTemplatePath,
 		[CheckList].IsMachineServiceChecklist as IsMachineServiceChecklist,
 		[CheckList].ChecklistHeader as ChecklistHeader,
@@ -204,6 +205,7 @@ BEGIN
 			As Results
 			LEFT JOIN [User] as CreatedByUser on CreatedByUser.Id = Results.Created_By
 			LEFT JOIN [User] as UpdatedByUser on UpdatedByUser.Id = Results.Updated_By
+			LEFT JOIN [User] as AssignedToUser on AssignedToUser.Id = Results.Assigned_To
 			LEFT JOIN [Event] as Deviation on Deviation.Id = Results.DeviationId
 			LEFT JOIN [CheckList] on [CheckList].Id = Results.Checklist_Template_Id
 			LEFT JOIN [Order] on [Order].Id = Results.Order_Id
