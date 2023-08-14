@@ -1894,3 +1894,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'props
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'props', N'columnsXs', N'Columns xs', N'Columns xs', N'Columns xs', N'Columns xs')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'hseWheel')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'hseWheel', N'HSE Wheel', N'HSE Wheel', N'HSE Wheel', N'HSE Wheel')
+END;
