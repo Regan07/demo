@@ -565,6 +565,33 @@ namespace Avalia.Urdal.API.Controllers
             return Path.Combine("preview", sharepoint_id, fileName);
         }
 
+        [HttpPost]
+        [Route("get_url_from_urlfile/{sharepoint_id}")]
+        public async Task<ActionResult<string>> GetUrlFromUrlFile(string sharepoint_id,
+           [FromServices] ISharePointGraphServices sharePointGraphServices)
+        {
+            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id);
+            if(System.IO.File.Exists(spFilePath))
+            {
+                string[] lines = System.IO.File.ReadAllLines(spFilePath);
+                string urlLine = Array.Find(lines, line => line.StartsWith("URL="));
+
+                if (!string.IsNullOrEmpty(urlLine))
+                {
+                    string url = urlLine.Substring(4); // Skip "URL=" prefix
+                    return url;
+                }
+                else
+                {
+                    throw new Exception("URL not found in the .url file.");
+                }
+            }
+            else
+            {
+                throw new Exception("Unable to download the .url file.");
+            }
+        }
+
         [HttpGet]
         [Route("download_document_as_pdf/{sharepoint_id}")]
         public async Task<ActionResult<string>> DownloadDocumentAsPdf(string sharepoint_id,
