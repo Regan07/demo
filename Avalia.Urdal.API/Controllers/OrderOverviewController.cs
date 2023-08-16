@@ -410,6 +410,13 @@ namespace Avalia.Urdal.API.Controllers
             return await _orderOverviewServices.DoBulkEarningAndDiscountCalculation(order_id, ids);
         }
 
+        [HttpPost]
+        [Route("do_vat_recalculation/{order_id}")]
+        public async Task<bool> DoVatReCalculation(int order_id, [FromBody] List<int> ids)
+        {
+            return await _orderOverviewServices.DoVatReCalculation(order_id, ids);
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderOverview>> Put(int id, OrderOverview item)
         {

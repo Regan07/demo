@@ -138,23 +138,18 @@ namespace Avalia.Urdal.API.Services
                 // Create order with following data!
                 Order order = new Order();
                 order.CustomerId = customerId;
-                if (model.OrderCreatedOn != null)
+                if (model.OrderDeliveryDate != null)
                 {
-                    DateTime? startDate = CommonHelper.ParseStringToDate(model.OrderCreatedOn);
+                    DateTime? startDate = CommonHelper.ParseStringToDate(model.OrderDeliveryDate);
                     order.StartDate = startDate;
                 }
                 else
                 {
                     order.StartDate = DateTime.Now;
                 }
-                if (model.OrderEndDateAndTime != null)
+                if (model.OrderDeliveryTime != null)
                 {
-                    DateTime? endDate = CommonHelper.ParseStringToDate(model.OrderEndDateAndTime);
-                    order.EndDate = endDate;
-                }
-                else
-                {
-                    order.EndDate = DateTime.Now;
+                    order.StartAt = model.OrderDeliveryTime;
                 }
                 order.Description = model.OrderDescription;
                 order.Name = model.OrderName;
@@ -165,10 +160,33 @@ namespace Avalia.Urdal.API.Services
                     order.Category_Id = categoryObj.Id;
                 }
 
-                var typeObj = typeList.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
-                if (typeObj != null)
+                string orderTypeFromMail = model.PickupDelivery;
+                if (!string.IsNullOrEmpty(orderTypeFromMail))
                 {
-                    order.Type_Id = typeObj.Id;
+                    orderTypeFromMail = orderTypeFromMail.Trim();
+                    var orderType = typeList.FirstOrDefault(x => x.Name == orderTypeFromMail);
+                    if (orderType != null)
+                    {
+                        order.Type_Id = orderType.Id;
+                    } else
+                    {
+                        // Create new order type!
+                        OrderType type = new OrderType();
+                        type.Name = orderTypeFromMail;
+                        type.IsActive = true;
+                        type.ExcludeFromResourceCalendar = false;
+                        type.AvailableOrderTabs = "[\"dashboard\",\"details\",\"hours\",\"overview\",\"invoice\",\"equipments\", \"facility_address\", \"checklists\",\"wiki\",\"images\",\"documents\",\"simplelist\",\"earning_discounts\",\"event_report\",\"sms_history\", \"co_builder\"]";
+                        type = await _orderTypeRepository.Add(type);
+
+                        order.Type_Id = type.Id;
+                    }
+                } else
+                {
+                    var typeObj = typeList.FirstOrDefault(x => x.IsDefault != null && (bool)x.IsDefault);
+                    if (typeObj != null)
+                    {
+                        order.Type_Id = typeObj.Id;
+                    }
                 }
 
                 await createOrderFromMailData(order, orderProducts);
