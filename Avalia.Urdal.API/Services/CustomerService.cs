@@ -245,11 +245,11 @@ namespace Avalia.Urdal.API.Services
         {
             var existingCustomers = await _customerRepository.GetAll();
 
-            var customers = await ExtractDataFromXlsx(filePath, existingCustomers);
+            var customers = ExtractDataFromXlsx(filePath, existingCustomers);
             await importCustomers(customers, existingCustomers);
         }
 
-        private async Task<List<Customer>> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
+        private List<Customer> ExtractDataFromXlsx(string filePath, IEnumerable<Customer> allCustomers)
         {
             List<Customer> models = new List<Customer>();
             FileInfo file = new FileInfo(filePath);
@@ -378,9 +378,11 @@ namespace Avalia.Urdal.API.Services
 
                     if (existingObj.Id == 0)
                     {
-                        existingObj = await _customerRepository.Add(existingObj);
+                        existingObj = await CreateAsync(existingObj);
+
+                        // existingObj = await _customerRepository.Add(existingObj);
                         
-                        await CreateMainAddressAndFacilityAddress(existingObj);
+                        // await CreateMainAddressAndFacilityAddress(existingObj);
                     }
                     else
                     {
@@ -395,8 +397,6 @@ namespace Avalia.Urdal.API.Services
 
 
                     var _address = await _customerAddressRepository.GetSingle(x => x.Address1 == item.Address && x.PostCode == item.PostCode && x.Customer_Id == existingObj.Id);
-
-
 
                     if (_address == null) _address = new CustomerAddress();
 
