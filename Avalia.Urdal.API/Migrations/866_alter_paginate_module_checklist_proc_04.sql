@@ -49,6 +49,8 @@ BEGIN
 		UpdatedByUser.Name as Updated_By_Name,
 		UpdatedByUser.Initial as Updated_By_Initial,
 		AssignedToUser.Name as Assigned_To_Name,
+		[ChecklistCategory].Name as Category_Name,
+		[ChecklistPeriod].Name as Period_Name,
 		[CheckList].PdfTemplatePath as PdfTemplatePath,
 		[CheckList].IsMachineServiceChecklist as IsMachineServiceChecklist,
 		[CheckList].ChecklistHeader as ChecklistHeader,
@@ -216,6 +218,8 @@ BEGIN
 			LEFT JOIN [DrainFill] on [DrainFill].ChecklistId = Results.Id
 			LEFT JOIN [Product] as DrainProduct on DrainProduct.Id = [DrainFill].DrainProductId
 			LEFT JOIN [Product] as FillProduct on FillProduct.Id = [DrainFill].FillProductId
+			LEFT JOIN [ChecklistCategory] on ChecklistCategory.Id = Results.Category_Id
+			LEFT JOIN [ChecklistPeriod] on ChecklistPeriod.Id = Results.Period_Id
 			WHERE
 			(
 				Results.Name LIKE '%'+@search+'%'
