@@ -17,7 +17,8 @@
         public string CustomerPhone { get; set; }
         public string OrderDescription { get; set; }
         public string OrderProductsHtml { get; set; }
-
-
+        public string OrderDeliveryDate { get; set; }
+        public string OrderDeliveryTime { get;set; }
+        public string PickupDelivery { get; set; }
     }
 }

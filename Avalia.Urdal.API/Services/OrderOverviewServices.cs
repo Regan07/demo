@@ -263,7 +263,7 @@ namespace Avalia.Urdal.API.Services
 
                         if (defaultVat != null)
                         {
-                            orderOverview.Vat = (decimal)defaultVat.Percentage;
+                            orderOverview.Vat = defaultVat.Percentage;
                             orderOverview.VatCode = defaultVat.VatCode;
                         }
                         else
@@ -275,9 +275,9 @@ namespace Avalia.Urdal.API.Services
 
                     orderOverview.Comments = orderProduct.Comments;
                     orderOverview.InternalComments = orderProduct.InternalComments;
-                    orderOverview.Qty = (decimal)orderProduct.Qty;
+                    orderOverview.Qty = orderProduct.Qty;
                     orderOverview.Entered_Qty = orderOverview.Qty;
-                    orderOverview.To_Invoice = (decimal)orderProduct.Qty;
+                    orderOverview.To_Invoice = orderProduct.Qty;
                     orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
                     orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
 
@@ -524,6 +524,58 @@ namespace Avalia.Urdal.API.Services
             return orderProduct;
         }
 
+        public async Task<bool> DoVatReCalculation(int orderId, List<int> ids)
+        {
+            var orderObj = await _ordersRepository.GetById(orderId);
+            if (orderObj != null)
+            {
+                CustomerSaleType customerSaleTypeObj = null;
+
+                if (orderObj != null && orderObj.CustomerId != 0)
+                {
+                    var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                    if (customerObj != null && customerObj.SaleTypeId != null)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById((int)customerObj.SaleTypeId);
+
+                        if (customerSaleTypeObj != null)
+                        {
+                            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
+                            if (ids != null && ids.Count > 0 && orderOverviews.Count() > 0)
+                            {
+                                orderOverviews = orderOverviews.Where(x => ids.Contains(x.Id));
+                            }
+
+                            // we should not update the invoiced rows
+                            orderOverviews = orderOverviews.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
+
+                            if (orderOverviews != null && orderOverviews.Count() > 0)
+                            {
+                                foreach (var orderOverviewObj in orderOverviews)
+                                {
+                                    var orderOverview = CommonHelper.Clone(orderOverviewObj);
+
+                                    if (customerSaleTypeObj != null && customerSaleTypeObj.DefaultVatValue != null)
+                                    {
+                                        orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                                        orderOverview.VatCode = customerSaleTypeObj.VatCode;
+                                    }
+
+                                    orderOverview = DoAllSummingForOrderOverview(orderOverview);
+                                    orderOverview.Modified_By = _authServices.GetUserId();
+                                    orderOverview.Modified_On = DateTime.Now;
+                                    await _orderOverviewRepository.Update(orderOverview);
+                                }
+
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return true;
+        }
+
         public async Task<bool> DoBulkEarningAndDiscountCalculation(int orderId, List<int> ids)
         {
             var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
@@ -531,6 +583,10 @@ namespace Avalia.Urdal.API.Services
             {
                 orderOverviews = orderOverviews.Where(x => ids.Contains(x.Id));
             }
+
+            // we should not update the invoiced rows
+            orderOverviews = orderOverviews.Where(x => x.Invoice_Id == null || x.Invoice_Id == 0);
+
             if (orderOverviews != null && orderOverviews.Count() > 0)
             {
                 var orderEarningAndDiscountsList = await _orderEarningAndDiscountRepository.GetMultiple(x => x.OrderId == orderId);

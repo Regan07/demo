@@ -609,7 +609,6 @@ namespace Avalia.Urdal.API.Controllers
                                                     int equipment_id, int building_id, string from_module,
                                                     bool isfromequipmentrental, bool isfrompartialcredit = false)
         {
-            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
             if (nokCurrency == null) nokCurrency = new CurrencyList();
@@ -655,7 +654,7 @@ namespace Avalia.Urdal.API.Controllers
 
             if (obj.CustomerId > 0)
             {
-                var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
+                var customerObj = await _customerRepository.GetSingle(x => x.Id == obj.CustomerId);
                 if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                 {
                     obj.InvoiceCurrencyId = customerObj.CurrencyId;

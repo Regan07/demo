@@ -1,0 +1,1 @@
+﻿UPDATE WebPage set IsEnabled = 0 where ModuleId = 'my_customers'
