@@ -153,6 +153,7 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _dbRepository.GetById(id);
             if (obj != null)
             {
+                var userId = _authServices.GetUserId();
                 var newObj = await _sharePointFolderServices.SyncInspectionFolder(obj);
                 if (newObj.isFinalized != null && (bool)newObj.isFinalized)
                 {
@@ -170,12 +171,15 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     newObj.Status = inspectionStatus;
                 }
+                if (newObj.Status == Constants.INSPECTION_STATUS_APPROVED || newObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                {
+                    newObj.ApprovedBy = userId;
+                    newObj.ApprovedAt = DateTime.Now;
+                }
+                newObj.ModifiedBy = userId;
+                newObj.ModifiedAt = DateTime.Now;
 
-                obj.ModifiedBy = _authServices.GetUserId();
-                obj.ModifiedAt = DateTime.Now;
-
-                newObj = await _dbRepository.Update(obj);
-                return newObj;
+                return await _dbRepository.Update(newObj);
             }
             else
             {

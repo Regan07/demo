@@ -5,4 +5,9 @@
         public int Module { get; set; }
         public int Id { get; set; }
     }
+    public class EquipmentSearchResult
+    {
+        public bool CanCreateDailyChecklist { get; set; }
+        public HomePageSearchResult SearchResult { get; set; }
+    }
 }

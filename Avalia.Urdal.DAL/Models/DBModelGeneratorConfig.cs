@@ -3471,6 +3471,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AzureSharePath { get; set; }
         public virtual int? ChecklistTemplateId { get; set; }
         public virtual bool? isFinalized { get; set; }
+        public virtual int? ApprovedBy { get; set; }
+        public virtual DateTime? ApprovedAt { get; set; }
     }
 
     /// <summary>
