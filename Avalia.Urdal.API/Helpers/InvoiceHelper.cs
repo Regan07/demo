@@ -32,6 +32,10 @@ namespace Avalia.Urdal.API.Helpers
                 {
                     return create6DigitsKidNumber(invoiceNumber);
                 }
+                else if (systemConfiguration.KidNumberTemplate == Constants.KID_TEMPLATE_FIKEN)
+                {
+                    return createFikenKidNumber(invoiceNumber);
+                }
             }
             return createDefaultInvoiceKIDNumber(invoiceNumber, customerAccNo);
         }
@@ -54,6 +58,19 @@ namespace Avalia.Urdal.API.Helpers
             {
                 invoiceNumber = "00000";
             }
+            var value = checkKidDigit(invoiceNumber);
+            invoiceNumber = invoiceNumber + value;
+            return invoiceNumber;
+        }
+
+        private static string createFikenKidNumber(string invoiceNumber)
+        {
+            if (string.IsNullOrEmpty(invoiceNumber))
+            {
+                invoiceNumber = "00000";
+            }
+            int invoiceNumberLength = 9;
+            invoiceNumber = invoiceNumber.PadLeft(invoiceNumberLength, '0');
             var value = checkKidDigit(invoiceNumber);
             invoiceNumber = invoiceNumber + value;
             return invoiceNumber;
