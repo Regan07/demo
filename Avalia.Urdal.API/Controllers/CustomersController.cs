@@ -198,6 +198,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("bulksave_for_1881lookup")]
         public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
             [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] ICustomerService customerServices,
             [FromServices] ISyncForIntegrations syncForIntegrations,
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             [FromBody] List<CustomerWithAddress> contactWithAddresses)
@@ -207,25 +208,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var item in contactWithAddresses)
                 {
-                    CustomerWithAddress contactWithAddress = new CustomerWithAddress();
-                    //sync to sharepoint
-                    if (item.Customer.Custom_Number == null || item.Customer.Custom_Number == 0)
+                    var customerObj = await customerServices.CreateAsync(item.Customer);
+
+                    CustomerWithAddress contactWithAddress = new CustomerWithAddress
                     {
-                        item.Customer.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
-                    }
-
-                    item.Customer = await _dBRepository.Add(item.Customer);
-
-                    item.Customer = await sharePointFolderServices.SyncCustomerFolder(item.Customer);
-                    // sync to integrations
-                    item.Customer = await _syncForIntegrations.On_CustomerCreate(item.Customer);
-
-                    item.Customer.IsPrivateCustomer = item.Customer.IsCustomer == true ? false : item.Customer.IsPrivateCustomer;
-
-                    var customerObj = await _dBRepository.Update(item.Customer);
-                    
-                    contactWithAddress.Customer = customerObj;
-                    contactWithAddress.CustomerAddresses = new List<CustomerAddress>();
+                        Customer = customerObj,
+                        CustomerAddresses = new List<CustomerAddress>()
+                    };
                     if (item.CustomerAddresses != null && item.CustomerAddresses.Count > 0)
                     {
                         foreach (var address in item.CustomerAddresses)
