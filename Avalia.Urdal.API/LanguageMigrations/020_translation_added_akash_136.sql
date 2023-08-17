@@ -1509,6 +1509,16 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'customerUpdatedWouldYouLikeToUpdateSettingsAsWell', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?', N'Customer was changed, Would you like to update the settings (Earning/Discount) based on the newly selected customer?')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'areYouSureYouWantToRecalculateVat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'areYouSureYouWantToRecalculateVat', N'Are you sure you want to re-calculate vat', N'Are you sure you want to re-calculate vat', N'Are you sure you want to re-calculate vat', N'Are you sure you want to re-calculate vat')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'recalculateVat')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'recalculateVat', N'Recalculate vat', N'Recalculate vat', N'Recalculate vat', N'Recalculate vat')
+END;
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'folder')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'folder', N'Folder', N'Folder', N'Folder', N'Folder')
