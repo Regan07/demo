@@ -1,0 +1,1 @@
+﻿UPDATE WebPage set IsEnabled = 1 where ModuleId = 'appointments' AND [Path] = '/appointments'
