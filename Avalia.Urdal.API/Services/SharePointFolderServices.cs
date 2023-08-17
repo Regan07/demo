@@ -975,7 +975,7 @@ namespace Avalia.Urdal.API.Services
         {
             if (!string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                var folderObj = _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
+                var folderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
                 if (folderObj == null)
                 {
                     obj.SharePoint_Id = null;

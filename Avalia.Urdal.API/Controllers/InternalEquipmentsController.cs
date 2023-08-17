@@ -10,6 +10,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -73,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<PaginationResponse<InternalEquipmentPaginationModel>>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse< InternalEquipmentPaginationModel>>> PaginateAndFilter(
             InternalEquipmentPaginationRequest paginationRequest)
         {
 
@@ -340,30 +341,20 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
 
-            parameters.Add("@search", searchTerm);
-            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
-
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
+            if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
+            
+            if (offset < 0) offset = 0;
 
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@order", sortOrder);
+
+            parameters.Add("@search", searchTerm);
+            parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
 
             parameters.Add("@typeId", paginationRequest.Type_Id ?? 0);
             parameters.Add("@fabricateId", paginationRequest.FabricateId ?? 0);
@@ -378,6 +369,13 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@nextVisitFrom", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null
             parameters.Add("@nextVisitTo", paginationRequest.To_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.To_Date) : "9999-01-01 00:00:00");//"9999-01-01 00:00:00"
             parameters.Add("@status", paginationRequest.Status);
+
+            var responsibleIds = string.Empty;
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
+            {
+                responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
+            }
+            parameters.Add("@responsibleIds", responsibleIds);
 
             productsPaginationResult.items = await _dBProcedureRepository.PaginateInternalEquipments(parameters);
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
