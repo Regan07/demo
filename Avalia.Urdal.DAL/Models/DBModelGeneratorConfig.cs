@@ -3508,6 +3508,26 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InspectionHistory table.
+    /// </summary>
+    [Table("InspectionHistory", Schema = "dbo")]
+    public partial class InspectionHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Inspection_Id { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual string Type { get; set; }
+        public virtual string SharePointId { get; set; }
+        public virtual string AzurePath { get; set; }
+        public virtual int? CreatedBy { get; set; }
+        public virtual DateTime? CreatedAt { get; set; }
+        public virtual string Subject { get; set; }
+        public virtual string Receipients { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ReturnProduction table.
     /// </summary>
     [Table("ReturnProduction", Schema = "dbo")]

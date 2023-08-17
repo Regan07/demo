@@ -280,6 +280,7 @@ namespace Avalia.Urdal.API.Models
         public const string PRODUCT_VIEW_TYPE_ADVANCED = "advanced_form";
 
         public const string ORDER_INVOICE_FOLDER = "Fakturaer";
+        public const string INSPECTION_HISTORY = "Report History";
 
         //kid templates
         public const int KID_TEMPLATE_DEFAULT = 0;
@@ -368,5 +369,9 @@ namespace Avalia.Urdal.API.Models
         public const string INSPECTION_STATUS_APPROVED = "approved";
         public const string INSPECTION_STATUS_REPAIRED_APPROVED = "repaired_approved";
         public const string INSPECTION_STATUS_OVERDUE = "overdue";
+
+        // Inspection history type
+        public const string INSPECTION_HISTORY_TYPE_ARCHIVE = "archive";
+        public const string INSPECTION_HISTORY_TYPE_SHARE = "share";
     }
 }

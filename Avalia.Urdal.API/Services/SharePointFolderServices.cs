@@ -660,7 +660,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     customerObj = await SyncCustomerFolder(customerObj);
 
-                    var orderFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
+                    var orderFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.InspectionFolder);//create order folder inside of customer folder and create current order folder
                     var moduleFolderId = orderFolder.Id;
                     string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
                     var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);

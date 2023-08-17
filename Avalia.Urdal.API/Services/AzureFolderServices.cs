@@ -354,7 +354,7 @@ namespace Avalia.Urdal.API.Services
                 customerObj = await SyncCustomerFolder(customerObj);
                 string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
 
-                var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerObj.AzureSharePath, setting.SharePointFolderNames.OfferFolder, null);//create order folder inside of customer folder and create current order folder
+                var orderFolder = await _azureStorageServices.FindOrCreateFolder(customerObj.AzureSharePath, setting.SharePointFolderNames.InspectionFolder, null);//create order folder inside of customer folder and create current order folder
                 var moduleFolderPath = orderFolder.Path;
 
                 string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);

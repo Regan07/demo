@@ -143,7 +143,6 @@ namespace Avalia.Urdal.API.Controllers
                 await Task.Run(() => createDefaultChecklists(newObj));
             }
 
-
             return newObj;
         }
 
