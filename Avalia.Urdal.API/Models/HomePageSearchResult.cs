@@ -4,6 +4,7 @@
     {
         public int Module { get; set; }
         public int Id { get; set; }
+        public int? Daily_Checklist_Id { get; set; }
     }
     public class EquipmentSearchResult
     {

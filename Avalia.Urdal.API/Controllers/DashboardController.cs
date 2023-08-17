@@ -84,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
                 HomePageSearchResult searchResult = new HomePageSearchResult();
                 searchResult.Module = 2;//Equipment
                 searchResult.Id = equipmentObj.Id;
+                searchResult.Daily_Checklist_Id = equipmentObj.Daily_Checklist_Id;
 
                 equipmentSearchResult.SearchResult = searchResult;
                 // CanCreateDailyChecklist
