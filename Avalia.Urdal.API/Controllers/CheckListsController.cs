@@ -521,6 +521,78 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(GeneratePdfReport(htmlContent));
         }
 
+        // Machine service checklist pdf report
+        [HttpPost]
+        [Route("generate_pdf_for_multiple_machine_service_checklist")] // Machine servicechecklist Pdf for multiple checklists
+        public ActionResult<string> GeneratePdfForMultiple(MachineServiceMultipleChecklist pdfGenerateModel,
+            [FromServices] IPdfMergerServices pdfMergerServices)
+        {
+            return Path.GetFileName(GeneratePdfForMultipleHtmlContents(pdfGenerateModel, pdfMergerServices));
+        }
+
+        private string GeneratePdfForMultipleHtmlContents(MachineServiceMultipleChecklist pdfGenerateModel, IPdfMergerServices pdfMergerServices)
+        {
+            var fileName = string.Empty;
+            if (pdfGenerateModel != null)
+            {
+                if (pdfGenerateModel.HtmlContents != null && pdfGenerateModel.HtmlContents.Count > 0)
+                {
+                    var tempPath = CommonHelper.GetTempFolderPath();
+                    string filesLocation = tempPath + $"machine_checklist_{Guid.NewGuid()}/";
+                    if (!Directory.Exists(filesLocation))
+                    {
+                        Directory.CreateDirectory(filesLocation);
+                    }
+
+                    foreach (var htmlContent in pdfGenerateModel.HtmlContents)
+                    {
+                        ConvertHtmlContentToPDF(htmlContent, filesLocation);
+                    }
+                    var checklistName = CommonHelper.getSafeName(pdfGenerateModel.FileName);
+                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), checklistName + ".pdf");
+                    pdfPath = pdfMergerServices.MergeDocuments(filesLocation, Path.GetFileName(pdfPath));
+
+                    if (System.IO.File.Exists(pdfPath))
+                    {
+                        fileName = Path.GetFileName(pdfPath);
+                    }
+                    else
+                    {
+                        throw new Exception("No Pdf File found, something went wrong!");
+                    }
+                }
+            }
+            return fileName;
+        }
+        private void ConvertHtmlContentToPDF(HtmlContent htmlContent, string filesLocation)
+        {
+            try
+            {
+                string header = htmlContent.Pdf_Header ?? string.Empty;
+                string footer = htmlContent.Pdf_Footer ?? string.Empty;
+
+                string fileName = "report_" + DateTime.Now.ToFileTime() + ".pdf";
+
+                string filePath = Path.Combine(filesLocation, fileName);
+                string rawhtmlContent = CommonHelper.Base64Decode(htmlContent.Content);
+                var pdfSettings = new PdfConversionSettings
+                {
+                    Content = rawhtmlContent,
+                    OutputPath = filePath,
+                    PdfToolPath = _configuration["WkHtmlExePath"]
+                };
+                if (!string.IsNullOrEmpty(header))
+                {
+                    pdfSettings.PageHeaderHtml = CommonHelper.Base64Decode(header);
+                }
+                if (!string.IsNullOrEmpty(footer))
+                {
+                    pdfSettings.PageFooterHtml = CommonHelper.Base64Decode(footer);
+                }
+                PdfConvert.Convert(pdfSettings);
+            } catch (Exception) {}
+        }
+
         private string GeneratePdfReport(HtmlContentModel htmlContent)
         {
             string content = htmlContent.Content;

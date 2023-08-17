@@ -184,9 +184,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_checklists_ids_for_archive/{inspection_id}")]
-        public async Task<IEnumerable<DTO_InspectionChecklistSimplifiedModel>> GetChecklistsIdsForArchive(int inspection_id)
+        public async Task<IEnumerable<DTO_InspectionChecklistSimplifiedModel>> GetChecklistsIdsForArchive(int inspection_id,
+            [FromServices] IDBRepository<CheckList> checklistTemplatesRepository)
         {
             var inspectionChecklists = await _dBRepository.GetMultipleWithProjection<DTO_InspectionChecklistSimplifiedModel>(x => x.Inspection_Id == inspection_id);
+            foreach (var checklist in inspectionChecklists)
+            {
+                var checklistTemplate = await checklistTemplatesRepository.GetById(checklist.Checklist_Template_Id);
+                if (checklistTemplate != null)
+                {
+                    checklist.ChecklistHeader = checklistTemplate.ChecklistHeader;
+                }
+            }
             return inspectionChecklists;
         }
 

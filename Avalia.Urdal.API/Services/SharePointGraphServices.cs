@@ -447,7 +447,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<SharePointFolder> FindFolder(string parent_id, string name)
         {
             var init = await initialize();
-            name = getSafeName(name);
+            name = CommonHelper.getSafeName(name);
 
             if (string.IsNullOrEmpty(parent_id))
             {
@@ -602,7 +602,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<SharePointFolder> CreateFolder(string parent_id, string name)
         {
             var init = await initialize();
-            name = getSafeName(name);
+            name = CommonHelper.getSafeName(name);
             if (string.IsNullOrEmpty(parent_id))
             {
                 parent_id = init._baseFolderId;
@@ -923,7 +923,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<SharePointFolder> FindOrCreateFolder(string parent_id, string name)
         {
             var init = await initialize();
-            name = getSafeName(name);
+            name = CommonHelper.getSafeName(name);
 
             if (string.IsNullOrEmpty(parent_id))
             {
@@ -955,7 +955,7 @@ namespace Avalia.Urdal.API.Services
             List<string> safeNames = new List<string>();
             foreach (var item in names)
             {
-                var name = getSafeName(item);
+                var name = CommonHelper.getSafeName(item);
                 safeNames.Add(name);
             }
 
@@ -1602,30 +1602,5 @@ namespace Avalia.Urdal.API.Services
         {
             return CommonHelper.ExtractTextBetweenTwoString(item.ETag, "{", "}");
         }
-
-        private string getSafeName(string name)
-        {
-            string invalidChars = new string(Path.GetInvalidFileNameChars()) + new string(Path.GetInvalidPathChars());
-            foreach (char c in invalidChars)
-            {
-                name = name.Replace(c.ToString(), "_");
-            }
-            char[] defInvalidChars = new char[] { '~', '#', '%', '&', '*', '{', '}', '\\', ':', '<', '>', '?', '+', '/', '|', '“' };
-            foreach (char c in defInvalidChars)
-            {
-                name = name.Replace(c.ToString(), "_");
-            }
-            var fileNameEndInvalidChars = new List<string> { ".", "/", "*", "|", ":" };
-            while (!string.IsNullOrEmpty(name) && fileNameEndInvalidChars.Contains(name.Last().ToString()))
-            {
-                name = name.Remove(name.Length - 1);
-            }
-
-            name = name.Trim(); // if whitespaces exists on folder name end, throws error.
-
-            return name;
-        }
-
-
     }
 }

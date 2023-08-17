@@ -4,5 +4,7 @@
     {
         public string Checklist_Id { get; set; }
         public string Form_Id { get; set; }
+        public int Checklist_Template_Id { get; set; }
+        public string ChecklistHeader { get; set; }
     }
 }
