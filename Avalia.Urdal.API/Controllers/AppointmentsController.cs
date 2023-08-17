@@ -148,11 +148,7 @@ namespace Avalia.Urdal.API.Controllers
             int length = 10;
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = 1;
-            }
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
 
             start = paginationRequest.page;
             length = paginationRequest.rowsPerPage;
@@ -222,7 +218,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@limit", length);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
-            parameters.Add("@order", sortOrder);
+            parameters.Add("@sortOrder", sortOrder);
             appointmentPaginationResult.items = await dBProcedureRepository.P_PaginateAppointments(parameters);
             appointmentPaginationResult.total = appointmentPaginationResult.items != null && appointmentPaginationResult.items.Count() > 0 ? (int)appointmentPaginationResult.items.FirstOrDefault().Total : 0;
 
