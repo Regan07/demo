@@ -1261,6 +1261,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasLabelPrintingOnProduct { get; set; }
         public virtual string RentalCalendarColumns { get; set; }
         public virtual string Timezone { get; set; }
+        public virtual bool? HasLeadModule { get; set; }
     }
 
     /// <summary>
