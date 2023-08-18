@@ -619,6 +619,11 @@ namespace Avalia.Urdal.DAL
         }
 
 
+        #endregion
+
+        #region UpSert
+
+
         public async Task<int> UpsertCustomerForTripletex(string tripletexId)
         {
             using (var _con = new SqlConnection(_connString))
@@ -654,7 +659,28 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> UpsertOutlookEventReference(string outlookEventId, int moduleId, int recordId)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId) 
+                                    BEGIN INSERT INTO OutlookEventReference (ModuleId, RecordId, OutlookEventId) OUTPUT Inserted.Id VALUES (@moduleId, @recordId, @outlookEventId) END ELSE SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@moduleId", moduleId);
+                parameters.Add("@recordId", recordId);
+                parameters.Add("@outlookEventId", outlookEventId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+
         #endregion
+
         #region Notifications
         public async Task<int> SetNotificationsInQueue()
         {

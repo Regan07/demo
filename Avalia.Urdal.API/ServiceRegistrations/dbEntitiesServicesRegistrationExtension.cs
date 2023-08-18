@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ITenantDbContextService, TenantDbContextService>();
 
             //Admin DB entities
+            services.AddScoped<IAdminProcedureRepository, AdminProcedureRepository>();
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
             services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
             services.AddScoped<IAdminDBRepository<VismaSignApiConfiguration>, AdminDBRepository<VismaSignApiConfiguration>>();
