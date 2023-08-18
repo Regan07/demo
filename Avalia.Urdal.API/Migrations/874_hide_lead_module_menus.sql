@@ -1,0 +1,1 @@
+﻿UPDATE WebPage set IsEnabled = 0 where ModuleId = 'leads' OR ModuleId = 'leadsettings' OR ModuleId = 'leadstatus'  OR ModuleId = 'leadoutcome'

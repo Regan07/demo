@@ -79,6 +79,7 @@ namespace Avalia.Urdal.API.Models
     {
         public int? Customer_Id { get; set; }
         public int? Order_Id { get; set; }
+        public List<int> ResponsibleIds { get; set; }
         public int? FabricateId { get; set; }
         public int? ModelId { get; set; }
         public int? Type_Id { get; set; }
