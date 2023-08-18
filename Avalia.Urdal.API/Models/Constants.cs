@@ -280,7 +280,7 @@ namespace Avalia.Urdal.API.Models
         public const string PRODUCT_VIEW_TYPE_ADVANCED = "advanced_form";
 
         public const string ORDER_INVOICE_FOLDER = "Fakturaer";
-        public const string INSPECTION_HISTORY = "Report History";
+        public const string INSPECTION_HISTORY = "Inspection report history";
 
         //kid templates
         public const int KID_TEMPLATE_DEFAULT = 0;

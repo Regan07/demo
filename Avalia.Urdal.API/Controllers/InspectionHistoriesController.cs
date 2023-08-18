@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(
             [FromServices] ITenantProvider tenantProvider,
-            [FromServices] IPDOData<InvoiceActivity> pDOData, PDOQuery query)//, Query query
+            [FromServices] IPDOData<InspectionHistory> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
             return result;
@@ -68,6 +68,7 @@ namespace Avalia.Urdal.API.Controllers
                 inspectionHistory.Type = Constants.INSPECTION_HISTORY_TYPE_ARCHIVE;
                 inspectionHistory.CreatedBy = _authServices.GetUserId();
                 inspectionHistory.CreatedAt = DateTime.Now;
+                inspectionHistory.Subject = String.Empty;
 
                 //upload the invoice pdf to sharepoint 
                 var docUploadResult = await inspectionServices.UploadInspectionHistoryPdfToDMS(inspectionObj, pdf_file_name);
@@ -82,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
                         inspectionHistory.AzurePath = docUploadResult.AzurePath;
                     }
                 }
-                await _inspectionHistoriesRepository.Add(inspectionHistory);
+                var newObj = await _inspectionHistoriesRepository.Add(inspectionHistory);
             }
             return true;
         }

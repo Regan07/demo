@@ -655,13 +655,13 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
 
-                var customerObj = await _customerRepository.GetById(obj.CustomerId ?? 0);
-                if (customerObj != null)
+                var equipmentObj = await _equipmentRepo.GetById(obj.EquipmentId ?? 0);
+                if (equipmentObj != null)
                 {
-                    customerObj = await SyncCustomerFolder(customerObj);
+                    equipmentObj = await SyncEquipmentFolder(equipmentObj);
 
-                    var orderFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.InspectionFolder);//create order folder inside of customer folder and create current order folder
-                    var moduleFolderId = orderFolder.Id;
+                    var inspectionFolder = await _sharePointGraphServices.FindOrCreateFolder(equipmentObj.SharePoint_Id, _sharePointFolderNames.InspectionFolder);//create inspection folder inside of equipment folder and create current inspection folder
+                    var moduleFolderId = inspectionFolder.Id;
                     string name = ModuleFolderNamingHelper.GetInspectionFolderName(obj);
                     var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                     if (sPFolder != null)

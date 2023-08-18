@@ -37,26 +37,22 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (!string.IsNullOrEmpty(parentId))
                 {
-                    string inspectionFolderPath = await _documentManagementServices.FindOrCreateFolder(inspection.SharePoint_Id, inspection.AzureSharePath, _sharePointFolderNames.InspectionFolder);
-                    if (inspectionFolderPath != null)
+                    string respectiveinspectionPath = await _documentManagementServices.FindOrCreateFolder(inspection.SharePoint_Id, inspection.AzureSharePath, Constants.INSPECTION_HISTORY);
+                    if (!string.IsNullOrEmpty(respectiveinspectionPath))
                     {
-                        string respectiveinspectionPath = await _documentManagementServices.FindOrCreateFolder(inspectionFolderPath, inspectionFolderPath, Constants.INSPECTION_HISTORY);
-                        if (!string.IsNullOrEmpty(respectiveinspectionPath))
+                        string newPdfPath = Path.Combine(tempDir, $"{Path.GetFileNameWithoutExtension(pdfPath)}-{DateTime.Now.ToString("dd.MM.yyyy HH.mm.ss")}.pdf");
+
+                        if (File.Exists(newPdfPath))
                         {
-                            string newPdfPath = Path.Combine(tempDir, $"{Path.GetFileNameWithoutExtension(pdfPath)}-{DateTime.Now.ToString("dd.MM.yyyy HH.mm.ss")}.pdf");
+                            File.Delete(newPdfPath);
+                        }
 
-                            if (File.Exists(newPdfPath))
-                            {
-                                File.Delete(newPdfPath);
-                            }
+                        File.Copy(pdfPath, newPdfPath, true);
 
-                            File.Copy(pdfPath, newPdfPath, true);
-
-                            if (File.Exists(newPdfPath))
-                            {
-                                var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, newPdfPath, null);
-                                return result;
-                            }
+                        if (File.Exists(newPdfPath))
+                        {
+                            var result = await _documentManagementServices.UploadFile(respectiveinspectionPath, newPdfPath, null);
+                            return result;
                         }
                     }
                 }
