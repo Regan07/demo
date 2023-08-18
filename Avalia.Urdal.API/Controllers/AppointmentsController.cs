@@ -159,11 +159,21 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             DynamicParameters parameters = new DynamicParameters();
-            string responsible = string.Empty;
+            parameters.Add("@search", searchTerm);
+
+            string orderIds = string.Empty;
             if (paginationRequest.OrderIds != null && paginationRequest.OrderIds.Count > 0)
             {
-                responsible = string.Join(",", paginationRequest.OrderIds);
+                orderIds = JsonConvert.SerializeObject(paginationRequest.OrderIds);
             }
+            parameters.Add("@orderIds", orderIds);
+
+            string appointmentForIds = string.Empty;
+            if (paginationRequest.AppointmentForIds != null && paginationRequest.AppointmentForIds.Count > 0)
+            {
+                appointmentForIds = JsonConvert.SerializeObject(paginationRequest.AppointmentForIds);
+            }
+            parameters.Add("@appointmentForIds", appointmentForIds);
 
             string type = string.Empty;
             if (paginationRequest.TypeIds != null && paginationRequest.TypeIds.Count > 0)
@@ -172,29 +182,29 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@typeIds", type);
 
-            parameters.Add("@orderIds", responsible);
-            parameters.Add("@search", searchTerm);
-
             string status = string.Empty;
             if (paginationRequest.StatusIds != null && paginationRequest.StatusIds.Count > 0)
             {
-                status = string.Join(",", paginationRequest.StatusIds.Select(x => x.ToString()));
+                status = JsonConvert.SerializeObject(paginationRequest.StatusIds);
             }
             parameters.Add("@statusIds", status);
 
             string leads = string.Empty;
             if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
             {
-                leads = string.Join(",", paginationRequest.LeadIds);
+                leads = JsonConvert.SerializeObject(paginationRequest.LeadIds);
             }
             parameters.Add("@leadIds", leads);
 
             string customers = string.Empty;
             if (paginationRequest.CustomerIds != null && paginationRequest.CustomerIds.Count > 0)
             {
-                customers = string.Join(",", paginationRequest.CustomerIds);
+                customers = JsonConvert.SerializeObject(paginationRequest.CustomerIds);
             }
             parameters.Add("@customerIds", customers);
+
+            parameters.Add("@dateFrom", paginationRequest.DateFrom);
+            parameters.Add("@dateTill", paginationRequest.DateTill);
 
             PaginationResponse<AppointmentModel> appointmentPaginationResult = new PaginationResponse<AppointmentModel>();
 
