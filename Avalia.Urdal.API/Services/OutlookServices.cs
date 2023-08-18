@@ -499,6 +499,7 @@ namespace Avalia.Urdal.API.Services
                 outlookEvent.Subject = $"#{appointment.Name}";
                 outlookEvent.Body = new ItemBody
                 {
+                    ContentType = BodyType.Html,
                     Content = appointment.Description ?? string.Empty
                 };
 
