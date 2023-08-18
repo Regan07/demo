@@ -167,10 +167,10 @@ namespace Avalia.Urdal.API.Controllers
             int length = 10;
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
             if (paginationRequest.descending)
             {
-                sortOrder = 1;
+                sortOrder = "DESC";
             }
 
             start = paginationRequest.page;

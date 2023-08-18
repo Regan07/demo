@@ -27,7 +27,10 @@ BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
 	-- interfering with SELECT statements.
 	SET NOCOUNT ON;
+	 -- Construct the dynamic SQL query
+	DECLARE @SqlQuery NVARCHAR(MAX)
 
+	SET @SqlQuery = N'
     -- Insert statements for procedure here
 	select  Results.Id, 
 		Results.ChecklistModule, 
@@ -90,7 +93,7 @@ BEGIN
 		IIF (Order_Id is not null and Order_Id > 0, 
 						(IIF([Order].Responsible_Id = @user_id, 1, 
 							IIF([Order].ProjectLead_Id = @user_id, 1,
-								IIF(@user_id IN (Select * from  SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), ',')), 1, 0)
+								IIF(@user_id IN (Select * from  SplitString(SUBSTRING(Participant, 2, LEN(Participant) - 2), '','')), 1, 0)
 						))),
 						(IIF (Offer_Id is not null and Order_Id > 0, IIF([Offer].ProjectLead_Id = @user_id, 1, 0), 0))) as Is_User_Included_In_Order,
 		count(*) over() as Total
@@ -136,7 +139,7 @@ BEGIN
 					OfferChecklist.HasOpenDeviation,
 					OfferChecklist.ChecklistProgressPercentage,
 					0 as ShowWarningForOverview,
-					'' as OrderOverviewProducts,
+					'''' as OrderOverviewProducts,
 					OfferChecklist.NameEdited,
 					OfferChecklist.Created_On,
 					OfferChecklist.Created_By,
@@ -167,7 +170,7 @@ BEGIN
 					EquipmentChecklist.HasOpenDeviation,
 					EquipmentChecklist.ChecklistProgressPercentage,
 					0 as ShowWarningForOverview,
-					'' as OrderOverviewProducts,
+					'''' as OrderOverviewProducts,
 					EquipmentChecklist.NameEdited,
 					EquipmentChecklist.Created_On,
 					EquipmentChecklist.Created_By,
@@ -197,7 +200,7 @@ BEGIN
 					HseChecklist.HasOpenDeviation,
 					HseChecklist.ChecklistProgressPercentage,
 					0 as ShowWarningForOverview,
-					'' as OrderOverviewProducts,
+					'''' as OrderOverviewProducts,
 					HseChecklist.NameEdited,
 					HseChecklist.Created_On,
 					HseChecklist.Created_By,
@@ -234,19 +237,25 @@ BEGIN
 			LEFT JOIN [ChecklistPeriod] on ChecklistPeriod.Id = Results.Period_Id
 			WHERE
 			(
-				Results.Name LIKE '%'+@search+'%'
-				AND (@categoryIds = '' OR (Results.Category_Id IN (SELECT value FROM OPENJSON(@categoryIds)))) -- category filter
-				AND (@periodIds = '' OR (Results.Period_Id IN (SELECT value FROM OPENJSON(@periodIds)))) -- period filter
+				Results.Name LIKE ''%''+@search+''%''
+				AND (@categoryIds = '''' OR (Results.Category_Id IN (SELECT value FROM OPENJSON(@categoryIds)))) -- category filter
+				AND (@periodIds = '''' OR (Results.Period_Id IN (SELECT value FROM OPENJSON(@periodIds)))) -- period filter
 				AND ((@status = -1) OR (@status = 1 AND (Results.[Status] = 1 OR Results.[Status] = 0 OR Results.[Status] is null)) OR (@status = 2 AND Results.[Status] = 2)) -- status filter
-				AND (@createdByIds = '' OR (Results.Created_By IN (SELECT value FROM OPENJSON(@createdByIds)))) -- created by filter
-				AND (@updatedByIds = '' OR (Results.Updated_By IN (SELECT value FROM OPENJSON(@updatedByIds)))) -- updated by filter
-				AND (@assignedToIds = '' OR (Results.Assigned_To IN (SELECT value FROM OPENJSON(@assignedToIds)))) -- assigned to by filter
-				AND ((@created_from = CAST('1753-01-01 00:00:00.000' AS DATETIME) AND @created_till = CAST('9999-12-31 23:59:59' AS DATETIME)) OR (Results.Created_On >= @created_from AND Results.Created_On <= @created_till))
-				AND ((@updated_from = CAST('1753-01-01 00:00:00.000' AS DATETIME) AND @updated_till = CAST('9999-12-31 23:59:59' AS DATETIME)) OR (Results.Updated_On >= @updated_from AND Results.Updated_On <= @updated_till))
-				AND (((@deadline_from = CAST('1753-01-01 00:00:00.000' AS DATETIME) AND @deadline_till = CAST('9999-12-31 23:59:59' AS DATETIME)) OR (Results.Deadline_Date >= @deadline_from AND Results.Deadline_Date <= @deadline_till)) OR @module != 11)
+				AND (@createdByIds = '''' OR (Results.Created_By IN (SELECT value FROM OPENJSON(@createdByIds)))) -- created by filter
+				AND (@updatedByIds = '''' OR (Results.Updated_By IN (SELECT value FROM OPENJSON(@updatedByIds)))) -- updated by filter
+				AND (@assignedToIds = '''' OR (Results.Assigned_To IN (SELECT value FROM OPENJSON(@assignedToIds)))) -- assigned to by filter
+				AND ((@created_from = CAST(''1753-01-01 00:00:00.000'' AS DATETIME) AND @created_till = CAST(''9999-12-31 23:59:59'' AS DATETIME)) OR (Results.Created_On >= @created_from AND Results.Created_On <= @created_till))
+				AND ((@updated_from = CAST(''1753-01-01 00:00:00.000'' AS DATETIME) AND @updated_till = CAST(''9999-12-31 23:59:59'' AS DATETIME)) OR (Results.Updated_On >= @updated_from AND Results.Updated_On <= @updated_till))
+				AND (((@deadline_from = CAST(''1753-01-01 00:00:00.000'' AS DATETIME) AND @deadline_till = CAST(''9999-12-31 23:59:59'' AS DATETIME)) OR (Results.Deadline_Date >= @deadline_from AND Results.Deadline_Date <= @deadline_till)) OR @module != 11)
 			)
-			ORDER BY Id
+			ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N'
 			OFFSET @offset ROWS  
-			FETCH NEXT @limit ROWS ONLY
+			FETCH NEXT @limit ROWS ONLY'
+
+	EXEC sp_executesql @SqlQuery, 
+    N'@offset int, @limit int, @search NVARCHAR(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @module int, @categoryIds NVARCHAR(max), @periodIds NVARCHAR(max), @status	int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), @created_from datetime, @created_till datetime, @updated_from datetime, @updated_till datetime, @deadline_from datetime, @deadline_till datetime',
+    @offset, @limit, @search, @sortcolumn, @sortOrder, @user_id, @module, @categoryIds, @periodIds, @status, @createdByIds, @updatedByIds, @assignedToIds, @created_from, @created_till, @updated_from, @updated_till, @deadline_from, @deadline_till;
+
+	EXEC sp_recompile P_PaginateModuleChecklists
 
 END
