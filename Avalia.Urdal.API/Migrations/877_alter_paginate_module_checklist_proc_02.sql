@@ -243,7 +243,7 @@ BEGIN
 				AND (@assignedToIds = '' OR (Results.Assigned_To IN (SELECT value FROM OPENJSON(@assignedToIds)))) -- assigned to by filter
 				AND (Results.Created_On >= @created_from AND Results.Created_On <= @created_till)
 				AND (Results.Updated_On >= @updated_from AND Results.Updated_On <= @updated_till)
-				AND (Results.ChecklistModule != 11 OR (Results.Deadline_Date >= @deadline_from AND Results.Deadline_Date <= @deadline_till))
+				AND (@module != 11 OR (Results.Deadline_Date >= @deadline_from AND Results.Deadline_Date <= @deadline_till))
 			)
 			ORDER BY Id
 			OFFSET @offset ROWS  
