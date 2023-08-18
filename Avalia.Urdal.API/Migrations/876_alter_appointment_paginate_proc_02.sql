@@ -1,0 +1,69 @@
+﻿ALTER   PROCEDURE [dbo].[P_PaginateAppointments]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @SortColumn NVARCHAR(MAX),  
+    @sortOrder NVARCHAR(MAX),
+	@leadIds varchar(max),
+	@customerIds varchar(max),
+	@orderIds varchar(max),
+	@typeIds varchar(max),
+	@statusIds varchar(MAX),
+	@appointmentForIds varchar(max),
+	@dateFrom datetime,
+	@dateTill datetime
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    SET NOCOUNT ON;  
+	DECLARE @SqlQuery NVARCHAR(MAX)
+
+	SET @SqlQuery = '
+	WITH Records AS
+    (SELECT  
+        Appointment.*,
+		[Customer].Name AS Customer_Name,
+		ct.Name as TypeName,
+		ct.ShortName as TypeShortName,
+		cs.Name as StatusName,
+		cs.ShortName as StatusShortName,
+		AppointmentFor.Name As AppointmentForName
+        FROM Appointment
+		LEFT JOIN [Order] AS o On o.Id = Appointment.OrderId
+		LEFT JOIN [Customer] On Customer.Id = o.CustomerId
+		LEFT JOIN [Lead] On [Lead].Id = Appointment.LeadId
+		LEFT JOIN [Customer] AS apcu On apcu.Id = Appointment.CustomerId
+		LEFT JOIN CalendarMeetingType AS ct On ct.Id = Appointment.[Type]
+		LEFT JOIN CalendarMeetingState AS cs On cs.Id = Appointment.[Status]
+		LEFT JOIN [User] AS AppointmentFor On AppointmentFor.Id = Appointment.AppointmentFor
+		WHERE 
+		(@statusIds = '''' OR (Appointment.Status IN (SELECT value FROM OPENJSON(@statusIds)))) -- status filter
+		AND (@typeIds = '''' OR (Appointment.Type IN (SELECT value FROM OPENJSON(@typeIds)))) -- type filter
+		AND (@leadIds = '''' OR (Appointment.LeadId IN (SELECT value FROM OPENJSON(@leadIds)))) -- lead filter
+		AND (@customerIds = '''' OR (Appointment.CustomerId IN (SELECT value FROM OPENJSON(@customerIds)))) -- customer filter
+		AND (@orderIds = '''' OR (Appointment.OrderId IN (SELECT value FROM OPENJSON(@orderIds)))) -- order filter
+		AND (@appointmentForIds = '''' OR (Appointment.AppointmentFor IN (SELECT value FROM OPENJSON(@appointmentForIds)))) -- appointmentFor filter
+		AND (@dateFrom IS NULL OR Appointment.StartDate >= @dateFrom)
+		AND (@dateTill IS NULL OR Appointment.StartDate <= @dateTill)
+	)
+	
+	SELECT *, 
+		count(*) over() as Total 
+		From Records 
+		WHERE
+		( 
+			Id LIKE ''%''+@search+''%''
+			OR Name LIKE ''%''+@search+''%''
+			OR CONVERT(VARCHAR(25), StartDate, 126) LIKE ''%''+@search+''%''  
+			OR Email LIKE ''%''+@search+''%''
+			OR Customer_Name LIKE ''%''+@search+''%''
+		)
+		ORDER BY '+ QUOTENAME(@SortColumn) + N' ' + @sortOrder + N', StartAt ' + @sortOrder + N'
+		offset @offset rows  
+		FETCH NEXT @limit rows only'
+
+	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @leadIds varchar(max), @customerIds varchar(max), @orderIds varchar(max), @typeIds varchar(max), @statusIds varchar(MAX), @appointmentForIds varchar(max), @dateFrom datetime, @dateTill datetime',
+                                    @offset, @limit, @search, @SortColumn, @sortOrder, @leadIds, @customerIds, @orderIds, @typeIds, @statusIds, @appointmentForIds, @dateFrom, @dateTill
+END
