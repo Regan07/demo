@@ -73,7 +73,6 @@ namespace Avalia.Urdal.API.Controllers
                                                                             && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
                                                                                 && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
             var allCustomerAddresses = await _customerAddressRepository.GetAll();
-            var allAppointmentPermissions = await permissionRepository.GetMultiple(x => x.Action == Permissions.APPOINTMENT_FULL_ACCESS || x.Action == Permissions.APPOINTMENT_FOR_OTHERS);
 
             if (!string.IsNullOrEmpty(filter.DistrictSearch))
             {
@@ -114,6 +113,8 @@ namespace Avalia.Urdal.API.Controllers
             var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
 
             List<Order> selectedOrders = new List<Order>();
+
+            var allUsersClone = CommonHelper.Clone(allUsers); // it will be used for appointments
 
             if (filter.Employees != null && filter.Employees.Count > 0)
             {
@@ -228,13 +229,19 @@ namespace Avalia.Urdal.API.Controllers
                 var leads = await leadRepository.GetMultiple(x => leadIds.Contains(x.Id));
                 var customers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
 
+                // Check if the user is an admin or has specific permissions
+                bool isAdmin = _authServices.IsAdmin();
+                var userId = _authServices.GetUserId();
+                var allAppointmentPermissions = await permissionRepository.GetMultiple(x => x.Action == Permissions.APPOINTMENT_FULL_ACCESS || x.Action == Permissions.APPOINTMENT_VIEW_OTHERS);
+                bool haveAccessToSeeOthers = allAppointmentPermissions.Any();
+
                 // Add events for appointments based on the responsbile
                 foreach (var appointment in allAppointments)
                 {
                     List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
                     if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
                     {
-                        var user = allUsers.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
+                        var user = allUsersClone.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
                         if (user != null) employees.Add(user);
                     }
 
@@ -267,20 +274,16 @@ namespace Avalia.Urdal.API.Controllers
 
                     // check the permission here!
                     List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
-                    // Check if the user is an admin or has specific permissions
-                    bool isAdmin = _authServices.IsAdmin();
-                    bool hasFullAccess = allAppointmentPermissions.Any(x => x.Action == Permissions.APPOINTMENT_FULL_ACCESS);
-                    bool hasAddForOthers = allAppointmentPermissions.Any(x => x.Action == Permissions.APPOINTMENT_FOR_OTHERS);
 
                     // If admin or has full access or permission to add for others, show all employees
-                    if (isAdmin || hasFullAccess || hasAddForOthers)
+                    if (isAdmin || haveAccessToSeeOthers)
                     {
                         allowedEmployees.AddRange(employees);
                     }
                     else
                     {
                         // If not, only show the current user
-                        var currentUserEmployee = employees.Find(x => x.Id == _authServices.GetUserId());
+                        var currentUserEmployee = employees.Find(x => x.Id == userId);
                         if (currentUserEmployee != null)
                         {
                             allowedEmployees.Add(currentUserEmployee);
