@@ -29,6 +29,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAdminDBRepository<Tenant> _tenantsRepository;
         private readonly IAdminDBRepository<SystemUser> _systemUsersRepository;
         private readonly IAdminDBRepository<DAL.AdminModels.OutlookEventReference> _adminOutlookEventReferenceRepository;
+        private readonly IAdminProcedureRepository _adminProcedureRepository;
         private readonly IAdminDBRepository<SharePointCredential> _sharePointCredentialsRepository;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
             IAdminDBRepository<Tenant> tenantsRepository,
             IAdminDBRepository<SystemUser> systemUsersRepository,
             IAdminDBRepository<DAL.AdminModels.OutlookEventReference> adminOutlookEventReferenceRepository,
+            IAdminProcedureRepository adminProcedureRepository,
             IAdminDBRepository<SharePointCredential> sharePointCredentialsRepository,
             ILoggerManager logger,
             IConfiguration configuration,
@@ -51,6 +53,7 @@ namespace Avalia.Urdal.API.Controllers
             _tenantsRepository = tenantsRepository;
             _systemUsersRepository = systemUsersRepository;
             _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
+            _adminProcedureRepository = adminProcedureRepository;
             _sharePointCredentialsRepository = sharePointCredentialsRepository;
             _logger = logger;
             _configuration = configuration;
@@ -86,13 +89,13 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 try
                                 {
-
                                     var userName = CommonHelper.Base64Decode(notification.clientState);
 
                                     Tenant tenantObj = null;
 
-                                    var outlookEventRefObj = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
-                                    if(outlookEventRefObj != null)
+                                    var outlookEventRefObjId = await _adminProcedureRepository.UpsertOutlookEventReference(notification.resourceData.id, 0);
+                                    var outlookEventRefObj = await _adminOutlookEventReferenceRepository.GetById(outlookEventRefObjId);
+                                    if(outlookEventRefObj != null && outlookEventRefObj.TenantId != 0)
                                     {
                                         tenantObj = await _tenantsRepository.GetById(outlookEventRefObj.TenantId);
                                     }
@@ -123,7 +126,7 @@ namespace Avalia.Urdal.API.Controllers
                                         }
                                         else
                                         {
-                                            await createOrUpdateEvent(tenantObj, userName, notification);
+                                            await createOrUpdateEvent(tenantObj, userName, notification, outlookEventRefObj);
                                         }
                                     }
                                     else
@@ -182,7 +185,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task createOrUpdateEvent(Tenant tenant, string userName, MSGraphWebhookNotification notification)
+        private async Task createOrUpdateEvent(Tenant tenant, string userName, MSGraphWebhookNotification notification, DAL.AdminModels.OutlookEventReference adminOutlookEventReference)
         {
             try
             {
@@ -203,9 +206,18 @@ namespace Avalia.Urdal.API.Controllers
                         IDBRepository<DAL.Models.User> usersRepository = new DBRepository<DAL.Models.User>(_configuration, dbName);
                         var users = await usersRepository.GetAllWithProjection<DTO_UserSimplifiedModelWithUserName>();
 
+                        IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
+
                         IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
-                        var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
-                        if (refObj != null)
+                        var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(notification.resourceData.id, 0, 0); 
+                        var refObj = await outlookObjReferecenRepository.GetById(refObjId);
+                        bool isNew = false;
+                        if(refObj.ModuleId == 0)
+                        {
+                            isNew = true;
+                        }
+
+                        if (!isNew)
                         {
                             if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                             {
@@ -236,19 +248,21 @@ namespace Avalia.Urdal.API.Controllers
                             appointment = mapEventToAppointment(appointment, eventObj, systemConfig, userName, users);
                             appointment = await appointmentRepository.Add(appointment);
 
-                            //add outlook references
+                            //Update outlook references
                             DAL.AdminModels.OutlookEventReference adminOutlookRef = new DAL.AdminModels.OutlookEventReference();
+                            adminOutlookRef.Id = adminOutlookEventReference.Id;
                             adminOutlookRef.TenantId = tenant.Id;
                             adminOutlookRef.OutlookEventId = notification.resourceData.id;
-                            await _adminOutlookEventReferenceRepository.Add(adminOutlookRef);
+                            await _adminOutlookEventReferenceRepository.Update(adminOutlookRef);
 
-                            //add outlook reference in tenant
+                            //update outlook reference in tenant
                             DAL.Models.OutlookEventReference outlookRef = new DAL.Models.OutlookEventReference();
+                            outlookRef.Id = refObjId;
                             outlookRef.RecordId = appointment.Id;
                             outlookRef.ModuleId = (int)ModuleIdConstants.APPOINTMENT;
                             outlookRef.OutlookEventId = notification.resourceData.id;
                             outlookRef.Organizer = userName;
-                            await outlookObjReferecenRepository.Add(outlookRef);
+                            await outlookObjReferecenRepository.Update(outlookRef);
                         }
                     }
                 }
