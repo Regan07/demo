@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
                         inspectionHistory.AzurePath = docUploadResult.AzurePath;
                     }
                 }
-                var newObj = await _inspectionHistoriesRepository.Add(inspectionHistory);
+                await _inspectionHistoriesRepository.Add(inspectionHistory);
             }
             return true;
         }
