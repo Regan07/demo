@@ -195,7 +195,8 @@ namespace Avalia.Urdal.API.Controllers
                 if (sharePointCredential != null)
                 {
                     var eventObj = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, notification.resourceData.id);
-                    if (eventObj != null)
+                    if (eventObj != null && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address) 
+                        && eventObj.Organizer.EmailAddress.Address.ToLower() == userName.ToLower())//if only the event's organizer is same as the owner of the webhook the sync it, this is to avoid duplications
                     {
                         IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
                         IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
