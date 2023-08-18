@@ -232,8 +232,13 @@ namespace Avalia.Urdal.API.Controllers
                 // Check if the user is an admin or has specific permissions
                 bool isAdmin = _authServices.IsAdmin();
                 var userId = _authServices.GetUserId();
-                var allAppointmentPermissions = await permissionRepository.GetMultiple(x => x.Action == Permissions.APPOINTMENT_FULL_ACCESS || x.Action == Permissions.APPOINTMENT_VIEW_OTHERS);
-                bool haveAccessToSeeOthers = allAppointmentPermissions.Any();
+                bool haveAccessToSeeOthers = false;
+                var userObj = await usersRepository.GetById(userId);
+                if (userObj != null && userObj.Role_Id != null && userObj.Role_Id > 0)
+                {
+                    var allAppointmentPermissions = await permissionRepository.GetMultiple(x => x.RoleId == userObj.Role_Id && x.Action == Permissions.APPOINTMENT_FULL_ACCESS || x.Action == Permissions.APPOINTMENT_VIEW_OTHERS);
+                    haveAccessToSeeOthers = allAppointmentPermissions.Any();
+                }
 
                 // Add events for appointments based on the responsbile
                 foreach (var appointment in allAppointments)
