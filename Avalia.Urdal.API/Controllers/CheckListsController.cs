@@ -238,15 +238,15 @@ namespace Avalia.Urdal.API.Controllers
 
             // Date filter: Created on
             parameters.Add("@created_from", paginationRequest.Created_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Created_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@created_till", paginationRequest.Created_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Created_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+            parameters.Add("@created_till", paginationRequest.Created_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Created_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
             // Date filter: Created on
             parameters.Add("@updated_from", paginationRequest.Updated_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Updated_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@updated_till", paginationRequest.Updated_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Updated_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+            parameters.Add("@updated_till", paginationRequest.Updated_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Updated_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
             // Date filter: Created on
             parameters.Add("@deadline_from", paginationRequest.Deadline_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Deadline_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@deadline_till", paginationRequest.Deadline_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Deadline_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+            parameters.Add("@deadline_till", paginationRequest.Deadline_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Deadline_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
             var checklistStatus = -1;
             if (paginationRequest.Status > 0)

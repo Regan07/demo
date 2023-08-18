@@ -241,9 +241,9 @@ BEGIN
 				AND (@createdByIds = '' OR (Results.Created_By IN (SELECT value FROM OPENJSON(@createdByIds)))) -- created by filter
 				AND (@updatedByIds = '' OR (Results.Updated_By IN (SELECT value FROM OPENJSON(@updatedByIds)))) -- updated by filter
 				AND (@assignedToIds = '' OR (Results.Assigned_To IN (SELECT value FROM OPENJSON(@assignedToIds)))) -- assigned to by filter
-				AND (Results.Created_On >= @created_from AND Results.Created_On <= @created_till)
-				AND (Results.Updated_On >= @updated_from AND Results.Updated_On <= @updated_till)
-				AND (Results.ChecklistModule != 11 OR (Results.Deadline_Date >= @deadline_from AND Results.Deadline_Date <= @deadline_till))
+				AND ((@created_from = CAST('1753-01-01 00:00:00.000' AS DATETIME) AND @created_till = CAST('9999-12-31 23:59:59' AS DATETIME)) OR (Results.Created_On >= @created_from AND Results.Created_On <= @created_till))
+				AND ((@updated_from = CAST('1753-01-01 00:00:00.000' AS DATETIME) AND @updated_till = CAST('9999-12-31 23:59:59' AS DATETIME)) OR (Results.Updated_On >= @updated_from AND Results.Updated_On <= @updated_till))
+				AND (((@deadline_from = CAST('1753-01-01 00:00:00.000' AS DATETIME) AND @deadline_till = CAST('9999-12-31 23:59:59' AS DATETIME)) OR (Results.Deadline_Date >= @deadline_from AND Results.Deadline_Date <= @deadline_till)) OR @module != 11)
 			)
 			ORDER BY Id
 			OFFSET @offset ROWS  
