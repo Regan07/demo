@@ -2,9 +2,10 @@
     -- Add the parameters for the stored procedure here  
     @offset int,  
     @limit int,  
-    @search varchar(255),  
+    @search varchar(255), 
     @SortColumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
+	@user_id int,
 	@leadIds varchar(max),
 	@customerIds varchar(max),
 	@orderIds varchar(max),
@@ -12,7 +13,8 @@
 	@statusIds varchar(MAX),
 	@appointmentForIds varchar(max),
 	@dateFrom datetime,
-	@dateTill datetime
+	@dateTill datetime,
+	@myAppointmentOnly int
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -47,6 +49,9 @@ BEGIN
 		AND (@appointmentForIds = '''' OR (Appointment.AppointmentFor IN (SELECT value FROM OPENJSON(@appointmentForIds)))) -- appointmentFor filter
 		AND (@dateFrom IS NULL OR Appointment.StartDate >= @dateFrom)
 		AND (@dateTill IS NULL OR Appointment.StartDate <= @dateTill)
+		AND (@myAppointmentOnly = 0 OR 
+							((@user_id = Appointment.AppointmentFor) 
+								OR (@user_id IN (Select * from  SplitString(SUBSTRING(Appointment.Responsible, 2, LEN(Participant) - 2), '','')))))
 	)
 	
 	SELECT *, 
@@ -54,8 +59,7 @@ BEGIN
 		From Records 
 		WHERE
 		( 
-			Id LIKE ''%''+@search+''%''
-			OR Name LIKE ''%''+@search+''%''
+			Name LIKE ''%''+@search+''%''
 			OR CONVERT(VARCHAR(25), StartDate, 126) LIKE ''%''+@search+''%''  
 			OR Email LIKE ''%''+@search+''%''
 			OR Customer_Name LIKE ''%''+@search+''%''
@@ -64,6 +68,6 @@ BEGIN
 		offset @offset rows  
 		FETCH NEXT @limit rows only'
 
-	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @leadIds varchar(max), @customerIds varchar(max), @orderIds varchar(max), @typeIds varchar(max), @statusIds varchar(MAX), @appointmentForIds varchar(max), @dateFrom datetime, @dateTill datetime',
-                                    @offset, @limit, @search, @SortColumn, @sortOrder, @leadIds, @customerIds, @orderIds, @typeIds, @statusIds, @appointmentForIds, @dateFrom, @dateTill
+	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @leadIds varchar(max), @customerIds varchar(max), @orderIds varchar(max), @typeIds varchar(max), @statusIds varchar(MAX), @appointmentForIds varchar(max), @dateFrom datetime, @dateTill datetime, @myAppointmentOnly int',
+                                    @offset, @limit, @search, @SortColumn, @sortOrder, @user_id, @leadIds, @customerIds, @orderIds, @typeIds, @statusIds, @appointmentForIds, @dateFrom, @dateTill, @myAppointmentOnly
 END

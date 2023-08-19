@@ -142,16 +142,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<AppointmentModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IAuthServices authServices,
             AppointmentPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
             string searchTerm = string.Empty;
 
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
 
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
 
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
@@ -206,23 +205,17 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@dateFrom", paginationRequest.DateFrom);
             parameters.Add("@dateTill", paginationRequest.DateTill);
 
+            var userId = authServices.GetUserId();
+            parameters.Add("@user_id", userId);
+            parameters.Add("@myAppointmentOnly", paginationRequest.MyAppointmentsOnly == true ? 1 : 0);
+
             PaginationResponse<AppointmentModel> appointmentPaginationResult = new PaginationResponse<AppointmentModel>();
 
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1; // for safety
-            }
+            if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
+            
+            if (offset < 0) offset = 0;
 
             parameters.Add("@offset", offset);
             parameters.Add("@limit", length);
