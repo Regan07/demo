@@ -245,39 +245,39 @@ namespace Avalia.Urdal.API.Controllers
                         haveAccessToSeeOthers = allAppointmentPermissions.Any();
                     }
 
-                    // Add events for appointments based on the responsbile
-                    foreach (var appointment in allAppointments)
+                // Add events for appointments based on the responsbile
+                foreach (var appointment in allAppointments)
+                {
+                    List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+                    if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
                     {
-                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
-                        if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
-                        {
-                            var user = allUsersClone.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
-                            if (user != null) employees.Add(user);
-                        }
+                        var user = allUsersClone.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
+                        if (user != null) employees.Add(user);
+                    }
 
-                        if (!string.IsNullOrEmpty(appointment.Responsible) && appointment.Responsible != "[]")
+                    if (!string.IsNullOrEmpty(appointment.Responsible) && appointment.Responsible != "[]")
+                    {
+                        var responsibles = new List<int>();
+                        try
                         {
-                            var responsibles = new List<int>();
-                            try
+                            responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                        }
+                        catch
+                        {
+                            responsibles = new List<int>();
+                        }
+                        if (responsibles != null && responsibles.Count > 0)
+                        {
+                            var users = allUsers.Where(x => responsibles.Contains(x.Id)).ToList();
+                            if (users != null && users.Count > 0)
                             {
-                                responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
-                            }
-                            catch
-                            {
-                                responsibles = new List<int>();
-                            }
-                            if (responsibles != null && responsibles.Count > 0)
-                            {
-                                var users = allUsers.Where(x => responsibles.Contains(x.Id)).ToList();
-                                if (users != null && users.Count > 0)
-                                {
-                                    employees.AddRange(users);
-                                }
+                                employees.AddRange(users);
                             }
                         }
+                    }
 
-                        int leadId = appointment.LeadId != null && appointment.LeadId != 0 ? (int)appointment.LeadId : 0;
-                        Lead leadObj = leads.FirstOrDefault(x => x.Id == leadId);
+                    int leadId = appointment.LeadId != null && appointment.LeadId != 0 ? (int)appointment.LeadId : 0;
+                    Lead leadObj = leads.FirstOrDefault(x => x.Id == leadId);
 
                         int customerId = appointment.CustomerId != null && appointment.CustomerId != 0 ? (int)appointment.CustomerId : 0;
                         DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == customerId);
