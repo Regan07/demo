@@ -26,6 +26,7 @@ using Avalia.Urdal.API.Services.HangfireJobs;
 using Hangfire;
 using Microsoft.Extensions.Configuration;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DAL.ViewModels;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -140,7 +141,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<PaginationResponse<AppointmentModel>>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<AppointmentPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             [FromServices] IAuthServices authServices,
             AppointmentPaginationRequest paginationRequest)
@@ -209,7 +210,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@user_id", userId);
             parameters.Add("@myAppointmentOnly", paginationRequest.MyAppointmentsOnly == true ? 1 : 0);
 
-            PaginationResponse<AppointmentModel> appointmentPaginationResult = new PaginationResponse<AppointmentModel>();
+            PaginationResponse<AppointmentPaginationModel> appointmentPaginationResult = new PaginationResponse<AppointmentPaginationModel>();
 
             if (length <= 0) length = Int32.MaxValue;
 

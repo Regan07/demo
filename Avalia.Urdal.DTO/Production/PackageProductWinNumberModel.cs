@@ -38,43 +38,5 @@ namespace Avalia.Urdal.DTO.Production
         public string OrderStatus { get; set; }
     }
 
-    public class AppointmentModel
-    {
-        public virtual int Id { get; set; }
-        public virtual int? OrderId { get; set; }
-        public virtual string Name { get; set; }
-        public virtual int? Type { get; set; }
-        public virtual string Responsible { get; set; }
-        public virtual DateTime? ContactMadeOn { get; set; }
-        public virtual string MobileNumber { get; set; }
-        public virtual string Email { get; set; }
-        public virtual DateTime? StartDate { get; set; }
-        public virtual string StartAt { get; set; }
-        public virtual string EndAt { get; set; }
-        public virtual int? Status { get; set; }
-        public virtual string Description { get; set; }
-        public virtual string NotificationType { get; set; }
-        public virtual DateTime CreatedOn { get; set; }
-        public virtual int CreatedBy { get; set; }
-        public virtual DateTime UpdatedOn { get; set; }
-        public virtual int UpdatedBy { get; set; }
-        public virtual string Reminder { get; set; }
-        public virtual bool IsReminderSent { get; set; }
-        public virtual string HangfireJobId { get; set; }
-        public virtual int? LeadId { get; set; }
-        public virtual int? OutcomeId { get; set; }
-        public virtual string OutcomeComments { get; set; }
-        public virtual int? CustomerId { get; set; }
-        public virtual int? AppointmentFor { get; set; }
-        public virtual bool AddAsAttendee { get; set; }
-
-        public string CustomerName { get; set; }
-        public string TypeName { get; set; }
-        public string TypeShortName { get; set; }
-        public string StatusName { get; set; }
-        public string StatusShortName { get; set; }
-        public string AppointmentForName { get; set; }
-
-        public int Total { get; set; }
-    }
+    
 }

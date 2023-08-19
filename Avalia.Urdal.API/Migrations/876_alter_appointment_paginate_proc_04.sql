@@ -27,14 +27,17 @@ BEGIN
     (SELECT  
         Appointment.*,
 		[Customer].Name AS Customer_Name,
+		[Order].Name AS Order_Name,
+		[Order].Number AS Order_Number,
+		[Lead].Name AS Lead_Name,
 		ct.Name as TypeName,
 		ct.ShortName as TypeShortName,
 		cs.Name as StatusName,
 		cs.ShortName as StatusShortName,
 		AppointmentFor.Name As AppointmentForName
         FROM Appointment
-		LEFT JOIN [Order] AS o On o.Id = Appointment.OrderId
-		LEFT JOIN [Customer] On Customer.Id = o.CustomerId
+		LEFT JOIN [Order] On [Order].Id = Appointment.OrderId
+		LEFT JOIN [Customer] On Customer.Id = Appointment.CustomerId
 		LEFT JOIN [Lead] On [Lead].Id = Appointment.LeadId
 		LEFT JOIN [Customer] AS apcu On apcu.Id = Appointment.CustomerId
 		LEFT JOIN CalendarMeetingType AS ct On ct.Id = Appointment.[Type]
