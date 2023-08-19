@@ -8,5 +8,3 @@ Go
 Update Tenant Set CustomerSubDomain = Tenant.CustomerDomain
 
 GO
-
-xprt

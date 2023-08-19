@@ -248,7 +248,7 @@ namespace Avalia.Urdal.API.Services
             if (order.StartDate != null)
             {
                 var outlookEvent = new Microsoft.Graph.Event();
-                outlookEvent.Subject = $"#{order.Number} - {order.Name}";
+                outlookEvent.Subject = $"{order.Number} - {order.Name}";
                 outlookEvent.Body = new ItemBody
                 {
                     ContentType = BodyType.Html,
@@ -496,7 +496,7 @@ namespace Avalia.Urdal.API.Services
             if (appointment.StartDate != null)
             {
                 var outlookEvent = new Microsoft.Graph.Event();
-                outlookEvent.Subject = $"#{appointment.Name}";
+                outlookEvent.Subject = $"{appointment.Name}";
                 outlookEvent.Body = new ItemBody
                 {
                     ContentType = BodyType.Html,
