@@ -63,6 +63,9 @@ namespace Avalia.Urdal.API.Controllers
 
             )//
         {
+
+            InvoiceHelper.CreateInvoiceKIDNumber("13219", null, new SystemConfiguration() { KidNumberTemplate = 5 });
+
             //await twentyFourSevenServices.GetInvoiceTest();
             DBRepository<OrderRentalEquipment> orderRentalEquipmentRepository = new DBRepository<OrderRentalEquipment>(_configuration, "Urdal");
             var allRentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.RentStart != null && x.RentStart.Value.Date <= DateTime.Now.Date &&
