@@ -1110,12 +1110,12 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<List<AppointmentModel>> P_PaginateAppointments(DynamicParameters parameters)
+        public async Task<List<AppointmentPaginationModel>> P_PaginateAppointments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                var result = await _con.QueryAsync<AppointmentModel>("P_PaginateAppointments", parameters, commandType: CommandType.StoredProcedure);
+                var result = await _con.QueryAsync<AppointmentPaginationModel>("P_PaginateAppointments", parameters, commandType: CommandType.StoredProcedure);
                 return result.ToList();
             }
         }

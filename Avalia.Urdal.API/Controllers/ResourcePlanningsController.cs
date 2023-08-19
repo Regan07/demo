@@ -61,263 +61,260 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Lead> leadRepository,
             [FromServices] IDBRepository<Permission> permissionRepository,
             [FromServices] IAuthServices _authServices,
-            ResourcePlanningFilter filter)
+            ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true)
         {
             CalendarView calendarView = new CalendarView();
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
-            var allOrderTypes = await _orderTypesRepository.GetAll();
-            var allOrderStatus = await _orderStatusRepository.GetAll();
-            var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var validOrderStatusIdsForRC = allOrderStatus.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
-            var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null)
-                                                                            && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
-                                                                                && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
-            var allCustomerAddresses = await _customerAddressRepository.GetAll();
-
-            if (!string.IsNullOrEmpty(filter.DistrictSearch))
-            {
-                var districtAddressList = allCustomerAddresses.Where(x => x.Type == Constants.CUSTOMER_DISTRICT_ADDRESS
-                                                                                    && !string.IsNullOrEmpty(x.Address1)
-                                                                                        && x.Address1.ToLower().Contains(filter.DistrictSearch.ToLower()));
-
-                var customerIdsFromDistrrictSearch = districtAddressList.Select(x => x.Customer_Id).ToList();
-                allOrders = allOrders.Where(x => customerIdsFromDistrrictSearch.Contains(x.CustomerId));
-            }
-
-            if (filter.Show_UnAssigned)
-            {
-                var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
-                var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomerAddresses);
-                if (unAssignedOrders != null && unAssignedOrders.Count > 0)
-                {
-                    resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
-                }
-            }
-
-            allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
-
-            // Select the customers from the orders!
-            IEnumerable<int> orderCustomerIds = allOrders.Select(x => x.CustomerId).ToList();
-            if (orderCustomerIds == null) orderCustomerIds = new List<int>();
-            var orderCustomers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => orderCustomerIds.Contains(x.Id));
-
-            // Select the projects from the orders!
-            IEnumerable<int> orderProjectIds = allOrders.Where(x => x.Project_Id != 0).Select(x => x.Project_Id ?? 0).ToList();
-            if (orderProjectIds == null) orderProjectIds = new List<int>();
-            var orderProjects = await projectRepository.GetMultipleWithProjection<DTO_ProjectSimplifiedModelWithName>(x => orderProjectIds.Contains(x.Id));
-
-            var allPlans = await _dBRepository.GetAll();
             var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithColor>();
-            var allPlannedDates = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
-
-            var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
-
-            List<Order> selectedOrders = new List<Order>();
-
             var allUsersClone = CommonHelper.Clone(allUsers); // it will be used for appointments
 
-            if (filter.Employees != null && filter.Employees.Count > 0)
+            if (getOrders)
             {
-                allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
-            }
+                var allOrderTypes = await _orderTypesRepository.GetAll();
+                var allOrderStatus = await _orderStatusRepository.GetAll();
+                var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
+                var validOrderStatusIdsForRC = allOrderStatus.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
+                var allOrders = await _ordersRepository.GetMultiple(x => (x.StartDate != null || x.EndDate != null)
+                                                                                && (x.Type_Id == null || x.Type_Id == 0 || validOrderTypeIdsForRC.Contains(x.Type_Id ?? 0))
+                                                                                    && (x.Status == null || x.Status == 0 || validOrderStatusIdsForRC.Contains(x.Status ?? 0)));
+                var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
-            var ordersWithStartAndEndDates = allOrders.Where(x => x.StartDate != null && x.EndDate != null).ToList();
-
-
-            var ordersWithOnlyStartDate = allOrders.Where(x => x.StartDate != null && x.EndDate == null
-                                                    && x.StartDate.Value.Date == filter.Start.Date).ToList();
-
-            if (ordersWithOnlyStartDate != null && ordersWithOnlyStartDate.Count > 0)
-            {
-                selectedOrders.AddRange(ordersWithOnlyStartDate);
-            }
-
-            var ordersWithOnlyEndDate = allOrders.Where(x => x.StartDate == null && x.EndDate != null
-                                                        && x.EndDate.Value.Date == filter.End.Date).ToList();
-
-
-            if (ordersWithOnlyEndDate != null && ordersWithOnlyEndDate.Count > 0)
-            {
-                selectedOrders.AddRange(ordersWithOnlyEndDate);
-            }
-            List<int> addedOrderIds = new List<int>();
-            if (selectedOrders.Count > 0)
-            {
-                addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
-            }
-            var allDates = CommonHelper.GetAllBetweenDates(filter.Start, filter.End);
-            foreach (var date in allDates)
-            {
-
-                var orderObjs = ordersWithStartAndEndDates.Where(x => !addedOrderIds.Contains(x.Id) && x.StartDate != null && x.StartDate.Value.Date <= date &&
-                                                            x.EndDate != null && x.EndDate.Value.Date >= date).ToList();
-
-                if (orderObjs != null)
+                if (!string.IsNullOrEmpty(filter.DistrictSearch))
                 {
-                    selectedOrders.AddRange(orderObjs);
+                    var districtAddressList = allCustomerAddresses.Where(x => x.Type == Constants.CUSTOMER_DISTRICT_ADDRESS
+                                                                                        && !string.IsNullOrEmpty(x.Address1)
+                                                                                            && x.Address1.ToLower().Contains(filter.DistrictSearch.ToLower()));
+
+                    var customerIdsFromDistrrictSearch = districtAddressList.Select(x => x.Customer_Id).ToList();
+                    allOrders = allOrders.Where(x => customerIdsFromDistrrictSearch.Contains(x.CustomerId));
                 }
+
+                if (filter.Show_UnAssigned)
+                {
+                    var unAssignedOrders = allOrders.Where(x => x.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
+                    var unAssignedOrderEvents = constructUnAssignedOrders(filter, unAssignedOrders, allOrderTypes, allCustomerAddresses);
+                    if (unAssignedOrders != null && unAssignedOrders.Count > 0)
+                    {
+                        resourcePlanningViewModels.AddRange(unAssignedOrderEvents);
+                    }
+                }
+
+                allOrders = allOrders.Where(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED).ToList();
+
+                // Select the customers from the orders!
+                IEnumerable<int> orderCustomerIds = allOrders.Select(x => x.CustomerId).ToList();
+                if (orderCustomerIds == null) orderCustomerIds = new List<int>();
+                var orderCustomers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => orderCustomerIds.Contains(x.Id));
+
+                // Select the projects from the orders!
+                IEnumerable<int> orderProjectIds = allOrders.Where(x => x.Project_Id != 0).Select(x => x.Project_Id ?? 0).ToList();
+                if (orderProjectIds == null) orderProjectIds = new List<int>();
+                var orderProjects = await projectRepository.GetMultipleWithProjection<DTO_ProjectSimplifiedModelWithName>(x => orderProjectIds.Contains(x.Id));
+
+                var allPlans = await _dBRepository.GetAll();
+                var allPlannedDates = await _orderPlansRepository.GetMultiple(x => x.DateOn.Date >= filter.Start.Date && x.DateOn.Date <= filter.End.Date);
+
+
+                List<Order> selectedOrders = new List<Order>();
+
+
+                if (filter.Employees != null && filter.Employees.Count > 0)
+                {
+                    allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                }
+
+                var ordersWithStartAndEndDates = allOrders.Where(x => x.StartDate != null && x.EndDate != null).ToList();
+
+
+                var ordersWithOnlyStartDate = allOrders.Where(x => x.StartDate != null && x.EndDate == null
+                                                        && x.StartDate.Value.Date == filter.Start.Date).ToList();
+
+                if (ordersWithOnlyStartDate != null && ordersWithOnlyStartDate.Count > 0)
+                {
+                    selectedOrders.AddRange(ordersWithOnlyStartDate);
+                }
+
+                var ordersWithOnlyEndDate = allOrders.Where(x => x.StartDate == null && x.EndDate != null
+                                                            && x.EndDate.Value.Date == filter.End.Date).ToList();
+
+
+                if (ordersWithOnlyEndDate != null && ordersWithOnlyEndDate.Count > 0)
+                {
+                    selectedOrders.AddRange(ordersWithOnlyEndDate);
+                }
+                List<int> addedOrderIds = new List<int>();
                 if (selectedOrders.Count > 0)
                 {
                     addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
                 }
-            }
-            //var allOrders = ordersRepository.GetMultiple(x => x.StartDate != null && x.StartDate)
-            selectedOrders = selectedOrders.Distinct().ToList();
-
-            bool isExternalUser = authServices.IsExternalEmployee();
-
-            if (isExternalUser)//if the user is an external user, need to do restriction from seeing all orders
-            {
-                var userId = authServices.GetUserId();
-                selectedOrders = selectedOrders.FindAll(x => checkUserIncludedInOrder(x, userId));
-            }
-
-            foreach (var order in selectedOrders)
-            {
-                List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
-                if (order.Responsible_Id != null)
+                var allDates = CommonHelper.GetAllBetweenDates(filter.Start, filter.End);
+                foreach (var date in allDates)
                 {
-                    var responsibleUser = allUsers.FirstOrDefault(x => x.Id == order.Responsible_Id);
-                    if (responsibleUser != null)
+
+                    var orderObjs = ordersWithStartAndEndDates.Where(x => !addedOrderIds.Contains(x.Id) && x.StartDate != null && x.StartDate.Value.Date <= date &&
+                                                                x.EndDate != null && x.EndDate.Value.Date >= date).ToList();
+
+                    if (orderObjs != null)
                     {
-                        employees.Add(responsibleUser);
+                        selectedOrders.AddRange(orderObjs);
+                    }
+                    if (selectedOrders.Count > 0)
+                    {
+                        addedOrderIds = selectedOrders.Select(x => x.Id).ToList();
                     }
                 }
-                if (!string.IsNullOrEmpty(order.Participant))
-                {
-                    var participants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
-                    if (participants != null && participants.Count > 0)
-                    {
-                        var users = allUsers.Where(x => participants.Contains(x.Id)).ToList();
-                        if (users != null && users.Count > 0)
-                        {
-                            employees.AddRange(users);
-                        }
-                    }
-                }
-                employees = employees.Distinct().ToList();
-                if (employees.Count > 0)
-                {
-                    if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
-                    {
-                        //it occurs on selected dates
-                        var viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
-                        if (viewModels != null && viewModels.Count > 0)
-                        {
-                            resourcePlanningViewModels.AddRange(viewModels);
-                        }
-                    }
-                    else
-                    {
-                        //it occurs on all dates
-                        var viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
-                        if (viewModels != null && viewModels.Count > 0)
-                        {
-                            resourcePlanningViewModels.AddRange(viewModels);
-                        }
-                    }
-                }
-            }
+                //var allOrders = ordersRepository.GetMultiple(x => x.StartDate != null && x.StartDate)
+                selectedOrders = selectedOrders.Distinct().ToList();
 
-            calendarView.OrdersView = resourcePlanningViewModels;
+                bool isExternalUser = authServices.IsExternalEmployee();
 
-            List<AppointmentView> appointmentViewModels = new List<AppointmentView>();
-            if (allAppointments != null)
-            {
-                var customerIds = allAppointments.Select(x => x.CustomerId);
-                var leadIds = allAppointments.Select(x => x.LeadId);
-                var leads = await leadRepository.GetMultiple(x => leadIds.Contains(x.Id));
-                var customers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
-
-                // Check if the user is an admin or has specific permissions
-                bool isAdmin = _authServices.IsAdmin();
-                var userId = _authServices.GetUserId();
-                bool haveAccessToSeeOthers = false;
-                var userObj = await usersRepository.GetById(userId);
-                if (userObj != null && userObj.Role_Id != null && userObj.Role_Id > 0)
+                if (isExternalUser)//if the user is an external user, need to do restriction from seeing all orders
                 {
-                    var allAppointmentPermissions = await permissionRepository.GetMultiple(x => x.RoleId == userObj.Role_Id && x.Action == Permissions.APPOINTMENT_FULL_ACCESS || x.Action == Permissions.APPOINTMENT_VIEW_OTHERS);
-                    haveAccessToSeeOthers = allAppointmentPermissions.Any();
+                    var userId = authServices.GetUserId();
+                    selectedOrders = selectedOrders.FindAll(x => checkUserIncludedInOrder(x, userId));
                 }
 
-                // Add events for appointments based on the responsbile
-                foreach (var appointment in allAppointments)
+                foreach (var order in selectedOrders)
                 {
                     List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
-
-                    if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+                    if (order.Responsible_Id != null)
                     {
-                        var user = allUsersClone.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
-                        if (user != null) employees.Add(user);
+                        var responsibleUser = allUsers.FirstOrDefault(x => x.Id == order.Responsible_Id);
+                        if (responsibleUser != null)
+                        {
+                            employees.Add(responsibleUser);
+                        }
                     }
-
-                    if (!string.IsNullOrEmpty(appointment.Responsible) && appointment.Responsible != "[]")
+                    if (!string.IsNullOrEmpty(order.Participant))
                     {
-                        var responsibles = new List<int>();
-                        try
+                        var participants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
+                        if (participants != null && participants.Count > 0)
                         {
-                            responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
-                        }
-                        catch
-                        {
-                            responsibles = new List<int>();
-                        }
-                        if (responsibles != null && responsibles.Count > 0)
-                        {
-                            var users = allUsers.Where(x => responsibles.Contains(x.Id)).ToList();
+                            var users = allUsers.Where(x => participants.Contains(x.Id)).ToList();
                             if (users != null && users.Count > 0)
                             {
                                 employees.AddRange(users);
                             }
                         }
                     }
-
-                    if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+                    employees = employees.Distinct().ToList();
+                    if (employees.Count > 0)
                     {
-                        var user = allUsers.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
-                        if (user != null && !employees.Any(x => x.Id == user.Id))
+                        if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
                         {
-                            employees.Add(user);
+                            //it occurs on selected dates
+                            var viewModels = await constructForSelectedDayOccurance(order, employees, allPlannedDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
+                            if (viewModels != null && viewModels.Count > 0)
+                            {
+                                resourcePlanningViewModels.AddRange(viewModels);
+                            }
                         }
-                    }
-
-                    int leadId = appointment.LeadId != null && appointment.LeadId != 0 ? (int)appointment.LeadId : 0;
-                    Lead leadObj = leads.FirstOrDefault(x => x.Id == leadId);
-
-                    int customerId = appointment.CustomerId != null && appointment.CustomerId != 0 ? (int)appointment.CustomerId : 0;
-                    DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == customerId);
-
-                    // check the permission here!
-                    List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
-
-                    // If admin or has full access or permission to add for others, show all employees
-                    if (isAdmin || haveAccessToSeeOthers)
-                    {
-                        allowedEmployees.AddRange(employees);
-                    }
-                    else
-                    {
-                        // If not, only show the current user
-                        var currentUserEmployee = employees.Find(x => x.Id == userId);
-                        if (currentUserEmployee != null)
+                        else
                         {
-                            allowedEmployees.Add(currentUserEmployee);
+                            //it occurs on all dates
+                            var viewModels = await constructForEveryDayOccurance(order, employees, allDates, allPlans, allOrderTypes, allCustomerAddresses, orderCustomers, orderProjects);
+                            if (viewModels != null && viewModels.Count > 0)
+                            {
+                                resourcePlanningViewModels.AddRange(viewModels);
+                            }
                         }
-                    }
-
-                    foreach (var user in allowedEmployees)
-                    {
-                        AppointmentView appointmentView = new AppointmentView();
-                        appointmentView = _mapper.Map<AppointmentView>(appointment);
-                        appointmentView.EmployeeColor = user.Color;
-                        appointmentView.EmployeeId = user.Id;
-                        appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
-                        appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
-                        appointmentViewModels.Add(appointmentView);
                     }
                 }
             }
 
+            List<AppointmentView> appointmentViewModels = new List<AppointmentView>();
+            if (getAppointments)
+            {
+                var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
+
+                if (allAppointments != null)
+                {
+                    var customerIds = allAppointments.Select(x => x.CustomerId);
+                    var leadIds = allAppointments.Select(x => x.LeadId);
+                    var leads = await leadRepository.GetMultiple(x => leadIds.Contains(x.Id));
+                    var customers = await _customersRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => customerIds.Contains(x.Id));
+
+                    // Check if the user is an admin or has specific permissions
+                    bool isAdmin = _authServices.IsAdmin();
+                    var userId = _authServices.GetUserId();
+                    bool haveAccessToSeeOthers = false;
+                    var userObj = await usersRepository.GetById(userId);
+                    if (userObj != null && userObj.Role_Id != null && userObj.Role_Id > 0)
+                    {
+                        var allAppointmentPermissions = await permissionRepository.GetMultiple(x => x.RoleId == userObj.Role_Id && x.Action == Permissions.APPOINTMENT_FULL_ACCESS || x.Action == Permissions.APPOINTMENT_VIEW_OTHERS);
+                        haveAccessToSeeOthers = allAppointmentPermissions.Any();
+                    }
+
+                    // Add events for appointments based on the responsbile
+                    foreach (var appointment in allAppointments)
+                    {
+                        List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+                        if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+                        {
+                            var user = allUsersClone.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
+                            if (user != null) employees.Add(user);
+                        }
+
+                        if (!string.IsNullOrEmpty(appointment.Responsible) && appointment.Responsible != "[]")
+                        {
+                            var responsibles = new List<int>();
+                            try
+                            {
+                                responsibles = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                            }
+                            catch
+                            {
+                                responsibles = new List<int>();
+                            }
+                            if (responsibles != null && responsibles.Count > 0)
+                            {
+                                var users = allUsers.Where(x => responsibles.Contains(x.Id)).ToList();
+                                if (users != null && users.Count > 0)
+                                {
+                                    employees.AddRange(users);
+                                }
+                            }
+                        }
+
+                        int leadId = appointment.LeadId != null && appointment.LeadId != 0 ? (int)appointment.LeadId : 0;
+                        Lead leadObj = leads.FirstOrDefault(x => x.Id == leadId);
+
+                        int customerId = appointment.CustomerId != null && appointment.CustomerId != 0 ? (int)appointment.CustomerId : 0;
+                        DTO_CustomerSimplifiedModel customerObj = customers.FirstOrDefault(x => x.Id == customerId);
+
+                        // check the permission here!
+                        List<DTO_UserSimplefiedModelWithColor> allowedEmployees = new List<DTO_UserSimplefiedModelWithColor>();
+
+                        // If admin or has full access or permission to add for others, show all employees
+                        if (isAdmin || haveAccessToSeeOthers)
+                        {
+                            allowedEmployees.AddRange(employees);
+                        }
+                        else
+                        {
+                            // If not, only show the current user
+                            var currentUserEmployee = employees.Find(x => x.Id == userId);
+                            if (currentUserEmployee != null)
+                            {
+                                allowedEmployees.Add(currentUserEmployee);
+                            }
+                        }
+
+                        foreach (var user in allowedEmployees)
+                        {
+                            AppointmentView appointmentView = new AppointmentView();
+                            appointmentView = _mapper.Map<AppointmentView>(appointment);
+                            appointmentView.EmployeeColor = user.Color;
+                            appointmentView.EmployeeId = user.Id;
+                            appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
+                            appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
+                            appointmentViewModels.Add(appointmentView);
+                        }
+                    }
+                }
+            }
+
+            calendarView.OrdersView = resourcePlanningViewModels;
             calendarView.AppointmentsView = appointmentViewModels;
             return calendarView;
         }
