@@ -244,6 +244,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var appointment in allAppointments)
                 {
                     List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
+
                     if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
                     {
                         var user = allUsersClone.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
@@ -268,6 +269,15 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 employees.AddRange(users);
                             }
+                        }
+                    }
+
+                    if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
+                    {
+                        var user = allUsers.FirstOrDefault(x => x.Id == (int)appointment.AppointmentFor);
+                        if (user != null && !employees.Any(x => x.Id == user.Id))
+                        {
+                            employees.Add(user);
                         }
                     }
 
