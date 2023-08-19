@@ -167,10 +167,10 @@ namespace Avalia.Urdal.API.Controllers
             int length = 10;
             string searchTerm = string.Empty;
 
-            int sortOrder = 0;//0 - ASC , 1 - DESC
+            string sortOrder = "ASC";//0 - ASC , 1 - DESC
             if (paginationRequest.descending)
             {
-                sortOrder = 1;
+                sortOrder = "DESC";
             }
 
             start = paginationRequest.page;
@@ -196,7 +196,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortOrder", sortOrder);
             parameters.Add("@user_id", authServices.GetUserId());
 
-            // apply category, period and status filter
+            // Category filter
             var categoryIds = string.Empty;
             if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Count > 0)
             {
@@ -204,12 +204,49 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@categoryIds", categoryIds);
 
+            // Period filter
             var periodIds = string.Empty;
             if (paginationRequest.PeriodIds != null && paginationRequest.PeriodIds.Count > 0)
             {
                 periodIds = JsonConvert.SerializeObject(paginationRequest.PeriodIds);
             }
             parameters.Add("@periodIds", periodIds);
+
+            // Created by filter
+            var createdByIds = string.Empty;
+            if (paginationRequest.Created_By != null && paginationRequest.Created_By.Count > 0)
+            {
+                createdByIds = JsonConvert.SerializeObject(paginationRequest.Created_By);
+            }
+            parameters.Add("@createdByIds", createdByIds);
+
+            // Updated by filter
+            var updatedByIds = string.Empty;
+            if (paginationRequest.Updated_By != null && paginationRequest.Updated_By.Count > 0)
+            {
+                updatedByIds = JsonConvert.SerializeObject(paginationRequest.Updated_By);
+            }
+            parameters.Add("@updatedByIds", updatedByIds);
+
+            // Asigned tofilter
+            var assignedToIds = string.Empty;
+            if (paginationRequest.Assigned_To != null && paginationRequest.Assigned_To.Count > 0)
+            {
+                assignedToIds = JsonConvert.SerializeObject(paginationRequest.Assigned_To);
+            }
+            parameters.Add("@assignedToIds", assignedToIds);
+
+            // Date filter: Created on
+            parameters.Add("@created_from", paginationRequest.Created_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Created_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@created_till", paginationRequest.Created_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Created_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            // Date filter: Created on
+            parameters.Add("@updated_from", paginationRequest.Updated_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Updated_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@updated_till", paginationRequest.Updated_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Updated_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+
+            // Date filter: Created on
+            parameters.Add("@deadline_from", paginationRequest.Deadline_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Deadline_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@deadline_till", paginationRequest.Deadline_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Deadline_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
             var checklistStatus = -1;
             if (paginationRequest.Status > 0)
