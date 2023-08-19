@@ -61,6 +61,7 @@ namespace Avalia.Urdal.DTO.Production
         public string TypeShortName { get; set; }
         public string StatusName { get; set; }
         public string StatusShortName { get; set; }
+        public string AppointmentForName { get; set; }
         public int Total { get; set; }
     }
 }

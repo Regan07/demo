@@ -72,7 +72,18 @@ namespace Avalia.Urdal.API.Models
         public int Module { get; set; }
         public List<int> CategoryIds { get; set; }
         public List<int> PeriodIds { get; set; }
+        public List<int> Created_By { get; set; }
+        public List<int> Updated_By { get; set; }
+        public List<int> Assigned_To { get; set; }
         public int Status { get; set; } // -1 - all, 1 - not completed, 2- completed
+
+        // Date filters
+        public DateTime? Created_From { get; set; }
+        public DateTime? Created_Till { get; set; }
+        public DateTime? Updated_From { get; set; }
+        public DateTime? Updated_Till { get; set; }
+        public DateTime? Deadline_From { get; set; }
+        public DateTime? Deadline_Till { get; set; }
     }
 
     public class InternalEquipmentPaginationRequest : PaginationRequest
@@ -227,11 +238,14 @@ namespace Avalia.Urdal.API.Models
 
     public class AppointmentPaginationRequest : PaginationRequest
     {
+        public List<int> AppointmentForIds { get; set; }
         public List<int> OrderIds { get; set; }
         public List<int> TypeIds { get; set; }
         public List<int> StatusIds { get; set; }
         public List<int> LeadIds { get; set; }
         public List<int> CustomerIds { get; set; }
+        public DateTime? DateFrom { get; set; }
+        public DateTime? DateTill { get; set; }
     }
 
     public class LeadNotePaginationRequest : PaginationRequest
