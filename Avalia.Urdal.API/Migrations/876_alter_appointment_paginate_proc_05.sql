@@ -21,7 +21,7 @@ BEGIN
     -- interfering with SELECT statements.  
     SET NOCOUNT ON;  
 	DECLARE @SqlQuery NVARCHAR(MAX)
-
+	
 	SET @SqlQuery = '
 	WITH Records AS
     (SELECT  
@@ -54,7 +54,8 @@ BEGIN
 		AND (@dateTill IS NULL OR Appointment.StartDate <= @dateTill)
 		AND (@myAppointmentOnly = 0 OR 
 							((@user_id = Appointment.AppointmentFor) 
-								OR (@user_id IN (Select * from  SplitString(SUBSTRING(Appointment.Responsible, 2, LEN(Participant) - 2), '','')))))
+								OR (Appointment.Responsible is not null and Appointment.Responsible != '''' and @user_id IN (SELECT value FROM OPENJSON(Appointment.Responsible)))
+								))
 	)
 	
 	SELECT *, 
