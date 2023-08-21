@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly ICurrencyServices _currencyServices;
+        private readonly IDBRepository<User> usersRepository;
         public EHFServices(
             ILoggerManager logger,
             ISmtpConfiguration smtpConfiguration,
@@ -43,7 +44,7 @@ namespace Avalia.Urdal.API.Services
             IWebHostEnvironment hostingEnvironment,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<CurrencyList> currencyListRepository,
-            ICurrencyServices currencyServices)
+            ICurrencyServices currencyServices, IDBRepository<User> usersRepository)
         {
             _logger = logger;
             _smtpConfiguration = smtpConfiguration;
@@ -54,6 +55,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
+            this.usersRepository = usersRepository;
         }
 
         public async Task<bool> GenerateEHFInvoiceReport(string webRootPath, InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
@@ -84,6 +86,21 @@ namespace Avalia.Urdal.API.Services
                 CommonSetting commonSetting = JsonConvert.DeserializeObject<CommonSetting>(getInvoice.InvoiceEHF.CommonSettingData);
                 Customer customer = JsonConvert.DeserializeObject<Customer>(getInvoice.InvoiceEHF.CustomerData);
                 CustomerAddress customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(getInvoice.InvoiceEHF.CustomerAddressData);
+
+                string ourReferenceName = null;
+                string ourReferenceEmail = null;
+                string ourReferencePhone = null;
+
+                if(getInvoice.InvoiceEHF.Our_Reference != null)
+                {
+                    var ourReferenceUserObj = await usersRepository.GetById((int)getInvoice.InvoiceEHF.Our_Reference);
+                    if (ourReferenceUserObj != null)
+                    {
+                        ourReferenceName = ourReferenceUserObj.Name;
+                        ourReferenceEmail = ourReferenceUserObj.Email;
+                        ourReferencePhone = ourReferenceUserObj.Mobile;
+                    }
+                }
 
                 List<XElement> taxElements = new List<XElement>();
                 if (getInvoice.ListOfInvoiceItemEHF != null)
@@ -265,11 +282,11 @@ namespace Avalia.Urdal.API.Services
                                 !string.IsNullOrEmpty(commonSetting.PartyName) ? new XElement(cbcXmlns + "RegistrationName", commonSetting.PartyName) : null,
                                 !string.IsNullOrEmpty(commonSetting.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", new XAttribute("schemeID", "0192"), commonSetting.OrganizationNumber.Trim()) : null
                             ),
-                            new XElement(cacXmlns + "Contact",
-                                !string.IsNullOrEmpty(commonSetting.ContactName) ? new XElement(cbcXmlns + "Name", commonSetting.ContactName) : null,
-                                !string.IsNullOrEmpty(commonSetting.ContactTelephone) ? new XElement(cbcXmlns + "Telephone", commonSetting.ContactTelephone) : null,
-                                !string.IsNullOrEmpty(commonSetting.ContactEmail) ? new XElement(cbcXmlns + "ElectronicMail", commonSetting.ContactEmail) : null
-                            )
+                            !string.IsNullOrEmpty(ourReferenceName) ? new XElement(cacXmlns + "Contact",
+                                !string.IsNullOrEmpty(ourReferenceName) ? new XElement(cbcXmlns + "Name", ourReferenceName) : null,
+                                !string.IsNullOrEmpty(ourReferencePhone) ? new XElement(cbcXmlns + "Telephone", ourReferencePhone) : null,
+                                !string.IsNullOrEmpty(ourReferenceEmail) ? new XElement(cbcXmlns + "ElectronicMail", ourReferenceEmail) : null
+                            ) : null
                          )
                     ),
                     new XElement(cacXmlns + "AccountingCustomerParty",
