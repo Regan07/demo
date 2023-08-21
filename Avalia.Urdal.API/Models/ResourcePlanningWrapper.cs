@@ -16,6 +16,10 @@ namespace Avalia.Urdal.API.Models
         public List<int> Employees { get; set; }
         public bool Show_UnAssigned { get; set; }
         public string DistrictSearch { get; set; }
+
+        // Appointment filter
+        public List<int> CustomerIds { get; set; }
+        public List<int> LeadIds { get; set; }
     }
 
     public class CalendarView
