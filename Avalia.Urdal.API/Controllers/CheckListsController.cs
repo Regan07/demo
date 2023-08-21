@@ -310,7 +310,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("upload_pdf_template/{checklist_template_id}")]
-        public async Task<ActionResult<bool>> Upload(
+        public async Task<ActionResult<string>> Upload(
              [FromServices] IAuthServices authServices,
              int checklist_template_id)
         {
@@ -349,7 +349,7 @@ namespace Avalia.Urdal.API.Controllers
                         await _dBRepository.Update(checklistObj);
                     }
                 }
-                return true;
+                return checklistObj.PdfTemplatePath;
             }
             else
             {
