@@ -1068,3 +1068,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'nextVisitTill', N'Next visit till', N'Next visit till', N'Next visit till', N'Next visit till')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'dashboardWidget' AND [Key] = 'manageCharts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'dashboardWidget', N'manageCharts', N'Manage charts', N'Manage charts', N'Manage charts', N'Manage charts')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'costVsEarning' AND [Key] = 'monthly')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'costVsEarning', N'monthly', N'Monthly', N'Monthly', N'Monthly', N'Monthly')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'costVsEarning' AND [Key] = 'quaterly')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'costVsEarning', N'quaterly', N'Quaterly', N'Quaterly', N'Quaterly', N'Quaterly')
+END;
