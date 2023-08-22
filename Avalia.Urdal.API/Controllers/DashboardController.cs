@@ -71,21 +71,32 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("search_equipment_by_barcode/{barcode}")]
-        public async Task<ActionResult<HomePageSearchResult>> SearchEquipmentByBarCode(
+        public async Task<ActionResult<EquipmentSearchResult>> SearchEquipmentByBarCode(
             [FromServices] IDBRepository<Equipment> equipmentRepository,
+            [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             string barcode)
         {
             barcode = barcode.ToLower();
-            HomePageSearchResult searchResult = new HomePageSearchResult();
-            var equipmentObj = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(barcode)));
-            if (equipmentObj == null) equipmentObj = await equipmentRepository.GetSingle(x => (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(barcode)));
-            // || (x.Number != null && x.Number.ToLower().Contains(barcode))
+            var equipmentObj = await equipmentRepository.GetSingle(x => (x.Barcode != null && x.Barcode.ToLower().Contains(barcode)) || (x.Serial_Number != null && x.Serial_Number.ToLower().Contains(barcode)));
             if (equipmentObj != null)
             {
+                EquipmentSearchResult equipmentSearchResult = new EquipmentSearchResult();
+                HomePageSearchResult searchResult = new HomePageSearchResult();
                 searchResult.Module = 2;//Equipment
                 searchResult.Id = equipmentObj.Id;
+                searchResult.Daily_Checklist_Id = equipmentObj.Daily_Checklist_Id;
+
+                equipmentSearchResult.SearchResult = searchResult;
+                // CanCreateDailyChecklist
+                if (equipmentObj != null && equipmentObj.Daily_Checklist_Id != null && equipmentObj.Daily_Checklist_Id != 0)
+                {
+                    var userId = _authServices.GetUserId();
+                    var userDailyChecklist = await equipmentChecklistRepository.GetSingle(x => x.Equipment_Id == equipmentObj.Id && x.Checklist_Template_Id == equipmentObj.Daily_Checklist_Id && x.Created_By == userId);
+                    if (userDailyChecklist == null) equipmentSearchResult.CanCreateDailyChecklist = true;
+                }
+                return equipmentSearchResult;
             }
-            return searchResult;
+            else return NotFound();
         }
 
         [HttpGet]

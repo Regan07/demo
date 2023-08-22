@@ -20,5 +20,6 @@
         string ExpenseFolder { get; set; }
         string ProductionFolder { get; set; }
         string ProcessFolder { get; set; }
+        string InspectionFolder { get; set; }
     }
 }

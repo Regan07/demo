@@ -1,0 +1,260 @@
+﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
+using Dapper;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using ProcessDrive.Libs.PDOData;
+using ProcessDrive.Libs.PDOData.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Controllers
+{
+    [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ServiceFilter(typeof(WebVersionCheckingFilter))]
+    [Route("api/[controller]")]
+    [ApiController]
+    public class InspectionController : ControllerBase
+    {
+        private readonly IDBRepository<Inspection> _dbRepository;
+        private readonly IAuthServices _authServices;
+        private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IDBRepository<CheckList> _checklistRepository;
+        private readonly IDBRepository<InspectionChecklist> _inspectionChecklistRepository;
+        private readonly IChecklistApiServices _checklistApiServices;
+        public InspectionController(
+            IDBRepository<Inspection> dbRepository,
+            IAuthServices authServices,
+            IModuleFolderServices sharePointFolderServices,
+            IDBRepository<CheckList> checklistRepository,
+            IDBRepository<InspectionChecklist> inspectionChecklistRepository,
+            IChecklistApiServices checklistApiServices)
+        {
+            _dbRepository = dbRepository;
+            _authServices = authServices;
+            _sharePointFolderServices = sharePointFolderServices;
+            _checklistRepository = checklistRepository;
+            _inspectionChecklistRepository = inspectionChecklistRepository;
+            _checklistApiServices = checklistApiServices;
+        }
+        [HttpGet]
+        public async Task<IEnumerable<Inspection>> Get()
+        {
+            return await _dbRepository.GetAll();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<Inspection>> Get(int id)
+        {
+            var obj = await _dbRepository.GetById(id);
+            if (obj != null)
+            {
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
+        [Route("get_view/{id}")]
+        public async Task<ActionResult<InspectionDetailViewModel>> GetView(
+             [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int id)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@id", id);
+            return await dBProcedureRepository.GetInspectionDetailView(parameters);
+        }
+
+        [HttpGet("get_next_inspection_number")]
+        public async Task<ActionResult<string>> GetNextInspectionNumber([FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            return  await dBProcedureRepository.GetNextInspectionNumber();
+        }
+
+        [HttpPost]
+        [Route("query")]
+        public async Task<ActionResult<dynamic>> Query(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<Inspection> pDOData, PDOQuery query)//, Query query
+        {
+
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
+        }
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<InspectionPaginationModel>>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            InspectionSearchRequest paginationRequest)
+        {
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+            int offset = (start * length) - length;
+            if (offset < 0)
+            {
+                offset = 0;
+            }
+
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", paginationRequest.search);
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", paginationRequest.rowsPerPage);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@order", paginationRequest.descending);
+
+            parameters.Add("@status", paginationRequest.Status);
+
+            parameters.Add("@equipmentId", paginationRequest.EquipmentId != null && paginationRequest.EquipmentId > 0 ? paginationRequest.EquipmentId : 0);
+            PaginationResponse<InspectionPaginationModel> inspectionPaginationResult = new PaginationResponse<InspectionPaginationModel>();
+            inspectionPaginationResult.items = await dBProcedureRepository.PaginateInspections(parameters);
+            inspectionPaginationResult.total = inspectionPaginationResult.items != null && inspectionPaginationResult.items.Count() > 0 ? (int)inspectionPaginationResult.items.FirstOrDefault().Total : 0;
+            return inspectionPaginationResult;
+        }
+
+        [HttpPost]
+        public async Task<ActionResult<Inspection>> Post([FromServices] IDBProcedureRepository dBProcedureRepository,
+            Inspection obj)
+        {
+            obj.CreatedBy = _authServices.GetUserId();
+            obj.CreatedAt = DateTime.Now;
+            obj.ModifiedBy = obj.CreatedBy;
+            obj.ModifiedAt = DateTime.Now;
+            if (string.IsNullOrEmpty(obj.ControlNumber)) obj.ControlNumber = await dBProcedureRepository.GetNextInspectionNumber();
+            // sync to sharepoint
+            obj = await _sharePointFolderServices.SyncInspectionFolder(obj);
+            var newObj = await _dbRepository.Add(obj);
+
+            // create checklist if selected
+            if (newObj != null && newObj.ChecklistTemplateId != null && newObj.ChecklistTemplateId > 0)
+            {
+                await Task.Run(() => createDefaultChecklists(newObj));
+            }
+
+            return newObj;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<ActionResult<Inspection>> Put(int id, Inspection obj)
+        {
+            var existingObj = await _dbRepository.GetById(id);
+            if (obj != null)
+            {
+                var userId = _authServices.GetUserId();
+                var newObj = await _sharePointFolderServices.SyncInspectionFolder(obj);
+                if (newObj.isFinalized != null && (bool)newObj.isFinalized)
+                {
+                    // Set status based on the checklist's defect status
+                    var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
+                    string inspectionStatus = string.Empty;
+                    if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
+                    {
+                        var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
+                        inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
+                    }
+                    else // No defects in checklists
+                    {
+                        inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
+                    }
+                    newObj.Status = inspectionStatus;
+                }
+                if (newObj.Status == Constants.INSPECTION_STATUS_APPROVED || newObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                {
+                    newObj.ApprovedBy = userId;
+                    newObj.ApprovedAt = DateTime.Now;
+                }
+                newObj.ModifiedBy = userId;
+                newObj.ModifiedAt = DateTime.Now;
+
+                return await _dbRepository.Update(newObj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<ActionResult<bool>> Delete(int id)
+        {
+            var obj = await _dbRepository.GetById(id);
+            if (obj != null)
+            {
+                return await _dbRepository.Delete(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete]
+        [Route("delete_multiple")]
+        public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids)
+        {
+            if (ids != null && ids.ids != null)
+            {
+                return await _dbRepository.DeleteMultiple(x => ids.ids.Contains(x.Id));
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        private async Task createDefaultChecklists(Inspection inspection)
+        {
+            if (inspection != null && inspection.ChecklistTemplateId != null && inspection.ChecklistTemplateId > 0)
+            {
+                var inspectionChecklistForm = await _checklistRepository.GetById(inspection.ChecklistTemplateId ?? 0);
+                if (inspectionChecklistForm != null)
+                {
+                    var userId = _authServices.GetUserId();
+                    var checklistBulkSaveModel = new List<ChecklistAPISaveModel>() { };
+                    checklistBulkSaveModel.Add(new ChecklistAPISaveModel()
+                    {
+                        Form_Id = inspectionChecklistForm.Form_Id,
+                        Data = "{}"
+                    });
+                    try
+                    {
+                        var savedChecklists = await _checklistApiServices.CreateChecklists<List<ChecklistAPISaveModel>>(checklistBulkSaveModel);
+
+                        if (savedChecklists != null && savedChecklists.Count > 0)
+                        {
+                            var checklist = savedChecklists[0];
+                            InspectionChecklist inspectionChecklistObj = new InspectionChecklist()
+                            {
+                                Form_Id = checklist.Form_Id,
+                                Name = inspectionChecklistForm?.Name,
+                                Checklist_Id = checklist._id,
+                                Checklist_Template_Id = inspectionChecklistForm.Id,
+                                Inspection_Id = inspection.Id,
+                                Created_On = DateTime.Now,
+                                Created_By = userId,
+                                Updated_On = DateTime.Now,
+                                Updated_By = userId
+                            };
+                            await _inspectionChecklistRepository.Add(inspectionChecklistObj);
+                        }
+                    } catch (Exception ex)
+                    {
+                        var exception = ex.ToString();
+                    }
+                }
+            }
+        }
+    }
+}

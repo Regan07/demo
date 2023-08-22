@@ -31,6 +31,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderStatusList> _orderStatusRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IMapper _mapper;
         public ResourcePlanningsController(IDBRepository<ResourcePlanning> dBRepository,
              IDBRepository<OrderPlan> orderPlansRepository,
@@ -39,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<Customer> customersRepository,
              IDBRepository<OrderStatusList> orderStatusRepository,
              IDBRepository<CustomerAddress> customerAddressRepository,
+             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
@@ -48,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _customersRepository = customersRepository;
             _orderStatusRepository = orderStatusRepository;
             _customerAddressRepository = customerAddressRepository;
+            _systemConfigurationRepository = systemConfigurationRepository;
             _mapper = mapper;
         }
 
@@ -64,11 +67,15 @@ namespace Avalia.Urdal.API.Controllers
             ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true)
         {
             CalendarView calendarView = new CalendarView();
+            var systemConfiguration = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            string[] array = JsonConvert.DeserializeObject<string[]>(systemConfiguration.EnabledModules);
+            var isOrdersEnabled = array.Contains("orders");
+
             List<ResourcePlanningViewModel> resourcePlanningViewModels = new List<ResourcePlanningViewModel>();
             var allUsers = await usersRepository.GetAllWithProjection<DTO_UserSimplefiedModelWithColor>();
             var allUsersClone = CommonHelper.Clone(allUsers); // it will be used for appointments
 
-            if (getOrders)
+            if (isOrdersEnabled && getOrders)
             {
                 var allOrderTypes = await _orderTypesRepository.GetAll();
                 var allOrderStatus = await _orderStatusRepository.GetAll();
@@ -220,6 +227,8 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
+
+                calendarView.OrdersView = resourcePlanningViewModels;
             }
 
             List<AppointmentView> appointmentViewModels = new List<AppointmentView>();
@@ -351,7 +360,7 @@ namespace Avalia.Urdal.API.Controllers
                 catch
                 {
                 }
-                
+
             }
             return false;
         }
@@ -380,16 +389,16 @@ namespace Avalia.Urdal.API.Controllers
                     unassignedOrder.EndDate = order.EndDate;
                     unassignedOrder.Number = order.Number;
                     unassignedOrder.Name = order.Name;
-                    
+
                     unassignedOrder.CustomerId = order.CustomerId;
                     unassignedOrder.OrderCustomerName = allCustomers.FirstOrDefault(x => x.Id == unassignedOrder.CustomerId)?.Name;
-                    
+
                     unassignedOrder.Type_Id = order.Type_Id;
                     unassignedOrder.OrderTypeName = allOrderTypes.FirstOrDefault(x => x.Id == unassignedOrder.Type_Id)?.Name;
-                    
+
                     unassignedOrder.Responsible_Id = order.Responsible_Id;
                     unassignedOrder.ResponsibleName = allUsers.FirstOrDefault(x => x.Id == unassignedOrder.Responsible_Id)?.Name;
-                    
+
                     unassignedOrder.ProjectLead_Id = order.ProjectLead_Id;
                     unassignedOrder.ProjectLeaderName = allUsers.FirstOrDefault(x => x.Id == unassignedOrder.ProjectLead_Id)?.Name;
 

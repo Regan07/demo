@@ -167,6 +167,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<Equipment>, DBRepository<Equipment>>();
             services.AddScoped<IPDOData<Equipment>, PDOData<Equipment>>();
 
+            services.AddScoped<IDBRepository<Inspection>, DBRepository<Inspection>>();
+            services.AddScoped<IPDOData<Inspection>, PDOData<Inspection>>();
+
+            services.AddScoped<IDBRepository<InspectionHistory>, DBRepository<InspectionHistory>>();
+            services.AddScoped<IPDOData<InspectionHistory>, PDOData<InspectionHistory>>();
+
             services.AddScoped<IDBRepository<Building>, DBRepository<Building>>();
             services.AddScoped<IPDOData<Building>, PDOData<Building>>();
 
@@ -250,6 +256,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<OfferChecklist>, DBRepository<OfferChecklist>>();
             services.AddScoped<IPDOData<OfferChecklist>, PDOData<OfferChecklist>>();
+
+            services.AddScoped<IDBRepository<InspectionChecklist>, DBRepository<InspectionChecklist>>();
+            services.AddScoped<IPDOData<InspectionChecklist>, PDOData<InspectionChecklist>>();
 
             services.AddScoped<IDBRepository<CommonChecklist>, DBRepository<CommonChecklist>>();
             services.AddScoped<IPDOData<CommonChecklist>, PDOData<CommonChecklist>>();
