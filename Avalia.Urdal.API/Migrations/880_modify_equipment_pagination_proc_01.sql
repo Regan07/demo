@@ -139,7 +139,7 @@ BEGIN
             WHERE [Inspection].EquipmentId = Equipment.Id
                         Order By NextInspectionDate ASC) /* implement trigger as we did for order */
 		Else (Null)
-	End AS Next_Visi,
+	End AS Next_Visit,
     Inspection.Status As EquipmentInspectionStatus
 
  
