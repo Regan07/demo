@@ -5492,5 +5492,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
+    
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("DashboardChart", Schema = "dbo")]
+    public partial class DashboardChart
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ChartName { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int SortOrder { get; set; }
+        public virtual bool IsEnabled { get; set; }
+    }
 }
 

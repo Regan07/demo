@@ -24,12 +24,23 @@ namespace Avalia.Urdal.API.Controllers
         /// </summary>
         /// <param name="order_id"></param>
         /// <param name="language">english=en/norwegian=no</param>
+        /// <param name="type"></param>
         /// <returns></returns>
         [HttpGet]
         [Route("get_project_CostVsEarning_chart_data")]
-        public ActionResult<Base_ChartJsonData> GetOrdersCostVsEarningChart(int order_id, string language = "en")
+        public ActionResult<Base_ChartJsonData> GetOrdersCostVsEarningChart(int order_id, string language = "en", string type = "monthly")
         {
-            return _orderChartsService.GetOrdersCostVsEarningChart(order_id, language);
+            if (string.IsNullOrEmpty(type)) type = "monthly";
+            if (string.IsNullOrEmpty(language)) language = "en";
+            if (type == "monthly")
+            {
+                return _orderChartsService.GetOrdersCostVsEarningChartByMonth(order_id, language);
+            }
+            else if (type == "quaterly")
+            {
+                return _orderChartsService.GetOrdersCostVsEarningChartByQuater(order_id, language);
+            }
+            return null;
         }
         [HttpGet]
         [Route("get_sale_performance_chart_data")]
