@@ -227,6 +227,19 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
 
+                if (filter != null)
+                {
+                    if (filter.LeadIds != null && filter.LeadIds.Any())
+                    {
+                        allAppointments = allAppointments.Where(x => x.LeadId != null && x.LeadId > 0 && filter.LeadIds.Contains(x.LeadId ?? 0));
+                    }
+
+                    if (filter.CustomerIds != null && filter.CustomerIds.Any())
+                    {
+                        allAppointments = allAppointments.Where(x => x.CustomerId != null && x.CustomerId > 0 && filter.CustomerIds.Contains(x.CustomerId ?? 0));
+                    }
+                }
+
                 if (allAppointments != null)
                 {
                     var customerIds = allAppointments.Select(x => x.CustomerId);
