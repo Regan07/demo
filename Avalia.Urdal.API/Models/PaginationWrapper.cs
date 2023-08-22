@@ -248,8 +248,13 @@ namespace Avalia.Urdal.API.Models
         public DateTime? DateTill { get; set; }
         public bool? MyAppointmentsOnly { get; set; }
     }
-
-    public class LeadNotePaginationRequest : PaginationRequest
+    public class NotePaginationRequest : PaginationRequest
+    {
+        public DateTime? Created_From { get; set; }
+        public DateTime? Created_Till { get; set; }
+        public List<int> CreatedByIds { get; set; }
+    }
+    public class LeadNotePaginationRequest : NotePaginationRequest
     {
         public int LeadId { get; set; }
         public int CustomerId { get; set; }
