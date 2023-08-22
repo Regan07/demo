@@ -252,6 +252,10 @@ namespace Avalia.Urdal.API.Models
         public string FileName { get; set; }
         public string Url { get; set; }
     }
+    public class SharePointEditUrlFile : SharePointCreateUrlFile
+    {
+        public string Sharepoint_Id { get; set; }
+    }
 
     public class SharePointCreateFolder
     {

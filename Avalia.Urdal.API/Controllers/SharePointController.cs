@@ -362,6 +362,49 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("edit_url_file")]
+        public async Task<bool> CreateUrlFile([FromServices] ISharePointGraphServices sharePointGraphServices,
+                                              SharePointEditUrlFile model)
+        {
+            if (!string.IsNullOrEmpty(model.Sharepoint_Id))
+            {
+                var urlFilePath = CommonHelper.CreateUrlFile(model.Url, null);
+
+                await _sharePointGraphServices.UploadFileVersion(model.Sharepoint_Id, urlFilePath, new Dictionary<string, object>());
+            }
+
+            return true;
+        }
+
+        [HttpPost]
+        [Route("get_url_from_urlfile/{sharepoint_id}")]
+        public async Task<ActionResult<string>> GetUrlFromUrlFile(string sharepoint_id,
+           [FromServices] ISharePointGraphServices sharePointGraphServices)
+        {
+            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id);
+            if (System.IO.File.Exists(spFilePath))
+            {
+                string[] lines = System.IO.File.ReadAllLines(spFilePath);
+                string urlLine = Array.Find(lines, line => line.StartsWith("URL="));
+
+                if (!string.IsNullOrEmpty(urlLine))
+                {
+                    string url = urlLine.Substring(4); // Skip "URL=" prefix
+                    return url;
+                }
+                else
+                {
+                    throw new Exception("URL not found in the .url file.");
+                }
+            }
+            else
+            {
+                throw new Exception("Unable to download the .url file.");
+            }
+        }
+
+
+        [HttpPost]
         [Route("create_from_template")]
         public async Task<ActionResult<bool>> CreateTemplate(SharePointCreateFromTemplateModel model)
         {
@@ -563,33 +606,6 @@ namespace Avalia.Urdal.API.Controllers
             System.IO.File.Move(spFilePath, path, true);
 
             return Path.Combine("preview", sharepoint_id, fileName);
-        }
-
-        [HttpPost]
-        [Route("get_url_from_urlfile/{sharepoint_id}")]
-        public async Task<ActionResult<string>> GetUrlFromUrlFile(string sharepoint_id,
-           [FromServices] ISharePointGraphServices sharePointGraphServices)
-        {
-            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id);
-            if(System.IO.File.Exists(spFilePath))
-            {
-                string[] lines = System.IO.File.ReadAllLines(spFilePath);
-                string urlLine = Array.Find(lines, line => line.StartsWith("URL="));
-
-                if (!string.IsNullOrEmpty(urlLine))
-                {
-                    string url = urlLine.Substring(4); // Skip "URL=" prefix
-                    return url;
-                }
-                else
-                {
-                    throw new Exception("URL not found in the .url file.");
-                }
-            }
-            else
-            {
-                throw new Exception("Unable to download the .url file.");
-            }
         }
 
         [HttpGet]
