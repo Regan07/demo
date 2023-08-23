@@ -1914,3 +1914,56 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'custo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'leadName', N'Lead name', N'Lead name', N'Lead name', N'Lead name')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'inspections')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'layout', N'inspections', N'Inspections', N'Inspections', N'Inspections', N'Inspections')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'finalize')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'finalize', N'Finalize', N'Finalize', N'Finalize', N'Finalize')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'unLock')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'unLock', N'Unlock', N'Unlock', N'Unlock', N'Unlock')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'approve')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'approve', N'Approve', N'Approve', N'Approve', N'Approve')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'repairAndApprove')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'repairAndApprove', N'Repair & approve', N'Repair & approve', N'Repair & approve', N'Repair & approve')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'checkpointsHasDefectsMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'checkpointsHasDefectsMsg',
+    N'There are checklist(s) with {defectsCount} defects not handled!',
+    N'There are checklist(s) with {defectsCount} defects not handled!',
+    N'There are checklist(s) with {defectsCount} defects not handled!',
+    N'There are checklist(s) with {defectsCount} defects not handled!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'inspectionStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'inspectionStatus', N'Inspection status', N'Inspection status', N'Inspection status', N'Inspection status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'upcomingInspections')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'upcomingInspections', N'Upcoming inspections', N'Upcoming inspections', N'Upcoming inspections', N'Upcoming inspections')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'unhandledDefectsMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'unhandledDefectsMsg',
+    N'There are checkpoints with unresolved defects',
+    N'There are checkpoints with unresolved defects',
+    N'There are checkpoints with unresolved defects',
+    N'There are checkpoints with unresolved defects')
+END;
