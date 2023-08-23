@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -493,6 +494,41 @@ namespace Avalia.Urdal.API.Controllers
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, "Digitool set password", body, null);
 
             }
+        }
+
+        [HttpPost]
+        [Route("send_sms")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var users = await _commonManipulations.GetMultiple(x => model.ids.Contains(x.Id));
+                if (users != null && users.Count() > 0)
+                {
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var user in users)
+                    {
+                        if (!string.IsNullOrEmpty(user.Mobile))
+                        {
+                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? "+47" : user.Phone_Dialcode;
+                            var smsModel = new SmsSendModel();
+                            smsModel.To = $"{dialCode}{user.Mobile}";
+                            smsModel.SmsContent = model.Body;
+                            // smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_equipment_customer", Module = (int)ModuleIdConstants.EQUIPMENT, RecordId = obj.Id });
+                            smsList.Add(smsModel);
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
         }
     }
 }
