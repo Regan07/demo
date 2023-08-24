@@ -21,13 +21,16 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<SystemUser> _systemUserRepository;
         private readonly IPasswordResetServices _passwordResetServices;
         private readonly IMapper _mapper;
+        // Customer portal
+        private readonly ICustomerPortalDBRepository<PortalUserLogin> _customerPortalUserRepository;
         public ContactServices(
                                 IDBRepository<User> usersRepository,
                                 IAuthServices authServices,
                                 IAdminDBRepository<Tenant> tenantsRepository,
                                 IPasswordResetServices passwordResetServices,
                                 IAdminDBRepository<SystemUser> systemUserRepository,
-                                IMapper mapper
+                                IMapper mapper,
+                                ICustomerPortalDBRepository<PortalUserLogin> customerPortalUserRepository
                                 )
         {
             _usersRepository = usersRepository;
@@ -36,61 +39,64 @@ namespace Avalia.Urdal.API.Services
             _passwordResetServices = passwordResetServices;
             _systemUserRepository = systemUserRepository;
             _mapper = mapper;
+            _customerPortalUserRepository = customerPortalUserRepository;
         }
         public async Task<bool> CreateOrUpdateCustomerPortalUser(Contact contactObj)
         {
             if (contactObj == null) return false;
             var isUserCreated = false;
 
-            var isUserExists = false;
-            PortalUserLogin obj = new PortalUserLogin();
-            if (isUserExists)
+            var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
+            if (customerPortalUser != null)
             {
                 var customerIds = new List<int>();
-                if (!string.IsNullOrEmpty(obj.CustomerIds))
+                if (!string.IsNullOrEmpty(customerPortalUser.CustomerIds))
                 {
-                    customerIds = JsonConvert.DeserializeObject<List<int>>(obj.CustomerIds);
+                    customerIds = JsonConvert.DeserializeObject<List<int>>(customerPortalUser.CustomerIds);
                 }
                 customerIds.Add(contactObj.Customer_Id);
-                obj.CustomerIds = JsonConvert.SerializeObject(customerIds);
-                // obj = await _dBRepository.Update(obj); will be Digitool Customer portal db
+                customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
+                await _customerPortalUserRepository.Update(customerPortalUser);
             }
             else
             {
-                obj.Name = $"{contactObj.FirstName} {contactObj.LastName}";
-                obj.UserName = contactObj.Email;
-                obj.Email = contactObj.Email;
-                obj.Phone = contactObj.MobilePhone;
+                customerPortalUser = new PortalUserLogin();
+                customerPortalUser.Name = $"{contactObj.FirstName} {contactObj.LastName}";
+                customerPortalUser.UserName = contactObj.Email;
+                customerPortalUser.Email = contactObj.Email;
+                customerPortalUser.Phone = contactObj.MobilePhone;
                 var customerIds = new List<int> { contactObj.Customer_Id };
-                obj.CustomerIds = JsonConvert.SerializeObject(customerIds);
-                if (string.IsNullOrEmpty(obj.Phone) && !string.IsNullOrEmpty(contactObj.Telephone)) obj.Phone = contactObj.Telephone;
+                customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
+                if (string.IsNullOrEmpty(customerPortalUser.Phone) && !string.IsNullOrEmpty(contactObj.Telephone)) customerPortalUser.Phone = contactObj.Telephone;
                 string domain = _authServices.GetDomain();
                 var tenant = await _tenantsRepository.GetSingle(x => x.Domain == domain);
-                if (obj != null && !string.IsNullOrEmpty(obj.UserName))
+                if (customerPortalUser != null && !string.IsNullOrEmpty(customerPortalUser.UserName))
                 {
                     var otp = CommonHelper.GenerateCode();
-                    obj.Password = otp;
+                    customerPortalUser.Password = otp;
                     var tenants = new List<string>();
                     tenants.Add(tenant.CustomerSubDomain);
-                    obj.Tenants = JsonConvert.SerializeObject(tenants);
+                    customerPortalUser.Tenants = JsonConvert.SerializeObject(tenants);
 
-                    obj.UserName = obj.UserName.Trim();
-                    obj.Email = obj.Email.Trim();
-                    obj.IsActive = true;
+                    customerPortalUser.UserName = customerPortalUser.UserName.Trim();
+                    customerPortalUser.Email = customerPortalUser.Email.Trim();
+                    customerPortalUser.IsActive = true;
 
-                    // obj = await _dBRepository.Add(obj); will be Digitool Customer portal db
-
-                    var systemUserObj = _mapper.Map<SystemUser>(obj);
+                    var systemUserObj = _mapper.Map<SystemUser>(customerPortalUser);
                     _passwordResetServices.SendPasswordSetLink(systemUserObj, false, true);
-                    obj.Password = "*******";
+                    customerPortalUser.Password = "*******";
 
+                    customerPortalUser = await _customerPortalUserRepository.Add(customerPortalUser);
 
+                    // Save user in Admin Tenant's system user
                     systemUserObj.IsCustomerUser = true;
                     await _systemUserRepository.Add(systemUserObj);
-                    // Add user in tenant
+
+                    // Save user in customer domain's user
                     var userObj = _mapper.Map<User>(systemUserObj);
                     userObj.Is_Active = true;
                     await _usersRepository.Add(userObj);
+                    isUserCreated = true;
                 }
             }
             return isUserCreated;
