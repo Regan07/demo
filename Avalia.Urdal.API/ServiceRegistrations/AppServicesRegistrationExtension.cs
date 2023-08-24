@@ -144,6 +144,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IVismaLakksServices, VismaLakksServices>();
 
             services.AddScoped<IInspectionServices, InspectionServices>();
+            services.AddScoped<IContactServices, ContactServices>();
         }
     }
 }

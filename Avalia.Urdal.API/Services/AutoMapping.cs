@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.CustomerPortalModels;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Project;
@@ -78,6 +79,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<BudgetViewModel, BudgetViewModelWithAndProjectName>();
             CreateMap<BudgetViewModelWithAndProjectName, BudgetViewModel> ();
             CreateMap<Order, OrderWithExtraProps> ();
+            CreateMap<PortalUserLogin, SystemUser> ();
         }
     }
 }
