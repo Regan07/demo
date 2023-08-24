@@ -944,5 +944,120 @@ namespace Avalia.Urdal.API.Controllers
                 await _sharePointCredential.Update(obj);
             }
         }
+
+
+        #region CustomerPortalAuth
+
+        [AllowAnonymous]
+        [HttpPost]
+        [Route("auth_customerportal_user")]
+        public async Task<ActionResult> CustomerPortalUserLogin(
+            [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
+            [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
+            LoginModel login)
+        {
+
+            int superAdminId = -100;
+            if (ModelState.IsValid)
+            {
+                List<string> listOfDomains = null;
+                List<int> permissionIds = new List<int>();
+
+                string dbName = string.Empty;//default for now
+                string domain = string.Empty;
+                var sharePointConfigDone = false;
+                bool isSharePointUser = false;
+                bool isSharePointUserFromAnotherDomain = false;
+
+                if (string.IsNullOrEmpty(login.UserName) || string.IsNullOrEmpty(login.CustomerDomain))
+                {
+                    return Unauthorized();
+                }
+                var tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == login.CustomerDomain.ToLower());
+                if (tenant == null)
+                {
+                    throw new Exception("No tenant found!");
+                }
+                checkIfTenantIsActive(tenant);
+
+                dbName = tenant.DBName;
+                domain = tenant.Domain;
+
+                IDBRepository<Contact> contactsRepository = new DBRepository<Contact>(_configuration, dbName);
+                string encryptedContactEmail = EncryptDecryptHelper.Decrypt(login.UserName);
+                var contact = await contactsRepository.GetSingle(x => x.Email != null && x.Email.ToLower().Trim() == encryptedContactEmail);
+
+                if (contact == null || contact.AllowCustomerPortalAccess == null || !(bool)contact.AllowCustomerPortalAccess)
+                {
+                    return Unauthorized();
+                }
+
+                listOfDomains = new List<string> { login.CustomerDomain };
+
+                IAdminDBRepository<SharePointCredential> _sharePointCredential = new AdminDBRepository<SharePointCredential>(_configuration);
+                IDBRepository<CommonSetting> _commonSettingRepo = new DBRepository<CommonSetting>(_configuration, dbName);
+                IDBRepository<Module> _modulesRepo = new DBRepository<Module>(_configuration, dbName);
+                IHolidaysServices holidaysServices = new HolidaysServices(_configuration, dbName, holidayAPIConfiguration);
+                IDBRepository<SharePointSetting> _sharePointSettingRepository = new DBRepository<SharePointSetting>(_configuration, dbName);
+                IDBRepository<Permission> permissionsRepository = new DBRepository<Permission>(_configuration, dbName);
+                IDBRepository<User> usersRepository = new DBRepository<User>(_configuration, dbName);
+
+                if (!sharePointConfigDone)
+                {
+                    var _sharePointSetting = await _sharePointSettingRepository.GetSingle(x => x.Id != 0);
+                    if (_sharePointSetting != null && !string.IsNullOrEmpty(_sharePointSetting.BaseUrl))
+                    {
+                        sharePointConfigDone = true;
+                    }
+                }
+
+                string roleid = string.Empty;
+
+                //get all available domains for the user
+                Dictionary<string, string> availableTenants = new Dictionary<string, string>();
+
+                bool isExternalEmployee = false;
+                bool isAdmin = false;
+
+                var claims = new[]
+                {
+                    new Claim(Constants.USERNAME, contact.Email),
+                    new Claim(Constants.ID, "-1"),
+                    new Claim(Constants.IS_ADMIN, isAdmin.ToString()),
+                    new Claim(Constants.USER_ROLE, roleid),
+                    new Claim(Constants.FROM_PWA, login.FromPwa.ToString()),
+                    new Claim(Constants.DOMAIN, domain),
+                    new Claim(Constants.DBNAME, dbName),
+                    new Claim(Constants.IS_SHAREPOINT_USER, isSharePointUser.ToString()),
+                    new Claim(Constants.AVAILABLE_TENANTS, JsonConvert.SerializeObject(availableTenants)),
+                    new Claim(Constants.IS_SHAREPOINT_USER_FROM_ANOTHER_DOMAIN, isSharePointUserFromAnotherDomain.ToString()),
+                    new Claim(Constants.IS_EXTERNAL_EMPLOYEE, isExternalEmployee.ToString()),
+                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                };
+
+                var token = new JwtSecurityToken
+                (
+                    issuer: _configuration["Issuer"],
+                    audience: _configuration["Audience"],
+                    claims: claims,
+                    expires: DateTime.UtcNow.AddDays(6),
+                    notBefore: DateTime.UtcNow,
+                    signingCredentials: new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["SigningKey"])),
+                            SecurityAlgorithms.HmacSha256)
+                );
+
+                return Ok(new
+                {
+                    Token = new JwtSecurityTokenHandler().WriteToken(token),
+                    domain,
+                    availableTenants,
+                    isSharePointUser,
+                    sharePointConfigDone,
+                    isSharePointUserFromAnotherDomain
+                });
+            }
+            return BadRequest();
+        }
+        #endregion
     }
 }
