@@ -66,6 +66,7 @@ namespace Avalia.Urdal.DTO
         public string AttachmentContent { get; set; }
         public List<InvoiceAttachments> InvoiceAttachments { get; set; }
         public string Locale { get; set; }
+        public bool IsEinvoice { get; set; }
     }
     public class InvoiceAttachmentsRequest
     {

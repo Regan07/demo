@@ -1083,3 +1083,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'costV
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'costVsEarning', N'quaterly', N'Quaterly', N'Quaterly', N'Quaterly', N'Quaterly')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'likeToSendEHF')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'likeToSendEHF', N'Would you like to resend EHF?', N'Vil du sende faktura (som EHF) på nytt?', N'Would you like to resend EHF?', N'Would you like to resend EHF?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoice' AND [Key] = 'saveAndUseFaktura')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoice', N'saveAndUseFaktura', N'Save and use eFaktura', N'Save and use eFaktura', N'Save and use eFaktura', N'Save and use eFaktura')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoiceOptions' AND [Key] = 'enableEInvoice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceOptions', N'enableEInvoice', N'Enable E-invoice', N'Enable E-invoice', N'Enable E-invoice', N'Enable E-invoice')
+END;

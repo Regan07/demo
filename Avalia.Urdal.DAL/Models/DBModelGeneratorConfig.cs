@@ -1262,6 +1262,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalCalendarColumns { get; set; }
         public virtual string Timezone { get; set; }
         public virtual bool? HasLeadModule { get; set; }
+        public virtual bool EnableEInvoice { get; set; }
     }
 
     /// <summary>
