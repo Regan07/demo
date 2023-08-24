@@ -212,27 +212,12 @@ namespace Avalia.Urdal.API.Services
                     new XElement(cbcXmlns + "DocumentCurrencyCode", currency),
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cbcXmlns + "AccountingCost", getInvoice.InvoiceEHF.Your_Contact) : null,
                     !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Reference) ? new XElement(cbcXmlns + "BuyerReference", getInvoice.InvoiceEHF.Your_Reference) : null,
-                    new XElement(cacXmlns + "InvoicePeriod",
-                        getInvoice.InvoiceEHF.Invoice_Date != null ? new XElement(cbcXmlns + "StartDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
-                        getInvoice.InvoiceEHF.Due_Date != null ? new XElement(cbcXmlns + "EndDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null
-                    ),
-                    //OrderRef
-                    new XElement(cacXmlns + "OrderReference",
-                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Order_Number)
-                        ),
-                    invoiceParams.Type == 2 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? new XElement(cacXmlns + "BillingReference",
-                            new XElement(cacXmlns + "InvoiceDocumentReference",
-                                new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Ref_Invoice_Number)
-                            )
-                        ) : null,
-                    //OriginatorDocumentReference
-                    invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
-                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
-                        ) : null,
-                    //ContractDocumentReference
-                    !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cacXmlns + "ContractDocumentReference",
-                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Contact)
-                        ) : null,
+
+                    // AdditionalDocumentReference!
+                    invoiceParams.IsEinvoice ? AddAdditionalReferenceForEinvoice(): null,
+
+                    !invoiceParams.IsEinvoice ? OtherInvoiceEHFReferenceBelowAdditionDocumentRef(getInvoice, invoiceParams) : null,
+
                     !string.IsNullOrEmpty(invoiceParams.AttachmentContent) ? new XElement(cacXmlns + "AdditionalDocumentReference",
                        new XElement(cbcXmlns + "ID", "Invoice"),
                        new XElement(cacXmlns + "Attachment",
@@ -289,41 +274,9 @@ namespace Avalia.Urdal.API.Services
                             ) : null
                          )
                     ),
-                    new XElement(cacXmlns + "AccountingCustomerParty",
-                        new XElement(cacXmlns + "Party",
-                            !string.IsNullOrEmpty(customer.OrganizationNumber
-                            ) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), customer.OrganizationNumber.Trim()) : null,
-                            !string.IsNullOrEmpty(customer.OrganizationNumber) ? new XElement(cacXmlns + "PartyIdentification",
-                                new XElement(cbcXmlns + "ID", customer.OrganizationNumber.Trim())
-                            ) : null,
-                            !string.IsNullOrEmpty(customer.Name) ? new XElement(cacXmlns + "PartyName",
-                                new XElement(cbcXmlns + "Name", customer.Name)
-                            ) : null,
-                            new XElement(cacXmlns + "PostalAddress",
-                                !string.IsNullOrEmpty(customerAddress.Address1) ? new XElement(cbcXmlns + "StreetName", customerAddress.Address1) : null,
-                                !string.IsNullOrEmpty(customerAddress.City) ? new XElement(cbcXmlns + "CityName", customerAddress.City) : null,
-                                !string.IsNullOrEmpty(customerAddress.PostCode) ? new XElement(cbcXmlns + "PostalZone", customerAddress.PostCode) : null,
-                                new XElement(cacXmlns + "Country",
-                                    new XElement(cbcXmlns + "IdentificationCode", "NO")
-                                )
-                            ),
-                            !string.IsNullOrEmpty(customer.OrganizationNumber) ? new XElement(cacXmlns + "PartyTaxScheme",
-                                new XElement(cbcXmlns + "CompanyID", $"NO{customer.OrganizationNumber.Trim()}MVA"),
-                                new XElement(cacXmlns + "TaxScheme",
-                                    new XElement(cbcXmlns + "ID", "VAT")
-                                )
-                            ) : null,
-                            new XElement(cacXmlns + "PartyLegalEntity",
-                                !string.IsNullOrEmpty(customer.Name) ? new XElement(cbcXmlns + "RegistrationName", customer.Name) : null,
-                                !string.IsNullOrEmpty(customer.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", new XAttribute("schemeID", "0192"), customer.OrganizationNumber.Trim()) : null
-                            ),
-                            new XElement(cacXmlns + "Contact",
-                                !string.IsNullOrEmpty(customer.Name) ? new XElement(cbcXmlns + "Name", customer.Name) : null,
-                                !string.IsNullOrEmpty(customer.Phone) ? new XElement(cbcXmlns + "Telephone", customer.Phone) : null,
-                                !string.IsNullOrEmpty(customer.Email) ? new XElement(cbcXmlns + "ElectronicMail", customer.Email) : null
-                            )
-                        )
-                    ),
+                    // Accounting supplier party!
+                    AddAccountingSupplierParty(invoiceParams.IsEinvoice, customer, customerAddress),
+
                     new XElement(cacXmlns + "PaymentMeans",
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
                         !string.IsNullOrEmpty(paymentAutoCode) ? new XElement(cbcXmlns + "PaymentID", paymentAutoCode) : null,
@@ -356,7 +309,8 @@ namespace Avalia.Urdal.API.Services
                         getInvoice.GetInvoiceSumExVat + getInvoice.GetInvoiceMVA != null ? new XElement(cbcXmlns + "PayableAmount", new XAttribute("currencyID", currency), totalSumRoundedValue.ToString("0.00", CultureInfo.InvariantCulture)) : null
                     ),
                     GetInvoiceLines(getInvoice.ListOfInvoiceItemEHF.ToList(), invoiceParams.Type, systemConfig, currency)
-                );
+                ); ;
+                ; ;
                 doc.LoadXml(root.ToString());
                 XmlElement xmlContent = doc.DocumentElement;
                 using (XmlWriter writer = XmlWriter.Create(xmlFile, settings))
@@ -650,6 +604,110 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return listOfElements;
+        }
+
+        private XElement AddAdditionalReferenceForEinvoice()
+        {
+            return new XElement(cacXmlns + "AdditionalDocumentReference", new XElement(cbcXmlns + "ID", "elektroniskB2Cfaktura"));
+        }
+
+        private List<XElement> OtherInvoiceEHFReferenceBelowAdditionDocumentRef(InvoiceResultEHF getInvoice, InvoiceParams invoiceParams)
+        {
+            List<XElement> listOfElements = new List<XElement>();
+            //Invoice 
+            listOfElements.Add(new XElement(cacXmlns + "InvoicePeriod",
+                        getInvoice.InvoiceEHF.Invoice_Date != null ? new XElement(cbcXmlns + "StartDate", getInvoice.InvoiceEHF.Invoice_Date.Value.ToString("yyyy-MM-dd")) : null,
+                        getInvoice.InvoiceEHF.Due_Date != null ? new XElement(cbcXmlns + "EndDate", getInvoice.InvoiceEHF.Due_Date.Value.ToString("yyyy-MM-dd")) : null
+                    ));
+
+            //OrderRef
+            listOfElements.Add(new XElement(cacXmlns + "OrderReference",
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Order_Number)
+                        ));
+
+            //InvoiceDocumentReference
+            listOfElements.Add(invoiceParams.Type == 2 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.Ref_Invoice_Number) ? new XElement(cacXmlns + "BillingReference",
+                            new XElement(cacXmlns + "InvoiceDocumentReference",
+                                new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Ref_Invoice_Number)
+                            )
+                        ) : null);
+
+            //OriginatorDocumentReference
+            listOfElements.Add(invoiceParams.Type == 1 && !string.IsNullOrEmpty(getInvoice.InvoiceEHF.ReferenceComment) ? new XElement(cacXmlns + "OriginatorDocumentReference",
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.ReferenceComment)
+                        ) : null);
+
+            //ContractDocumentReference
+            listOfElements.Add(!string.IsNullOrEmpty(getInvoice.InvoiceEHF.Your_Contact) ? new XElement(cacXmlns + "ContractDocumentReference",
+                            new XElement(cbcXmlns + "ID", getInvoice.InvoiceEHF.Your_Contact)
+                        ) : null);
+
+            return listOfElements;
+        }
+        private XElement AddAccountingSupplierParty(bool isEfaktura, Customer customer, CustomerAddress customerAddress)
+        {
+            XElement data;
+            if (isEfaktura)
+            {
+                data = new XElement(cacXmlns + "AccountingCustomerParty",
+                            new XElement(cacXmlns + "Party", new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), string.Empty),
+                            !string.IsNullOrEmpty(customer.Name) ? new XElement(cacXmlns + "PartyName",
+                                new XElement(cbcXmlns + "Name", customer.Name)
+                            ) : null,
+                            new XElement(cacXmlns + "PostalAddress",
+                                !string.IsNullOrEmpty(customerAddress.Address1) ? new XElement(cbcXmlns + "StreetName", customerAddress.Address1) : null,
+                                !string.IsNullOrEmpty(customerAddress.City) ? new XElement(cbcXmlns + "CityName", customerAddress.City) : null,
+                                !string.IsNullOrEmpty(customerAddress.PostCode) ? new XElement(cbcXmlns + "PostalZone", customerAddress.PostCode) : null,
+                                new XElement(cacXmlns + "Country",
+                                    new XElement(cbcXmlns + "IdentificationCode", "NO")
+                                )
+                            ),
+                            new XElement(cacXmlns + "Contact",
+                                !string.IsNullOrEmpty(customer.Name) ? new XElement(cbcXmlns + "Name", customer.Name) : null,
+                                !string.IsNullOrEmpty(customer.Phone) ? new XElement(cbcXmlns + "Telephone", customer.Phone) : null,
+                                !string.IsNullOrEmpty(customer.Email) ? new XElement(cbcXmlns + "ElectronicMail", customer.Email) : null
+                            )
+                        )
+                    );
+            } else
+            {
+                data = new XElement(cacXmlns + "AccountingCustomerParty",
+                            new XElement(cacXmlns + "Party",
+                                !string.IsNullOrEmpty(customer.OrganizationNumber
+                                ) ? new XElement(cbcXmlns + "EndpointID", new XAttribute("schemeID", "0192"), customer.OrganizationNumber.Trim()) : null,
+                                !string.IsNullOrEmpty(customer.OrganizationNumber) ? new XElement(cacXmlns + "PartyIdentification",
+                                    new XElement(cbcXmlns + "ID", customer.OrganizationNumber.Trim())
+                                ) : null,
+                                !string.IsNullOrEmpty(customer.Name) ? new XElement(cacXmlns + "PartyName",
+                                    new XElement(cbcXmlns + "Name", customer.Name)
+                                ) : null,
+                                new XElement(cacXmlns + "PostalAddress",
+                                    !string.IsNullOrEmpty(customerAddress.Address1) ? new XElement(cbcXmlns + "StreetName", customerAddress.Address1) : null,
+                                    !string.IsNullOrEmpty(customerAddress.City) ? new XElement(cbcXmlns + "CityName", customerAddress.City) : null,
+                                    !string.IsNullOrEmpty(customerAddress.PostCode) ? new XElement(cbcXmlns + "PostalZone", customerAddress.PostCode) : null,
+                                    new XElement(cacXmlns + "Country",
+                                        new XElement(cbcXmlns + "IdentificationCode", "NO")
+                                    )
+                                ),
+                                !string.IsNullOrEmpty(customer.OrganizationNumber) ? new XElement(cacXmlns + "PartyTaxScheme",
+                                    new XElement(cbcXmlns + "CompanyID", $"NO{customer.OrganizationNumber.Trim()}MVA"),
+                                    new XElement(cacXmlns + "TaxScheme",
+                                        new XElement(cbcXmlns + "ID", "VAT")
+                                    )
+                                ) : null,
+                                new XElement(cacXmlns + "PartyLegalEntity",
+                                    !string.IsNullOrEmpty(customer.Name) ? new XElement(cbcXmlns + "RegistrationName", customer.Name) : null,
+                                    !string.IsNullOrEmpty(customer.OrganizationNumber) ? new XElement(cbcXmlns + "CompanyID", new XAttribute("schemeID", "0192"), customer.OrganizationNumber.Trim()) : null
+                                ),
+                                new XElement(cacXmlns + "Contact",
+                                    !string.IsNullOrEmpty(customer.Name) ? new XElement(cbcXmlns + "Name", customer.Name) : null,
+                                    !string.IsNullOrEmpty(customer.Phone) ? new XElement(cbcXmlns + "Telephone", customer.Phone) : null,
+                                    !string.IsNullOrEmpty(customer.Email) ? new XElement(cbcXmlns + "ElectronicMail", customer.Email) : null
+                                )
+                            )
+                        );
+            }
+            return data;
         }
     }
 }
