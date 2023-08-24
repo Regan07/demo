@@ -6,7 +6,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IContactServices
     {
-        Task<bool> CreateCustomerPortalUser(Contact contactObj);
+        Task<bool> CreateOrUpdateCustomerPortalUser(Contact contactObj);
         void InactiveCustomerPortalUser(Contact contactObj);
     }
 }

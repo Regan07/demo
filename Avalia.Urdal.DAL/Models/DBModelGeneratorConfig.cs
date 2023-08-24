@@ -752,6 +752,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
+        public virtual bool? IsCustomerUser { get; set; }
 
     }
 

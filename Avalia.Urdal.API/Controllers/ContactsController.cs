@@ -115,7 +115,7 @@ namespace Avalia.Urdal.API.Controllers
             newObj = await _dBRepository.Update(newObj);
             if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
             {
-                await _contactServices.CreateCustomerPortalUser(newObj);
+                await _contactServices.CreateOrUpdateCustomerPortalUser(newObj);
             }
             return newObj;
         }
@@ -135,7 +135,7 @@ namespace Avalia.Urdal.API.Controllers
                     _contactServices.InactiveCustomerPortalUser(newObj);
                 } else if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
                 {
-                    await _contactServices.CreateCustomerPortalUser(newObj);
+                    await _contactServices.CreateOrUpdateCustomerPortalUser(newObj);
                 }
                 return newObj;
             }
