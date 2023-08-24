@@ -26,12 +26,16 @@ namespace Avalia.Urdal.API.Services
             _hostingEnvironment = hostingEnvironment;
         }
 
-        public void SendPasswordSetLink(SystemUser user, bool fromPwa)
+        public void SendPasswordSetLink(SystemUser user, bool fromPwa, bool forCustomerPortal = false)
         {
             string link = _configuration["PasswordSetLink"];
             if (fromPwa)
             {
                 link = _configuration["PWA_PasswordSetLink"];
+            }
+            if (forCustomerPortal)
+            {
+                link = _configuration["CustomerPortal_PasswordSetLink"];
             }
             if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
             {

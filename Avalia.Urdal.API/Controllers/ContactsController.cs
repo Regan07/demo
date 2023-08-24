@@ -26,11 +26,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Contact> _dBRepository;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IContactServices _contactServices;
         public ContactsController(IDBRepository<Contact> dBRepository,
-            ISyncForIntegrations syncForIntegrations)
+            ISyncForIntegrations syncForIntegrations,
+            IContactServices contactServices)
         {
             _dBRepository = dBRepository;
             _syncForIntegrations = syncForIntegrations;
+            _contactServices = contactServices;
         }
 
         [HttpGet]
@@ -110,21 +113,30 @@ namespace Avalia.Urdal.API.Controllers
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ContactCreate(newObj);
             newObj = await _dBRepository.Update(newObj);
-
+            if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
+            {
+                await _contactServices.CreateCustomerPortalUser(newObj);
+            }
             return newObj;
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Contact>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Contact>> Put(int id, Contact contactObj)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                var newObj = await _dBRepository.Update(obj, parameters);
+                var newObj = await _dBRepository.Update(contactObj);
 
                 //sync to tripletex
                 newObj = await _syncForIntegrations.On_ContactUpdate(newObj);
-
+                if ((obj.AllowCustomerPortalAccess != null && (bool)obj.AllowCustomerPortalAccess) && (contactObj.AllowCustomerPortalAccess == null || !(bool)contactObj.AllowCustomerPortalAccess))
+                {
+                    _contactServices.InactiveCustomerPortalUser(newObj);
+                } else if (newObj.AllowCustomerPortalAccess != null && (bool)newObj.AllowCustomerPortalAccess)
+                {
+                    await _contactServices.CreateCustomerPortalUser(newObj);
+                }
                 return newObj;
             }
             else
