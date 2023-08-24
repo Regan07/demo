@@ -14,6 +14,7 @@ namespace Avalia.Urdal.DAL.CustomerPortalModels
         public virtual string Phone { get; set; }
         public virtual string Email { get; set; }
         public virtual string Tenants { get; set; }
+        public virtual string DigitoolAuthToken { get; set; }
         public virtual bool IsActive { get; set; }
     }
 }
