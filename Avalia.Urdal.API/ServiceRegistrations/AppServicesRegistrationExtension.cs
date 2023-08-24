@@ -29,11 +29,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ITenantOpenServices, TenantOpenServices>();
 
             services.AddScoped<ISmtpMailboxServices, SmtpMailboxServices>();
-
             services.AddScoped<IPasswordResetServices, PasswordResetServices>();
 
             services.AddScoped<IAllChartsProcedureRepository, AllChartsProcedureRepository>();
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
+
+            services.AddScoped<IBackgroundJobServices, BackgroundJobServices>();
             services.AddScoped<IVismaBusinessServices, VismaBusinessServices>();
             services.AddScoped<ITwentyFourSevenServices, TwentyFourSevenServices>();
             services.AddScoped<IDashboardServices, DashboardServices>();

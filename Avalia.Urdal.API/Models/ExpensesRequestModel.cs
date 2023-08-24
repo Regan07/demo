@@ -15,12 +15,6 @@ namespace Avalia.Urdal.API.Models
         public int? SaleAccountId { get; set; }
     }
 
-    public class ExpensesReportShareModel
-    {
-        public HtmlContentModel HtmlContentModel { get; set; }
-        public ExpensesReportFilter ReportFilter { get; set; }
-    }
-
     public class ExpensesReportResult : Expense
     {
         public string Project_Name { get; set; }

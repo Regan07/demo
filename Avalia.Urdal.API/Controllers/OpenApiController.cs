@@ -242,7 +242,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("azure_get_folder_items/{equipment_id}")]
-        public async Task<ActionResult<AzureItemsAndCurrentPath>> GetFolderItems(
+        public ActionResult<AzureItemsAndCurrentPath> GetFolderItems(
             int id, OpenApiEquipmentRequestModel model)
         {
             // int module_id = (int)ModuleIdConstants.EQUIPMENT;

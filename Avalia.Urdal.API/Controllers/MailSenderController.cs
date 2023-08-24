@@ -67,7 +67,7 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _mailSentHistoryRepo.Add(share);
                 return newObj.Id;
             }
-            catch (Exception ex)
+            catch
             {
                 return 0;
             }

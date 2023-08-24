@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -96,9 +97,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<BackgroundJob>> Post(BackgroundJob obj)
+        public async Task<ActionResult<BackgroundJob>> Post(
+            [FromServices] IBackgroundJobServices backgroundJobServices,
+            BackgroundJobDetailModel obj)
         {
-            var newObj = await _commonManipulations.Add(obj);
+            var newObj = await backgroundJobServices.AddNewJob(obj);
             return newObj;
         }
 
