@@ -157,7 +157,7 @@ namespace Avalia.Urdal.API.Controllers
                 if (newObj.isFinalized != null && (bool)newObj.isFinalized)
                 {
                     // Set status based on the checklist's defect status
-                    var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
+                    var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id && x.DefectCounts != null && (int)x.DefectCounts > 0 );
                     string inspectionStatus = string.Empty;
                     if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
                     {
