@@ -54,7 +54,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     customerIds = JsonConvert.DeserializeObject<List<int>>(customerPortalUser.CustomerIds);
                 }
-                customerIds.Add(contactObj.Customer_Id);
+                if (customerIds != null && !customerIds.Contains(contactObj.Customer_Id))
+                {
+                    customerIds.Add(contactObj.Customer_Id);
+                }
+                if (customerIds != null && customerIds.Count > 0) customerPortalUser.IsActive = true;
                 customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
                 await _customerPortalUserRepository.Update(customerPortalUser);
             }
@@ -65,8 +69,11 @@ namespace Avalia.Urdal.API.Services
                 customerPortalUser.UserName = contactObj.Email;
                 customerPortalUser.Email = contactObj.Email;
                 customerPortalUser.Phone = contactObj.MobilePhone;
-                var customerIds = new List<int> { contactObj.Customer_Id };
-                customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
+                if (contactObj.Customer_Id != 0)
+                {
+                    var customerIds = new List<int> { contactObj.Customer_Id };
+                    customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
+                }
                 if (string.IsNullOrEmpty(customerPortalUser.Phone) && !string.IsNullOrEmpty(contactObj.Telephone)) customerPortalUser.Phone = contactObj.Telephone;
                 string domain = _authServices.GetDomain();
                 var tenant = await _tenantsRepository.GetSingle(x => x.Domain == domain);
@@ -102,10 +109,24 @@ namespace Avalia.Urdal.API.Services
             return isUserCreated;
         }
 
-        public void InactiveCustomerPortalUser(Contact contactObj)
+        public async void InactiveCustomerPortalUser(Contact contactObj)
         {
             if (contactObj == null) return;
-            // read user by username and make isactive false and update
+            var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
+            if (customerPortalUser != null)
+            {
+                var customerIds = new List<int>();
+                if (!string.IsNullOrEmpty(customerPortalUser.CustomerIds))
+                {
+                    customerIds = JsonConvert.DeserializeObject<List<int>>(customerPortalUser.CustomerIds);
+                }
+                if (customerIds != null) {
+                    if (contactObj.Customer_Id != 0) customerIds.Remove(contactObj.Customer_Id);
+                    if (customerIds.Count == 0) customerPortalUser.IsActive = false;
+                    customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds); 
+                } else customerPortalUser.IsActive = false;
+                await _customerPortalUserRepository.Update(customerPortalUser);
+            }
         }
     }
 }
