@@ -1098,3 +1098,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'invoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'invoiceOptions', N'enableEInvoice', N'Enable E-invoice', N'Enable E-invoice', N'Enable E-invoice', N'Enable E-invoice')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'orderPanels')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'orderPanels', N'Order page panels', N'Order page panels', N'Order page panels', N'Order page panels')
+END;
