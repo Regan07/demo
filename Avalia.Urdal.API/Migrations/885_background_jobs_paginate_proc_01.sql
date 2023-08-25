@@ -20,6 +20,7 @@ BEGIN
 	SET @SqlQuery = '
     SELECT  
         BackgroundJob.*,
+		'''' as Model,
 		CreatedBy.Name As CreatedBy_Name, 
 		count(*) over() as Total 
         FROM BackgroundJob
