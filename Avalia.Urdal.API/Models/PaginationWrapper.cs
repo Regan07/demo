@@ -236,6 +236,15 @@ namespace Avalia.Urdal.API.Models
         public DateTime? NextVisitTill { get; set; }
     }
 
+    public class BackgroundJobPaginationRequest : PaginationRequest
+    {
+        public List<string> Status { get; set; }
+        public List<string> Action { get; set; }
+        public List<int> CreatedBy { get; set; }
+        public DateTime? CreatedDateFrom { get; set; }
+        public DateTime? CreatedDateTill { get; set; }
+    }
+
     public class AppointmentPaginationRequest : PaginationRequest
     {
         public List<int> AppointmentForIds { get; set; }
