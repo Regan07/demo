@@ -3,14 +3,17 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -29,49 +32,69 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
         }
 
+
         [HttpPost]
-        [Route("filter")]
-        public async Task<IEnumerable<BackgroundJobViewModel>> Get([FromServices] IDBRepository<User> userRepository, BackgroundJobFilterModel filterModel)
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<BackgroundJobPaginationModel>>> PaginateAndFilter(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            BackgroundJobPaginationRequest paginationRequest)
         {
-            var result = new List<BackgroundJobViewModel>();
-            var backgroundJobs = await _commonManipulations.GetAll();
+            string searchTerm = string.Empty;
 
-            if (filterModel != null)
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
+
+            int start = paginationRequest.page;
+            int length = paginationRequest.rowsPerPage;
+
+            if (!string.IsNullOrEmpty(paginationRequest.search))
             {
-                if (filterModel.CreatedBy != null && filterModel.CreatedBy.Count > 0)
-                {
-                    backgroundJobs = backgroundJobs.Where(x => filterModel.CreatedBy.Contains(x.CreatedBy ?? 0));
-                }
-
-                if (filterModel.Status != null && filterModel.Status.Count > 0)
-                {
-                    backgroundJobs = backgroundJobs.Where(x => filterModel.Status.Contains(x.Status));
-                }
-
-                if (filterModel.Action != null && filterModel.Action.Count > 0)
-                {
-                    backgroundJobs = backgroundJobs.Where(x => filterModel.Action.Contains(x.Action));
-                }
+                searchTerm = paginationRequest.search;
             }
 
-            if (backgroundJobs != null && backgroundJobs.Count() > 0)
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@search", searchTerm);
+
+            string status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
             {
-                result = JsonConvert.DeserializeObject<List<BackgroundJobViewModel>>(JsonConvert.SerializeObject(backgroundJobs));
-                var allUsers = await userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-
-                foreach (var job in result)
-                {
-                    var createdByUser = allUsers.FirstOrDefault(x => x.Id == job.CreatedBy);
-                    if (createdByUser != null)
-                    {
-                        job.CreatedBy_Name = createdByUser.Name;
-                    }
-                }
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
             }
+            parameters.Add("@status", status);
 
-            result = result.OrderByDescending(x => x.CreatedAt).ToList();
+            string action = string.Empty;
+            if (paginationRequest.Action != null && paginationRequest.Action.Count > 0)
+            {
+                action = JsonConvert.SerializeObject(paginationRequest.Action);
+            }
+            parameters.Add("@action", action);
 
-            return result;
+            string createdBy = string.Empty;
+            if (paginationRequest.CreatedBy != null && paginationRequest.CreatedBy.Count > 0)
+            {
+                createdBy = JsonConvert.SerializeObject(paginationRequest.CreatedBy);
+            }
+            parameters.Add("@createdByIds", createdBy);
+
+            parameters.Add("@createdDateFrom", paginationRequest.CreatedDateFrom);
+            parameters.Add("@createdDateTill", paginationRequest.CreatedDateTill);
+
+            PaginationResponse<BackgroundJobPaginationModel> appointmentPaginationResult = new PaginationResponse<BackgroundJobPaginationModel>();
+
+            if (length <= 0) length = Int32.MaxValue;
+
+            int offset = (start * length) - length;
+
+            if (offset < 0) offset = 0;
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", length);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortOrder", sortOrder);
+            appointmentPaginationResult.items = await dBProcedureRepository.P_PaginateBackgroundJobs(parameters);
+            appointmentPaginationResult.total = appointmentPaginationResult.items != null && appointmentPaginationResult.items.Count() > 0 ? (int)appointmentPaginationResult.items.FirstOrDefault().Total : 0;
+
+            return appointmentPaginationResult;
         }
 
         [HttpGet("{id}")]

@@ -74,4 +74,6 @@ BEGIN
 
 	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @leadIds varchar(max), @customerIds varchar(max), @orderIds varchar(max), @typeIds varchar(max), @statusIds varchar(MAX), @appointmentForIds varchar(max), @dateFrom datetime, @dateTill datetime, @myAppointmentOnly int',
                                     @offset, @limit, @search, @SortColumn, @sortOrder, @user_id, @leadIds, @customerIds, @orderIds, @typeIds, @statusIds, @appointmentForIds, @dateFrom, @dateTill, @myAppointmentOnly
+
+	EXEC sp_recompile P_PaginateAppointments
 END
