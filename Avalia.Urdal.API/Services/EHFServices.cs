@@ -275,7 +275,7 @@ namespace Avalia.Urdal.API.Services
                          )
                     ),
                     // Accounting supplier party!
-                    AddAccountingSupplierParty(invoiceParams.IsEinvoice, customer, customerAddress),
+                    AddAccountingCustomerParty(invoiceParams.IsEinvoice, customer, customerAddress),
 
                     new XElement(cacXmlns + "PaymentMeans",
                         new XElement(cbcXmlns + "PaymentMeansCode", paymentCode),
@@ -644,7 +644,7 @@ namespace Avalia.Urdal.API.Services
 
             return listOfElements;
         }
-        private XElement AddAccountingSupplierParty(bool isEfaktura, Customer customer, CustomerAddress customerAddress)
+        private XElement AddAccountingCustomerParty(bool isEfaktura, Customer customer, CustomerAddress customerAddress)
         {
             XElement data;
             if (isEfaktura)
