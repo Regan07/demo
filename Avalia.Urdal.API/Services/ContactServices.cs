@@ -84,7 +84,6 @@ namespace Avalia.Urdal.API.Services
 
                     var systemUserObj = _mapper.Map<SystemUser>(customerPortalUser);
                     _passwordResetServices.SendPasswordSetLink(systemUserObj, false, true);
-                    customerPortalUser.Password = "*******";
 
                     customerPortalUser = await _customerPortalUserRepository.Add(customerPortalUser);
 
@@ -95,6 +94,7 @@ namespace Avalia.Urdal.API.Services
                     // Save user in customer domain's user
                     var userObj = _mapper.Map<User>(systemUserObj);
                     userObj.Is_Active = true;
+                    userObj.IsCustomerUser = true;
                     await _usersRepository.Add(userObj);
                     isUserCreated = true;
                 }
