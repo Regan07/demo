@@ -2430,6 +2430,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? ProductGroupId { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -2523,6 +2524,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductGroupId { get; set; }
         public virtual decimal? Discount { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -3914,10 +3916,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual int? Category_Id { get; set; }
-		public virtual int? Period_Id { get; set; }
+        public virtual int? Period_Id { get; set; }
         public virtual int? Assigned_To { get; set; }
         public virtual DateTime? Deadline_Date { get; set; }
-}
+    }
 
     /// <summary>
     /// A class which represents the CalendarMeetingState table.
@@ -5495,7 +5497,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
     }
-    
+
     /// <summary>
     /// A class which represents the Lead table.
     /// </summary>

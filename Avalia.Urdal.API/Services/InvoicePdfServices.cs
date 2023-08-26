@@ -984,6 +984,9 @@ namespace Avalia.Urdal.API.Services
                     <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
                     <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
                     <style>
+                    body {
+                        padding-top: 3.5mm;
+                    }
                     .bold {
                       font-weight: bold !important;
                     }
@@ -1355,7 +1358,7 @@ namespace Avalia.Urdal.API.Services
                         <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-utilities@4.1.3/bootstrap-utilities.css'>
                         <style>
                           body {
-                            padding-top: 3.5mm;
+                            padding-top: 6mm;
                           }
                           .table-custom-grey1 {
                             background-color: #cccccc !important;
@@ -1718,7 +1721,7 @@ namespace Avalia.Urdal.API.Services
                         <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-utilities@4.1.3/bootstrap-utilities.css'>
                         <style>
                           body {
-                            padding-top: 3.5mm;
+                            padding-top: 6mm;
                           }
                           .table-custom-grey1 {
                             background-color: #cccccc !important;
@@ -2048,6 +2051,9 @@ namespace Avalia.Urdal.API.Services
                         <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css'>
                         <link rel='stylesheet' href='https://cdn.jsdelivr.net/npm/bootstrap-utilities@4.1.3/bootstrap-utilities.css'>
                         <style>
+                        body {
+                            padding-top: 3.5mm;
+                        }
                         .bold {
                             font-weight: bold !important;
                         }
