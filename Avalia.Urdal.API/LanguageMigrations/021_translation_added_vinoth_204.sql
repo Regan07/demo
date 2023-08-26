@@ -1967,3 +1967,9 @@ BEGIN
     N'There are checkpoints with unresolved defects',
     N'There are checkpoints with unresolved defects')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'contact' AND [Key] = 'allowCustomerPortalAccess')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'contact', N'allowCustomerPortalAccess', N'Allow customer portal access', N'Allow customer portal access', N'Allow customer portal access', N'Allow customer portal access')
+END;

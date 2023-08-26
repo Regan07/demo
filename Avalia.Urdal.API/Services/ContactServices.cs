@@ -1,0 +1,132 @@
+﻿
+using AutoMapper;
+using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
+using Avalia.Urdal.DAL.CustomerPortalModels;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Newtonsoft.Json;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class ContactServices : IContactServices
+    {
+
+        private readonly IDBRepository<User> _usersRepository;
+        private readonly IAuthServices _authServices;
+        private readonly IAdminDBRepository<Tenant> _tenantsRepository;
+        private readonly IAdminDBRepository<SystemUser> _systemUserRepository;
+        private readonly IPasswordResetServices _passwordResetServices;
+        private readonly IMapper _mapper;
+        // Customer portal
+        private readonly ICustomerPortalDBRepository<PortalUserLogin> _customerPortalUserRepository;
+        public ContactServices(
+                                IDBRepository<User> usersRepository,
+                                IAuthServices authServices,
+                                IAdminDBRepository<Tenant> tenantsRepository,
+                                IPasswordResetServices passwordResetServices,
+                                IAdminDBRepository<SystemUser> systemUserRepository,
+                                IMapper mapper,
+                                ICustomerPortalDBRepository<PortalUserLogin> customerPortalUserRepository
+                                )
+        {
+            _usersRepository = usersRepository;
+            _authServices = authServices;
+            _tenantsRepository = tenantsRepository;
+            _passwordResetServices = passwordResetServices;
+            _systemUserRepository = systemUserRepository;
+            _mapper = mapper;
+            _customerPortalUserRepository = customerPortalUserRepository;
+        }
+        public async Task<bool> CreateOrUpdateCustomerPortalUser(Contact contactObj)
+        {
+            if (contactObj == null) return false;
+            var isUserCreated = false;
+
+            var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
+            if (customerPortalUser != null)
+            {
+                var customerIds = new List<int>();
+                if (!string.IsNullOrEmpty(customerPortalUser.CustomerIds))
+                {
+                    customerIds = JsonConvert.DeserializeObject<List<int>>(customerPortalUser.CustomerIds);
+                }
+                if (customerIds != null && !customerIds.Contains(contactObj.Customer_Id))
+                {
+                    customerIds.Add(contactObj.Customer_Id);
+                }
+                if (customerIds != null && customerIds.Count > 0) customerPortalUser.IsActive = true;
+                customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
+                await _customerPortalUserRepository.Update(customerPortalUser);
+            }
+            else
+            {
+                customerPortalUser = new PortalUserLogin();
+                customerPortalUser.Name = $"{contactObj.FirstName} {contactObj.LastName}";
+                customerPortalUser.UserName = contactObj.Email;
+                customerPortalUser.Email = contactObj.Email;
+                customerPortalUser.Phone = contactObj.MobilePhone;
+                if (contactObj.Customer_Id != 0)
+                {
+                    var customerIds = new List<int> { contactObj.Customer_Id };
+                    customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds);
+                }
+                if (string.IsNullOrEmpty(customerPortalUser.Phone) && !string.IsNullOrEmpty(contactObj.Telephone)) customerPortalUser.Phone = contactObj.Telephone;
+                string domain = _authServices.GetDomain();
+                var tenant = await _tenantsRepository.GetSingle(x => x.Domain == domain);
+                if (customerPortalUser != null && !string.IsNullOrEmpty(customerPortalUser.UserName))
+                {
+                    var otp = CommonHelper.GenerateCode();
+                    customerPortalUser.Password = otp;
+                    var tenants = new List<string>();
+                    tenants.Add(tenant.CustomerSubDomain);
+                    customerPortalUser.Tenants = JsonConvert.SerializeObject(tenants);
+
+                    customerPortalUser.UserName = customerPortalUser.UserName.Trim();
+                    customerPortalUser.Email = customerPortalUser.Email.Trim();
+                    customerPortalUser.IsActive = true;
+
+                    var systemUserObj = _mapper.Map<SystemUser>(customerPortalUser);
+                    _passwordResetServices.SendPasswordSetLink(systemUserObj, false, true);
+
+                    customerPortalUser = await _customerPortalUserRepository.Add(customerPortalUser);
+
+                    // Save user in Admin Tenant's system user
+                    systemUserObj.IsCustomerUser = true;
+                    await _systemUserRepository.Add(systemUserObj);
+
+                    // Save user in customer domain's user
+                    var userObj = _mapper.Map<User>(systemUserObj);
+                    userObj.Is_Active = true;
+                    userObj.IsCustomerUser = true;
+                    await _usersRepository.Add(userObj);
+                    isUserCreated = true;
+                }
+            }
+            return isUserCreated;
+        }
+
+        public async void InactiveCustomerPortalUser(Contact contactObj)
+        {
+            if (contactObj == null) return;
+            var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
+            if (customerPortalUser != null)
+            {
+                var customerIds = new List<int>();
+                if (!string.IsNullOrEmpty(customerPortalUser.CustomerIds))
+                {
+                    customerIds = JsonConvert.DeserializeObject<List<int>>(customerPortalUser.CustomerIds);
+                }
+                if (customerIds != null) {
+                    if (contactObj.Customer_Id != 0) customerIds.Remove(contactObj.Customer_Id);
+                    if (customerIds.Count == 0) customerPortalUser.IsActive = false;
+                    customerPortalUser.CustomerIds = JsonConvert.SerializeObject(customerIds); 
+                } else customerPortalUser.IsActive = false;
+                await _customerPortalUserRepository.Update(customerPortalUser);
+            }
+        }
+    }
+}
