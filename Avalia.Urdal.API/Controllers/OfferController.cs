@@ -284,7 +284,6 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Event> eventsRepository,
             Offer obj, int equipment_id, int building_id)
         {
-            var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCurrencyId>();
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
             if (nokCurrency == null) nokCurrency = new CurrencyList();
@@ -294,15 +293,17 @@ namespace Avalia.Urdal.API.Controllers
             {
                 throw new Exception("Offer med samme nummer eksisterer allerede!");
             }
-            obj.Updated_By = _authServices.GetUserId();
+
+            var userId  = _authServices.GetUserId();
+            obj.Updated_By = userId;
             obj.Updated_On = DateTime.Now;
-            obj.Created_By = _authServices.GetUserId();
+            obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
             obj.Number = await getNumber();
 
-            if (obj.Customer_Id > 0)
+            if (obj.Customer_Id != null && obj.Customer_Id > 0)
             {
-                var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.Customer_Id);
+                var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
                 if (customerObj != null && customerObj.CurrencyId != null && customerObj.CurrencyId > 0)
                 {
                     obj.InvoiceCurrencyId = customerObj.CurrencyId;

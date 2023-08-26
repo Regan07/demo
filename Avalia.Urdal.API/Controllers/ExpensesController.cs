@@ -403,20 +403,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_report_pdf")]
         public async Task<ActionResult<string>> GeneratePdf(
-            [FromServices] IDBRepository<BackgroundJob> backgroundJobRepo,
-            [FromServices] IAuthServices authServices,
-            ExpensesReportShareModel model)
+            [FromServices] IBackgroundJobServices backgroundJobServices,
+            BackgroundJobExpensesReportShareModel model)
         {
-            var backgroundJob = new BackgroundJob();
-            backgroundJob.CreatedAt = DateTime.Now;
-            backgroundJob.CreatedBy = authServices.GetUserId();
-            backgroundJob.Status = Constants.BG_JOB_STATUS_NEW;
-            backgroundJob.Action = Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE;
-            backgroundJob.Model = JsonConvert.SerializeObject(model);
-            backgroundJob = await backgroundJobRepo.Add(backgroundJob);
+            var backgroundJob = await backgroundJobServices.AddNewJob(new BackgroundJobDetailModel() { Action = Constants.BG_JOB_ACTION_EXPENSE_REPORT_SHARE, ExpensesReportShareObj = model });
 
             return Ok("We are preparing your report and it will be sent to your email when ready");
-
         }
 
         [HttpPost]

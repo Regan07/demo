@@ -9,6 +9,7 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -98,6 +99,18 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@customerid", customerId);
             parameters.Add("@search", searchTerm);
+
+            // Created by filter
+            var createdByIds = string.Empty;
+            if (paginationRequest.CreatedByIds != null && paginationRequest.CreatedByIds.Count > 0)
+            {
+                createdByIds = JsonConvert.SerializeObject(paginationRequest.CreatedByIds);
+            }
+            parameters.Add("@createdByIds", createdByIds);
+
+            // Date filter: Created on
+            parameters.Add("@created_from", paginationRequest.Created_From != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.Created_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@created_till", paginationRequest.Created_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)paginationRequest.Created_Till)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
             PaginationResponse<LeadNotePaginationModel> leadPaginationResult = new PaginationResponse<LeadNotePaginationModel>();
 

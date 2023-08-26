@@ -21,7 +21,7 @@ BEGIN
     -- interfering with SELECT statements.  
     SET NOCOUNT ON;  
 	DECLARE @SqlQuery NVARCHAR(MAX)
-
+	
 	SET @SqlQuery = '
 	WITH Records AS
     (SELECT  
@@ -54,7 +54,8 @@ BEGIN
 		AND (@dateTill IS NULL OR Appointment.StartDate <= @dateTill)
 		AND (@myAppointmentOnly = 0 OR 
 							((@user_id = Appointment.AppointmentFor) 
-								OR (@user_id IN (Select * from  SplitString(SUBSTRING(Appointment.Responsible, 2, LEN(Participant) - 2), '','')))))
+								OR (Appointment.Responsible is not null and Appointment.Responsible != '''' and @user_id IN (SELECT value FROM OPENJSON(Appointment.Responsible)))
+								))
 	)
 	
 	SELECT *, 
@@ -73,4 +74,6 @@ BEGIN
 
 	EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @leadIds varchar(max), @customerIds varchar(max), @orderIds varchar(max), @typeIds varchar(max), @statusIds varchar(MAX), @appointmentForIds varchar(max), @dateFrom datetime, @dateTill datetime, @myAppointmentOnly int',
                                     @offset, @limit, @search, @SortColumn, @sortOrder, @user_id, @leadIds, @customerIds, @orderIds, @typeIds, @statusIds, @appointmentForIds, @dateFrom, @dateTill, @myAppointmentOnly
+
+	EXEC sp_recompile P_PaginateAppointments
 END

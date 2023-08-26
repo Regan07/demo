@@ -236,6 +236,15 @@ namespace Avalia.Urdal.API.Models
         public DateTime? NextVisitTill { get; set; }
     }
 
+    public class BackgroundJobPaginationRequest : PaginationRequest
+    {
+        public List<string> Status { get; set; }
+        public List<string> Action { get; set; }
+        public List<int> CreatedBy { get; set; }
+        public DateTime? CreatedDateFrom { get; set; }
+        public DateTime? CreatedDateTill { get; set; }
+    }
+
     public class AppointmentPaginationRequest : PaginationRequest
     {
         public List<int> AppointmentForIds { get; set; }
@@ -248,8 +257,13 @@ namespace Avalia.Urdal.API.Models
         public DateTime? DateTill { get; set; }
         public bool? MyAppointmentsOnly { get; set; }
     }
-
-    public class LeadNotePaginationRequest : PaginationRequest
+    public class NotePaginationRequest : PaginationRequest
+    {
+        public DateTime? Created_From { get; set; }
+        public DateTime? Created_Till { get; set; }
+        public List<int> CreatedByIds { get; set; }
+    }
+    public class LeadNotePaginationRequest : NotePaginationRequest
     {
         public int LeadId { get; set; }
         public int CustomerId { get; set; }

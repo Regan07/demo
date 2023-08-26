@@ -1578,3 +1578,64 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'writeOthers', N'Allow to add/edit others', N'Allow to add/edit others', N'Allow to add/edit others', N'Allow to add/edit others')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'editLink')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'editLink', N'Edit link', N'Edit link', N'Edit link', N'Edit link')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'renameFolder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'renameFolder', N'Rename folder', N'Rename folder', N'Rename folder', N'Rename folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'sourceFolder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'sourceFolder', N'Source folder', N'Source folder', N'Source folder', N'Source folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'targetFolder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'targetFolder', N'Target folder', N'Target folder', N'Target folder', N'Target folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'selectTargetFolder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'selectTargetFolder', N'Select target folder', N'Select target folder', N'Select target folder', N'Select target folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'selectSourceFolder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'documents', N'selectSourceFolder', N'Select source folder', N'Select source folder', N'Select source folder', N'Select source folder')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'failed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'failed', N'Failed', N'Failed', N'Failed', N'Failed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'partiallyCompleted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'partiallyCompleted', N'Partially completed', N'Partially completed', N'Partially completed', N'Partially completed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bgJob' AND [Key] = 'bulkDocsMetaUpdate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'bgJob', N'bulkDocsMetaUpdate', N'Bulk documents meta update', N'Bulk documents meta update', N'Bulk documents meta update', N'Bulk documents meta update')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bgJob' AND [Key] = 'bulkDocsHeaderFooterUpdate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'bgJob', N'bulkDocsHeaderFooterUpdate', N'Bulk documents header/footer update', N'Bulk documents header/footer update', N'Bulk documents header/footer update', N'Bulk documents header/footer update')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bgJob' AND [Key] = 'syncSharepointFolderDocs')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'bgJob', N'syncSharepointFolderDocs', N'Sync sharepoint folders documents', N'Sync sharepoint folders documents', N'Sync sharepoint folders documents', N'Sync sharepoint folders documents')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bgJob' AND [Key] = 'expenseReportShare')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'bgJob', N'expenseReportShare', N'Expense report share', N'Expense report share', N'Expense report share', N'Expense report share')
+END;

@@ -752,7 +752,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
-
+        public string Phone_Dialcode { get; set; }
     }
 
     /// <summary>
@@ -1262,6 +1262,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalCalendarColumns { get; set; }
         public virtual string Timezone { get; set; }
         public virtual bool? HasLeadModule { get; set; }
+        public virtual bool EnableEInvoice { get; set; }
+        public virtual string OrderPagePanels { get; set; }
     }
 
     /// <summary>
@@ -2143,6 +2145,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Type { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual int? LeadId { get; set; }
+        public virtual int? VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -2427,6 +2430,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_Url { get; set; }
         public virtual int? ProductGroupId { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -2520,6 +2524,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProductGroupId { get; set; }
         public virtual decimal? Discount { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -3911,10 +3916,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual int? Category_Id { get; set; }
-		public virtual int? Period_Id { get; set; }
+        public virtual int? Period_Id { get; set; }
         public virtual int? Assigned_To { get; set; }
         public virtual DateTime? Deadline_Date { get; set; }
-}
+    }
 
     /// <summary>
     /// A class which represents the CalendarMeetingState table.
@@ -5491,6 +5496,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? MailSentId { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("DashboardChart", Schema = "dbo")]
+    public partial class DashboardChart
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ChartName { get; set; }
+        public virtual string Title { get; set; }
+        public virtual int SortOrder { get; set; }
+        public virtual bool IsEnabled { get; set; }
     }
 }
 

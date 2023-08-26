@@ -218,6 +218,11 @@ namespace Avalia.Urdal.API.Helpers
         {
             var filePath = GetTempFolderPath();
 
+            if (string.IsNullOrEmpty(fileName))
+            {
+                fileName = Guid.NewGuid() + ".url";
+            }
+
             if (!string.IsNullOrEmpty(fileName))
             {
                 filePath = Path.Combine(filePath, fileName);

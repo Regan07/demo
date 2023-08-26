@@ -1110,6 +1110,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<List<BackgroundJobPaginationModel>> P_PaginateBackgroundJobs(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var result = await _con.QueryAsync<BackgroundJobPaginationModel>("P_PaginateBackgroundJobs", parameters, commandType: CommandType.StoredProcedure);
+                return result.ToList();
+            }
+        }
+
         public async Task<List<AppointmentPaginationModel>> P_PaginateAppointments(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

@@ -74,7 +74,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("import_all_customers_from_24_7")]
         public async Task<bool> ImportAllCustomers()
         {
-            _twentyFourSevenServices.SyncAllCustomersFrom24_7IntoDigitool();
+            await _twentyFourSevenServices.SyncAllCustomersFrom24_7IntoDigitool();
             return true;
         }
 
@@ -82,7 +82,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("import_all_products_from_24_7")]
         public async Task<bool> ImportAllProducts()
         {
-            _twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
+            await _twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
             return true;
         }
     }
