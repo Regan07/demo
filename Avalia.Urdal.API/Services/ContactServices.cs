@@ -7,6 +7,7 @@ using Avalia.Urdal.DAL.CustomerPortalModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -44,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<bool> CreateOrUpdateCustomerPortalUser(Contact contactObj)
         {
             if (contactObj == null) return false;
+            
             var isUserCreated = false;
 
             var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
@@ -94,15 +96,23 @@ namespace Avalia.Urdal.API.Services
 
                     customerPortalUser = await _customerPortalUserRepository.Add(customerPortalUser);
 
-                    // Save user in Admin Tenant's system user
+                    // check the username in system user and user table and throw exception
+                    var systemUser = _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
                     systemUserObj.IsCustomerUser = true;
-                    await _systemUserRepository.Add(systemUserObj);
-
-                    // Save user in customer domain's user
-                    var userObj = _mapper.Map<User>(systemUserObj);
-                    userObj.Is_Active = true;
-                    userObj.IsCustomerUser = true;
-                    await _usersRepository.Add(userObj);
+                    if (systemUser == null)
+                    {
+                        // Save user in Admin Tenant's system user
+                        await _systemUserRepository.Add(systemUserObj);
+                    }
+                    var user = _usersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower()); ;
+                    if (systemUser == null)
+                    {
+                        // Save user in customer domain's user
+                        var userObj = _mapper.Map<User>(systemUserObj);
+                        userObj.Is_Active = true;
+                        userObj.IsCustomerUser = true;
+                        await _usersRepository.Add(userObj);
+                    }
                     isUserCreated = true;
                 }
             }
