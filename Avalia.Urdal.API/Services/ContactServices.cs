@@ -105,7 +105,7 @@ namespace Avalia.Urdal.API.Services
                         await _systemUserRepository.Add(systemUserObj);
                     }
                     var user = _usersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower()); ;
-                    if (systemUser == null)
+                    if (user == null)
                     {
                         // Save user in customer domain's user
                         var userObj = _mapper.Map<User>(systemUserObj);
