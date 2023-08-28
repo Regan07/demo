@@ -97,14 +97,14 @@ namespace Avalia.Urdal.API.Services
                     customerPortalUser = await _customerPortalUserRepository.Add(customerPortalUser);
 
                     // check the username in system user and user table and throw exception
-                    var systemUser = _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
+                    var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
                     systemUserObj.IsCustomerUser = true;
                     if (systemUser == null)
                     {
                         // Save user in Admin Tenant's system user
                         await _systemUserRepository.Add(systemUserObj);
                     }
-                    var user = _usersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower()); ;
+                    var user = await _usersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower()); ;
                     if (user == null)
                     {
                         // Save user in customer domain's user
