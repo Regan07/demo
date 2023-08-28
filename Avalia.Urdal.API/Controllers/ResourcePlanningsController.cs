@@ -185,14 +185,14 @@ namespace Avalia.Urdal.API.Controllers
                             employees.Add(responsibleUser);
                         }
                     }
-                    if (order.ProjectLead_Id != null)
+                    /*if (order.ProjectLead_Id != null)
                     {
                         var projectLeadUser = allUsers.FirstOrDefault(x => x.Id == order.ProjectLead_Id);
                         if (projectLeadUser != null)
                         {
                             employees.Add(projectLeadUser);
                         }
-                    }
+                    }*/
                     if (!string.IsNullOrEmpty(order.Participant))
                     {
                         var participants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
