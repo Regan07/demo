@@ -84,6 +84,7 @@ namespace Avalia.Urdal.API.Services
                 return null; // Action not defined
             }
             
+            backgroundJob.Title = payload.Title;
             backgroundJob = await _dBRepository.Add(backgroundJob);
 
             return backgroundJob;

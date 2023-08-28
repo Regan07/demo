@@ -4299,6 +4299,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Status { get; set; }
         public virtual string Action { get; set; }
         public virtual string Model { get; set; }
+        public virtual string Title { get; set; }
     }
 
     /// <summary>
