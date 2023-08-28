@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
@@ -8,15 +9,18 @@ using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -32,11 +36,13 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<WarehouseOrder> _orderManipulations;
         private readonly IDBProcedureRepository _dBProcedureManipulations;
         private readonly IConfiguration _configuration;
+        private readonly IWebHostEnvironment _hostingEnvironment;
 
         public CCSheetsController(ICCSheetServices ccServices,
             IDBRepository<CCSheet> commonManipulations,
             IDBRepository<WarehouseOrder> orderManipulations,
             IDBProcedureRepository dBProcedureManipulations,
+            IWebHostEnvironment hostingEnvironment,
             IConfiguration configuration)
         {
             _ccServices = ccServices;
@@ -44,6 +50,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderManipulations = orderManipulations;
             _dBProcedureManipulations = dBProcedureManipulations;
             _configuration = configuration;
+            _hostingEnvironment = hostingEnvironment;
         }
 
         [HttpGet]
@@ -406,6 +413,48 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("generate_pdf")]
+        public ActionResult<string> GeneratePdf(HtmlContentModel htmlContent)
+        {
+            return Path.GetFileName(GeneratePdfReport(htmlContent));
+        }
+
+        private string GeneratePdfReport(HtmlContentModel contentModel)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            if (string.IsNullOrEmpty(contentModel.VisibleFileName) && !string.IsNullOrEmpty(contentModel.FileName))
+            {
+                contentModel.VisibleFileName = contentModel.FileName;
+            }
+            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
+            string filePath = tempDir + fileNameWrapper + ".pdf";
+
+            var footerTemplateFile = _hostingEnvironment.WebRootPath + "/PdfTemplates/CCSheetPageCountFooter.txt";
+            var footerText = string.Empty;
+            //Read License template file 
+            using (var sr = new StreamReader(footerTemplateFile, Encoding.UTF8))
+            {
+                footerText = sr.ReadToEnd();
+            }
+
+            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
+            var view = contentModel.IsLandscape ? PdfPageOrientation.Landscape : PdfPageOrientation.Default;
+            PdfConvert.Convert(new PdfConversionSettings
+            {
+                Title = Path.GetFileNameWithoutExtension(filePath),
+                Content = htmlContent,
+                OutputPath = filePath,
+                Orientation = view,
+                Margins = new PdfPageMargins() { Top = 18 },
+                PdfToolPath = _configuration["WkHtmlExePath"],
+                PageHeaderHtml = "<html></html>",
+                PageFooterHtml = footerText
+            });
+
+            return filePath;
         }
 
         private async Task<string> GetOrderNumber()

@@ -1489,6 +1489,13 @@ namespace Avalia.Urdal.API.Services
                 productObj.VATId = 25;
             }
 
+            productObj.PriceValidFrom = DateTime.Now.AddDays(-1).Date;
+            productObj.Type = "product";
+            if (productObj.VATId != null && productObj.VATId != 0 && productObj.SalesPrice != null && productObj.SalesPrice != 0)
+            {
+                productObj.SalesPriceIncVat = productObj.SalesPrice + (productObj.SalesPrice * productObj.VATId / 100);
+            }
+
             if (tripletexObj.productUnit != null)
             {
                 var unitObj = await getEntity<TripletexProductUnit>(tripletexObj.productUnit.url);

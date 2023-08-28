@@ -300,6 +300,7 @@ namespace Avalia.Urdal.API.Models
         public const string BG_JOB_ACTION_BULK_DOC_META_UPDATE = "bulk_doc_meta_update";
         public const string BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE = "bulk_doc_header_footer_update";
         public const string BG_JOB_ACTION_EXPENSE_REPORT_SHARE = "expense_report_share";
+        public const string BG_JOB_ACTION_SYNC_SHAREPOINT_FOLDER_DOCS = "sync_sharepoint_folder_docs";
 
         public const string BUDGET_TYPE_SIMPLE = "simple";
         public const string BUDGET_TYPE_QUARTERLY = "quarterly";

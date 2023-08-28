@@ -25,7 +25,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
             _con = new SqlConnection(connString);
         }
 
-        public List<OrdersCost_Vs_Earning_Chart> GetOrdersCost_Vs_Earning_Chart(int orderId)
+        public List<OrdersCost_Vs_Earning_Chart> GetOrdersCost_Vs_Earning_ChartByMonth(int orderId)
         {
 
             //TODO : After test, following query will convert in proc
@@ -53,6 +53,72 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
   
                  where    Is_Hour_Or_UsedProduct=1 and (Parent_Row is null or Parent_Row = 0) and OrderOverview.Sum_Ex_Vat>0   #queryWithOrderId     
                  group by  Month(OrderOverview.Created_On)";
+
+            DynamicParameters parameters = new DynamicParameters();
+            //  parameters.Add("@Year", year);
+            if (orderId > 0)
+            {
+                query = query.Replace("#queryWithOrderId", " and  OrderOverview.Order_Id = @order_id ");
+                parameters.Add("@order_id", orderId);
+            }
+            else
+            {
+                query = query.Replace("#queryWithOrderId", " ");
+            }
+
+            return _con.Query<OrdersCost_Vs_Earning_Chart>(query, parameters, commandType: CommandType.Text).ToList();
+        }
+
+        public List<OrdersCost_Vs_Earning_Chart> GetOrdersCost_Vs_Earning_ChartByQuater(int orderId)
+        {
+
+            //TODO : After test, following query will convert in proc
+            string query = @"SET NOCOUNT ON;    
+                 SELECT     
+                 sum(OrderOverview.Cost) as Cost,    
+                 ( sum( OrderOverview.Sum_Ex_Vat)- sum(OrderOverview.Cost)  )  as Earning,  
+                   CASE
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (1, 2, 3) THEN 1
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (4, 5, 6) THEN 2
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (7, 8, 9) THEN 3
+                        ELSE 4
+                    END AS InvoiceMonth,
+                 1 as RecordType
+                 FROM OrderOverview     
+                -- inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id     
+  
+                 where  isnull(Is_Hour_Or_UsedProduct,0)!=1 and (Parent_Row is null or Parent_Row = 0) and OrderOverview.Sum_Ex_Vat>0   #queryWithOrderId 
+                 GROUP BY
+                    CASE
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (1, 2, 3) THEN 1
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (4, 5, 6) THEN 2
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (7, 8, 9) THEN 3
+                        ELSE 4
+                    END
+
+                 union all
+
+                 SELECT     
+                 sum(OrderOverview.Cost) as Cost,    
+                  ( sum( OrderOverview.Sum_Ex_Vat)- sum(OrderOverview.Cost)  )  as Earning  ,  
+                 CASE
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (1, 2, 3) THEN 1
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (4, 5, 6) THEN 2
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (7, 8, 9) THEN 3
+                        ELSE 4
+                    END AS InvoiceMonth,
+                 0 as RecordType
+                 FROM OrderOverview     
+                 --inner JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id    
+  
+                 where    Is_Hour_Or_UsedProduct=1 and (Parent_Row is null or Parent_Row = 0) and OrderOverview.Sum_Ex_Vat>0   #queryWithOrderId     
+                 GROUP BY
+                    CASE
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (1, 2, 3) THEN 1
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (4, 5, 6) THEN 2
+                        WHEN DATEPART(QUARTER, OrderOverview.Created_On) IN (7, 8, 9) THEN 3
+                        ELSE 4
+                    END";
 
             DynamicParameters parameters = new DynamicParameters();
             //  parameters.Add("@Year", year);

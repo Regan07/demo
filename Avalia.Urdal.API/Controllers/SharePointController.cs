@@ -17,6 +17,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Avalia.Urdal.API.Services;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -362,6 +363,49 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("edit_url_file")]
+        public async Task<bool> CreateUrlFile([FromServices] ISharePointGraphServices sharePointGraphServices,
+                                              SharePointEditUrlFile model)
+        {
+            if (!string.IsNullOrEmpty(model.Sharepoint_Id))
+            {
+                var urlFilePath = CommonHelper.CreateUrlFile(model.Url, null);
+
+                await _sharePointGraphServices.UploadFileVersion(model.Sharepoint_Id, urlFilePath, new Dictionary<string, object>());
+            }
+
+            return true;
+        }
+
+        [HttpPost]
+        [Route("get_url_from_urlfile/{sharepoint_id}")]
+        public async Task<ActionResult<string>> GetUrlFromUrlFile(string sharepoint_id,
+           [FromServices] ISharePointGraphServices sharePointGraphServices)
+        {
+            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id);
+            if (System.IO.File.Exists(spFilePath))
+            {
+                string[] lines = System.IO.File.ReadAllLines(spFilePath);
+                string urlLine = Array.Find(lines, line => line.StartsWith("URL="));
+
+                if (!string.IsNullOrEmpty(urlLine))
+                {
+                    string url = urlLine.Substring(4); // Skip "URL=" prefix
+                    return url;
+                }
+                else
+                {
+                    throw new Exception("URL not found in the .url file.");
+                }
+            }
+            else
+            {
+                throw new Exception("Unable to download the .url file.");
+            }
+        }
+
+
+        [HttpPost]
         [Route("create_from_template")]
         public async Task<ActionResult<bool>> CreateTemplate(SharePointCreateFromTemplateModel model)
         {
@@ -565,33 +609,6 @@ namespace Avalia.Urdal.API.Controllers
             return Path.Combine("preview", sharepoint_id, fileName);
         }
 
-        [HttpPost]
-        [Route("get_url_from_urlfile/{sharepoint_id}")]
-        public async Task<ActionResult<string>> GetUrlFromUrlFile(string sharepoint_id,
-           [FromServices] ISharePointGraphServices sharePointGraphServices)
-        {
-            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id);
-            if(System.IO.File.Exists(spFilePath))
-            {
-                string[] lines = System.IO.File.ReadAllLines(spFilePath);
-                string urlLine = Array.Find(lines, line => line.StartsWith("URL="));
-
-                if (!string.IsNullOrEmpty(urlLine))
-                {
-                    string url = urlLine.Substring(4); // Skip "URL=" prefix
-                    return url;
-                }
-                else
-                {
-                    throw new Exception("URL not found in the .url file.");
-                }
-            }
-            else
-            {
-                throw new Exception("Unable to download the .url file.");
-            }
-        }
-
         [HttpGet]
         [Route("download_document_as_pdf/{sharepoint_id}")]
         public async Task<ActionResult<string>> DownloadDocumentAsPdf(string sharepoint_id,
@@ -678,54 +695,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulk_doc_update")]
         public async Task<ActionResult<BackgroundJob>> BulkDocumentUpdate(
-            [FromServices] IDBRepository<BackgroundJob> backgroundJobRepo,
-            SharePointBulkUpdateMetaDataModel model)
+            [FromServices] IBackgroundJobServices backgroundJobServices,
+            BackgroundJobSharePointBulkUpdateMetaDataModel model)
         {
-            if (model != null)
-            {
-                var backgroundJob = new BackgroundJob();
-                backgroundJob.CreatedAt = DateTime.Now;
-                backgroundJob.CreatedBy = _authServices.GetUserId();
-                backgroundJob.Status = Constants.BG_JOB_STATUS_NEW;
+            var backgroundJob = await backgroundJobServices.AddNewJob(new BackgroundJobDetailModel() { Action = model.Action, SharePointBulkUpdateMetaDataModel = model });
 
-                if (model.Action == Constants.BG_JOB_ACTION_BULK_DOC_META_UPDATE)
-                {
-                    backgroundJob.Action = Constants.BG_JOB_ACTION_BULK_DOC_META_UPDATE;
-
-                    var updateModel = new BackgroundJobBulkDocMetaUpdateModel();
-                    updateModel.Properties = model.properties;
-                    updateModel.Items = new List<BackgroundJobDocItem>();
-                    foreach (var file in model.SharepointFiles)
-                    {
-                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = file.SharepointId, FileName = file.FileName, Status = Constants.BG_JOB_STATUS_NEW });
-                    }
-
-                    backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
-                }
-                else if (model.Action == Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE)
-                {
-                    backgroundJob.Action = Constants.BG_JOB_ACTION_BULK_DOC_HEADER_FOOTER_UPDATE;
-
-                    var updateModel = new BackgroundJobBulkDocHFUpdateModel();
-                    updateModel.TemplateId = model.TemplateId;
-                    updateModel.Items = new List<BackgroundJobDocItem>();
-                    foreach (var file in model.SharepointFiles)
-                    {
-                        updateModel.Items.Add(new BackgroundJobDocItem() { SharepointId = file.SharepointId, FileName = file.FileName, Status = Constants.BG_JOB_STATUS_NEW });
-                    }
-
-                    backgroundJob.Model = JsonConvert.SerializeObject(updateModel);
-                }
-
-                if (!string.IsNullOrEmpty(backgroundJob.Action))
-                {
-                    backgroundJob = await backgroundJobRepo.Add(backgroundJob);
-
-                    return backgroundJob;
-                }
-
-            }
-            return null;
+            return backgroundJob;
         }
 
         [HttpPut]
@@ -753,7 +728,6 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     //need to update the document with properties
                     string filePath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
-
 
                     filePath = await _sharePointGraphServices.DownloadFile(id, filePath);
                     var sharePointFields = await _sharePointGraphServices.GetSelectedFields();

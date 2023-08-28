@@ -851,17 +851,32 @@ namespace Avalia.Urdal.API.Services
             return properties;
         }
 
-        //public void CopyFolder(string sourceFolderId, string destFolderId)
-        //{
-        //    var drive = _graphClient.Sites[_siteId].Lists[_listId].Drive.Request().GetAsync().Result;
-        //    var parentReference = new ItemReference
-        //    {
-        //        DriveId = drive.Id,
-        //        Id = destFolderId
-        //    };
-        //    _graphClient.Sites[_siteId].Lists[_listId].Drive.Items[sourceFolderId].Copy(null, parentReference);
-        //}
 
+        public async Task CopyFile(string sourceFileId, string destFolderId, bool isReplace = false)
+        {
+            var init = await initialize();
+            if (init._graphClient == null)
+            {
+                return;
+            }
+
+
+            var drive = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Request().GetAsync();
+            var parentReference = new ItemReference
+            {
+                DriveId = drive.Id,
+                Id = destFolderId
+            };
+
+            string conflictBehaviour = isReplace ? "replace" : "rename";
+
+            List<QueryOption> options = new List<QueryOption>
+            {
+                new QueryOption("@microsoft.graph.conflictBehavior", conflictBehaviour)
+            };
+
+            var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFileId].Copy(null, parentReference).Request(options).PostAsync();
+        }
         public async Task CopyFolder(string sourceFolderId, string destFolderId)
         {
             var init = await initialize();
@@ -881,17 +896,11 @@ namespace Avalia.Urdal.API.Services
             {
                 foreach (var item in items)
                 {
-                    var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();//.GetHttpRequestMessage();
-                                                                                                                                                                                  // copyEventRequest.Content = jsonContent;
+                    var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
 
-                    // var addEventRequestId = batchRequestContent.AddBatchRequestStep(copyEventRequest);
                 }
 
             }
-
-            //var returnedResponse = init._graphClient.Batch.Request().PostAsync(batchRequestContent).Result;
-
-            //var copyResult = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFolderId].Copy(null, parentReference).Request().PostAsync().Result;
         }
 
         public async Task CopyFolderAndDocuments(string destFolderId, List<SharePointCopyFolderAndDocModel> models)
@@ -909,15 +918,7 @@ namespace Avalia.Urdal.API.Services
             };
             foreach (var item in models)
             {
-                // if (item.IsDocument)
-                // {
                 await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
-                //  }
-                //  else
-                //   {
-                //copy folder
-                //      await CopyFolder(item.Id, destFolderId);
-                //  }
             }
         }
 
@@ -1143,10 +1144,7 @@ namespace Avalia.Urdal.API.Services
             string dskFilePath = System.IO.Path.Combine(downloadPath, item.Name);
             using (System.IO.FileStream Local_stream = System.IO.File.Open(dskFilePath, System.IO.FileMode.Create, System.IO.FileAccess.ReadWrite))
             {
-                //   var Sp_Stream = itemContent;
                 _fileData = Local_stream;
-                //open the file stream and write the file 
-                // Sp_Stream.CopyTo(Local_stream);
             }
             return _fileData;
         }

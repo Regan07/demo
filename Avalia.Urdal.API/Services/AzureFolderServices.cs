@@ -384,7 +384,7 @@ namespace Avalia.Urdal.API.Services
             return string.Empty;
         }
 
-        public async Task<Order> SyncOrderImagesFolder(Order obj)
+        public Order SyncOrderImagesFolder(Order obj)
         {
             //if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
             //{

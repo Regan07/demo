@@ -192,6 +192,14 @@ namespace Avalia.Urdal.API.Controllers
                             employees.Add(responsibleUser);
                         }
                     }
+                    if (order.ProjectLead_Id != null)
+                    {
+                        var projectLeadUser = allUsers.FirstOrDefault(x => x.Id == order.ProjectLead_Id);
+                        if (projectLeadUser != null)
+                        {
+                            employees.Add(projectLeadUser);
+                        }
+                    }
                     if (!string.IsNullOrEmpty(order.Participant))
                     {
                         var participants = JsonConvert.DeserializeObject<List<int>>(order.Participant);
@@ -235,19 +243,6 @@ namespace Avalia.Urdal.API.Controllers
             if (getAppointments)
             {
                 var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
-
-                if (filter != null)
-                {
-                    if (filter.LeadIds != null && filter.LeadIds.Any())
-                    {
-                        allAppointments = allAppointments.Where(x => x.LeadId != null && x.LeadId > 0 && filter.LeadIds.Contains(x.LeadId ?? 0));
-                    }
-
-                    if (filter.CustomerIds != null && filter.CustomerIds.Any())
-                    {
-                        allAppointments = allAppointments.Where(x => x.CustomerId != null && x.CustomerId > 0 && filter.CustomerIds.Contains(x.CustomerId ?? 0));
-                    }
-                }
 
                 if (allAppointments != null)
                 {

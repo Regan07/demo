@@ -96,9 +96,10 @@ namespace Avalia.Urdal.API.Services
                     }
                     orderOverview.Offer_Id = orderProduct.OrderId;
                     orderOverview.Entry_Id = orderProduct.Id;
+                    orderOverview.VismaBusiness_Id = orderProduct.VismaBusiness_Id;
                     orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
                     var productObj = await _productsRepository.GetById(orderProduct.ProductId ?? 0);
-                    decimal productTax = 0;
+                    // decimal productTax = 0;
                     if (productObj != null)
                     {
                         orderOverview.Product_Id = productObj.Id;

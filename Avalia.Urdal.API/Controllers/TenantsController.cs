@@ -171,6 +171,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [AllowAnonymous]
         [Route("execute_migrations")]
         public async Task<ActionResult<bool>> ExecuteAllMigrations([FromServices] ITenantServices tenantServices)
         {

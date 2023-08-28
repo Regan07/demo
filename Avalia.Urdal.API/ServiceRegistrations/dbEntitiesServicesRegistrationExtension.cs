@@ -801,6 +801,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<CustomerHistory>, DBRepository<CustomerHistory>>();
             services.AddScoped<IPDOData<CustomerHistory>, PDOData<CustomerHistory>>();
+
+            services.AddScoped<IDBRepository<DashboardChart>, DBRepository<DashboardChart>>();
+            services.AddScoped<IPDOData<DashboardChart>, PDOData<DashboardChart>>();
         }
     }
 }
