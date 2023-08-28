@@ -482,48 +482,56 @@ namespace Avalia.Urdal.API.Services
                         var discountsList = earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.DISCOUNT);
                         foreach (var discountItem in discountsList)
                         {
-                            if (discountItem.PercentageValue != discountAndEarning.Discount)
+                            if(!string.IsNullOrEmpty(discountItem.GroupIds))
                             {
-                                var listOfGroupIds = JsonConvert.DeserializeObject<List<int>>(discountItem.GroupIds);
-                                var isGroupIdExists = false;
-                                if (moduleType == Constants.PRODUCT)
+                                if (discountItem.PercentageValue != discountAndEarning.Discount)
                                 {
-                                    isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Group_Id);
+                                    var listOfGroupIds = JsonConvert.DeserializeObject<List<int>>(discountItem.GroupIds);
+                                    var isGroupIdExists = false;
+                                    if (moduleType == Constants.PRODUCT)
+                                    {
+                                        isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Group_Id);
+                                    }
+                                    else if (moduleType == Constants.HOUR)
+                                    {
+                                        isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Worktype_Id);
+                                    }
+                                    if (isGroupIdExists)
+                                    {
+                                        discountItem.PercentageValue = discountAndEarning.Discount;
+                                    }
+                                    listToUpdate.Add(discountItem);
                                 }
-                                else if (moduleType == Constants.HOUR)
-                                {
-                                    isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Worktype_Id);
-                                }
-                                if (isGroupIdExists)
-                                {
-                                    discountItem.PercentageValue = discountAndEarning.Discount;
-                                }
-                                listToUpdate.Add(discountItem);
                             }
+                            
                         }
 
 
                         var earningsList= earningAndDiscountByCustomerType.Where(x => x.EarningOrDiscountType == Constants.EARNING);
                         foreach (var earningItem in earningsList)
                         {
-                            if(earningItem.PercentageValue != discountAndEarning.Earning_Percentage)
+                            if(!string.IsNullOrEmpty(earningItem.GroupIds))
                             {
-                                var listOfGroupIds = JsonConvert.DeserializeObject<List<int>>(earningItem.GroupIds);
-                                var isGroupIdExists = false;
-                                if (moduleType == Constants.PRODUCT)
+                                if (earningItem.PercentageValue != discountAndEarning.Earning_Percentage)
                                 {
-                                    isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Group_Id);
+                                    var listOfGroupIds = JsonConvert.DeserializeObject<List<int>>(earningItem.GroupIds);
+                                    var isGroupIdExists = false;
+                                    if (moduleType == Constants.PRODUCT)
+                                    {
+                                        isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Group_Id);
+                                    }
+                                    else if (moduleType == Constants.HOUR)
+                                    {
+                                        isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Worktype_Id);
+                                    }
+                                    if (isGroupIdExists)
+                                    {
+                                        earningItem.PercentageValue = discountAndEarning.Earning_Percentage;
+                                    }
+                                    listToUpdate.Add(earningItem);
                                 }
-                                else if (moduleType == Constants.HOUR)
-                                {
-                                    isGroupIdExists = listOfGroupIds.Contains(discountAndEarning.Worktype_Id);
-                                }
-                                if (isGroupIdExists)
-                                {
-                                    earningItem.PercentageValue = discountAndEarning.Earning_Percentage;
-                                }
-                                listToUpdate.Add(earningItem);
                             }
+                            
                         }
                     }
                 }
