@@ -55,6 +55,7 @@ BEGIN
 		Results.Order_Id,
 		Results.Offer_Id,
 		Results.Equipment_Id,
+		Results.Inspection_Id,
 		Results.Category_Id,
 		Results.Period_Id,
 		Results.Assigned_To,

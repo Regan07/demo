@@ -578,7 +578,91 @@ namespace Avalia.Urdal.API.Services
                 case (int)ModuleIdConstants.EQUIPMENT: //Equipment
                     {
                         var obj = await _equipmentRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        if (obj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+
+                            // responsible
+                            string responsibleName = string.Empty;
+                            if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
+                            {
+                                var responsibleObj = allUsers.FirstOrDefault(x => x.Id == obj.Responsible_Id);
+                                if (responsibleObj != null)
+                                {
+                                    responsibleName = responsibleObj.Name;
+                                    if (!string.IsNullOrEmpty(responsibleObj.Initial)) responsibleName = !string.IsNullOrEmpty(responsibleName) ? $"{responsibleName} {responsibleObj.Initial}" : responsibleObj.Initial;
+                                }
+                            }
+                            moduleFieldValues["responsible_name"] = responsibleName;
+
+                            // Equipment Fabricate
+                            string fabricateName = string.Empty;
+                            if (obj.Fabricate_Id != null && obj.Fabricate_Id > 0)
+                            {
+                                var fabriicateObj = await _equipmentFabricateRepository.GetById(obj.Fabricate_Id ?? 0);
+                                if (fabriicateObj != null)
+                                {
+                                    fabricateName = fabriicateObj.Name;
+                                }
+                            }
+                            moduleFieldValues["fabricate_name"] = fabricateName;
+
+                            // Equipment Model
+                            string modelName = string.Empty;
+                            if (obj.Model_Id != null && obj.Model_Id > 0)
+                            {
+                                var modelObj = await _equipmentModelRepository.GetById(obj.Model_Id ?? 0);
+                                if (modelObj != null)
+                                {
+                                    modelName = modelObj.Name;
+                                }
+                            }
+                            moduleFieldValues["model_name"] = modelName;
+
+                            // Customer data
+                            string customerName = string.Empty;
+                            string customerPhone = string.Empty;
+                            string customerEmail = string.Empty;
+
+                            string contactName = string.Empty;
+                            string contactEmail = string.Empty;
+                            if (obj.Customer_Id > 0)
+                            {
+                                var customerObj = await _customerRepository.GetById(obj.Customer_Id ?? 0);
+                                if (customerObj != null)
+                                {
+                                    customerName = customerObj.Name;
+                                    customerPhone = $"{customerObj.Phone_Dialcode} {customerObj.Phone}";
+                                    customerEmail = customerObj.Email;
+
+                                    var customerContact = await _contactRepository.GetSingle(x => x.Customer_Id == customerObj.Id);
+                                    if (customerContact != null)
+                                    {
+                                        List<string> strings = new List<string>() { customerContact.FirstName, customerContact.LastName };
+                                        contactName = string.Join(' ', strings.Where(x => !string.IsNullOrEmpty(x)));
+                                        contactEmail = customerContact.Email;
+                                    }
+                                }
+                            }
+                            moduleFieldValues["customer_name"] = customerName;
+                            moduleFieldValues["customer_phone"] = customerPhone;
+                            moduleFieldValues["customer_email"] = customerEmail;
+                            moduleFieldValues["contact_name"] = contactName;
+                            moduleFieldValues["contact_email"] = contactEmail;
+
+                            // Building address
+                            string buildingAddress = string.Empty;
+                            if (obj.Building_Id > 0)
+                            {
+                                var buildingObj = await _buildingsRepository.GetById(obj.Building_Id ?? 0);
+                                if (buildingObj != null)
+                                {
+                                    List<string> buildingStrings = new List<string> { buildingObj.Short_Name, buildingObj.Address, buildingObj.City, buildingObj.Zip };
+                                    buildingAddress = string.Join(", ", buildingStrings.Where(x => !string.IsNullOrEmpty(x)));
+                                }
+                            }
+                            moduleFieldValues["building_address"] = buildingAddress;
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.OFFER://Offer
