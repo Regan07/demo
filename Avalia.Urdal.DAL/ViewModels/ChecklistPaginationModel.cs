@@ -71,6 +71,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? Offer_Number { get; set; }
         public int Total { get; set; }
 
+        public int Inspection_Id { get; set; }
+
         // Hse checklist props
         public int? Category_Id { get; set; }
         public int? Period_Id { get; set; }
