@@ -255,6 +255,9 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@status", checklistStatus);
             parameters.Add("@module", paginationRequest.Module);
+            
+            // Module Record Id 
+            parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
 
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
