@@ -1264,6 +1264,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasLeadModule { get; set; }
         public virtual bool EnableEInvoice { get; set; }
         public virtual string OrderPagePanels { get; set; }
+        public virtual bool? Include_ProjectLeader_Also_In_MyOrders { get; set; }
     }
 
     /// <summary>
