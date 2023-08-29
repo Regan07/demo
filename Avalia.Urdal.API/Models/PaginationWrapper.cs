@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Models
     public class ChecklistPaginationRequest : PaginationRequest
     {
         public int Module { get; set; }
+        public int Module_Record_Id { get; set; }
         public List<int> CategoryIds { get; set; }
         public List<int> PeriodIds { get; set; }
         public List<int> Created_By { get; set; }
