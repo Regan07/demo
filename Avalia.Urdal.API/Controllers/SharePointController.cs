@@ -18,10 +18,12 @@ using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
+using Treblle.Net.Core;
 using static MsgReader.Outlook.Storage;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Treblle]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
