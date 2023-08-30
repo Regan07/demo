@@ -88,38 +88,35 @@ namespace Avalia.Urdal.API.Controllers
             List<OrderPlan> result = new List<OrderPlan>();
             if (models != null && models.Count > 0)
             {
-                var allRecords = await _dBRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
+                var orderId = models.FirstOrDefault().OrderId;
+                var allRecords = await _dBRepository.GetMultiple(x => x.OrderId == orderId);
 
                 if (allRecords == null || !allRecords.Any())
                 {
                     //then this is the first time the plans are added, so check for already existing resourceplanning and delete them
-                    var resourcePlannings = await resourcesRepository.GetMultiple(x => x.OrderId == models.FirstOrDefault().OrderId);
-                    foreach (var resourcePlanning in resourcePlannings)
-                    {
-                        await resourcesRepository.Delete(resourcePlanning);
-                    }
+                    await resourcesRepository.DeleteMultiple(x => x.OrderId == orderId);
                 }
 
                 foreach (var model in models)
                 {
-                    if (model.Employees != null && model.Employees.Count > 0)
+                    if (model.Employees != null && model.Employees.Any())
                     {
                         foreach (var employee in model.Employees)
                         {
                             model.EmployeeId = employee;
-                            var existingObj = allRecords.FirstOrDefault(x => x.OrderId == model.OrderId && x.EmployeeId != null && x.EmployeeId == employee && x.DateOn.Date == model.DateOn.Date);
+                            var existingObj = allRecords.FirstOrDefault(x => x.OrderId == model.OrderId && (x.EmployeeId != null && x.EmployeeId == model.EmployeeId) && x.DateOn.Date == model.DateOn.Date);
                             if (existingObj == null)
                             {
-                                result.Add(await _dBRepository.Add(model));
+                                existingObj = await _dBRepository.Add(model);
                             }
                             else
                             {
                                 model.Id = existingObj.Id;
-                                result.Add(await _dBRepository.Update(model));
+                                existingObj = await _dBRepository.Update(model);
                             }
+                            result.Add(existingObj);
                         }
                     }
-
                 }
             }
             return result;
