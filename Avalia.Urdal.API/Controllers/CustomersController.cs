@@ -23,10 +23,12 @@ using System.IO;
 using System.Linq;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using Treblle.Net.Core;
 using static Avalia.Urdal.API.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
+    [Treblle]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]

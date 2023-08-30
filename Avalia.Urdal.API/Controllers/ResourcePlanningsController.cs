@@ -57,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IAuthServices authServices,
             [FromServices] IDBRepository<User> usersRepository,
             [FromServices] IDBRepository<Project> projectRepository,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<Lead> leadRepository,
             [FromServices] IDBRepository<Permission> permissionRepository,
@@ -70,6 +71,8 @@ namespace Avalia.Urdal.API.Controllers
 
             if (getOrders)
             {
+                var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
+
                 var allOrderTypes = await _orderTypesRepository.GetAll();
                 var allOrderStatus = await _orderStatusRepository.GetAll();
                 var validOrderTypeIdsForRC = allOrderTypes.Where(x => x.ExcludeFromResourceCalendar == false).Select(x => x.Id).ToList();
@@ -177,7 +180,7 @@ namespace Avalia.Urdal.API.Controllers
                 foreach (var order in selectedOrders)
                 {
                     List<DTO_UserSimplefiedModelWithColor> employees = new List<DTO_UserSimplefiedModelWithColor>();
-                    if (order.Responsible_Id != null)
+                    if (order.Responsible_Id != null && order.Responsible_Id > 0)
                     {
                         var responsibleUser = allUsers.FirstOrDefault(x => x.Id == order.Responsible_Id);
                         if (responsibleUser != null)
@@ -185,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                             employees.Add(responsibleUser);
                         }
                     }
-                    if (order.ProjectLead_Id != null)
+                    if ((systemConfig != null && systemConfig.Include_ProjectLeader_Also_In_MyOrders == true) && (order.ProjectLead_Id != null && order.ProjectLead_Id > 0))
                     {
                         var projectLeadUser = allUsers.FirstOrDefault(x => x.Id == order.ProjectLead_Id);
                         if (projectLeadUser != null)
@@ -205,7 +208,11 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
-                    employees = employees.Distinct().ToList();
+
+                    employees = employees
+                                        .GroupBy(x => x.Id)
+                                        .Select(group => group.First())
+                                        .ToList(); // remove duplications from list
                     if (employees.Count > 0)
                     {
                         if (order.OccurOnSpecificDays != null && (bool)order.OccurOnSpecificDays)
@@ -307,6 +314,11 @@ namespace Avalia.Urdal.API.Controllers
                                 allowedEmployees.Add(currentUserEmployee);
                             }
                         }
+
+                        allowedEmployees = allowedEmployees
+                                        .GroupBy(x => x.Id)
+                                        .Select(group => group.First())
+                                        .ToList(); // remove duplications from list
 
                         foreach (var user in allowedEmployees)
                         {

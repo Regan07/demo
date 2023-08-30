@@ -30,6 +30,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
+using Treblle.Net.Core;
 //using Quartz;
 
 namespace Avalia.Urdal.API
@@ -181,6 +182,7 @@ namespace Avalia.Urdal.API
 
             services.AddHealthChecks();
 
+            services.AddTreblle(Configuration["Treblle:ApiKey"], Configuration["Treblle:ProjectId"]);
             // services.AddHostedService<ReminderJobV1>();//only this was enabled
 
             // every 5 minutes
@@ -238,6 +240,8 @@ namespace Avalia.Urdal.API
             app.UseCors("CORS");
             app.UseAuthorization();
             app.UseAuthentication();
+
+            app.UseTreblle();
 
             // For hangfiredashboard
             app.UseHangfireDashboard("/hangfire", new DashboardOptions()
