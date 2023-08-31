@@ -1013,6 +1013,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? HourMeter { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual DateTime? LeakControl_Date { get; set; }
+        public virtual int? ApprovedBy { get; set; }
+        public virtual DateTime? ApprovedOn { get; set; }
     }
 
     /// <summary>
@@ -2088,6 +2090,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CertificationBody { get; set; }
         public virtual string Swift { get; set; }
         public virtual string OrganizationNumberPostFix { get; set; }
+        public virtual string CertificateCategory { get; set; }
+        public virtual string CertificateNumber { get; set; }
+        public virtual string Responsible { get; set; }
     }
 
     /// <summary>
