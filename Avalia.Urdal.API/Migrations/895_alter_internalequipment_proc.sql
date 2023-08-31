@@ -1,4 +1,17 @@
-﻿ALTER PROCEDURE [dbo].[P_PaginateInternalEquipments]
+﻿ALTER TABLE [CommonSetting]
+    ADD CertificateCategory varchar(255),
+        CertificateNumber varchar(255),
+        Responsible varchar(255);
+
+GO
+
+ALTER TABLE [InternalEquipment]
+    ADD ApprovedBy int,
+        ApprovedOn datetime;
+
+GO
+
+ALTER PROCEDURE [dbo].[P_PaginateInternalEquipments]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -163,14 +176,3 @@ EXEC sp_recompile P_PaginateInternalEquipments
 END
 
 GO
-
-ALTER TABLE [CommonSetting]
-    ADD CertificateCategory varchar(255),
-        CertificateNumber varchar(255),
-        Responsible varchar(255);
-
-GO
-
-ALTER TABLE [InternalEquipment]
-    ADD ApprovedBy int,
-        ApprovedOn datetime;
