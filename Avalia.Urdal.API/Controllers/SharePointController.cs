@@ -23,7 +23,7 @@ using static MsgReader.Outlook.Storage;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Treblle]
+    // [Treblle]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
@@ -412,7 +412,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<MsgFileInfo>> GetContentFromUrlFile(string sharepoint_id,
            [FromServices] ISharePointGraphServices sharePointGraphServices)
         {
-            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id);
+            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id, null, DateTime.Now.ToString("ddMMyyyyHHmmss"));
             if (System.IO.File.Exists(spFilePath))
             {
                 var result = MsgHelper.ConvertMsgToHtml(spFilePath);
