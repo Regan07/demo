@@ -966,19 +966,20 @@ namespace Avalia.Urdal.API.Services
                             productPriceHistory.RealCost = productSupplier.RealCost;
                             productPriceHistory.RealCostNOK = productSupplier.RealCostNOK;
 
-                            //calculate the CostPrice and SalePrice
-                            //  if(existingObj.CostPrice == null || existingObj.CostPrice == 0)
-                            // {
-                            var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == productSupplier.UnitId);
-                            if (unitMatrixObj != null && productSupplier.RealCostNOK != null && unitMatrixObj.Qty != null && unitMatrixObj.Qty != 0)
+                            //calculate the CostPrice and SalePrice 
+                            // Prices values will be used from Excel unless it is empty, so we don't have to calculate again if prices exists (asked by Vitali 20.10.2022)
+                            if (existingObj.CostPrice == null || existingObj.CostPrice == 0)
                             {
-                                existingObj.CostPrice = Math.Round((productSupplier.RealCostNOK ?? 0) / (unitMatrixObj.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
+                                var unitMatrixObj = allUnitMatrices.FirstOrDefault(x => x.Id == productSupplier.UnitId);
+                                if (unitMatrixObj != null && productSupplier.RealCostNOK != null && unitMatrixObj.Qty != null && unitMatrixObj.Qty != 0)
+                                {
+                                    existingObj.CostPrice = Math.Round((productSupplier.RealCostNOK ?? 0) / (unitMatrixObj.Qty ?? 0), 2, MidpointRounding.AwayFromZero);
+                                }
+                                else
+                                {
+                                    existingObj.CostPrice = productSupplier.RealCostNOK;
+                                }
                             }
-                            else
-                            {
-                                existingObj.CostPrice = productSupplier.RealCostNOK;
-                            }
-
 
                             decimal? grossMargin = existingObj.GrosMargin;
                             if (existingObj.GrosMargin == null || existingObj.GrosMargin == 0)
@@ -992,14 +993,21 @@ namespace Avalia.Urdal.API.Services
                                 }
                             }
 
-                            var salesPrice = existingObj.CostPrice;
-
-                            if (existingObj.GrosMargin != null)
+                            if (existingObj.SalesPrice == null || existingObj.SalesPrice == 0)
                             {
-                                existingObj.SalesPrice = (existingObj.CostPrice * (existingObj.GrosMargin / 100)) + (existingObj.CostPrice ?? 0);
+                                var salesPrice = existingObj.CostPrice;
+
+                                if (existingObj.GrosMargin != null)
+                                {
+                                    existingObj.SalesPrice = (existingObj.CostPrice * (existingObj.GrosMargin / 100)) + (existingObj.CostPrice ?? 0);
+                                }
+                                else existingObj.SalesPrice = salesPrice;
                             }
-                            else existingObj.SalesPrice = salesPrice;
-                            existingObj.SalesPriceIncVat = existingObj.SalesPrice * (existingObj.VATId + 100) / 100;
+
+                            if (existingObj.SalesPriceIncVat == null || existingObj.SalesPriceIncVat == 0)
+                            {
+                                existingObj.SalesPriceIncVat = existingObj.SalesPrice * (existingObj.VATId + 100) / 100;
+                            }
 
                             //round the values
                             if (existingObj.SalesPrice != null)

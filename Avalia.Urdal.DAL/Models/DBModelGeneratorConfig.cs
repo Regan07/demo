@@ -1013,6 +1013,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? HourMeter { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual DateTime? LeakControl_Date { get; set; }
+        public virtual int? ApprovedBy { get; set; }
+        public virtual DateTime? ApprovedOn { get; set; }
     }
 
     /// <summary>
@@ -2088,6 +2090,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CertificationBody { get; set; }
         public virtual string Swift { get; set; }
         public virtual string OrganizationNumberPostFix { get; set; }
+        public virtual string CertificateCategory { get; set; }
+        public virtual string CertificateNumber { get; set; }
+        public virtual string Responsible { get; set; }
     }
 
     /// <summary>
@@ -3266,6 +3271,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
     }
+    /// <summary>
+    /// A class which represents the InternalEquipmentCategory table.
+    /// </summary>
+    [Table("InternalEquipmentCategory", Schema = "dbo")]
+    public partial class InternalEquipmentCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
 
     /// <summary>
     /// A class which represents the DocumentReport table.
@@ -3654,6 +3672,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentFabricate table.
+    /// </summary>
+    [Table("InternalEquipmentFabricate", Schema = "dbo")]
+    public partial class InternalEquipmentFabricate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the VismaLakksApiConfiguration table.
     /// </summary>
     [Table("VismaLakksApiConfiguration", Schema = "dbo")]
@@ -3787,6 +3820,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentModel table.
+    /// </summary>
+    [Table("InternalEquipmentModel", Schema = "dbo")]
+    public partial class InternalEquipmentModel
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual int? InternalFabricateId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the DiscountGroup table.
     /// </summary>
     [Table("DiscountGroup", Schema = "dbo")]
@@ -3830,6 +3879,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
         public virtual int? CategoryId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InternalEquipmentType table.
+    /// </summary>
+    [Table("InternalEquipmentType", Schema = "dbo")]
+    public partial class InternalEquipmentType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual int? InternalCategoryId { get; set; }
     }
 
     /// <summary>
