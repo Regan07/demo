@@ -3266,6 +3266,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
     }
+    /// <summary>
+    /// A class which represents the InternalEquipmentCategory table.
+    /// </summary>
+    [Table("InternalEquipmentCategory", Schema = "dbo")]
+    public partial class InternalEquipmentCategory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+    }
 
     /// <summary>
     /// A class which represents the DocumentReport table.
@@ -3654,6 +3667,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentFabricate table.
+    /// </summary>
+    [Table("InternalEquipmentFabricate", Schema = "dbo")]
+    public partial class InternalEquipmentFabricate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the VismaLakksApiConfiguration table.
     /// </summary>
     [Table("VismaLakksApiConfiguration", Schema = "dbo")]
@@ -3787,6 +3815,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentModel table.
+    /// </summary>
+    [Table("InternalEquipmentModel", Schema = "dbo")]
+    public partial class InternalEquipmentModel
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual int? InternalFabricateId { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the DiscountGroup table.
     /// </summary>
     [Table("DiscountGroup", Schema = "dbo")]
@@ -3830,6 +3874,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsDefault { get; set; }
         public virtual int? Position { get; set; }
         public virtual int? CategoryId { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the InternalEquipmentType table.
+    /// </summary>
+    [Table("InternalEquipmentType", Schema = "dbo")]
+    public partial class InternalEquipmentType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual int? Position { get; set; }
+        public virtual int? InternalCategoryId { get; set; }
     }
 
     /// <summary>
