@@ -688,7 +688,8 @@ namespace Avalia.Urdal.API.Services
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj);
+                var settings = await getSharepointSetting();
+                string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj, settings.CustomerFolderProperty);
                 var moduleFolderId = await getCustomerBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
                 if (sPFolder != null)

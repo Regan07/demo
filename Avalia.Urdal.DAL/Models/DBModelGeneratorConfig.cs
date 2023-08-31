@@ -81,6 +81,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ContainerName { get; set; }
         public virtual string Properties { get; set; }
         public virtual string RootFolderNames { get; set; }
+        public virtual string CustomerFolderProperty { get; set; }
     }
 
     /// <summary>
@@ -440,6 +441,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? EnablePropertyUpdateOnDoc { get; set; }
         public virtual string Production_Base_Folder_Id { get; set; }
         public virtual string HSEProcess_Base_Folder_Id { get; set; }
+        public virtual string CustomerFolderProperty { get; set; }
     }
 
     /// <summary>
