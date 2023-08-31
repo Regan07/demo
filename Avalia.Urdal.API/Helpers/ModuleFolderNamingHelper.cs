@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.Models;
+﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -33,10 +34,20 @@ namespace Avalia.Urdal.API.Helpers
             return offerNumber;
         }
 
-        public static string GetCustomerFolderName(Customer obj)
+        public static string GetCustomerFolderName(Customer obj, string type)
         {
             string name = string.Empty;
-            if (obj.Name != null)
+            if (type == Constants.CUSTOMER_CREATION_BY_NUMBER_NAME)
+            {
+                if (obj.Custom_Number != null)
+                {
+                    name = obj.Custom_Number.ToString();
+                }
+                if (!string.IsNullOrEmpty(obj.Name))
+                {
+                    name = $"{name}-{obj.Name}";
+                }
+            } else if (!string.IsNullOrEmpty(obj.Name))
             {
                 name = obj.Name;
             }

@@ -1163,3 +1163,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'setti
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'certificateNumber', N'Certificate number', N'Certificate number', N'Certificate number', N'Certificate number')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sharepointSettings' AND [Key] = 'customerFolderProp')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'sharepointSettings', N'customerFolderProp', N'Create customer folder by', N'Create customer folder by', N'Create customer folder by', N'Create customer folder by')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sharepointSettings' AND [Key] = 'customerFolderPropName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'sharepointSettings', N'customerFolderPropName', N'Name', N'Name', N'Name', N'Name')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sharepointSettings' AND [Key] = 'customerFolderPropNumberName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'sharepointSettings', N'customerFolderPropNumberName', N'Number & name', N'Number & name', N'Number & name', N'Number & name')
+END;

@@ -364,10 +364,10 @@ namespace Avalia.Urdal.API.Services
             {
                 return obj;
             }
-            string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj);
+            var setting = await getSetting();
+            string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj, setting.CustomerFolderProperty);
             string oldName = getOldNameIfItIsDifferent(obj.AzureSharePath, name);
 
-            var setting = await getSetting();
             var sPFolder = await _azureStorageServices.FindOrCreateFolder(setting.SharePointFolderNames.CustomerFolder, name, oldName);
             obj.AzureSharePath = sPFolder.Path;
             return obj;

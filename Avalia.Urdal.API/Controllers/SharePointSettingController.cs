@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.ContentType = sharePointSetting.ContentType;
                 obj.UserListId = sharePointSetting.UserListId;
                 obj.EnablePropertyUpdateOnDoc = sharePointSetting.EnablePropertyUpdateOnDoc;
+                obj.CustomerFolderProperty = sharePointSetting.CustomerFolderProperty;
                 obj = await _dBRepository.Add(obj);
             }
             else
@@ -118,6 +119,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.ContentType = sharePointSetting.ContentType;
                 obj.UserListId = sharePointSetting.UserListId;
                 obj.EnablePropertyUpdateOnDoc = sharePointSetting.EnablePropertyUpdateOnDoc;
+                obj.CustomerFolderProperty = sharePointSetting.CustomerFolderProperty;
                 await _dBRepository.Update(obj);
             }
             return obj;

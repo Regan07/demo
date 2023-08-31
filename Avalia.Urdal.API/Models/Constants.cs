@@ -134,6 +134,9 @@ namespace Avalia.Urdal.API.Models
         public const int CUSTOMER_TYPE_PRIVATE = 1;
         public const int CUSTOMER_TYPE_BUSINESS = 2;
 
+        public const string CUSTOMER_CREATION_BY_NAME = "name";
+        public const string CUSTOMER_CREATION_BY_NUMBER_NAME = "number_name";
+
         // customer sale type
         public const string CUSTOMER_CREDIT_SALE_TYPE = "credit_sale";
         public const string CUSTOMER_CASH_SALE_TYPE = "cash_sale";
