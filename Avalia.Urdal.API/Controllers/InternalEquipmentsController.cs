@@ -29,16 +29,19 @@ namespace Avalia.Urdal.API.Controllers
     public class InternalEquipmentsController : ControllerBase
     {
         private readonly IDBRepository<InternalEquipment> _dBRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingsRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
         public InternalEquipmentsController(IDBRepository<InternalEquipment> dBRepository,
             IDBProcedureRepository dBProcedureRepository,
+            IDBRepository<CommonSetting> commonSettingsRepository,
             IAuthServices authServices)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
             _dBProcedureRepository = dBProcedureRepository;
             _dBRepository = dBRepository;
+            _commonSettingsRepository = commonSettingsRepository;
         }
 
         [HttpGet]
@@ -74,7 +77,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<PaginationResponse< InternalEquipmentPaginationModel>>> PaginateAndFilter(
+        public async Task<ActionResult<PaginationResponse<InternalEquipmentPaginationModel>>> PaginateAndFilter(
             InternalEquipmentPaginationRequest paginationRequest)
         {
 
@@ -252,19 +255,42 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("approve")]
+        public async Task<ActionResult<bool>> ApproveEquipments([FromBody] List<int> equipmentIds)
+        {
+            if (equipmentIds != null)
+            {
+                var objs = await _dBRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
+                foreach (var obj in objs)
+                {
+                    obj.ApprovedBy = _authServices.GetUserId();
+                    obj.ApprovedOn = DateTime.Now;
+                    await _dBRepository.Update(obj);
+                }
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
 
         [HttpPost]
         [Route("export")]
         public async Task<string> ExportXlsx(InternalEquipmentPaginationRequest paginationRequest)
         {
             var intenalEquipments = await PaginateInternalEquipments(paginationRequest);
-            var filePath = ConstructXlsx(intenalEquipments.items);
+            var filePath = await ConstructXlsx(intenalEquipments.items);
             return Path.GetFileName(filePath);
         }
 
 
-        private string ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
+        private async Task<string> ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
         {
+            var commonSettings = await _commonSettingsRepository.GetSingle(x => x.Id > 0);
+            if (commonSettings == null) commonSettings = new CommonSetting();
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + "Internal_Equipments_Report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             FileInfo file = new FileInfo(filePath);
@@ -273,17 +299,43 @@ namespace Avalia.Urdal.API.Controllers
             {
                 // add a new worksheet to the empty workbook
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("ProductSuppliersPrices");
-                int row = 0;
-                //Headers
+                int row = 1;
+                worksheet.Cells[$"A{row}"].Value = "Company";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = commonSettings.PartyName;
+                worksheet.Cells[$"C{row}"].Value = "Certificate category";
+                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"D{row}"].Value = commonSettings.CertificateCategory;
+                worksheet.Cells[$"E{row}"].Value = "Certificatenr";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = commonSettings.CertificateNumber;
                 row++;
+
+                worksheet.Cells[$"A{row}"].Value = "Companynr";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"B{row}"].Value = commonSettings.OrganizationNumber;
+                worksheet.Cells[$"E{row}"].Value = "Responsible";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"F{row}"].Value = commonSettings.Responsible;
+
+                row++;
+                worksheet.Cells[$"A{row}"].Value = "Company address";
+                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"A{row}"].AutoFitColumns();
+                worksheet.Cells[$"B{row}"].Value = commonSettings.Post_Address;
+
+                //Headers
+                row += 4;
                 worksheet.Cells[$"A{row}"].Value = "Serial Number";
                 worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"B{row}"].Value = "Equipment Name";
                 worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
                 worksheet.Cells[$"C{row}"].Value = "Equipment Type";
                 worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = "Last Inspected";
+                worksheet.Cells[$"D{row}"].Value = "Approved";
                 worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"E{row}"].Value = "Approved by";
+                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
 
 
                 if (internalEquipments.Count() > 0)
@@ -303,9 +355,13 @@ namespace Avalia.Urdal.API.Controllers
                             worksheet.Cells[$"C{row}"].Value = internalEquipment.Type_Name;
                         }
 
-                        if (internalEquipment.LastService != null)
+                        if (internalEquipment.ApprovedOn != null)
                         {
-                            worksheet.Cells[$"D{row}"].Value = internalEquipment.LastService.Value.ToString("dd.MM.yyyy");
+                            worksheet.Cells[$"D{row}"].Value = internalEquipment.ApprovedOn.Value.ToString("dd.MM.yyyy");
+                        }
+                        if (!string.IsNullOrEmpty(internalEquipment.ApprovedByName))
+                        {
+                            worksheet.Cells[$"E{row}"].Value = internalEquipment.ApprovedByName;
                         }
                     }
                 }
