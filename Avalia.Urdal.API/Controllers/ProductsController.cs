@@ -29,7 +29,7 @@ using Treblle.Net.Core;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Treblle]
+    //[Treblle]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [Route("api/[controller]")]

@@ -28,7 +28,7 @@ using static Avalia.Urdal.API.Models.ShopboxWrapper;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Treblle]
+    //[Treblle]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]

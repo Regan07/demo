@@ -182,7 +182,7 @@ namespace Avalia.Urdal.API
 
             services.AddHealthChecks();
 
-            services.AddTreblle(Configuration["Treblle:ApiKey"], Configuration["Treblle:ProjectId"]);
+           // services.AddTreblle(Configuration["Treblle:ApiKey"], Configuration["Treblle:ProjectId"]);
             // services.AddHostedService<ReminderJobV1>();//only this was enabled
 
             // every 5 minutes
@@ -241,7 +241,7 @@ namespace Avalia.Urdal.API
             app.UseAuthorization();
             app.UseAuthentication();
 
-            app.UseTreblle();
+          //  app.UseTreblle();
 
             // For hangfiredashboard
             app.UseHangfireDashboard("/hangfire", new DashboardOptions()
