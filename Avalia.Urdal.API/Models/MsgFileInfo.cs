@@ -15,6 +15,11 @@ namespace Avalia.Urdal.API.Models
         public List<string> To { get; set; }
         public List<string> Cc { get; set; }
         public List<string> Bcc { get; set; }
-        public List<object> Attachments { get; set; }
+        public List<string> Attachments { get; set; }
+    }
+
+    public class MsgFileAttachments 
+    {
+        public string FileName { get; set; }
     }
 }
