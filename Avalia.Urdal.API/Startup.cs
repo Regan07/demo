@@ -183,6 +183,7 @@ namespace Avalia.Urdal.API
             services.AddHealthChecks();
 
             services.AddTreblle(Configuration["Treblle:ApiKey"], Configuration["Treblle:ProjectId"]);
+
             // services.AddHostedService<ReminderJobV1>();//only this was enabled
 
             // every 5 minutes
