@@ -145,7 +145,7 @@ namespace Avalia.Urdal.API.Controllers
                     completedInspections = completedInspections.OrderByDescending(x => x.Date);
                     if (completedInspections != null && completedInspections.Count() > 0)
                     {
-                        var lastCompletedInspection = completedInspections.First();
+                        var lastCompletedInspection = completedInspections.FirstOrDefault();
                         Last_Visit = lastCompletedInspection.Date;
                         model.EquipmentInspectionStatus = lastCompletedInspection.Status;
                     }
