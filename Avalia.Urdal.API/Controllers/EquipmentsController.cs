@@ -160,7 +160,7 @@ namespace Avalia.Urdal.API.Controllers
                                 if (equipmentInspection.NextInspection != null)
                                 {
                                     nextInspectionDates.Add(equipmentInspection.NextInspection);
-                                } else
+                                } else if (equipmentInspection.Date != null)
                                 {
                                     nextInspectionDates.Add(equipmentInspection.Date.Value.AddMonths(obj.ServiceInterval ?? 0));
                                 }
@@ -1410,6 +1410,14 @@ namespace Avalia.Urdal.API.Controllers
                 ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
             }
             parameters.Add("@ids", ids);
+
+            // InspectionStatuses filter
+            var InspectionStatuses = string.Empty;
+            if (paginationRequest.InspectionStatuses != null && paginationRequest.InspectionStatuses.Count > 0)
+            {
+                InspectionStatuses = JsonConvert.SerializeObject(paginationRequest.InspectionStatuses);
+            }
+            parameters.Add("@inspectionStatuses", InspectionStatuses);
             return parameters;
         }
 

@@ -130,6 +130,7 @@ namespace Avalia.Urdal.API.Models
         public string DistrictSearchTerm { get; set; }
         public bool AvailableForRental { get; set; }
         public List<int> Ids { get; set; }
+        public List<string> InspectionStatuses { get; set; }
     }
     public class ToDoPaginationRequest : PaginationRequest
     {
