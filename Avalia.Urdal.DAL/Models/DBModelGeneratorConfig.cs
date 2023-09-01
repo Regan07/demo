@@ -5581,5 +5581,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int SortOrder { get; set; }
         public virtual bool IsEnabled { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the Lead table.
+    /// </summary>
+    [Table("CommonBackgroundJob", Schema = "dbo")]
+    public partial class CommonBackgroundJob
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int Status { get; set; }
+        public virtual bool IsSeen { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime? CompletedOn { get; set; }
+        public virtual int? CompletedBy { get; set; }
+    }
 }
 
