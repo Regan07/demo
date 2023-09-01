@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 namespace Avalia.Urdal.API.SignalR
 {
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public class DigitoolHub : Hub<IDigitoolHub>
+    public class DigitoolHub : Hub
     {
         public static List<SignalRConnection> connections = new List<SignalRConnection>();
 
@@ -22,7 +22,7 @@ namespace Avalia.Urdal.API.SignalR
             {
                 foreach (var connection in connectionsList)
                 {
-                    await Clients.Client(connection.ConnectionId).ReceiveTaskAssignedNotification("");
+                    await Clients.Client(connection.ConnectionId).SendAsync("ReceiveTaskAssignedNotification", "");
                 }
             }
         }
