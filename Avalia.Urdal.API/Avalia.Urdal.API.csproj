@@ -3,7 +3,6 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
 	<EnableUnsafeBinaryFormatterSerialization>true</EnableUnsafeBinaryFormatterSerialization>
-	<EnablePreviewFeatures>True</EnablePreviewFeatures>
   </PropertyGroup>
 
   <ItemGroup>
@@ -51,10 +50,6 @@
     <PackageReference Include="TimeZoneConverter" Version="6.1.0" />
   </ItemGroup>
   
-  <ItemGroup>
-	<RuntimeHostConfigurationOption Include="System.Net.SocketsHttpHandler.Http3Support" Value="true" />
-  </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\Avalia.Urdal.DAL\Avalia.Urdal.DAL.csproj" />
     <ProjectReference Include="..\Avalia.Urdal.DTO\Avalia.Urdal.DTO.csproj" />

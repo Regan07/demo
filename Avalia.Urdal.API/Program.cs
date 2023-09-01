@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using System.ComponentModel.Design;
 using System.Net;
-using Microsoft.AspNetCore.Server.Kestrel.Https;
 
 namespace Avalia.Urdal.API
 {
