@@ -111,7 +111,7 @@ namespace Avalia.Urdal.API.Services
                 var userObj = await _usersRepository.GetById(userId);
                 if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                 {
-                    await Task.Run(() => constructExportFileAndSendInMail(products.ToList(), userObj.Email));
+                    Hangfire.BackgroundJob.Enqueue(() => constructExportFileAndSendInMail(products.ToList(), userObj.Email));
                 }
                 else
                 {

@@ -19,7 +19,6 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Avalia.Urdal.DTO.Projections;
-using Treblle.Net.Core;
 
 namespace Avalia.Urdal.API.Controllers
 {
