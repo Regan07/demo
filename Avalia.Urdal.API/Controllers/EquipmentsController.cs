@@ -187,6 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             model.EquipmentInspectionStatus = nextComingInspection.NextInspection < DateTime.Today ? Constants.INSPECTION_STATUS_OVERDUE : nextComingInspection.Status;
                         }
+                        if (string.IsNullOrEmpty(model.EquipmentInspectionStatus)) model.EquipmentInspectionStatus = nextComingInspection.Status;
                     }
 
                 }
