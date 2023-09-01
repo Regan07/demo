@@ -128,6 +128,7 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
                 var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
                 DateTime? Last_Visit = null;
@@ -144,12 +145,15 @@ namespace Avalia.Urdal.API.Controllers
                     completedInspections = completedInspections.OrderByDescending(x => x.Date);
                     if (completedInspections != null && completedInspections.Count() > 0)
                     {
-                        Last_Visit = completedInspections.First().Date;
+                        var lastCompletedInspection = completedInspections.First();
+                        Last_Visit = lastCompletedInspection.Date;
+                        model.EquipmentInspectionStatus = lastCompletedInspection.Status;
                     }
 
                     // Next visit
                     // List<string> onGoingStatuses = new List<string>() { Constants.INSPECTION_STATUS_NOT_CONTROLLED, Constants.INSPECTION_STATUS_OVERDUE };
-                    List<DateTime?> nextInspectionDates = new List<DateTime?>();
+                    // List<DateTime?> nextInspectionDates = new List<DateTime?>();
+                    var nextComingInspections = new List<Inspection>();
                     var equipmentInspections = await inspectionRepository.GetMultiple(x => x.EquipmentId != null && x.EquipmentId == id);
                     if (equipmentInspections != null && equipmentInspections.Count() > 0)
                     {
@@ -159,21 +163,30 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 if (equipmentInspection.NextInspection != null)
                                 {
-                                    nextInspectionDates.Add(equipmentInspection.NextInspection);
+                                    // nextInspectionDates.Add(equipmentInspection.NextInspection);
+                                    nextComingInspections.Add(equipmentInspection);
                                 } else if (equipmentInspection.Date != null)
                                 {
-                                    nextInspectionDates.Add(equipmentInspection.Date.Value.AddMonths(obj.ServiceInterval ?? 0));
+                                    // nextInspectionDates.Add(equipmentInspection.Date.Value.AddMonths(obj.ServiceInterval ?? 0));
+                                    equipmentInspection.NextInspection = equipmentInspection.Date.Value.AddMonths(obj.ServiceInterval ?? 0);
+                                    nextComingInspections.Add(equipmentInspection);
                                 }
                             } else
                             {
-                                nextInspectionDates.Add(equipmentInspection.Date);
+                                // nextInspectionDates.Add(equipmentInspection.Date);
+                                equipmentInspection.NextInspection = equipmentInspection.Date;
+                                nextComingInspections.Add(equipmentInspection);
                             }
                         }
                     }
-                    if (nextInspectionDates != null && nextInspectionDates.Count() > 0)
+                    if (nextComingInspections != null && nextComingInspections.Count() > 0)
                     {
-                        nextInspectionDates = nextInspectionDates.OrderBy(d => d).ToList();
-                        Next_Visit = nextInspectionDates.First();
+                        var nextComingInspection = nextComingInspections.OrderBy(x => x.NextInspection).ToList().First();
+                        Next_Visit = nextComingInspection.NextInspection;
+                        if (nextComingInspection.NextInspection != null && nextComingInspection.NextInspection <= DateTime.Today)
+                        {
+                            model.EquipmentInspectionStatus = nextComingInspection.NextInspection < DateTime.Today ? Constants.INSPECTION_STATUS_OVERDUE : nextComingInspection.Status;
+                        }
                     }
 
                 }
@@ -216,7 +229,6 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
                 model = _mapper.Map<EquipmentViewWithBuilding>(obj);
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;

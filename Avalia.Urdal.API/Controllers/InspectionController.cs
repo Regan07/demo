@@ -186,6 +186,24 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut("update_by_property/{id}")]
+        public async Task<ActionResult<Inspection>> UpdatebyProperty(int id, Dictionary<string, object> parameters)
+        {
+            var existingObj = await _dbRepository.GetById(id);
+            if (parameters != null)
+            {
+                var userId = _authServices.GetUserId();
+                parameters.Add("ModifiedBy", userId);
+                parameters.Add("ModifiedAt", DateTime.Now);
+
+                return await _dbRepository.Update(existingObj, parameters);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id)
         {

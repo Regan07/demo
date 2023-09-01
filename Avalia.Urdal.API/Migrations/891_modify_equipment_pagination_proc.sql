@@ -424,9 +424,34 @@ BEGIN
         --(@districtSearchTerm = ''  OR [CustomerAddress].Address1 LIKE '%'+@districtSearchTerm+'%')
         ) As Customer_District_Address,
     -- Last Visit
-    Equipment.CalculatedLastVisitDate AS Last_Visit, /* last visit (last completed visit) - will get updated from Trigger */
+    Case 
+		When sysConfig.InspectionBy = 'inspection_by_order'
+			Then 
+				Equipment.CalculatedLastVisitDate /* last visit (last completed visit) - will get updated from Trigger */
+		When sysConfig.InspectionBy = 'default_inspection'
+		Then 
+		(Select TOP(1) [Inspection].[Date] FROM [Inspection] 
+            WHERE
+                ([Inspection].Status = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].Status = 'repaired_approved')
+                AND [Inspection].EquipmentId = Equipment.Id
+                        Order By [Inspection].[Date] DESC) /* implement trigger as we did for order */
+		Else (Null)
+	END AS Last_Visit,
     -- Next Visit
-    Equipment.CalculatedNextVisitDate AS Next_Visit, /* next visit (first ongoing visit) -  will get updated from Trigger */
+    Case 
+		When sysConfig.InspectionBy = 'inspection_by_order'
+			Then
+				Equipment.CalculatedNextVisitDate /* next visit (first ongoing visit) -  will get updated from Trigger */
+		When sysConfig.InspectionBy = 'default_inspection'
+		Then 
+		(Select TOP(1) IIF([Inspection].[Status] = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].[Status] = 'repaired_approved',
+		IIF([Inspection].NextInspection IS NOT NULL, [Inspection].NextInspection, DATEADD(MONTH, IIF(Equipment.ServiceInterval IS NULL, 0, Equipment.ServiceInterval), [Inspection].[Date]))
+		, [Inspection].[Date])
+			AS NextInspectionDate FROM [Inspection] 
+            WHERE [Inspection].EquipmentId = Equipment.Id
+                        Order By NextInspectionDate ASC) /* implement trigger as we did for order */
+		Else (Null)
+	End AS Next_Visit,
     Inspection.Status As EquipmentInspectionStatus
 
  
