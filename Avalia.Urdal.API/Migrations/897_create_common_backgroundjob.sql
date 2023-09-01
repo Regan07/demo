@@ -1,5 +1,6 @@
 ﻿CREATE TABLE [dbo].[CommonBackgroundJob](
 	[Id] [int] IDENTITY(1,1) NOT NULL,
+	[ModuleId] int NOT NULL,
 	[Description] varchar(MAX) NULL,
 	[Status] int NULL,
 	[IsSeen] [bit] NOT NULL,
