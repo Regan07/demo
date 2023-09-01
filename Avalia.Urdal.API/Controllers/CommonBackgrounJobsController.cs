@@ -31,7 +31,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<CommonBackgroundJob>> GetAvailableJob(int module_id)
         {
             var userId = _authServices.GetUserId();
-            var backGroundJob = await _commonBackgroundJobsRepository.GetSingle(x => x.CreatedBy == userId && x.IsSeen == false);
+            var backGroundJob = await _commonBackgroundJobsRepository.GetSingle(x => x.ModuleId == module_id && x.CreatedBy == userId && x.IsSeen == false);
             return backGroundJob;
         }
 

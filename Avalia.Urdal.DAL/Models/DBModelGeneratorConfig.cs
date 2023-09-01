@@ -5591,6 +5591,7 @@ namespace Avalia.Urdal.DAL.Models
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public virtual int Id { get; set; }
+        public virtual int ModuleId { get; set; }
         public virtual string Description { get; set; }
         public virtual int Status { get; set; }
         public virtual bool IsSeen { get; set; }
