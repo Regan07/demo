@@ -140,9 +140,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IProductionProcedureRepository, ProductionProcedureRepository>();
             services.AddScoped<ICalendarServices, CalendarServices>();
 
-            services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<ILeadService, LeadService>();
             services.AddScoped<IVismaLakksServices, VismaLakksServices>();
+
+            //Hangfire services
+            services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
+            services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
         }
     }
 }
