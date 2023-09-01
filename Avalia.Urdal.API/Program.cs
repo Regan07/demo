@@ -11,17 +11,7 @@ namespace Avalia.Urdal.API
     {
         public static void Main(string[] args)
         {
-            CreateWebHostBuilder(args).ConfigureKestrel(
-                    (context, options) => {
-                        options.Listen(IPAddress.Any, 44315, listenOptions =>
-                        {
-                            // Use HTTP/3
-                            listenOptions.Protocols = HttpProtocols.Http2;
-                            listenOptions.UseHttps();
-                        });
-                    }
-                ).Build()
-                .Run();
+            CreateWebHostBuilder(args).Build().Run();
         }
 
         public static IWebHostBuilder CreateWebHostBuilder(string[] args) =>
