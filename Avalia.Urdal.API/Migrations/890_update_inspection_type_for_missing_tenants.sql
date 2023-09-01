@@ -1,0 +1,1 @@
+﻿Update SystemConfiguration Set InspectionBy = 'inspection_by_order' where InspectionBy is NULL
