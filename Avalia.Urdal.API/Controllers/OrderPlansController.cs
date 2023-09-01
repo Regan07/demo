@@ -82,6 +82,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulk_save")]
         public async Task<ActionResult<List<OrderPlan>>> BulkSave(
+            [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<ResourcePlanning> resourcesRepository,
             [FromBody] List<OrderPlanSaveModel> models)
         {
@@ -116,11 +117,21 @@ namespace Avalia.Urdal.API.Controllers
                             }
                             result.Add(existingObj);
                         }
+
+                    }
+                }
+
+                if (result.Any())
+                {
+                    var orderObj = await orderRepository.GetById(orderId);
+                    if (orderObj != null)
+                    {
+                        orderObj.OccurOnSpecificDays = true;
+                        orderObj = await orderRepository.Update(orderObj);
                     }
                 }
             }
             return result;
-
         }
 
         [HttpDelete("{id}")]

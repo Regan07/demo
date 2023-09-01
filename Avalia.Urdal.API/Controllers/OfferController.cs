@@ -299,7 +299,12 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
-            obj.Number = await getNumber();
+            
+            if (obj.Number == null || obj.Number == 0)
+            {
+                obj.Number = await getNumber();
+            }
+
 
             if (obj.Customer_Id != null && obj.Customer_Id > 0)
             {

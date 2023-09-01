@@ -46,6 +46,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? PaymentMethod { get; set; }
     }
 
+    public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethodAndInvoiceRef : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethod
+    {
+        public virtual string InvoiceReference { get; set; }
+    }
+
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId
     {
         public virtual DateTime? StartDate { get; set; }

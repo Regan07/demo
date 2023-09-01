@@ -1639,3 +1639,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bgJob
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'bgJob', N'expenseReportShare', N'Expense report share', N'Expense report share', N'Expense report share', N'Expense report share')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'schedule')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'schedule', N'Schedule', N'Schedule', N'Schedule', N'Schedule')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'tickets' AND [Key] = 'cc')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'tickets', N'cc', N'Cc', N'Cc', N'Cc', N'Cc')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'tickets' AND [Key] = 'bcc')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'tickets', N'bcc', N'Bcc', N'Bcc', N'Bcc', N'Bcc')
+END;

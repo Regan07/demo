@@ -33,7 +33,6 @@ using Treblle.Net.Core;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Treblle]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
@@ -652,7 +651,12 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
-            obj.Number = await getNumber();
+
+            if (obj.Number == null || obj.Number == 0)
+            {
+                obj.Number = await getNumber();
+            }
+
 
             if (obj.CustomerId > 0)
             {

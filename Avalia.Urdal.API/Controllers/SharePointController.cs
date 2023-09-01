@@ -19,10 +19,10 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Avalia.Urdal.API.Services;
 using Treblle.Net.Core;
+using static MsgReader.Outlook.Storage;
 
 namespace Avalia.Urdal.API.Controllers
 {
-    [Treblle]
     [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
@@ -403,6 +403,30 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 throw new Exception("Unable to download the .url file.");
+            }
+        }
+
+        [HttpPost]
+        [Route("parse_msg_file/{sharepoint_id}")]
+        public async Task<ActionResult<MsgFileInfo>> GetContentFromUrlFile(string sharepoint_id,
+           [FromServices] ISharePointGraphServices sharePointGraphServices)
+        {
+            var spFilePath = await sharePointGraphServices.DownloadFile(sharepoint_id, null, DateTime.Now.ToString("ddMMyyyyHHmmss"));
+            if (System.IO.File.Exists(spFilePath))
+            {
+                var result = MsgHelper.ConvertMsgToHtml(spFilePath);
+
+                if (result == null)
+                {
+                    throw new Exception("Unable to read from .msg file.");
+                }
+
+                return result;
+
+            }
+            else
+            {
+                throw new Exception("Unable to download the .msg file.");
             }
         }
 

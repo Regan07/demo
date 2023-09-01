@@ -250,7 +250,7 @@ namespace Avalia.Urdal.API.Services
         public async Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync()
         {
             var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-            var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethod>();
+            var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethodAndInvoiceRef>();
             var allFabricates = await _equipmentFabricateRepository.GetAll();
             var rentalTypes = await _rentalTypeRepository.GetAll();
             var allRentalTypesOneTime = rentalTypes.ToList().Where(x => x.IsRecurring == null || !(bool)x.IsRecurring).OrderBy(x => x.Name).ToList();
@@ -314,6 +314,7 @@ namespace Avalia.Urdal.API.Services
                                     equipment.OrderStatus = orderObj.Status;
                                     equipment.OrderCustomerEmail = orderObj.CustomerEmail;
                                     equipment.OrderPaymentMethod = orderObj.PaymentMethod;
+                                    equipment.InvoiceReference = orderObj.InvoiceReference;
                                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
                                     if (customerObj != null)
                                     {

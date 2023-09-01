@@ -791,6 +791,18 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<DashboardChart>, DBRepository<DashboardChart>>();
             services.AddScoped<IPDOData<DashboardChart>, PDOData<DashboardChart>>();
+
+            services.AddScoped<IDBRepository<InternalEquipmentCategory>, DBRepository<InternalEquipmentCategory>>();
+            services.AddScoped<IPDOData<InternalEquipmentCategory>, PDOData<InternalEquipmentCategory>>();
+
+            services.AddScoped<IDBRepository<InternalEquipmentType>, DBRepository<InternalEquipmentType>>();
+            services.AddScoped<IPDOData<InternalEquipmentType>, PDOData<InternalEquipmentType>>();
+
+            services.AddScoped<IDBRepository<InternalEquipmentFabricate>, DBRepository<InternalEquipmentFabricate>>();
+            services.AddScoped<IPDOData<InternalEquipmentFabricate>, PDOData<InternalEquipmentFabricate>>();
+
+            services.AddScoped<IDBRepository<InternalEquipmentModel>, DBRepository<InternalEquipmentModel>>();
+            services.AddScoped<IPDOData<InternalEquipmentModel>, PDOData<InternalEquipmentModel>>();
         }
     }
 }
