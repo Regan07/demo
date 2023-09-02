@@ -1178,3 +1178,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'share
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'sharepointSettings', N'customerFolderPropNumberName', N'Number & name', N'Number & name', N'Number & name', N'Number & name')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backgroundProcess' AND [Key] = 'importProgress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backgroundProcess', N'importProgress', N'Import in progress...', N'Importerer varer ...', N'Import in progress...', N'Import in progress...')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backgroundProcess' AND [Key] = 'imported')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backgroundProcess', N'imported', N'Products has been imported', N'Varer er blitt importert.', N'Products has been imported', N'Products has been imported')
+END;
