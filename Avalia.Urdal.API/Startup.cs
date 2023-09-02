@@ -30,7 +30,6 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
-//using Quartz;
 
 namespace Avalia.Urdal.API
 {

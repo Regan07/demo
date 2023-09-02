@@ -275,6 +275,7 @@ namespace Avalia.Urdal.API.Controllers
                             customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(customerDomain, listOfDomains);
                         }
                     }
+                    //Need to add SystemUser here if not exists so he gets added automatically
 
                     var tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                     if (tenant == null)
