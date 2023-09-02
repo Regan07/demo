@@ -118,12 +118,7 @@ BEGIN
 			Then 
 				Equipment.CalculatedLastVisitDate /* last visit (last completed visit) - will get updated from Trigger */
 		When sysConfig.InspectionBy = ''default_inspection''
-		Then 
-		(Select TOP(1) [Inspection].[Date] FROM [Inspection] 
-            WHERE
-                ([Inspection].Status = ''approved'' OR [Inspection].[Status] = ''not_approved'' OR [Inspection].Status = ''repaired_approved'')
-                AND [Inspection].EquipmentId = Equipment.Id
-                        Order By [Inspection].[Date] DESC) /* implement trigger as we did for order */
+		Then LastInspection.[Date]  /* implement trigger as we did for order */
 		Else (Null)
 	END AS Last_Visit,
     -- Next Visit
@@ -141,7 +136,7 @@ BEGIN
                         Order By NextInspectionDate ASC) /* implement trigger as we did for order */
 		Else (Null)
 	End AS Next_Visit,
-    Inspection.Status As EquipmentInspectionStatus
+    LastInspection.Status As EquipmentInspectionStatus
 
  
 
@@ -155,7 +150,12 @@ BEGIN
     LEFT JOIN Refrigerant ON Equipment.Refrigerant_Id = Refrigerant.Id
     LEFT JOIN EquipmentType ON Equipment.Type_Id = EquipmentType.Id
     LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
-    LEFT JOIN Inspection ON Inspection.Id = (Select Top(1) Inspection.Id From Inspection Where Inspection.EquipmentId = [Equipment].Id Order By Inspection.ModifiedAt DESC)
+    LEFT JOIN Inspection as LastInspection ON LastInspection.Id = (
+		Select TOP(1) [Inspection].Id FROM [Inspection] WHERE
+			([Inspection].Status = ''approved'' OR [Inspection].[Status] = ''not_approved'' OR [Inspection].Status = ''repaired_approved'')
+			AND [Inspection].EquipmentId = Equipment.Id
+			Order By [Inspection].[Date] DESC
+	)
     WHERE 
     (@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
     AND (@customer_id = 0 OR @customer_id = Equipment.Customer_Id) -- customer filter
@@ -272,7 +272,7 @@ BEGIN
                 Building_City,
                 FollowUp,
                 AvailableForRental,
-                EquipmentInspectionStatus
+                IIF(Next_Visit <= CAST(GETDATE() AS DATE),IIF(Next_Visit < CAST(GETDATE() AS DATE), ''overdue'', ''not_controlled''), EquipmentInspectionStatus) AS EquipmentInspectionStatus
             FROM Records
             WHERE
             ((@fromdate = ''1950-01-01 00:00:00'' AND  @tilldate = ''9999-01-01 00:00:00'') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
@@ -327,7 +327,7 @@ EXEC sp_recompile P_PaginateEquipments
 END
 GO
 
-CREATE OR ALTER PROCEDURE [dbo].[P_GetEquipmentPaginationTotalCount]
+CREATE OR ALTER   PROCEDURE [dbo].[P_GetEquipmentPaginationTotalCount]
     -- Add the parameters for the stored procedure here
     @offset int,
     @limit int,
@@ -430,11 +430,7 @@ BEGIN
 				Equipment.CalculatedLastVisitDate /* last visit (last completed visit) - will get updated from Trigger */
 		When sysConfig.InspectionBy = 'default_inspection'
 		Then 
-		(Select TOP(1) [Inspection].[Date] FROM [Inspection] 
-            WHERE
-                ([Inspection].Status = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].Status = 'repaired_approved')
-                AND [Inspection].EquipmentId = Equipment.Id
-                        Order By [Inspection].[Date] DESC) /* implement trigger as we did for order */
+			LastInspection.[Date] /* implement trigger as we did for order */
 		Else (Null)
 	END AS Last_Visit,
     -- Next Visit
@@ -452,10 +448,7 @@ BEGIN
                         Order By NextInspectionDate ASC) /* implement trigger as we did for order */
 		Else (Null)
 	End AS Next_Visit,
-    Inspection.Status As EquipmentInspectionStatus
-
- 
-
+    LastInspection.Status As EquipmentInspectionStatus
     FROM Equipment
     LEFT JOIN EquipmentStatusList ON EquipmentStatusList.Id = (CASE WHEN @order_id = 0 THEN 0 ELSE (Select TOP(1) OrderEquipment.StatusId FROM OrderEquipment Where OrderEquipment.Order_Id = @order_id AND OrderEquipment.Equipment_Id = Equipment.Id) END)
     LEFT JOIN EquipmentFabricate ON Equipment.Fabricate_Id = EquipmentFabricate.Id
@@ -466,7 +459,13 @@ BEGIN
     LEFT JOIN Refrigerant ON Equipment.Refrigerant_Id = Refrigerant.Id
     LEFT JOIN EquipmentType ON Equipment.Type_Id = EquipmentType.Id
     LEFT JOIN SystemConfiguration as sysConfig on sysConfig.Id != 0
-    LEFT JOIN Inspection ON Inspection.Id = (Select Top(1) Inspection.Id From Inspection Where Inspection.EquipmentId = [Equipment].Id Order By Inspection.ModifiedAt DESC)
+	LEFT JOIN Inspection as LastInspection ON LastInspection.Id = (
+		Select TOP(1) [Inspection].Id FROM [Inspection]
+			 WHERE 
+				 ([Inspection].Status = 'approved' OR [Inspection].[Status] = 'not_approved' OR [Inspection].Status = 'repaired_approved')
+				 AND [Inspection].EquipmentId = Equipment.Id 
+			 Order By [Inspection].[Date] DESC
+	)
     WHERE 
     (@orderEquipmentStatusId = 0 OR @orderEquipmentStatusId = EquipmentStatusList.Id)
     AND (@customer_id = 0 OR @customer_id = Equipment.Customer_Id) -- customer filter
@@ -580,7 +579,7 @@ BEGIN
                 Building_City,
                 FollowUp,
                 AvailableForRental,
-                EquipmentInspectionStatus
+                IIF(Next_Visit <= CAST(GETDATE() AS DATE),IIF(Next_Visit < CAST(GETDATE() AS DATE), 'overdue', 'not_controlled'), EquipmentInspectionStatus) AS EquipmentInspectionStatus
             FROM Records
             WHERE
             ((@fromdate = '1950-01-01 00:00:00' AND  @tilldate = '9999-01-01 00:00:00') OR (Next_Visit >= CONVERT(DATETIME, @fromdate, 102) AND Next_Visit <= CONVERT(DATETIME, @tilldate, 102)))
@@ -628,3 +627,4 @@ BEGIN
 EXEC sp_recompile P_GetEquipmentPaginationTotalCount
 
 END
+GO
