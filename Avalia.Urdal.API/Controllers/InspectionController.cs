@@ -149,36 +149,52 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Inspection>> Put(int id, Inspection obj)
         {
-            var existingObj = await _dbRepository.GetById(id);
             if (obj != null)
             {
                 var userId = _authServices.GetUserId();
                 var newObj = await _sharePointFolderServices.SyncInspectionFolder(obj);
-                if (newObj.isFinalized != null && (bool)newObj.isFinalized)
-                {
-                    // Set status based on the checklist's defect status
-                    var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id && x.DefectCounts != null && (int)x.DefectCounts > 0 );
-                    string inspectionStatus = string.Empty;
-                    if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
-                    {
-                        var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
-                        inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
-                    }
-                    else // No defects in checklists
-                    {
-                        inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
-                    }
-                    newObj.Status = inspectionStatus;
-                }
-                if (newObj.Status == Constants.INSPECTION_STATUS_APPROVED || newObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                {
-                    newObj.ApprovedBy = userId;
-                    newObj.ApprovedAt = DateTime.Now;
-                }
                 newObj.ModifiedBy = userId;
                 newObj.ModifiedAt = DateTime.Now;
 
                 return await _dbRepository.Update(newObj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost("finalize_inspection/{id}")]
+        public async Task<ActionResult<Inspection>> FinalizeInspection(int id)
+        {
+            var existingObj = await _dbRepository.GetById(id);
+            if (existingObj != null)
+            {
+                var userId = _authServices.GetUserId();
+                existingObj.isFinalized = true;
+                // Set status based on the checklist's defect status
+                var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id && x.DefectCounts != null && (int)x.DefectCounts > 0);
+                string inspectionStatus = string.Empty;
+                if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
+                {
+                    var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
+                    inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
+                }
+                else // No defects in checklists
+                {
+                    inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
+                }
+                existingObj.Status = inspectionStatus;
+
+                if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                {
+                    existingObj.ApprovedBy = userId;
+                    existingObj.ApprovedAt = DateTime.Now;
+                }
+                existingObj.ModifiedBy = userId;
+                existingObj.ModifiedAt = DateTime.Now;
+
+                return await _dbRepository.Update(existingObj);
             }
             else
             {
