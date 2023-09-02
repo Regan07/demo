@@ -14,12 +14,12 @@ namespace Avalia.Urdal.API.Controllers
     [ServiceFilter(typeof(WebVersionCheckingFilter))]
     [Route("api/[controller]")]
     [ApiController]
-    public class CommonBackgrounJobsController : ControllerBase
+    public class CommonBackgroundJobsController : ControllerBase
     {
 
         private readonly IDBRepository<CommonBackgroundJob> _commonBackgroundJobsRepository;
         private readonly IAuthServices _authServices;
-        public CommonBackgrounJobsController(IDBRepository<CommonBackgroundJob> commonBackgroundJobsRepository,
+        public CommonBackgroundJobsController(IDBRepository<CommonBackgroundJob> commonBackgroundJobsRepository,
             IAuthServices authServices)
         {
             _commonBackgroundJobsRepository = commonBackgroundJobsRepository;

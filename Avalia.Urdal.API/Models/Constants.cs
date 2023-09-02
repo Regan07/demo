@@ -365,5 +365,10 @@ namespace Avalia.Urdal.API.Models
         // Lead excel import
         public const string LEAD_IMPORT_DUPLICATES_IN_EXCEL = "duplicates_from_excel";
         public const string LEAD_IMPORT_DUPLICATES_FROM_SYSTEM = "duplicates_from_system";
+
+        //common background jobs status
+        public const int COMMON_BACKGROUND_JOB_STATUS_OPEN = 1;
+        public const int COMMON_BACKGROUND_JOB_STATUS_COMPLETED = 2;
+        public const int COMMON_BACKGROUND_JOB_STATUS_ERROR = 3;
     }
 }

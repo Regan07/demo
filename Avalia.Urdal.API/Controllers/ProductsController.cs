@@ -944,11 +944,11 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         if (type == 1)
                         {
-                            Hangfire.BackgroundJob.Enqueue(() => productServices.ImportProducts(fullPath)); // Products import
+                            productServices.ImportProducts(fullPath); // Products import
                         }
                         else if (type == 2)
                         {
-                            await productServices.ImportProductSuppliers(fullPath); // Suppliers import
+                            productServices.ImportProductSuppliers(fullPath); // Suppliers import
                         }
                         else if (type == 3)
                         {

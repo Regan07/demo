@@ -69,7 +69,6 @@ namespace Avalia.Urdal.API.Services
 
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
 
-
             _tripletexServices = tripletexServices;
             _powerOfficeServices = powerOfficeServices;
             _uniMicroServices = uniMicroServices;

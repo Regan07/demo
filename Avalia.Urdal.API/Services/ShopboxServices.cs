@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +9,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using static Avalia.Urdal.API.Models.OpencartWrapper;
 using static Avalia.Urdal.API.Models.ShopboxWrapper;
@@ -42,6 +44,21 @@ namespace Avalia.Urdal.API.Services
             _shopboxConfigManipulations = shopboxConfigManipulations;
             _productsRepository = productsRepository;
             _customerAddressRepository = customerAddressRepository;
+        }
+
+        public ShopboxServices(
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration,
+            string dbName)
+        {
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
+            _productUnitManipulations = new DBRepository<ProductUnit>(_configuration, dbName);
+            _stockManipulations = new DBRepository<Stock>(_configuration, dbName);
+            _productCategoryManipulations = new DBRepository<ProductCategory>(_configuration, dbName);
+            _shopboxConfigManipulations = new DBRepository<ShopboxConfiguration>(_configuration, dbName);
+            _productsRepository = new DBRepository<Product>(_configuration, dbName);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
         }
 
         public async Task<List<ShopboxProduct>> GetProducts()
@@ -486,6 +503,8 @@ namespace Avalia.Urdal.API.Services
                             var newObj = serviceCall.Response;
                         }
                     }
+
+                    Thread.Sleep(2000);//sleep for 2 secs
 
                 }
                 catch (Exception ex)

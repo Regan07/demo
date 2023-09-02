@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Configuration;
@@ -8,6 +9,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using static Avalia.Urdal.API.Models.OpencartWrapper;
 using static Avalia.Urdal.API.Models.ShopboxWrapper;
@@ -41,6 +43,18 @@ namespace Avalia.Urdal.API.Services
             _customerAddressRepository = customerAddressRepository;
             _productsRepository = productsRepository;
             _stockRepository = stockRepository;
+        }
+
+        public OpencartServices(IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration, string dbName)
+        {
+            _configuration = configuration;
+            _smtpConfiguration = smtpConfiguration;
+            _opencartConfigManipulations = new DBRepository<OpencartConfiguration>(_configuration, dbName);
+            _productCategoriesManipulations = new DBRepository<ProductCategory>(_configuration, dbName);
+            _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
+            _productsRepository = new DBRepository<Product>(_configuration, dbName);
+            _stockRepository = new DBRepository<Stock>(_configuration, dbName);
         }
 
         public async Task<List<OpencartCustomer>> GetCustomers()
@@ -331,6 +345,7 @@ namespace Avalia.Urdal.API.Services
             var numberOfLanguages = await GetNumberOfLanguages();
             var errorMsg = new List<string>();
             errorMsg.Add("While Opencart product syncing, Issue occured for following products :");
+
             foreach (var product in products)
             {
                 var error = $"<br/ > <br/ > Product - Number:{product.Number} & Name: {product.Name} <br />";
@@ -417,6 +432,7 @@ namespace Avalia.Urdal.API.Services
                         product.Opencart_Id = OC_Id;
                         await _productsRepository.Update(product);
                     }
+                    Thread.Sleep(2000);//sleep for 2 secs
                 }
                 catch (Exception ex)
                 {
