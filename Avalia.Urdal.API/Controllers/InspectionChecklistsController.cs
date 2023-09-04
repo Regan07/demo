@@ -54,15 +54,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("change_checklist_status/{inspection_id}")]
-        public async Task<ActionResult<bool>> ChangeChecklistStatus(int inspection_id, int status,
-            IDBRepository<Inspection> inspectionRepository,
+        public async Task<ActionResult<bool>> ChangeChecklistStatus(int inspection_id,
+            [FromServices] IDBRepository<Inspection> inspectionRepository,
             [FromServices] IAuthServices authServices)
         {
             var inspectionChecklists = await _dBRepository.GetMultiple(x => x.Inspection_Id == inspection_id && x.Status == 2);
             if (inspectionChecklists != null && inspectionChecklists.Count() > 0)
             {
                 Dictionary<string, object> updateProperties = new Dictionary<string, object>();
-                updateProperties.Add("status", status);
+                updateProperties.Add("status", 1);
                 await _dBRepository.UpdateMultiple(inspectionChecklists.ToList(), updateProperties);
                 return true;
             }
@@ -70,6 +70,7 @@ namespace Avalia.Urdal.API.Controllers
             if (inspectionObj != null)
             {
                 inspectionObj.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
+                inspectionObj.isFinalized = false;
                 inspectionObj.ModifiedBy = authServices.GetUserId();
                 inspectionObj.ModifiedAt = DateTime.Now;
                 await inspectionRepository.Update(inspectionObj);
