@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly ISyncForIntegrations _syncForIntegrations;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IInvoicePdfServices _invoicePdfServices;
+        private readonly ILoggerManager _logger;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -62,7 +63,8 @@ namespace Avalia.Urdal.API.Controllers
             IWebHostEnvironment hostingEnvironment,
             ISyncForIntegrations syncForIntegrations,
             IInvoicePdfServices invoicePdfServices,
-            IOrderOverviewServices orderOverviewServices)
+            IOrderOverviewServices orderOverviewServices,
+            ILoggerManager logger)
         {
             _dBRepository = dBRepository;
             _invoiceServices = invoiceServices;
@@ -79,6 +81,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewServices = orderOverviewServices;
             _invoicePdfServices = invoicePdfServices;
             _orderRepository = orderRepository;
+            _logger = logger;
         }
 
         [HttpGet]
@@ -589,6 +592,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 actionResult.Status = 500;
                 actionResult.ErrorMessage = ex.Message;
+                _logger.LogError("Error on Invoice Share() - " + ex.ToString());
             }
             return actionResult;
         }

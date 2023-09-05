@@ -405,7 +405,7 @@ namespace Avalia.Urdal.API.Services
             int userId = _authServices.GetUserId();
             return await _productPriceServices.HandlePriceHistoryUpdateOnProductOrSupplierUpdate(oldObject, newObject, wayOfUpdate, userId);
         }
-       
+
         public async Task UpdateAllProductsOnCurrencyUpdate(Currency currency)
         {
             if (currency.ExchangeRate != 0)
