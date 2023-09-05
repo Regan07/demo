@@ -1,0 +1,1 @@
+﻿UPDATE [WebPage] set Parent_Id = (select Id from [WebPage]  where Path is null and Icon = 'mdi-order-bool-ascending' and Parent_Id = 0 and Is_Setting_Page = 1) where Path = '/project_status_list'
