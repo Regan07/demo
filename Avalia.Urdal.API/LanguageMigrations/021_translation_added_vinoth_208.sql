@@ -2013,3 +2013,12 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'dueTill', N'Due to', N'Due to', N'Due to', N'Due to')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'archivingChecklistsMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'archivingChecklistsMsg',
+    N'Archived checklist will updated soon',
+    N'Archived checklist will updated soon',
+    N'Archived checklist will updated soon',
+    N'Archived checklist will updated soon')
+END;

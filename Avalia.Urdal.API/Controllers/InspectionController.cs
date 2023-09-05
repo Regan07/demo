@@ -248,6 +248,30 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("change_checklist_status/{inspection_id}")]
+        public async Task<ActionResult<bool>> ChangeChecklistStatus(int inspection_id)
+        {
+            var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == inspection_id && x.Status == 2);
+            if (inspectionChecklists != null && inspectionChecklists.Count() > 0)
+            {
+                Dictionary<string, object> updateProperties = new Dictionary<string, object>();
+                updateProperties.Add("status", 1);
+                await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklists.ToList(), updateProperties);
+                return true;
+            }
+            var inspectionObj = await _dbRepository.GetById(inspection_id);
+            if (inspectionObj != null)
+            {
+                inspectionObj.Status = Constants.INSPECTION_STATUS_NOT_CONTROLLED;
+                inspectionObj.isFinalized = false;
+                inspectionObj.ModifiedBy = _authServices.GetUserId();
+                inspectionObj.ModifiedAt = DateTime.Now;
+                await _dbRepository.Update(inspectionObj);
+                return true;
+            }
+            return false;
+        }
         private async Task createDefaultChecklists(Inspection inspection)
         {
             if (inspection != null && inspection.ChecklistTemplateId != null && inspection.ChecklistTemplateId > 0)
