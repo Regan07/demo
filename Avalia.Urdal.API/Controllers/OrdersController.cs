@@ -2528,51 +2528,39 @@ namespace Avalia.Urdal.API.Controllers
 
             var getOrder = await _dBRepository.GetSingle(x => x.Id == order_id);
 
-            if (getOrder != null)
+            if (getOrder != null && (filePaths != null && filePaths.Count > 0))
             {
-                if (filePaths != null && filePaths.Count > 0)
+                var userId = _authServices.GetUserId();
+                Dictionary<string, object> props = new Dictionary<string, object>();
+                props.Add("Name", "FileLeafRef");
+
+                // If not already folder created
+                getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                getOrder = await _dBRepository.Update(getOrder);
+
+                // Upload files to order sharepoint folder
+                string parentId = null;
+                if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
                 {
-                    var userId = _authServices.GetUserId();
-                    Dictionary<string, object> props = new Dictionary<string, object>();
-                    props.Add("Name", "FileLeafRef");
-
-                    // If not already folder created
-                    getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
-                    getOrder = await _dBRepository.Update(getOrder);
-
-                    // Upload files to order sharepoint folder
-                    string parentId = null;
-                    if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
-                    {
-                        parentId = getOrder.SharePoint_Id;
-                    }
-                    else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
-                    {
-                        parentId = getOrder.AzureSharePath;
-                    }
-
-                    // Sync files to sharepoint/azure
-                    foreach (var currentFilePath in filePaths)
-                    {
-                        await documentManagementServices.UploadFile(parentId, currentFilePath, props);
-                    }
-
-                    // delete files from order after uploading them to sharepoint
-                    DirectoryInfo di = new DirectoryInfo(storagePath);
-                    foreach (FileInfo file in di.GetFiles())
-                    {
-                        file.Delete();
-                    }
-
-                    Directory.Delete(storagePath, true);
-
-                    DirectoryInfo diSP = new DirectoryInfo(storagePathSP);
-                    foreach (FileInfo file in diSP.GetFiles())
-                    {
-                        file.Delete();
-                    }
-                    Directory.Delete(storagePathSP, true);
+                    parentId = getOrder.SharePoint_Id;
                 }
+                else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                {
+                    parentId = getOrder.AzureSharePath;
+                }
+
+                // Sync files to sharepoint/azure
+                foreach (var currentFilePath in filePaths)
+                {
+                    await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                }
+
+                // delete files from order after uploading them to sharepoint
+                CommonHelper.DeleteDirectoryFiles(storagePath);
+                Directory.Delete(storagePath, true);
+
+                CommonHelper.DeleteDirectoryFiles(storagePathSP);
+                Directory.Delete(storagePathSP, true);
             }
             return true;
         }
@@ -2635,32 +2623,14 @@ namespace Avalia.Urdal.API.Controllers
             string storagePath = getSaleOrderTempLocation(orderId, Constants.ATTACHMENT_SALE);
             string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT); // this is to store attached file with sharepoint files, when share get it from SHAREPOINT folder, when sync get from storagePath folder
             // before adding files to order folder (delete all the existing files)
-            if (Directory.Exists(storagePath))
-            {
-                DirectoryInfo dir = new DirectoryInfo(storagePath);
-                foreach (FileInfo fi in dir.GetFiles())
-                {
-                    fi.Delete();
-                }
-            }
-            if (Directory.Exists(storagePathSP))
-            {
-                DirectoryInfo dir = new DirectoryInfo(storagePathSP);
-                foreach (FileInfo fi in dir.GetFiles())
-                {
-                    fi.Delete();
-                }
-            }
+            CommonHelper.DeleteDirectoryFiles(storagePath);
+            CommonHelper.DeleteDirectoryFiles(storagePathSP);
+            
+            if (!Directory.Exists(storagePath)) Directory.CreateDirectory(storagePath);
+            if (!Directory.Exists(storagePathSP)) Directory.CreateDirectory(storagePathSP);
+            
             if (files != null && files.Count > 0)
             {
-                if (!Directory.Exists(storagePath))
-                {
-                    Directory.CreateDirectory(storagePath);
-                }
-                if (!Directory.Exists(storagePathSP))
-                {
-                    Directory.CreateDirectory(storagePathSP);
-                }
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
@@ -2683,10 +2653,6 @@ namespace Avalia.Urdal.API.Controllers
             // Download files from sharepoint and save it on local to be added on attachment
             if (sharepointFiles != null && sharepointFiles.Count > 0)
             {
-                if (!Directory.Exists(storagePathSP))
-                {
-                    Directory.CreateDirectory(storagePathSP);
-                }
                 string folderAzurePath = string.Empty;
                 var getOrder = await _dBRepository.GetSingle(x => x.Id == orderId);
                 if (getOrder != null)

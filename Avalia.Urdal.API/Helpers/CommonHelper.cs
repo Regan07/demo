@@ -286,13 +286,17 @@ namespace Avalia.Urdal.API.Helpers
         {
             try
             {
-                string[] files = Directory.GetFiles(dirPath);
-
-                foreach (string file in files)
+                if (Directory.Exists(dirPath))
                 {
-                    FileInfo fi = new FileInfo(file);
-                    fi.Delete();
+                    string[] files = Directory.GetFiles(dirPath);
+
+                    foreach (string file in files)
+                    {
+                        FileInfo fi = new FileInfo(file);
+                        fi.Delete();
+                    }
                 }
+
             }
             catch
             {
