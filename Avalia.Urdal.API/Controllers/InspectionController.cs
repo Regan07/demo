@@ -165,7 +165,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost("finalize_inspection/{id}")]
-        public async Task<ActionResult<Inspection>> FinalizeInspection(int id)
+        public async Task<ActionResult<InspectionDetailViewModel>> FinalizeInspection(int id,
+            [FromServices] IDBProcedureRepository dBProcedureRepository)
         {
             var existingObj = await _dbRepository.GetById(id);
             if (existingObj != null)
@@ -194,7 +195,10 @@ namespace Avalia.Urdal.API.Controllers
                 existingObj.ModifiedBy = userId;
                 existingObj.ModifiedAt = DateTime.Now;
 
-                return await _dbRepository.Update(existingObj);
+                var newObj = await _dbRepository.Update(existingObj);
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@id", newObj.Id);
+                return await dBProcedureRepository.GetInspectionDetailView(parameters);
             }
             else
             {
