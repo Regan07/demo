@@ -1063,6 +1063,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string BudgetType { get; set; }
+        public virtual bool WillCreateOrder { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual string Participants { get; set; }
     }
 
     /// <summary>
@@ -4828,6 +4831,26 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("OrderStatusList", Schema = "dbo")]
     public partial class OrderStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Status { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? SetsEndDate { get; set; }
+        public virtual string UserRolesAccess { get; set; }
+        public virtual string Color { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsInternal { get; set; }
+        public virtual bool ExcludeFromResourceCalendar { get; set; }
+        public virtual bool? IsClosed { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProjectStatusList table.
+    /// </summary>
+    [Table("ProjectStatusList", Schema = "dbo")]
+    public partial class ProjectStatusList
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]

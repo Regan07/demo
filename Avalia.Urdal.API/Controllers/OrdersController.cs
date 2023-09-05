@@ -65,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -105,6 +106,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<ProductionOrder> productionOrderRepository,
             IDBRepository<ProductionProduct> productionProductRepository,
+            IDBRepository<OrderType> orderTypeRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
@@ -149,6 +151,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyServices = currencyServices;
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
+            _orderTypeRepository = orderTypeRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
             _outlookServices = outlookServices;
@@ -646,6 +649,16 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Participant = null;
             }
 
+            if (obj.Type_Id == null)
+            {
+                // If type is null then set default!
+                var defaultType = await _orderTypeRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (defaultType != null)
+                {
+                    obj.Type_Id = defaultType.Id;
+                }
+            }
+
             obj.Updated_By = userId;
             obj.Updated_On = DateTime.Now;
             obj.Created_By = userId;
@@ -813,7 +826,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-
             }
 
 
