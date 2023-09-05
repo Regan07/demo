@@ -10,6 +10,7 @@ namespace Avalia.Urdal.API
     {
         public static void Main(string[] args)
         {
+            NewRelic.Api.Agent.NewRelic.StartAgent();
             CreateWebHostBuilder(args).Build().Run();
         }
 
