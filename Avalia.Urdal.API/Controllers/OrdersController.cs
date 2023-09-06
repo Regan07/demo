@@ -1611,7 +1611,9 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         else
                         {
-                            item.Main_Order_Id = item.Id;
+                            List<int> orders = new List<int>();
+                            orders.Add(item.Id);
+                            item.Main_Order_Id = JsonConvert.SerializeObject(orders);
                         }
                         item.SharePoint_Id = null;
                         item.SharePoint_Link = null;
