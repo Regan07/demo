@@ -11,5 +11,6 @@ namespace Avalia.Urdal.DTO
     {
         public IEnumerable<T> items { get; set; }
         public int total { get; set; }
+        public bool HasNextPage { get; set; }
     }
 }
