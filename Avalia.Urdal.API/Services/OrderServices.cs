@@ -246,7 +246,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         List<int> _ids = new List<int>();
                         _ids.Add((int)request.Order_Id);
-                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id != null && x.Main_Order_Id == request.Order_Id);
+
+                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id != null && hasSubOrders(x.Main_Order_Id, request.Order_Id ?? 0));
                         foreach (var item in _subProjects)
                         {
                             _ids.Add(item.Id);
@@ -346,6 +347,12 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return results;
+        }
+
+        private bool hasSubOrders(string mainOrders, int orderId)
+        {
+            var orderList = JsonConvert.DeserializeObject<List<int>>(mainOrders);
+            return orderList.Contains(orderId);
         }
 
         private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, DTO_OrderSimplifiedModelForOrderReport order, IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,

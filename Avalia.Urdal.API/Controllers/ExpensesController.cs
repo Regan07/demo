@@ -539,6 +539,7 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 reportItem.SaleAccount_Id = saleAccountObj.Id;
                                 reportItem.SaleAccount_Name = saleAccountObj.Name;
+                                reportItem.SaleAccount_Number = saleAccountObj.AccountNumber;
                             }
                         }
 

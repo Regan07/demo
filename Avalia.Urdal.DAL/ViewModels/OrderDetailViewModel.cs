@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.DAL.Models;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.DAL.ViewModels
 {
@@ -20,8 +21,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string StatusName { get; set; }
         public string StandardName { get; set; }
         public string ChecklistDefaultName { get; set; }
-        public int? MainOrderNumber { get; set; }
-        public string MainOrderName { get; set; }
+
+        public string MainOrderDetails { get; set; }
 
         public int? ProjectNumber { get; set; }
         public string ProjectName { get; set; }
