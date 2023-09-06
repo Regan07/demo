@@ -565,11 +565,23 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             EquipmentPaginationRequest paginationRequest)
         {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue; // for safety
+
             var parameters = getpaginateParameters(paginationRequest);
             PaginationResponse<EquipmentPaginationModel> productsPaginationResult = new PaginationResponse<EquipmentPaginationModel>();
             productsPaginationResult.items = await dBProcedureRepository.PaginateEquipments(parameters);
 
             productsPaginationResult.total = productsPaginationResult.items != null && productsPaginationResult.items.Count() > 0 ? (int)productsPaginationResult.items.FirstOrDefault().Total : 0;
+            var paginateItemsCount = productsPaginationResult.items != null && productsPaginationResult.items.Any() ? productsPaginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                productsPaginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = productsPaginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                productsPaginationResult.items = list.AsEnumerable();
+            }
             return productsPaginationResult;
         }
 
@@ -1297,8 +1309,8 @@ namespace Avalia.Urdal.API.Controllers
             string searchTerm = string.Empty;
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
             
-            int start = paginationRequest.page;
-            int length = paginationRequest.rowsPerPage;
+            int page = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
 
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
@@ -1306,14 +1318,14 @@ namespace Avalia.Urdal.API.Controllers
             }
             DynamicParameters parameters = new DynamicParameters();
 
-            if (length <= 0) length = Int32.MaxValue;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue;
 
-            int offset = (start * length) - length;
+            int offset = (page * rowsPerPage) - rowsPerPage;
             if (offset < 0) offset = 0;
 
             parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
+            parameters.Add("@limit", rowsPerPage + 1);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
