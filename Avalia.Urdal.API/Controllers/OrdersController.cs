@@ -65,6 +65,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
+        private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -105,6 +106,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<CurrencyList> currencyListRepository,
             IDBRepository<ProductionOrder> productionOrderRepository,
             IDBRepository<ProductionProduct> productionProductRepository,
+            IDBRepository<OrderType> orderTypeRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
@@ -149,6 +151,7 @@ namespace Avalia.Urdal.API.Controllers
             _currencyServices = currencyServices;
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
+            _orderTypeRepository = orderTypeRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
             _outlookServices = outlookServices;
@@ -199,12 +202,25 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             OrderPaginationRequest paginationRequest, bool fromPwa)
         {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue; // for safety
+
             var parameters = constructOrderPaginationParams(paginationRequest);
 
             PaginationResponse<OrderPaginationModel> orderPaginationResult = new PaginationResponse<OrderPaginationModel>();
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateOrders(parameters, fromPwa);
             orderPaginationResult.total = orderPaginationResult.items != null && orderPaginationResult.items.Count() > 0 ? (orderPaginationResult.items.FirstOrDefault().Total ?? 0 ): 0;
+
+            var paginateItemsCount = orderPaginationResult.items != null && orderPaginationResult.items.Any() ? orderPaginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                orderPaginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = orderPaginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                orderPaginationResult.items = list.AsEnumerable();
+            }
 
             return orderPaginationResult;
         }
@@ -222,23 +238,17 @@ namespace Avalia.Urdal.API.Controllers
 
         private DynamicParameters constructOrderPaginationParams (OrderPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
-            string searchTerm = string.Empty;
 
-            string sortOrder = "ASC";
-            if (paginationRequest.descending)
-            {
-                sortOrder = "DESC";
-            }
+            int page = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
 
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue; // for safety
 
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
+            int offset = (page * rowsPerPage) - rowsPerPage;
+            if (offset < 0) offset = 0;
+
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
+            string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
             bool isExternalUser = _authServices.IsExternalEmployee();
 
@@ -285,24 +295,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@fromdate", paginationRequest.DateFrom != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateFrom) : "1950-01-01 00:00:00");
             parameters.Add("@tilldate", paginationRequest.DateTo != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTo) : "9999-01-01 00:00:00");
 
-            if (length <= 0)
-            {
-                length = Int32.MaxValue;
-            }
-
-            if (length == 0)
-            {
-                length = 1; // for safety
-            }
-
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
-
+            
             parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
+            parameters.Add("@limit", rowsPerPage + 1);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
@@ -646,6 +641,16 @@ namespace Avalia.Urdal.API.Controllers
                 obj.Participant = null;
             }
 
+            if (obj.Type_Id == null)
+            {
+                // If type is null then set default!
+                var defaultType = await _orderTypeRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                if (defaultType != null)
+                {
+                    obj.Type_Id = defaultType.Id;
+                }
+            }
+
             obj.Updated_By = userId;
             obj.Updated_On = DateTime.Now;
             obj.Created_By = userId;
@@ -813,7 +818,6 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
-
             }
 
 
@@ -1599,7 +1603,9 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         else
                         {
-                            item.Main_Order_Id = item.Id;
+                            List<int> orders = new List<int>();
+                            orders.Add(item.Id);
+                            item.Main_Order_Id = JsonConvert.SerializeObject(orders);
                         }
                         item.SharePoint_Id = null;
                         item.SharePoint_Link = null;
@@ -2528,51 +2534,39 @@ namespace Avalia.Urdal.API.Controllers
 
             var getOrder = await _dBRepository.GetSingle(x => x.Id == order_id);
 
-            if (getOrder != null)
+            if (getOrder != null && (filePaths != null && filePaths.Count > 0))
             {
-                if (filePaths != null && filePaths.Count > 0)
+                var userId = _authServices.GetUserId();
+                Dictionary<string, object> props = new Dictionary<string, object>();
+                props.Add("Name", "FileLeafRef");
+
+                // If not already folder created
+                getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
+                getOrder = await _dBRepository.Update(getOrder);
+
+                // Upload files to order sharepoint folder
+                string parentId = null;
+                if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
                 {
-                    var userId = _authServices.GetUserId();
-                    Dictionary<string, object> props = new Dictionary<string, object>();
-                    props.Add("Name", "FileLeafRef");
-
-                    // If not already folder created
-                    getOrder = await moduleFolderServices.SyncOrderFolder(getOrder);
-                    getOrder = await _dBRepository.Update(getOrder);
-
-                    // Upload files to order sharepoint folder
-                    string parentId = null;
-                    if (!string.IsNullOrEmpty(getOrder.SharePoint_Id))
-                    {
-                        parentId = getOrder.SharePoint_Id;
-                    }
-                    else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
-                    {
-                        parentId = getOrder.AzureSharePath;
-                    }
-
-                    // Sync files to sharepoint/azure
-                    foreach (var currentFilePath in filePaths)
-                    {
-                        await documentManagementServices.UploadFile(parentId, currentFilePath, props);
-                    }
-
-                    // delete files from order after uploading them to sharepoint
-                    DirectoryInfo di = new DirectoryInfo(storagePath);
-                    foreach (FileInfo file in di.GetFiles())
-                    {
-                        file.Delete();
-                    }
-
-                    Directory.Delete(storagePath, true);
-
-                    DirectoryInfo diSP = new DirectoryInfo(storagePathSP);
-                    foreach (FileInfo file in diSP.GetFiles())
-                    {
-                        file.Delete();
-                    }
-                    Directory.Delete(storagePathSP, true);
+                    parentId = getOrder.SharePoint_Id;
                 }
+                else if (!string.IsNullOrEmpty(getOrder.AzureSharePath))
+                {
+                    parentId = getOrder.AzureSharePath;
+                }
+
+                // Sync files to sharepoint/azure
+                foreach (var currentFilePath in filePaths)
+                {
+                    await documentManagementServices.UploadFile(parentId, currentFilePath, props);
+                }
+
+                // delete files from order after uploading them to sharepoint
+                CommonHelper.DeleteDirectoryFiles(storagePath);
+                Directory.Delete(storagePath, true);
+
+                CommonHelper.DeleteDirectoryFiles(storagePathSP);
+                Directory.Delete(storagePathSP, true);
             }
             return true;
         }
@@ -2635,32 +2629,14 @@ namespace Avalia.Urdal.API.Controllers
             string storagePath = getSaleOrderTempLocation(orderId, Constants.ATTACHMENT_SALE);
             string storagePathSP = Path.Combine(storagePath + Constants.ATTACHMENT_SHAREPOINT); // this is to store attached file with sharepoint files, when share get it from SHAREPOINT folder, when sync get from storagePath folder
             // before adding files to order folder (delete all the existing files)
-            if (Directory.Exists(storagePath))
-            {
-                DirectoryInfo dir = new DirectoryInfo(storagePath);
-                foreach (FileInfo fi in dir.GetFiles())
-                {
-                    fi.Delete();
-                }
-            }
-            if (Directory.Exists(storagePathSP))
-            {
-                DirectoryInfo dir = new DirectoryInfo(storagePathSP);
-                foreach (FileInfo fi in dir.GetFiles())
-                {
-                    fi.Delete();
-                }
-            }
+            CommonHelper.DeleteDirectoryFiles(storagePath);
+            CommonHelper.DeleteDirectoryFiles(storagePathSP);
+            
+            if (!Directory.Exists(storagePath)) Directory.CreateDirectory(storagePath);
+            if (!Directory.Exists(storagePathSP)) Directory.CreateDirectory(storagePathSP);
+            
             if (files != null && files.Count > 0)
             {
-                if (!Directory.Exists(storagePath))
-                {
-                    Directory.CreateDirectory(storagePath);
-                }
-                if (!Directory.Exists(storagePathSP))
-                {
-                    Directory.CreateDirectory(storagePathSP);
-                }
                 for (int i = 0; i < files.Count; i++)
                 {
                     var file = files[i];
@@ -2683,10 +2659,6 @@ namespace Avalia.Urdal.API.Controllers
             // Download files from sharepoint and save it on local to be added on attachment
             if (sharepointFiles != null && sharepointFiles.Count > 0)
             {
-                if (!Directory.Exists(storagePathSP))
-                {
-                    Directory.CreateDirectory(storagePathSP);
-                }
                 string folderAzurePath = string.Empty;
                 var getOrder = await _dBRepository.GetSingle(x => x.Id == orderId);
                 if (getOrder != null)

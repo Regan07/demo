@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepository;
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusRepo;
+        private readonly IDBRepository<ProjectStatusList> _projectStatusRepo;
         private readonly IDBRepository<Translation> _translationRepo;
         private readonly IDBRepository<TripletexSupplierInvoice> _tripletexSupplierInvoicesRepository;
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
@@ -68,6 +69,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Translation> translationRepo,
             IDBRepository<TripletexSupplierInvoice> tripletexSupplierInvoicesRepository,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<ProjectStatusList> projectStatusRepo,
             ICurrencyServices currencyServices)
         {
             _usersRepository = usersRepository;
@@ -93,6 +95,7 @@ namespace Avalia.Urdal.API.Services
             _tripletexSupplierInvoicesRepository = tripletexSupplierInvoicesRepository;
             _currencyListRepository = currencyListRepository;
             _currencyServices = currencyServices;
+            _projectStatusRepo = projectStatusRepo;
         }
 
         public async Task<List<OrderReportResult>> GetProjectReportResult(OrderReportRequestModel request)
@@ -243,7 +246,8 @@ namespace Avalia.Urdal.API.Services
                     {
                         List<int> _ids = new List<int>();
                         _ids.Add((int)request.Order_Id);
-                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id != null && x.Main_Order_Id == request.Order_Id);
+
+                        var _subProjects = getAllOrders.Where(x => x.Main_Order_Id != null && hasSubOrders(x.Main_Order_Id, request.Order_Id ?? 0));
                         foreach (var item in _subProjects)
                         {
                             _ids.Add(item.Id);
@@ -343,6 +347,12 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return results;
+        }
+
+        private bool hasSubOrders(string mainOrders, int orderId)
+        {
+            var orderList = JsonConvert.DeserializeObject<List<int>>(mainOrders);
+            return orderList.Contains(orderId);
         }
 
         private OrderReportResult calculateReportForOrder(OrderReportResult reportItem, DTO_OrderSimplifiedModelForOrderReport order, IEnumerable<DTO_OrderOverviewSimplifiedModelForOrderReport> orderOverviewItems,
@@ -842,8 +852,9 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public string GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
+        public async Task<string> GenerateProjectReportExcel(string reportName, List<OrderReportResult> records, List<string> columns)
         {
+            var projectStatus = await _projectStatusRepo.GetAllWithProjection<DTO_ProjectStatusListSimplifiedModel>();
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
@@ -937,7 +948,7 @@ namespace Avalia.Urdal.API.Services
                                     value = item.StartDate != null ? Convert.ToDateTime(item.StartDate).ToString("dd.MM.yyyy") : string.Empty;
                                     break;
                                 case "status":
-                                    value = CommonHelper.GetOrderStatus(item.Status ?? 0);
+                                    value = getProjectStatus(projectStatus.ToList(), item.Status ?? 0);
                                     break;
                                 case "totalhours":
                                     {
@@ -1131,6 +1142,44 @@ namespace Avalia.Urdal.API.Services
                 package.Save();
             }
             return filePath;
+        }
+
+        private string getProjectStatus(List<DTO_ProjectStatusListSimplifiedModel> status, int state)
+        {
+            string stateText = "";
+            if (state <= 0)
+            {
+                return string.Empty;
+            }
+
+            if (state == 1)
+            {
+                stateText = "Venter på tildeling";
+            }
+            else if (state == 2)
+            {
+                stateText = "I gang";
+            }
+            else if (state == 3)
+            {
+                stateText = "Ferdig";
+            }
+            else if (state == 4)
+            {
+                stateText = "Kontrollert";
+            }
+            else if (state == 5)
+            {
+                stateText = "Fakturert";
+            } else
+            {
+                var statusObj = status.FirstOrDefault(x => x.Status == state);
+                if (statusObj != null)
+                {
+                    stateText = statusObj.Name;
+                }
+            }
+            return stateText;
         }
 
         public async Task<string> ExportOrdersAsXlsx(OrderExportFilter filter)
