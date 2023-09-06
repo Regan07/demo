@@ -533,7 +533,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && (item.Product_Id == null || item.Product_Id == 0))
                 {
-                    throw new Exception($"UNI wont allow freetext invoice lines! Remore or fix line: {item.Description}");
+                    throw new Exception($"UNI wont allow freetext invoice lines! Remove or fix line: {item.Description}");
                 }
             }
 
