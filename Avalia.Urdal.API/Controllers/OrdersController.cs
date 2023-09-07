@@ -66,6 +66,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
         private readonly IDBRepository<ProductionProduct> _productionProductRepository;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
+        private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
         private readonly ICurrencyServices _currencyServices;
 
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -107,6 +108,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<ProductionOrder> productionOrderRepository,
             IDBRepository<ProductionProduct> productionProductRepository,
             IDBRepository<OrderType> orderTypeRepository,
+            IDBRepository<OrderStatusList> orderStatusListRepository,
             ICurrencyServices currencyServices,
             IDocumentManagementServices documentManagementServices,
             IModuleFolderServices sharePointFolderServices,
@@ -152,6 +154,7 @@ namespace Avalia.Urdal.API.Controllers
             _productionOrderRepository = productionOrderRepository;
             _productionProductRepository = productionProductRepository;
             _orderTypeRepository = orderTypeRepository;
+            _orderStatusListRepository = orderStatusListRepository;
             userId = _authServices.GetUserId();
             _orderServices = orderServices;
             _outlookServices = outlookServices;
@@ -682,19 +685,28 @@ namespace Avalia.Urdal.API.Controllers
             //sync to sharepoint
             obj = await _sharePointFolderServices.SyncOrderFolder(obj); //commenting as asked in task 8670, to create only during doc uploading
 
-            if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
+            // When Responsible/Participant are not required on OrderStatus, then just update the Status with what is selected by the User!
+            var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == obj.Status && !x.IsResponsibleOrParticipantRequired);
+            if (statusObj != null)
             {
-                if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                obj.Status = statusObj.Status;
+            } 
+            else
+            {
+                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
                 {
-                    obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                    {
+                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    }
                 }
-            }
 
-            if (obj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
-            {
-                if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
+                if (obj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
                 {
-                    obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                    if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
+                    {
+                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                    }
                 }
             }
 
@@ -1784,19 +1796,28 @@ namespace Avalia.Urdal.API.Controllers
                 newObj.Updated_On = DateTime.Now;
                 newObj.Updated_By = userId;
 
-                if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                // When Responsible/Participant are not required on OrderStatus, then just update the Status with what is selected by the User!
+                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == newObj.Status && !x.IsResponsibleOrParticipantRequired);
+                if (statusObj != null)
                 {
-                    if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
-                    {
-                        newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
-                    }
+                    newObj.Status = statusObj.Status;
                 }
-
-                if (newObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                else
                 {
-                    if ((newObj.Responsible_Id == null || newObj.Responsible_Id == 0) && string.IsNullOrEmpty(newObj.Participant))
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
                     {
-                        newObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                        if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
+
+                    if (newObj.Status != Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id == null || newObj.Responsible_Id == 0) && string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                        }
                     }
                 }
 
@@ -1853,7 +1874,16 @@ namespace Avalia.Urdal.API.Controllers
                             }
                         }
                     }
-                    newObj.Status = state;
+
+                    // When Responsible/Participant are not required on OrderStatus, then just update the Status with what is selected by the User!
+                    if (statusObj != null)
+                    {
+                        newObj.Status = statusObj.Status;
+                    }
+                    else
+                    {
+                        newObj.Status = state;
+                    }
                 }
 
                 if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_CONTROLLED)

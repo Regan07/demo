@@ -1272,6 +1272,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool EnableEInvoice { get; set; }
         public virtual string OrderPagePanels { get; set; }
         public virtual bool? Include_ProjectLeader_Also_In_MyOrders { get; set; }
+        public virtual bool IsOrderInvoicedOnce { get; set; }
     }
 
     /// <summary>
@@ -4844,6 +4845,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsInternal { get; set; }
         public virtual bool ExcludeFromResourceCalendar { get; set; }
         public virtual bool? IsClosed { get; set; }
+        public virtual bool IsResponsibleOrParticipantRequired { get; set; }
     }
 
     /// <summary>
