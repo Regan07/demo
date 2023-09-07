@@ -901,11 +901,14 @@ namespace Avalia.Urdal.API.Services
             }
 
             //new calculation from front-end logic
-            var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+
             if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
             {
-                sumExVat = Math.Round(sumExVat + ((sumExVat * (orderOverview.Earning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
+                salePrice = salePrice + Math.Round(((salePrice * (orderOverview.Earning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
             }
+
+            var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+            
             var sumIncVat = sumExVat * (1 + vat);
             var sumVat = sumExVat * vat;
             orderOverview.Sum_Ex_Vat = sumExVat;
@@ -990,11 +993,13 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     //new calculation from front-end logic
-                    var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+
                     if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
                     {
-                        sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                        salePrice = salePrice + Math.Round(((salePrice * (decimal)orderOverview.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
                     }
+
+                    var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
                     var sumIncVat = sumExVat * (1 + vat);
                     orderOverview.Sum_Ex_Vat = sumExVat;
                     orderOverview.Price = sumIncVat;
@@ -1572,11 +1577,13 @@ namespace Avalia.Urdal.API.Services
                                 }
 
                                 //new calculation from front-end logic
-                                var sumExVat = qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100);
                                 if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
                                 {
-                                    sumExVat = sumExVat + ((sumExVat * (orderOverview.Earning_Percentage ?? 0)) / 100);
+                                    salePrice = salePrice + Math.Round(((salePrice * (orderOverview.Earning_Percentage ?? 0)) / 100), 2, MidpointRounding.AwayFromZero);
                                 }
+
+                                var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+                                
                                 var sumIncVat = sumExVat * (1 + vat);
                                 var sumVat = sumExVat * vat;
                                 orderOverview.Sum_Ex_Vat = sumExVat;

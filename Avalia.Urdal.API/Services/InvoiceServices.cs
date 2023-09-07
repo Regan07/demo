@@ -537,28 +537,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            var salePriceToValidateRow = invoiceItem.Base_Price ?? 0;
-
             //calculate the sale price if the earning was set
             if (item.Earning_Percentage != null && item.Earning_Percentage != 0)
             {
                 var salePrice = item.Base_Price ?? 0;
-                var earningPercentage = salePrice * (decimal)item.Earning_Percentage / 100;
-                var salePriceIncEarning = salePrice + earningPercentage;
-                //SET THIS WITHOUT ROUNDING SO THE ROW VALIDATION WILL GET PASS
-                salePriceToValidateRow = salePriceIncEarning;
-                //BUT SET THIS WITH ROUNDING SO, IT WILL BE SET CORRECT ON THE INVOICE
-                invoiceItem.Base_Price = Math.Round(salePriceIncEarning, 2, MidpointRounding.AwayFromZero);
+                var salePriceInvEarning = salePrice + (Math.Round(salePrice * (decimal)item.Earning_Percentage / 100, 2, MidpointRounding.AwayFromZero));
+                invoiceItem.Base_Price = salePriceInvEarning;
             }
 
             //check the calculation once
-            makeSureInvoicelineCalculationIsCorrect(invoiceItem, salePriceToValidateRow);
+            makeSureInvoicelineCalculationIsCorrect(invoiceItem);
             return invoiceItem;
         }
 
-        public void makeSureInvoicelineCalculationIsCorrect(InvoiceItem invoiceItem, decimal salePrice)
+        public void makeSureInvoicelineCalculationIsCorrect(InvoiceItem invoiceItem)
         {
             var qty = invoiceItem.Qty ?? 0;
+            var salePrice = invoiceItem.Base_Price ?? 0;
             var discount = invoiceItem.Discount ?? 0;
 
             var sumExVat = qty * salePrice * (1 - discount / 100);
