@@ -278,29 +278,58 @@ namespace Avalia.Urdal.API.Controllers
          [FromServices] IDBProcedureRepository dBProcedureRepository,
          CustomerPaginationRequest paginationRequest)
         {
-            string searchTerm = string.Empty;
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue;
+
+            var parameters = constructPaginationParams(paginationRequest);
+
+            PaginationResponse<CustomerPaginationModel> paginationResult = new PaginationResponse<CustomerPaginationModel>();
+
+            paginationResult.items = await dBProcedureRepository.PaginateCustomers(parameters);
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
+
+            var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                paginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = paginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                paginationResult.items = list.AsEnumerable();
+            }
+
+            return paginationResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            CustomerPaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateCustomersCount(parameters);
+        }
+
+        private DynamicParameters constructPaginationParams(CustomerPaginationRequest paginationRequest)
+        {
+            string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
 
             string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
 
-            int start = paginationRequest.page;
-            int length = paginationRequest.rowsPerPage;
+            int page = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
 
-            if (!string.IsNullOrEmpty(paginationRequest.search))
-            {
-                searchTerm = paginationRequest.search;
-            }
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue;
 
-           // PaginationResponse<CustomerPaginationModel> customerPaginationResult = new PaginationResponse<CustomerPaginationModel>();
-
-            if (length <= 0) length = Int32.MaxValue;
-            if (length == 0) length = 1;//for safety
-
-            int offset = (start * length) - length;
+            int offset = (page * rowsPerPage) - rowsPerPage;
             if (offset < 0) offset = 0;
+
             DynamicParameters parameters = new DynamicParameters();
 
             parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
+            parameters.Add("@limit", rowsPerPage + 1);
             parameters.Add("@search", searchTerm);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
@@ -309,7 +338,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@contacttype", paginationRequest.ContactType);
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
-            
+
             parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
             parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 
@@ -320,8 +349,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@responsibleIds", responsibleIds);
 
-
-            return await dBProcedureRepository.PaginateCustomers(parameters);
+            return parameters;
         }
 
         [HttpPost]
