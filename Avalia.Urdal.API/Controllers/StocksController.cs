@@ -6,6 +6,7 @@ using Avalia.Urdal.API.ReportServices;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -78,21 +79,34 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public async Task<ActionResult<StckPaginationResponse>> Filter(
+        public async Task<ActionResult<PaginationResponse<StockWrapper>>> Filter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             StockListFilter paginationRequest)
         {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue;
+
             var parameters = constructPaginationParams(paginationRequest);
 
             var stocksPagination = await dBProcedureRepository.GetStocksPagination(parameters);
             var stocks = stocksPagination.ToList();
             var results = await _stockServices.GetStockIndex(paginationRequest, stocks);
             
-            var finalResult = new StckPaginationResponse
+            var finalResult = new PaginationResponse<StockWrapper>()
             {
-                Total = 0,
-                Items = results
+                total = 0,
+                items = results
             };
+
+            var paginateItemsCount = finalResult.items != null && finalResult.items.Any() ? finalResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                finalResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = finalResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                finalResult.items = list.AsEnumerable();
+            }
 
             return finalResult;
         }
@@ -103,51 +117,37 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             StockListFilter paginationRequest)
         {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue;
+
             var parameters = constructPaginationParams(paginationRequest);
             return await dBProcedureRepository.GetPaginateStocksCount(parameters);
         }
 
         private DynamicParameters constructPaginationParams(StockListFilter paginationRequest)
         {
-            int start = 0;
-            int length = 10;
             string searchTerm = string.Empty;
-            string municipality = string.Empty;
 
-            string sortOrder = "ASC";//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = "DESC";
-            }
-
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
+           
+            int page = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
 
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
                 searchTerm = paginationRequest.search;
             }
             DynamicParameters parameters = new DynamicParameters();
-            if (length < 0)
-            {
-                length = Int32.MaxValue;
-            }
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue;
 
-            if (length == 0)
-            {
-                length = 1;//for safety
-            }
 
-            int offset = (start * length) - length;
-            if (offset < 0)
-            {
-                offset = 0;
-            }
+            int offset = (page * rowsPerPage) - rowsPerPage;
+            if (offset < 0) offset = 0;
+            
             parameters.Add("@searchterm", searchTerm);
             parameters.Add("@warehouse", paginationRequest.Warehouse ?? 0);
             parameters.Add("@productid", paginationRequest.ProductId ?? 0);
             parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
+            parameters.Add("@limit", rowsPerPage + 1);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy ?? "productnumber");
 
