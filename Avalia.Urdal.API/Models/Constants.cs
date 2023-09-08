@@ -9,6 +9,7 @@ namespace Avalia.Urdal.API.Models
         public const string NETWORK_HEADER_PWA_VERSION = "x-pwa-version";
         public const string NETWORK_HEADER_LANGUAGE = "system-lang";
         public const string OPEN_API_HEADER = "x-digitool-open-api";
+        public const string DIGICARE_API_HEADER = "x-digitool-digicare-api";
 
         //Auth elements
         public const string USERNAME = "user_username";

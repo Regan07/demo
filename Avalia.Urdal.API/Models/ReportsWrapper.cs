@@ -28,18 +28,13 @@ namespace Avalia.Urdal.API.Models
         public bool IsLandscape { get; set; }
     }
 
-    public class DrainFillReportsResult : DrainFill
-    {
-        public string UserName { get; set; }
-        public string DrainProduct_Name { get; set; }
-        public string FillProduct_Name { get; set; }
-    }
-
+    
     public class DrainFillReportsRequest
     {
         public DateTime? FromDate { get; set; }
         public DateTime? TillDate { get; set; }
         public List<int> ProductIds { get; set; }
+        public List<int> EquipmentIds { get; set; }
         public int? UserId { get; set; }
         public int? CustomerId { get; set; }
         public int? DrainFillType { get; set; }

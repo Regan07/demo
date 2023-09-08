@@ -1063,7 +1063,7 @@ namespace Avalia.Urdal.API.Services
             var docUpdated = await init._graphClient.Sites[init._siteId].Lists[init._listId].Items[docGuid].Fields.Request().UpdateAsync(fieldValueSet);
             SharePointDocument sharePointDocument = new SharePointDocument();
             sharePointDocument.Id = item.Id;
-            sharePointDocument.Mimetype = item.File.MimeType;
+            sharePointDocument.Mimetype = item.File != null ? item.File.MimeType : string.Empty; // returned null
             sharePointDocument.Name = item.Name;
             sharePointDocument.Path = item.WebUrl;
             sharePointDocument.WebUrl = item.WebUrl;
