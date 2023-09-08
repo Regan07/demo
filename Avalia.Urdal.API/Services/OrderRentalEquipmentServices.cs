@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Holiday> _holidaysRepository;
         private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
+        private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentRepository;
 
         public OrderRentalEquipmentServices(
             IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
@@ -50,7 +51,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderRentalApproval> orderRentalApprovalsRepository,
             IDBRepository<Holiday> holidaysRepository,
             IDBRepository<OrderOverview> orderOverviewsRepository,
-            IDBRepository<OrderProduct> orderProductsRepository)
+            IDBRepository<OrderProduct> orderProductsRepository,
+            IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository)
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _rentalEquipmentsRepository = rentalEquipmentsRepository;
@@ -69,6 +71,7 @@ namespace Avalia.Urdal.API.Services
             _holidaysRepository = holidaysRepository;
             _orderOverviewsRepository = orderOverviewsRepository;
             _orderProductsRepository = orderProductsRepository;
+            _rentalAttachmentRepository = rentalAttachmentRepository;
         }
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
@@ -270,6 +273,13 @@ namespace Avalia.Urdal.API.Services
             if (rentalApprovals != null && rentalApprovals.Count() > 0)
             {
                 var rentalApprovalsGroupedByDateList = rentalApprovals.OrderByDescending(x => x.CreatedOn).GroupBy(x => x.CreatedOn.Date);
+                var approvalIds = rentalApprovals.Select(x => x.Id).ToList();
+                var rentalAttachments = new List<RentalApprovalAttachment_File>();
+                if (approvalIds != null)
+                {
+                    var attachments = await _rentalAttachmentRepository.GetMultiple(x => approvalIds.Contains(x.RentalApproval_Id ?? 0));
+                    rentalAttachments = attachments.ToList();
+                }
                 foreach (var rentalApprovalsGroupedByDate in rentalApprovalsGroupedByDateList)
                 {
                     OrderRentalApprovalList newApprovalList = new OrderRentalApprovalList();
@@ -374,6 +384,9 @@ namespace Avalia.Urdal.API.Services
                                 }
                                 var otherTypesAmount = equipment.RentalTypesForOneTime.Sum(x => x.Amount);
                                 equipment.Total = (((decimal)equipment.Days * equipment.PerDay) + otherTypesAmount);
+
+                                // calculate the rental approval attachment count!
+                                equipment.AttachmentCount = rentalAttachments.Where(x => x.RentalApproval_Id == rentalApproval.Id).Count();
                                 newApprovalList.EquipmentsList.Add(equipment);
                             }
                         }

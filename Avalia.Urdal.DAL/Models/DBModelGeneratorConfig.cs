@@ -476,6 +476,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the RentalApprovalAttachment_File table.
+    /// </summary>
+    [Table("RentalApprovalAttachment_File", Schema = "dbo")]
+    public partial class RentalApprovalAttachment_File
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual string FilePath { get; set; }
+        public virtual int? Storage_Types { get; set; }
+        public virtual int? RentalApproval_Id { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the UniMicroReport table.
     /// </summary>
     [Table("UniMicroReport", Schema = "dbo")]
