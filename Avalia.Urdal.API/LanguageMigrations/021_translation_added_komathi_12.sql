@@ -169,3 +169,8 @@ END;
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'deadlineTill', N'Deadline till', N'Deadline till', N'Deadline till', N'Deadline till')
 END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'showCount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'showCount', N'Show count', N'Show count', N'Show count', N'Show count')
+END;
