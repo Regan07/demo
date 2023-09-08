@@ -15,6 +15,7 @@ using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading.Tasks;
+using System.Threading.Tasks.Dataflow;
 using System.Web;
 
 namespace Avalia.Urdal.API.Controllers
@@ -115,7 +116,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_receipts")]
-        public async Task<ActionResult<List<DigicareReceiptsByTenant>>> GetAllReceipts([FromServices] IAdminDBRepository<DigiCareApiConfiguration> digiCareConfigRepo)
+        public async Task<ActionResult<List<DigicareReceiptsByTenant>>> GetAllReceipts()
         {
             var accessToken = string.Empty;
 
@@ -133,7 +134,7 @@ namespace Avalia.Urdal.API.Controllers
 
             var newReceipts = new List<DigicareReceiptWithTenantInfo>();
 
-            var digicareConfig = await digiCareConfigRepo.GetSingle(x => x.Id > 0);
+            var digicareConfig = await _digiCareConfigRepo.GetSingle(x => x.Id > 0);
 
             if (digicareConfig != null)
             {
@@ -237,5 +238,39 @@ namespace Avalia.Urdal.API.Controllers
 
             return result;
         }
+
+        [HttpDelete]
+        [Route("{id}")]
+        public async Task<ActionResult<bool>> DeleteReceipt(string receipt_id)
+        {
+
+            var accessToken = string.Empty;
+
+            if (Request.Headers != null && Request.Headers.ContainsKey(Constants.DIGICARE_API_HEADER))
+            {
+                accessToken = Request.Headers[Constants.DIGICARE_API_HEADER];
+            }
+
+            if (string.IsNullOrEmpty(accessToken))
+            {
+                return Unauthorized();
+            }
+
+            var digicareConfig = await _digiCareConfigRepo.GetSingle(x => x.Id > 0);
+
+            if (digicareConfig != null)
+            {
+                /*var httpClient = new HttpClient();
+                var requestUri = new Uri(digicareConfig.AuthUrl);
+
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+                await httpClient.DeleteAsync(new Uri(digicareConfig.BaseUrl + $"receipts/{receipt_id}"));*/
+
+                return Ok(true);
+            }
+
+            return true;
+        }
+
     }
 }
