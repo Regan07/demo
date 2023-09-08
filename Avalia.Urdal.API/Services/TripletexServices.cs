@@ -1435,25 +1435,29 @@ namespace Avalia.Urdal.API.Services
 
         public async Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers)
         {
+            if(tripletexObj.hasSupplierProductConnected)
+            {
+                return;//IF THE PRODUCT IS HAVING THIS "hasSupplierProductConnected" FLAG TRUE IT MEANS IT IS A DUPLICATE PRODUCT OF THE SUPPLIER PRODUCT, SO DONT SYNC IT
+            }
             var getAllUnitsEnum = await _productUnitsRepository.GetAll();
             var getAllUnits = getAllUnitsEnum.ToList();
             var getDefaultProductGroup = await _productGroupsRepository.GetSingle(x => x.IsDefault ?? false);
             string productNumber = string.Empty;
             string productName = string.Empty;
             bool isNewProduct = false;
-            Product productObj = await _productsRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString());
-            if (productObj == null)
+            var productObjId = await _dBProcedureRepository.UpsertProductForTripletex(tripletexObj.id.ToString());
+            Product productObj = await _productsRepository.GetById(productObjId);
+            if (string.IsNullOrEmpty(productObj.Name))
             {
-                productObj = new Product();
+                //this must be a new product
+                isNewProduct = true;
+
                 productObj.IsActive = true;
                 productObj.Number = tripletexObj.number;
                 productObj.Name = tripletexObj.name;
                 productObj.Type = "product";
                 productObj.PriceValidFrom = DateTime.Now.AddDays(-1).Date;
-                //first the add the product once to handle adding duplicate 
-                productObj = await _productsRepository.Add(productObj);
 
-                isNewProduct = true;
             }
             else
             {
@@ -1534,9 +1538,9 @@ namespace Avalia.Urdal.API.Services
             }
             //productObj.ProductTax_Id = 1;//comment it after importing
 
-            if (productObj.Id == 0)
+            if (isNewProduct)
             {
-                productObj = await _productsRepository.Add(productObj);
+                productObj = await _productsRepository.Update(productObj);
 
                 if (isNewProduct && productObj.UnitId != null)
                 {
