@@ -185,6 +185,15 @@ namespace Avalia.Urdal.API.Controllers
             // merge two pdfs
             string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{model.Title}.pdf");
 
+            if (!string.IsNullOrEmpty(model.FirstPageContent))
+            {
+                pdfPath = generatePdfReport(pdfPath, model.FirstPageContent, false);
+                if (System.IO.File.Exists(pdfPath))
+                {
+                    System.IO.File.Copy(pdfPath, Path.Combine(filePath, Path.GetFileName(pdfPath)));
+                }
+            }
+
             pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
 
             if (System.IO.File.Exists(pdfPath))
