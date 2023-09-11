@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
+        private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
 
         private readonly IPdfMergerServices _pdfMergerServices;
         private readonly IDocumentManagementServices _documentManagementServices;
@@ -68,6 +69,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<OrderChecklist> orderChecklistRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
+            IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IPdfMergerServices pdfMergerServices,
             IDocumentManagementServices documentManagementServices,
             IMapper mapper,
@@ -93,6 +95,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
             _pdfMergerServices = pdfMergerServices;
             _documentManagementServices = documentManagementServices;
+            _rentalAttachmentFileRepository = rentalAttachmentFileRepository;
 
             _mapper = mapper;
             _configuration = configuration;
@@ -175,7 +178,15 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             //Get AttachmentFiles
-            var _attachmentFiles = await GetInvoiceAttachmentFile(invoiceId);
+            List<InvoiceAttachments> _attachmentFiles = new List<InvoiceAttachments>();
+            if (invoiceAndInvoiceItems != null && invoiceAndInvoiceItems.RentalApprovals != null)
+            {
+                _attachmentFiles = await GetRentApprovalAttachmentFile(invoiceAndInvoiceItems.RentalApprovals);
+            } else
+            {
+                _attachmentFiles = await GetInvoiceAttachmentFile(invoiceId);
+            }
+            
             if (_attachmentFiles != null && _attachmentFiles.Count() != 0)
             {
                 foreach (var item in _attachmentFiles)
@@ -222,6 +233,26 @@ namespace Avalia.Urdal.API.Services
                     FileName = item.FileName,
                     Position = (int)item.Position
                 });
+            }
+            return invoiceAttachments;
+        }
+
+        private async Task<List<InvoiceAttachments>> GetRentApprovalAttachmentFile(List<int> rentApprovals)
+        {
+            List<InvoiceAttachments> invoiceAttachments = new List<InvoiceAttachments>();
+            foreach (var approvalId in rentApprovals)
+            {
+                var _datas = await _rentalAttachmentFileRepository.GetMultiple(x => x.RentalApproval_Id == approvalId);
+                var _data = _datas.OrderBy(x => x.Position);
+                foreach (var item in _data)
+                {
+                    invoiceAttachments.Add(new InvoiceAttachments
+                    {
+                        FileId = item.FilePath,
+                        FileName = item.FileName,
+                        Position = (int)item.Position
+                    });
+                }
             }
             return invoiceAttachments;
         }

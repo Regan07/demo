@@ -810,6 +810,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<ProjectStatusList>, DBRepository<ProjectStatusList>>();
             services.AddScoped<IPDOData<ProjectStatusList>, PDOData<ProjectStatusList>>();
+
+            services.AddScoped<IDBRepository<RentalApprovalAttachment_File>, DBRepository<RentalApprovalAttachment_File>>();
+            services.AddScoped<IPDOData<RentalApprovalAttachment_File>, PDOData<RentalApprovalAttachment_File>>();
         }
     }
 }

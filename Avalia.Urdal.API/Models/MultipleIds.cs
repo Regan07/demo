@@ -11,4 +11,10 @@ namespace Avalia.Urdal.API.Models
     {
         public List<int> ids { get; set; }
     }
+
+    public class MultipleInvoiceableIntIds
+    {
+        public List<int> ids { get; set; }
+        public List<int> approvalIds { get; set; }
+    }
 }

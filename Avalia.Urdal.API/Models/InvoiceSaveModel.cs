@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Models
     {
         public Invoice Invoice { get; set; }
         public IEnumerable<InvoiceItem> InvoiceItems { get; set; }
+        public List<int> RentalApprovals { get; set; } // Since we will show all the items from the Order, so we wil have to show the attachments from other approvals on the same Order!
     }
 
     public class InvoiceHtmlContentModel

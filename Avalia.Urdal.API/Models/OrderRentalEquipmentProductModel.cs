@@ -51,6 +51,7 @@ namespace Avalia.Urdal.API.Models
         public decimal Total { get; set; }
         public DateTime? InvoiceDate { get; set; }
         public string PricePeriod { get; set; }
+        public int AttachmentCount { get; set; }
     }
 
     public class RentalTypeForOneTime
