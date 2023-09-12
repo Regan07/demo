@@ -109,9 +109,9 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> GenerateInvoicePdf(Invoice invoiceObj, string fileName, InvoiceAndInvoiceItems invoiceAndInvoiceItems = null, string locale = null, bool isReminderInvoice = false)
         {
             int invoiceId = 0;
-            if(invoiceObj != null && invoiceAndInvoiceItems == null)//DOINT THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW
+            if(invoiceObj != null && invoiceAndInvoiceItems == null)//DOING THIS LOGIC FOR THE CALL FOR RENTAL PREVIEW
             {
-                invoiceId = invoiceObj.Id;
+                invoiceId = invoiceObj.Id;//THIS IS ACTUAL INVOICE
             }
             var invoiceHtmlContent = await generateInvoiceHtmlContent(invoiceId, invoiceAndInvoiceItems, locale, isReminderInvoice);
 
