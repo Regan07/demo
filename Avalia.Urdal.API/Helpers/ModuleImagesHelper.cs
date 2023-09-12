@@ -12,7 +12,6 @@ namespace Avalia.Urdal.API.Helpers
     public static class ModuleImagesHelper
     {
 
-        public static string ORDER_LOCATION = "projects";
         public static string GetOfferPathAndFilename(string domain, string webRootPath, string offerId, string filename)
         {
             string mainPath = Path.Combine(webRootPath, domain, Constants.OFFER_LOCATION, offerId);
@@ -60,22 +59,22 @@ namespace Avalia.Urdal.API.Helpers
         // later we have have to move the order images into their domain folder
         public static string GetOrderPathAndFilename(string domain, string webRootPath, string orderId, string filename)
         {
-            string mainPath = Path.Combine(webRootPath, $"{ORDER_LOCATION}", orderId);
+            string mainPath = Path.Combine(webRootPath, $"{Constants.ORDER_LOCATION}", orderId);
             if (!Directory.Exists(mainPath))
             {
                 Directory.CreateDirectory(mainPath);
             }
-            return $"/{ORDER_LOCATION}/{orderId}/{filename}";
+            return $"/{Constants.ORDER_LOCATION}/{orderId}/{filename}";
         }
 
         public static string GetOrderPathAndFilenameForChunk(string webRootPath, string orderId, string filename)
         {
-            string mainPath = Path.Combine(webRootPath, $"{ORDER_LOCATION}_chunks", orderId);
+            string mainPath = Path.Combine(webRootPath, $"{Constants.ORDER_LOCATION}_chunks", orderId);
             if (!Directory.Exists(mainPath))
             {
                 Directory.CreateDirectory(mainPath);
             }
-            return $"/{ORDER_LOCATION}_chunks/{orderId}/{filename}";
+            return $"/{Constants.ORDER_LOCATION}_chunks/{orderId}/{filename}";
         }
 
         public static ModuleImageProperties GetImageTakenDateFromStream (Image scaleImage)

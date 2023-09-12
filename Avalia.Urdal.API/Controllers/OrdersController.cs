@@ -955,6 +955,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_orders_from_equipment")]
         public async Task<IEnumerable<int>> CreateOrders(
             [FromServices] IDBRepository<Equipment> equipmentsRepository,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
             [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             [FromServices] IDBRepository<EquipmentModel> equipmentModelRepository,
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
@@ -983,13 +984,27 @@ namespace Avalia.Urdal.API.Controllers
                 var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var allCustomers = await customerRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
-                var allFabricates = await equipmentFabricateRepository.GetAll();
-                var allModels = await equipmentModelRepository.GetAll();
-                var transltionObjsForDescription = await translationRepository.GetMultiple(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
-                                                                                                        || (x.SectionKey == "equipment" && x.Key == "hourmeter")
-                                                                                                        || (x.SectionKey == "equipment" && x.Key == "producer")
-                                                                                                        || (x.SectionKey == "products" && x.Key == "model")
-                                                                                                        || (x.SectionKey == "equipment" && x.Key == "pnr"));
+
+                var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
+                var equipmentAsMachineEnabled = false;
+                if (systemConfig != null)
+                {
+                    equipmentAsMachineEnabled = systemConfig.Equipment_As_Machine ?? false;
+                }
+                var allFabricates = new List<EquipmentFabricate>().AsEnumerable();
+                var allModels = new List<EquipmentModel>().AsEnumerable();
+                var transltionObjsForDescription = new List<Translation>().AsEnumerable();
+
+                if (equipmentAsMachineEnabled)
+                {
+                    allFabricates = await equipmentFabricateRepository.GetAll();
+                    allModels = await equipmentModelRepository.GetAll();
+                    transltionObjsForDescription = await translationRepository.GetMultiple(x => (x.SectionKey == "equipment" && x.Key == "serialNumber")
+                                                                                                            || (x.SectionKey == "equipment" && x.Key == "hourmeter")
+                                                                                                            || (x.SectionKey == "equipment" && x.Key == "producer")
+                                                                                                            || (x.SectionKey == "products" && x.Key == "model")
+                                                                                                            || (x.SectionKey == "equipment" && x.Key == "pnr"));
+                }
 
                 foreach (var equipment in allEquipments)
                 {
@@ -1133,7 +1148,11 @@ namespace Avalia.Urdal.API.Controllers
 
                     obj = await _syncForIntegrations.On_OrderCreate(obj);
 
-                    obj.Description = constructOrderDescriptionFromEquipment(equipment, transltionObjsForDescription, allFabricates, allModels);
+                    if (equipmentAsMachineEnabled)
+                    {
+                        obj.Description = constructOrderDescriptionFromEquipment(equipment, transltionObjsForDescription, allFabricates, allModels);
+                    }
+
 
                     var newObj = await _dBRepository.Add(obj);
 

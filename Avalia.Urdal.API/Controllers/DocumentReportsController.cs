@@ -129,16 +129,14 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
+                    if (!filePath.EndsWith("\\")) filePath += "\\";
+
                     // merge two pdfs
-                    string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{obj.Title}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf");
+                    string pdfPath = Path.Combine(filePath, $"{obj.Title}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf");
 
                     if (!string.IsNullOrEmpty(obj.FirstPageContent))
                     {
                         pdfPath = generatePdfReport(pdfPath, obj.FirstPageContent, false);
-                        if (System.IO.File.Exists(pdfPath))
-                        {
-                            System.IO.File.Copy(pdfPath, Path.Combine(filePath, Path.GetFileName(pdfPath)));
-                        }
                     }
                     pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
 
@@ -181,18 +179,15 @@ namespace Avalia.Urdal.API.Controllers
                     await sharePointGraphServices.DownloadFile(model.Documents[i], filePath, filePrefix);
                 }
             }
-
             // merge two pdfs
-            string pdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{model.Title}.pdf");
+            string pdfPath = Path.Combine(filePath, $"{model.Title}.pdf");
 
             if (!string.IsNullOrEmpty(model.FirstPageContent))
             {
                 pdfPath = generatePdfReport(pdfPath, model.FirstPageContent, false);
-                if (System.IO.File.Exists(pdfPath))
-                {
-                    System.IO.File.Copy(pdfPath, Path.Combine(filePath, Path.GetFileName(pdfPath)));
-                }
             }
+
+            if (!filePath.EndsWith("\\")) filePath += "\\";
 
             pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
 
