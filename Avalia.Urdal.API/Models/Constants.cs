@@ -29,7 +29,7 @@ namespace Avalia.Urdal.API.Models
         // images
         public const string EQUIPMENT_LOCATION = "equipments";
         public const string OFFER_LOCATION = "offers";
-        public const string ORDER_LOCATION = "orders";
+        public const string ORDER_LOCATION = "projects";
 
         // checklist
         public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";

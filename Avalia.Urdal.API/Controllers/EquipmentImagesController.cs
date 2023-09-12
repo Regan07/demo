@@ -269,6 +269,10 @@ namespace Avalia.Urdal.API.Controllers
                                     _result = false;
                                 }
                             }
+
+                            // Delete 2 days before created files
+                            string mainPath = Path.Combine(rootDirectory, domain, $"{Constants.EQUIPMENT_LOCATION}_chunks");
+                            CommonHelper.DeleteTempFiles(mainPath, DateTime.Now.AddDays(-2), null);
                         }
                     }
                 }
