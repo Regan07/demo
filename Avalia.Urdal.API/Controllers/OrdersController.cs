@@ -1880,22 +1880,22 @@ namespace Avalia.Urdal.API.Controllers
                     }
 
                     //check for response/participant status and set status to ongoing
-                    if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                     {
-                        if (!string.IsNullOrEmpty(obj.Responsible_Status))
+                        if (!string.IsNullOrEmpty(newObj.Responsible_Status))
                         {
-                            var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.Responsible_Status);
+                            var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
                             if (orderState.userid != 0)
                             {
                                 if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                                 {
-                                    obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                    newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                 }
                             }
                         }
-                        if (!string.IsNullOrEmpty(obj.Participant_Status))
+                        if (!string.IsNullOrEmpty(newObj.Participant_Status))
                         {
-                            var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
+                            var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
                             if (orderStates != null)
                             {
                                 List<OrderStateModel> validStates = new List<OrderStateModel>();
@@ -1905,7 +1905,7 @@ namespace Avalia.Urdal.API.Controllers
                                     {
                                         if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
                                         {
-                                            obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
                                         }
                                     }
                                 }
