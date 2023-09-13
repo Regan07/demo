@@ -155,10 +155,23 @@ namespace Avalia.Urdal.API.Controllers
         {
             var paginationResult = new PaginationResponse<ProductPaginationModel>();
 
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue; // for safety
+
             var parameters = constructProductPaginationParams(paginationRequest);
 
             paginationResult.items = await dBProcedureRepository.PaginateProducts(parameters);
             paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;
+            var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                paginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = paginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                paginationResult.items = list.AsEnumerable();
+            }
+
             return paginationResult;
         }
 
@@ -176,18 +189,12 @@ namespace Avalia.Urdal.API.Controllers
 
         private DynamicParameters constructProductPaginationParams(ProductPaginationRequest paginationRequest)
         {
-            int start = 0;
-            int length = 10;
             string searchTerm = string.Empty;
 
-            string sortOrder = "ASC";//0 - ASC , 1 - DESC
-            if (paginationRequest.descending)
-            {
-                sortOrder = "DESC";
-            }
-
-            start = paginationRequest.page;
-            length = paginationRequest.rowsPerPage;
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";//0 - ASC , 1 - DESC
+            
+            int start = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
 
             if (!string.IsNullOrEmpty(paginationRequest.search))
             {
@@ -214,18 +221,16 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@search", searchTerm);
 
-            if (length < 0) length = Int32.MaxValue;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue;
 
-            if (length == 0) length = 1;//for safety
-
-            int offset = (start * length) - length;
+            int offset = (start * rowsPerPage) - rowsPerPage;
             if (offset < 0)
             {
                 offset = 0;
             }
 
             parameters.Add("@offset", offset);
-            parameters.Add("@limit", length);
+            parameters.Add("@limit", rowsPerPage + 1);
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);

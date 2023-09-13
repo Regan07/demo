@@ -476,6 +476,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the RentalApprovalAttachment_File table.
+    /// </summary>
+    [Table("RentalApprovalAttachment_File", Schema = "dbo")]
+    public partial class RentalApprovalAttachment_File
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string FileName { get; set; }
+        public virtual string FilePath { get; set; }
+        public virtual int? Storage_Types { get; set; }
+        public virtual int? RentalApproval_Id { get; set; }
+        public virtual int? Position { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the UniMicroReport table.
     /// </summary>
     [Table("UniMicroReport", Schema = "dbo")]
@@ -1063,6 +1079,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UniMicro_Id { get; set; }
         public virtual string AzureSharePath { get; set; }
         public virtual string BudgetType { get; set; }
+        public virtual bool WillCreateOrder { get; set; }
+        public virtual int? OrderId { get; set; }
+        public virtual string Participants { get; set; }
     }
 
     /// <summary>
@@ -1269,6 +1288,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool EnableEInvoice { get; set; }
         public virtual string OrderPagePanels { get; set; }
         public virtual bool? Include_ProjectLeader_Also_In_MyOrders { get; set; }
+        public virtual bool IsOrderInvoicedOnce { get; set; }
     }
 
     /// <summary>
@@ -4514,7 +4534,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Images_Folder_SharePoint_Link { get; set; }
         public virtual string CoBuilder_Folder_SharePoint_Id { get; set; }
         public virtual string CoBuilder_Folder_SharePoint_Link { get; set; }
-        public virtual int? Main_Order_Id { get; set; }
+        public virtual string Main_Order_Id { get; set; }
         public virtual string Tripletex_Id { get; set; }
         public virtual string Tripletex_Url { get; set; }
         public virtual int? Project_Id { get; set; }
@@ -4828,6 +4848,27 @@ namespace Avalia.Urdal.DAL.Models
     /// </summary>
     [Table("OrderStatusList", Schema = "dbo")]
     public partial class OrderStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Status { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool? SetsEndDate { get; set; }
+        public virtual string UserRolesAccess { get; set; }
+        public virtual string Color { get; set; }
+        public virtual string Name { get; set; }
+        public virtual bool IsInternal { get; set; }
+        public virtual bool ExcludeFromResourceCalendar { get; set; }
+        public virtual bool? IsClosed { get; set; }
+        public virtual bool IsResponsibleOrParticipantRequired { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the ProjectStatusList table.
+    /// </summary>
+    [Table("ProjectStatusList", Schema = "dbo")]
+    public partial class ProjectStatusList
     {
         [Key]
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]

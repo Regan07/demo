@@ -252,13 +252,25 @@ namespace Avalia.Urdal.API.Helpers
             }
             try
             {
-                string[] files = Directory.GetFiles(dirPath);
+                string[] subdirectories = Directory.GetDirectories(dirPath);
+                foreach (string subdirectory in subdirectories)
+                {
+                    DirectoryInfo dirInfo = new DirectoryInfo(subdirectory);
+                    // Check if the directory's creation date is before the cutoff date
+                    if (dirInfo.LastAccessTime < olderThan)
+                    {
+                        Directory.Delete(subdirectory, true);
+                    }
+                }
 
+                string[] files = Directory.GetFiles(dirPath);
                 foreach (string file in files)
                 {
                     FileInfo fi = new FileInfo(file);
                     if (fi.LastAccessTime < olderThan)
+                    {
                         fi.Delete();
+                    }
                 }
             }
             catch
@@ -286,13 +298,17 @@ namespace Avalia.Urdal.API.Helpers
         {
             try
             {
-                string[] files = Directory.GetFiles(dirPath);
-
-                foreach (string file in files)
+                if (Directory.Exists(dirPath))
                 {
-                    FileInfo fi = new FileInfo(file);
-                    fi.Delete();
+                    string[] files = Directory.GetFiles(dirPath);
+
+                    foreach (string file in files)
+                    {
+                        FileInfo fi = new FileInfo(file);
+                        fi.Delete();
+                    }
                 }
+
             }
             catch
             {

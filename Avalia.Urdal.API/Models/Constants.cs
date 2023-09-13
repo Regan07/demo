@@ -9,6 +9,7 @@ namespace Avalia.Urdal.API.Models
         public const string NETWORK_HEADER_PWA_VERSION = "x-pwa-version";
         public const string NETWORK_HEADER_LANGUAGE = "system-lang";
         public const string OPEN_API_HEADER = "x-digitool-open-api";
+        public const string DIGICARE_API_HEADER = "x-digitool-digicare-api";
 
         //Auth elements
         public const string USERNAME = "user_username";
@@ -28,7 +29,7 @@ namespace Avalia.Urdal.API.Models
         // images
         public const string EQUIPMENT_LOCATION = "equipments";
         public const string OFFER_LOCATION = "offers";
-        public const string ORDER_LOCATION = "orders";
+        public const string ORDER_LOCATION = "projects";
 
         // checklist
         public const string CHECKLIST_PDF_TEMPALTE_LOCATION = "checklist_pdf_templates";

@@ -16,6 +16,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //Admin DB entities
             services.AddScoped<IAdminProcedureRepository, AdminProcedureRepository>();
             services.AddScoped<IAdminDBRepository<Tenant>, AdminDBRepository<Tenant>>();
+            services.AddScoped<IAdminDBRepository<DigiCareApiConfiguration>, AdminDBRepository<DigiCareApiConfiguration>>();
             services.AddScoped<IAdminDBRepository<SystemUser>, AdminDBRepository<SystemUser>>();
             services.AddScoped<IAdminDBRepository<VismaSignApiConfiguration>, AdminDBRepository<VismaSignApiConfiguration>>();
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
@@ -806,6 +807,12 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<CommonBackgroundJob>, DBRepository<CommonBackgroundJob>>();
             services.AddScoped<IPDOData<CommonBackgroundJob>, PDOData<CommonBackgroundJob>>();
+
+            services.AddScoped<IDBRepository<ProjectStatusList>, DBRepository<ProjectStatusList>>();
+            services.AddScoped<IPDOData<ProjectStatusList>, PDOData<ProjectStatusList>>();
+
+            services.AddScoped<IDBRepository<RentalApprovalAttachment_File>, DBRepository<RentalApprovalAttachment_File>>();
+            services.AddScoped<IPDOData<RentalApprovalAttachment_File>, PDOData<RentalApprovalAttachment_File>>();
         }
     }
 }

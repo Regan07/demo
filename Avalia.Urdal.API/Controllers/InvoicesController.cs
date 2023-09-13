@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<InvoiceChecklist> _invoiceChecklistRepository;
         private readonly IDBRepository<InvoiceActivity> _invoiceActivitiesRepository;
         private readonly IDBRepository<InvoiceAttachmentFile> _invoiceAttachmentFileRepository;
+        private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentFileRepository;
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -58,6 +59,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<InvoiceActivity> invoiceActivitiesRepository,
             IDBRepository<InvoiceAttachmentFile> invoiceAttachmentFileRepository,
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
+            IDBRepository<RentalApprovalAttachment_File> rentalAttachmentFileRepository,
             IConfiguration configuration,
             IAuthServices authServices,
             IWebHostEnvironment hostingEnvironment,
@@ -77,6 +79,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _hostingEnvironment = hostingEnvironment;
             _invoiceAttachmentFileRepository = invoiceAttachmentFileRepository;
+            _rentalAttachmentFileRepository = rentalAttachmentFileRepository;
             _syncForIntegrations = syncForIntegrations;
             _orderOverviewServices = orderOverviewServices;
             _invoicePdfServices = invoicePdfServices;
@@ -258,11 +261,18 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("create_invoice_from_order_for_rental/{order_id}")]
-        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleIntIds ids)
+        public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleInvoiceableIntIds ids)
         {
             var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids);
+
             if (invoice != null)
             {
+                if (ids.approvalIds != null && ids.approvalIds.Count > 0)
+                {
+                    // Save attachments from rental to invoice attachment!
+                    await saveInvoiceInvoiceAttachmentsFromRentalAttachments(invoice.Id, ids.approvalIds);
+                }
+
                 var orderObj = await _orderRepository.GetById(invoice.Order_Id);
                 int invoiceCompletionType = 0;
                 if (orderObj != null)
@@ -296,6 +306,22 @@ namespace Avalia.Urdal.API.Controllers
                 return invoice;
             }
             return null;
+        }
+
+        private async Task saveInvoiceInvoiceAttachmentsFromRentalAttachments(int invoiceId, List<int> rentalApprovalIds)
+        {
+            var rentalAttachments = await _rentalAttachmentFileRepository.GetMultiple(x => rentalApprovalIds.Contains(x.RentalApproval_Id ?? 0));
+            if (rentalAttachments != null)
+            {
+                foreach (var rentalAttachment in rentalAttachments)
+                {
+                    var attachment = JsonConvert.SerializeObject(rentalAttachment);
+                    InvoiceAttachmentFile invoiceAttachment = JsonConvert.DeserializeObject<InvoiceAttachmentFile>(attachment);
+                    invoiceAttachment.Invoice_Id = invoiceId;
+                    invoiceAttachment.Id = 0;
+                    await _invoiceAttachmentFileRepository.Add(invoiceAttachment);
+                }
+            }
         }
 
         [HttpPost]
@@ -739,6 +765,14 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("No orderline is found!");
             }
             var invoiceAndInvoiceItems = await _invoiceServices.ConstructVirtualInvoiceAndInvoiceItems(order_id, specificOrderLineIds, rentalApprovalObj.InvoiceDate ?? DateTime.Now);
+            if (invoiceAndInvoiceItems != null)
+            {
+                var listOfApprovals = allRentalApprovals.Where(x => orderRentalEquipmentIds.Contains(x.OrderRentalEquipmentId)).ToList();
+                if (listOfApprovals != null)
+                {
+                    invoiceAndInvoiceItems.RentalApprovals = listOfApprovals.Select(x => x.Id).ToList();
+                }
+            }
             var invoiceObj = invoiceAndInvoiceItems.Invoice;
 
             string fileName = $"temp_invoice_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf";

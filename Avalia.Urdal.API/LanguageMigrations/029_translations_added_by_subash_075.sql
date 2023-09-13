@@ -1188,3 +1188,33 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'backg
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'backgroundProcess', N'imported', N'Products has been imported', N'Varer er blitt importert.', N'Products has been imported', N'Products has been imported')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'willCreateOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'project', N'willCreateOrder', N'Create order', N'Create order', N'Create order', N'Create order')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'updateProjectStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'updateProjectStatus', N'Update project status', N'Update project status', N'Update project status', N'Update project status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'addProjectStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'addProjectStatus', N'Add project status', N'Add project status', N'Add project status', N'Add project status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderStatus' AND [Key] = 'isOrderInvoicedOnce')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'isOrderInvoicedOnce', N'Is order invoiced once?', N'Is order invoiced once?', N'Is order invoiced once?', N'Is order invoiced once?')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderStatus' AND [Key] = 'usersRequired')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'usersRequired', N'Responsible/Participants are required for this order status', N'Responsible/Participants are required for this order status', N'Responsible/Participants are required for this order status', N'Responsible/Participants are required for this order status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'orderStatus' AND [Key] = 'usersRequiredSetting')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'orderStatus', N'usersRequiredSetting', N'Are Responsible/Participants required', N'Are Responsible/Participants required', N'Are Responsible/Participants required', N'Are Responsible/Participants required')
+END;

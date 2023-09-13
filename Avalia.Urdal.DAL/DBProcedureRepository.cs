@@ -207,18 +207,23 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<PaginationResponse<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
+        public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                var result = await _con.QueryMultipleAsync($"P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
-                var customerRecords = await result.ReadAsync<CustomerPaginationModel>();
-                var totalCount = await result.ReadSingleAsync<int>();
-                PaginationResponse<CustomerPaginationModel> paginationResponse = new PaginationResponse<CustomerPaginationModel>();
-                paginationResponse.items = customerRecords;
-                paginationResponse.total = totalCount;
-                return paginationResponse;
+                return await _con.QueryAsync<CustomerPaginationModel>("P_PaginateCustomers", parameters, commandType: CommandType.StoredProcedure);
+
+            }
+        }
+
+        public async Task<int> GetPaginateCustomersCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetCustomerPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
             }
         }
 
@@ -302,6 +307,15 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<EquipmentPaginationModel>("P_PaginateOrderEquipments", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<DrainFillReportsResult>> GetDrainFillReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<DrainFillReportsResult>("P_GetDrainFillReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

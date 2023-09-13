@@ -5,7 +5,9 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,6 +45,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Order> _orderRepository;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         public DrainFillsController(
             IDBRepository<User> userRepository,
             IDBRepository<DrainFill> dBRepository,
@@ -54,6 +57,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Order> orderRepository,
+            IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
             IConfiguration configuration)
@@ -69,6 +73,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentChecklistRepository = equipmentChecklistRepository;
             _equipmentRepository = equipmentRepository;
             _orderRepository = orderRepository;
+            _dBProcedureRepository = dBProcedureRepository;
             _mapper = mapper;
             _authServices = authServices;
             _configuration = configuration;
@@ -396,95 +401,37 @@ namespace Avalia.Urdal.API.Controllers
             await _drainFillHistoryRepository.Add(drainFillHistory);
         }
 
-        private async Task<List<DrainFillReportsResult>> FilterDrainFillsForReport(DrainFillReportsRequest request)
+        private async Task<IEnumerable<DrainFillReportsResult>> FilterDrainFillsForReport(DrainFillReportsRequest request)
         {
-            var alldrainFills = await _dBRepository.GetMultiple(x => x.DrainProductId > 0 || x.FillProductId > 0);
-            if (request.UserId != null && request.UserId > 0)
-            {
-                alldrainFills = alldrainFills.Where(x => x.UserId == request.UserId);
-            }
+            DynamicParameters parameters = new DynamicParameters();
 
-            if (request.CustomerId != null)
-            {
-                List<DrainFill> customerDrainAndFill = new List<DrainFill>();
-                var allEquipmentChecklist = await _equipmentChecklistRepository.GetAll();
-                var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWitOnlyCustomerId>();
+            parameters.Add("@userId", (request.UserId != null && request.UserId > 0) ? request.UserId : 0);
+            parameters.Add("@customerId", (request.CustomerId != null && request.CustomerId > 0) ? request.CustomerId : 0);
+            parameters.Add("@drainFillType", (request.DrainFillType != null && request.DrainFillType > 0) ? request.DrainFillType : 0);
 
-                var allOrdersChecklist = await _orderChecklistRepository.GetAll();
-                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModel>();
+            parameters.Add("@dateFrom", request.FromDate);
+            parameters.Add("@dateTill", request.TillDate);
 
-                for (int i = 0; i < alldrainFills.Count(); i++)
-                {
-                    var drainObj = alldrainFills.ElementAt(i);
-                    // if it is found on Equipment!
-                    if (drainObj.ModuleId == (int)ModuleIdConstants.EQUIPMENT)
-                    {
-                        var checklistObj = allEquipmentChecklist.FirstOrDefault(x => x.Id == drainObj.ChecklistId);
-                        if (checklistObj != null)
-                        {
-                            var equipmentObj = allEquipments.FirstOrDefault(x => x.Id == checklistObj.Equipment_Id);
-                            if (equipmentObj != null && equipmentObj.Customer_Id == request.CustomerId)
-                            {
-                                customerDrainAndFill.Add(drainObj);
-                            }
-                        }
-                    }
-
-                    // if it is found on Order!
-                    if (drainObj.ModuleId == (int)ModuleIdConstants.ORDER)
-                    {
-                        var checklistObj = allOrdersChecklist.FirstOrDefault(x => x.Id == drainObj.ChecklistId);
-                        if (checklistObj != null)
-                        {
-                            var orderObj = allOrders.FirstOrDefault(x => x.Id == checklistObj.Order_Id);
-                            if (orderObj != null && orderObj.CustomerId == request.CustomerId)
-                            {
-                                customerDrainAndFill.Add(drainObj);
-                            }
-                        }
-                    }
-                }
-                alldrainFills = customerDrainAndFill;
-            }
-
-            if (request.DrainFillType != null && request.DrainFillType > 0)
-            {
-                alldrainFills = alldrainFills.Where(x => x.DrainFillType == request.DrainFillType);
-            }
-
+            var productIds = string.Empty;
             if (request.ProductIds != null && request.ProductIds.Count > 0)
             {
-                alldrainFills = alldrainFills.Where(x => request.ProductIds.Contains(x.FillProductId) || request.ProductIds.Contains(x.DrainProductId));
+                productIds = JsonConvert.SerializeObject(request.ProductIds);
             }
+            parameters.Add("@productIds", productIds);
 
-            if (request.FromDate != null)
+            var equipmentIds = string.Empty;
+            if (request.EquipmentIds != null && request.EquipmentIds.Count > 0)
             {
-                alldrainFills = alldrainFills.Where(x => x.DateOn >= request.FromDate);
+                equipmentIds = JsonConvert.SerializeObject(request.EquipmentIds);
             }
+            parameters.Add("@equipmentIds", equipmentIds);
 
-            if (request.TillDate != null)
-            {
-                alldrainFills = alldrainFills.Where(x => x.DateOn <= request.TillDate);
-            }
+            var results = await _dBProcedureRepository.GetDrainFillReport(parameters);
 
-            var allUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-            var allGasTypeProducts = await _productRepository.GetMultiple(x => x.Type == Constants.PRODUCT_TYPE_GAS);
-            var result = new List<DrainFillReportsResult>();
-            foreach (var fills in alldrainFills)
-            {
-                var fillViewModel = JsonConvert.DeserializeObject<DrainFillReportsResult>(JsonConvert.SerializeObject(fills));
-
-                fillViewModel.FillProduct_Name = fillViewModel.FillProductId > 0 ? allGasTypeProducts.FirstOrDefault(x => x.Id == fillViewModel.FillProductId)?.Name : string.Empty;
-                fillViewModel.DrainProduct_Name = fillViewModel.DrainProductId > 0 ? allGasTypeProducts.FirstOrDefault(x => x.Id == fillViewModel.DrainProductId)?.Name : string.Empty;
-                fillViewModel.UserName = fillViewModel.UserId > 0 ? allUsers.FirstOrDefault(x => x.Id == fillViewModel.UserId)?.Name : string.Empty;
-
-                result.Add(fillViewModel);
-            }
-
-            return result;
+            return results;
         }
 
-        private async Task<string> GenerateReportExcel(List<DrainFillReportsResult> records)
+        private async Task<string> GenerateReportExcel(IEnumerable<DrainFillReportsResult> records)
         {
             string reportName = "Rapport_DrainFill_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
             string tempDir = CommonHelper.GetTempFolderPath();

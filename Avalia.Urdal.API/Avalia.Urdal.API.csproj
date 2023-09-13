@@ -30,6 +30,7 @@
     <PackageReference Include="Microsoft.Graph" Version="4.49.0" />
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" Version="6.0.16" />
     <PackageReference Include="MsgReader" Version="5.4.0" />
+    <PackageReference Include="NewRelic.Agent.Api" Version="10.15.0" />
     <PackageReference Include="NLog.Extensions.Logging" Version="5.3.3" />
     <PackageReference Include="PowerOfficeGoSdk" Version="2.7.1" />
     <PackageReference Include="Sentry.AspNetCore" Version="3.36.0" />
