@@ -690,6 +690,15 @@ namespace Avalia.Urdal.API.Controllers
             if (statusObj != null)
             {
                 obj.Status = statusObj.Status;
+
+                //eventhough the above condition gets passed, still for to_be_assigned state if the participant or responsible is found, then can change the status to ongoing
+                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
+                {
+                    if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                    {
+                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    }
+                }
             } 
             else
             {
@@ -1860,6 +1869,15 @@ namespace Avalia.Urdal.API.Controllers
                 if (statusObj != null)
                 {
                     newObj.Status = statusObj.Status;
+
+                    //eventhough the above condition gets passed, still for to_be_assigned state if the participant or responsible is found, then can change the status to ongoing
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
                 }
                 else
                 {
