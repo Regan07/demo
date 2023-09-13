@@ -201,13 +201,18 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ICustomerService customerServices,
             [FromServices] ISyncForIntegrations syncForIntegrations,
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
-            [FromBody] List<CustomerWithAddress> contactWithAddresses)
+            [FromBody] List<CustomerWithAddress> contactWithAddresses,
+            [FromServices] ILeadService leadService
+            )
         {
             List<CustomerWithAddress> result = new List<CustomerWithAddress>();
             if (contactWithAddresses != null && contactWithAddresses.Count > 0)
             {
                 foreach (var item in contactWithAddresses)
                 {
+                    bool isCustomerExists = await leadService.IsCustomerNameExists(0, item.Customer.Name);
+                    if (isCustomerExists) throw new Exception($"{item.Customer.Name} already exists!");
+
                     var customerObj = await customerServices.CreateAsync(item.Customer);
 
                     CustomerWithAddress contactWithAddress = new CustomerWithAddress
