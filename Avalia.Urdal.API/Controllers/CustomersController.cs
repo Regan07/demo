@@ -278,7 +278,7 @@ namespace Avalia.Urdal.API.Controllers
          [FromServices] IDBProcedureRepository dBProcedureRepository,
          CustomerPaginationRequest paginationRequest)
         {
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue;
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
 
             var parameters = constructPaginationParams(paginationRequest);
 
@@ -321,7 +321,7 @@ namespace Avalia.Urdal.API.Controllers
             int page = paginationRequest.page;
             int rowsPerPage = paginationRequest.rowsPerPage;
 
-            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
 
             int offset = (page * rowsPerPage) - rowsPerPage;
             if (offset < 0) offset = 0;
