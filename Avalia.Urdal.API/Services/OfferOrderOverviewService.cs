@@ -221,11 +221,13 @@ namespace Avalia.Urdal.API.Services
             }
 
             //new calculation from front-end logic
-            var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
             if (orderOverview.Earning_Percentage != null && orderOverview.Earning_Percentage > 0)
             {
-                sumExVat = sumExVat + ((sumExVat * orderOverview.Earning_Percentage) / 100);
+                salePrice = salePrice + Math.Round(((salePrice * (decimal)orderOverview.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
             }
+
+            var sumExVat = Math.Round(qty * salePrice * (1 - (orderOverview.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
+            
             var sumIncVat = sumExVat * (1 + vat);
             var sumVat = sumExVat * vat;
             orderOverview.Sum_Ex_Vat = sumExVat;
@@ -299,11 +301,12 @@ namespace Avalia.Urdal.API.Services
             }
 
             //new calculation from front-end logic
-            var sumExVat = qty * salePrice * (1 - obj.Discount / 100);
+
             if (obj.Earning_Percentage != null && obj.Earning_Percentage > 0)
             {
-                sumExVat = sumExVat + ((sumExVat * obj.Earning_Percentage) / 100);
+                salePrice = salePrice + Math.Round(((salePrice * (decimal)obj.Earning_Percentage) / 100), 2, MidpointRounding.AwayFromZero);
             }
+            var sumExVat = Math.Round(qty * salePrice * (1 - (obj.Discount ?? 0) / 100), 2, MidpointRounding.AwayFromZero);
             var sumIncVat = sumExVat * (1 + vat);
             obj.Sum_Ex_Vat = sumExVat;
             obj.Price = sumIncVat;

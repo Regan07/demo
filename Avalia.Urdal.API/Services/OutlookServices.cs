@@ -646,21 +646,10 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.Attendees = attendees;
                 // Set reminder!
-                if (!string.IsNullOrEmpty(appointment.Reminder))
+                if (appointment.ReminderInMins != null && appointment.ReminderInMins > 0)
                 {
-                    switch (appointment.Reminder)
-                    {
-                        case Models.Constants.APPOINTMENT_REMINDER_ONEHOUR:
-                            outlookEvent.ReminderMinutesBeforeStart = 60;
-                            outlookEvent.IsReminderOn = true;
-                            break;
-                        case Models.Constants.APPOINTMENT_REMINDER_THIRTYMINS:
-                            outlookEvent.ReminderMinutesBeforeStart = 30;
-                            outlookEvent.IsReminderOn = true;
-                            break;
-                        default:
-                            break;
-                    }
+                    outlookEvent.ReminderMinutesBeforeStart = appointment.ReminderInMins; // since all the options from web are set in mins!
+                    outlookEvent.IsReminderOn = true;
                 }
                 return outlookEvent;
             }

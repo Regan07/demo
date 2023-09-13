@@ -4,13 +4,18 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Azure.Core;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting.Internal;
 using Newtonsoft.Json;
+using NuGet.Packaging;
+using Spire.Pdf.Grid;
 using System;
 using System.Collections.Generic;
 using System.Formats.Asn1;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -26,15 +31,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IConfiguration _configuration;
         private readonly IAdminDBRepository<DigiCareApiConfiguration> _digiCareConfigRepo;
-        private readonly IAdminDBRepository<Tenant> _tenantRepo;
+       // private readonly IAdminDBRepository<Tenant> _tenantRepo;
 
         public DigicareController(IConfiguration configuration,
-                                  IAdminDBRepository<DigiCareApiConfiguration> digiCareConfigRepo,
-                                  IAdminDBRepository<Tenant> tenantRepo)
+                                  IAdminDBRepository<DigiCareApiConfiguration> digiCareConfigRepo
+                                //  IAdminDBRepository<Tenant> tenantRepo
+                                )
         {
             _configuration = configuration;
             _digiCareConfigRepo = digiCareConfigRepo;
-            _tenantRepo = tenantRepo;
         }
 
         [HttpPost]
@@ -118,12 +123,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_receipts")]
         public async Task<ActionResult<List<DigicareReceiptsByTenant>>> GetAllReceipts()
         {
-            var accessToken = string.Empty;
-
-            if (Request.Headers != null && Request.Headers.ContainsKey(Constants.DIGICARE_API_HEADER))
-            {
-                accessToken = Request.Headers[Constants.DIGICARE_API_HEADER];
-            }
+            var accessToken = getAuthToken();
 
             if (string.IsNullOrEmpty(accessToken))
             {
@@ -141,15 +141,28 @@ namespace Avalia.Urdal.API.Controllers
                 var currentTime = DateTime.Now;
 
                 var receipts = await readAllReceipts(digicareConfig, accessToken);
-                var allTenants = await _tenantRepo.GetAll();
+                List<Tenant> allTenants = new List<Tenant>();
+                {
+                    //get digitool tenants
+                    string digitoolAdminConnString = "Server=vm-avaliacrm\\SQLEXPRESS;initial catalog=DigitoolAdmin;User Id=developer;Password=VNXpp9wXjRbweAfr7kfY4QJK;MultipleActiveResultSets=True;TrustServerCertificate=true;";
+                    IAdminDBRepository<Tenant> adminDBRepository = new AdminDBRepository<Tenant>(digitoolAdminConnString);
+                    var digitoolTenants = await adminDBRepository.GetAll();
+                    allTenants.AddRange(digitoolTenants);
+                }
+
+                {
+                    //get novap tenants
+                    string novapAdminConnString = "Server=vm-avaliacrm\\SQLEXPRESS;initial catalog=NovapDigitalAdmin;User Id=developer;Password=VNXpp9wXjRbweAfr7kfY4QJK;MultipleActiveResultSets=True;TrustServerCertificate=true;";
+                    IAdminDBRepository<Tenant> novapAdminDBRepository = new AdminDBRepository<Tenant>(novapAdminConnString);
+                    var novapTenants = await novapAdminDBRepository.GetAll();
+                    allTenants.AddRange(novapTenants);
+                }
+
 
                 if (receipts != null && receipts.Count > 0)
                 {
                     foreach (var receipt in receipts)
                     {
-                        // Invoice_{invoicenumber}_{organization_number}_1686120397244_receipt.xml
-                        // Invoice_30029_42342344_1686120397244_receipt.xml
-                        // receipt.filename = "Invoice_30029_42342344_1686120397244_receipt.xml";
                         string[] fileNameParts = receipt.filename.Split('_');
                         if (fileNameParts.Length == 5)
                         {
@@ -195,6 +208,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     if (newReceipts.Count > 0)
                     {
+                        newReceipts = newReceipts.OrderByDescending(x => x.date).ToList();
+
                         string statusInfoHtmlContent = string.Empty;
 
                         var groupByOrganizationNumber = newReceipts.GroupBy(x => x.OrganizationNumber);
@@ -239,17 +254,40 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpGet]
+        [Route("download/{receipt_id}")]
+        public async Task<ActionResult<string>> DownloadReceipt(string receipt_id, string invoiceNumber)
+        {
+            var accessToken = getAuthToken();
+
+            if (string.IsNullOrEmpty(accessToken))
+            {
+                return Unauthorized();
+            }
+
+            var digicareConfig = await _digiCareConfigRepo.GetSingle(x => x.Id > 0);
+            var httpClient = new HttpClient();
+
+            httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            var response = await httpClient.GetAsync(new Uri(digicareConfig.BaseUrl + $"receipts/{receipt_id}"));
+            string filePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), $"{invoiceNumber}_{receipt_id}.xml");
+            if(System.IO.File.Exists(filePath))
+            {
+                System.IO.File.Delete(filePath);
+            }
+            using (var fs = new FileStream(filePath,
+                System.IO.FileMode.CreateNew))
+            {
+                await response.Content.CopyToAsync(fs);
+            }
+            return Path.GetFileName(filePath);
+        }
+
         [HttpDelete]
-        [Route("{id}")]
+        [Route("{receipt_id}")]
         public async Task<ActionResult<bool>> DeleteReceipt(string receipt_id)
         {
-
-            var accessToken = string.Empty;
-
-            if (Request.Headers != null && Request.Headers.ContainsKey(Constants.DIGICARE_API_HEADER))
-            {
-                accessToken = Request.Headers[Constants.DIGICARE_API_HEADER];
-            }
+            var accessToken = getAuthToken();
 
             if (string.IsNullOrEmpty(accessToken))
             {
@@ -260,16 +298,26 @@ namespace Avalia.Urdal.API.Controllers
 
             if (digicareConfig != null)
             {
-                /*var httpClient = new HttpClient();
-                var requestUri = new Uri(digicareConfig.AuthUrl);
+                var httpClient = new HttpClient();
 
                 httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-                await httpClient.DeleteAsync(new Uri(digicareConfig.BaseUrl + $"receipts/{receipt_id}"));*/
+                await httpClient.DeleteAsync(new Uri(digicareConfig.BaseUrl + $"receipts/{receipt_id}"));
 
                 return Ok(true);
             }
 
             return true;
+        }
+
+
+        private string getAuthToken()
+        {
+            string accessToken = string.Empty;
+            if (Request.Headers != null && Request.Headers.ContainsKey(Constants.DIGICARE_API_HEADER))
+            {
+                accessToken = Request.Headers[Constants.DIGICARE_API_HEADER];
+            }
+            return accessToken;
         }
 
     }
