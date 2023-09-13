@@ -690,6 +690,15 @@ namespace Avalia.Urdal.API.Controllers
             if (statusObj != null)
             {
                 obj.Status = statusObj.Status;
+
+                //eventhough the above condition gets passed, still for to_be_assigned state if the participant or responsible is found, then can change the status to ongoing
+                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || obj.Status == null)
+                {
+                    if ((obj.Responsible_Id != null && obj.Responsible_Id != 0) || !string.IsNullOrEmpty(obj.Participant))
+                    {
+                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                    }
+                }
             } 
             else
             {
@@ -706,6 +715,40 @@ namespace Avalia.Urdal.API.Controllers
                     if ((obj.Responsible_Id == null || obj.Responsible_Id == 0) && string.IsNullOrEmpty(obj.Participant))
                     {
                         obj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
+                    }
+                }
+
+                //check for response/participant status and set status to ongoing
+                if (obj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                {
+                    if (!string.IsNullOrEmpty(obj.Responsible_Status))
+                    {
+                        var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.Responsible_Status);
+                        if (orderState.userid != 0)
+                        {
+                            if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                            {
+                                obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                            }
+                        }
+                    }
+                    if (!string.IsNullOrEmpty(obj.Participant_Status))
+                    {
+                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
+                        if (orderStates != null)
+                        {
+                            List<OrderStateModel> validStates = new List<OrderStateModel>();
+                            foreach (var orderState in orderStates)
+                            {
+                                if (orderState.userid != 0)
+                                {
+                                    if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                    {
+                                        obj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -836,12 +879,14 @@ namespace Avalia.Urdal.API.Controllers
             //check for response/participant status and set status to completed
             if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING)
             {
+                bool responsibleOrParticipantIsSet = false;
                 int state = Constants.CUSTOMER_ORDER_STATUS_COMPLETED;
                 if (!string.IsNullOrEmpty(newObj.Responsible_Status))
                 {
                     var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
                     if (orderState.userid != 0)
                     {
+                        responsibleOrParticipantIsSet = true;
                         if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                         {
                             orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
@@ -881,18 +926,22 @@ namespace Avalia.Urdal.API.Controllers
                         }
                         if (validStates.Count > 0)
                         {
+                            responsibleOrParticipantIsSet = true;
                             newObj.Participant_Status = JsonConvert.SerializeObject(validStates);
                         }
                     }
                 }
 
-                newObj.Status = state;
+                if(responsibleOrParticipantIsSet)
+                {
+                    //if only the responsible or the participant was set, we can allow this changing from Ongoing to completed 
+                    newObj.Status = state;
 
-                newObj = await _dBRepository.Update(newObj);
+                    newObj = await _dBRepository.Update(newObj);
 
-                newObj = await _syncForIntegrations.On_OrderUpdate(newObj);
+                    newObj = await _syncForIntegrations.On_OrderUpdate(newObj);
+                }
             }
-
 
             // send order status to project leader
             await Task.Run(() => sendOrderStatusToProjectLeader(null, newObj));
@@ -1820,6 +1869,15 @@ namespace Avalia.Urdal.API.Controllers
                 if (statusObj != null)
                 {
                     newObj.Status = statusObj.Status;
+
+                    //eventhough the above condition gets passed, still for to_be_assigned state if the participant or responsible is found, then can change the status to ongoing
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED || newObj.Status == null)
+                    {
+                        if ((newObj.Responsible_Id != null && newObj.Responsible_Id != 0) || !string.IsNullOrEmpty(newObj.Participant))
+                        {
+                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                        }
+                    }
                 }
                 else
                 {
@@ -1838,17 +1896,53 @@ namespace Avalia.Urdal.API.Controllers
                             newObj.Status = Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED;
                         }
                     }
+
+                    //check for response/participant status and set status to ongoing
+                    if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                    {
+                        if (!string.IsNullOrEmpty(newObj.Responsible_Status))
+                        {
+                            var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
+                            if (orderState.userid != 0)
+                            {
+                                if (orderState != null && orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                {
+                                    newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                }
+                            }
+                        }
+                        if (!string.IsNullOrEmpty(newObj.Participant_Status))
+                        {
+                            var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
+                            if (orderStates != null)
+                            {
+                                List<OrderStateModel> validStates = new List<OrderStateModel>();
+                                foreach (var orderState in orderStates)
+                                {
+                                    if (orderState.userid != 0)
+                                    {
+                                        if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                        {
+                                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 //check for response/participant status and set status to completed
                 if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING)
                 {
+                    bool responsibleOrParticipantIsSet = false;
                     int state = Constants.CUSTOMER_ORDER_STATUS_COMPLETED;
                     if (!string.IsNullOrEmpty(newObj.Responsible_Status))
                     {
                         var orderState = JsonConvert.DeserializeObject<OrderStateModel>(newObj.Responsible_Status);
                         if (orderState.userid != 0)
                         {
+                            responsibleOrParticipantIsSet = true;
                             if (orderState.state == 0 || orderState.state == Constants.CUSTOMER_ORDER_STATUS_TO_BE_ASSIGNED)
                             {
                                 orderState.state = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
@@ -1889,17 +1983,14 @@ namespace Avalia.Urdal.API.Controllers
                             }
                             if (validStates.Count > 0)
                             {
+                                responsibleOrParticipantIsSet = true;
                                 newObj.Participant_Status = JsonConvert.SerializeObject(validStates);
                             }
                         }
                     }
 
-                    // When Responsible/Participant are not required on OrderStatus, then just update the Status with what is selected by the User!
-                    if (statusObj != null)
-                    {
-                        newObj.Status = statusObj.Status;
-                    }
-                    else
+                    // participant and responsible are found the set the status
+                    if (responsibleOrParticipantIsSet)
                     {
                         newObj.Status = state;
                     }

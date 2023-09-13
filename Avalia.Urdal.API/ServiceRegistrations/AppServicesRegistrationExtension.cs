@@ -146,6 +146,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             //Hangfire services
             services.AddScoped<IAppointmentBackgroundServices, AppointmentBackgroundServices>();
             services.AddScoped<IProductHangfireServices, ProductHangfireServices>();
+            services.AddScoped<ITripletexHangfireServices,  TripletexHangfireServices>();
         }
     }
 }
