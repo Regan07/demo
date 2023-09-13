@@ -646,7 +646,7 @@ namespace Avalia.Urdal.API.Services
 
                 outlookEvent.Attendees = attendees;
                 // Set reminder!
-                if (appointment.ReminderInMins > 0)
+                if (appointment.ReminderInMins != null && appointment.ReminderInMins > 0)
                 {
                     outlookEvent.ReminderMinutesBeforeStart = appointment.ReminderInMins; // since all the options from web are set in mins!
                     outlookEvent.IsReminderOn = true;

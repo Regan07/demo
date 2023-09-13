@@ -36,7 +36,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             string appointStartsAt = string.IsNullOrEmpty(reminderView.Appointment.StartAt) ? "00:00" : reminderView.Appointment.StartAt;
             string appointmentDate = reminderView.Appointment.StartDate.Value.ToString("dd-MM-yyyy");
             var dateTime = DateTime.ParseExact(appointmentDate + " " + appointStartsAt, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
-            int reminderInMins = -reminderView.Appointment.ReminderInMins;
+            int reminderInMins = (int)-reminderView.Appointment.ReminderInMins;
             DateTime subtractedHourDate = dateTime.AddMinutes(reminderInMins); // Stored all the reminders in mins!
             DateTime? reminderDateTime = (DateTime)CommonHelper.ParseStringToDate($"{subtractedHourDate.ToString("dd.MM.yyyy HH:mm")}");
             if (DateTime.Now <= reminderDateTime)
