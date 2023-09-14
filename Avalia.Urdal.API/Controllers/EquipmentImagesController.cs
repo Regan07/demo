@@ -182,9 +182,9 @@ namespace Avalia.Urdal.API.Controllers
                         // create the file in chunks first!
                         var rootDirectory = _configuration["FilesStorageLocation"];
                         string storagePath = CommonHelper.GetTempFolderPath();
-                        if (!Directory.Exists(storagePath))
+                        if (!System.IO.Directory.Exists(storagePath))
                         {
-                            Directory.CreateDirectory(storagePath);
+                            System.IO.Directory.CreateDirectory(storagePath);
                         }
 
                         string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
@@ -204,70 +204,24 @@ namespace Avalia.Urdal.API.Controllers
                             chunkFilePath = Path.Join(rootDirectory, chunkFilePath);
                             System.IO.File.Move(fullPath, chunkFilePath, true);
 
-                            string filePath = ModuleImagesHelper.GetEquipmentPathAndFilename(domain, rootDirectory, equipmentId.ToString(), finalFileName);
-                            string fileExtension = Path.GetExtension(filePath);
-                            // Compress the image and save it!!!
-                            using (var stream = new FileStream(chunkFilePath, FileMode.Open))
+                            string uploadImagePath = ModuleImagesHelper.GetEquipmentPathAndFilename(domain, rootDirectory, equipmentId.ToString(), finalFileName);
+                            uploadImagePath = Path.Join(rootDirectory, uploadImagePath);
+                            var savedImageResponse = ModuleImagesHelper.CompressImageUpdated(chunkFilePath, uploadImagePath);
+
+                            if (savedImageResponse != null)
                             {
-                                try
+                                EquipmentImage ordImage = new EquipmentImage()
                                 {
-                                    using (var memStream = new MemoryStream())
-                                    {
-                                        stream.CopyTo(memStream);
-                                        memStream.Position = 0;
-
-                                        var scaleImage = Image.FromStream(memStream, false, false);
-
-                                        var properties = ModuleImagesHelper.GetImageTakenDateFromStream(scaleImage);
-
-                                        var targetPath = Path.Join(rootDirectory, filePath);
-                                        scaleImage.Save(targetPath);
-                                        long length = new FileInfo(targetPath).Length;
-
-
-                                        if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
-                                        {
-                                            try
-                                            {
-                                                string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
-                                                if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
-                                                scaleImage.Save(SourcePath);
-                                                string DestPath = targetPath;
-                                                await Task.Run(() => ModuleImagesHelper.CompressImage(SourcePath, DestPath));
-                                            }
-                                            catch { }
-                                        }
-
-                                        scaleImage.Dispose();
-
-                                        //save in the database
-                                        EquipmentImage ordImage = new EquipmentImage()
-                                        {
-                                            Equipment_Id = equipmentId,
-                                            ImageType = fileExtension,
-                                            File_Name = Path.GetFileNameWithoutExtension(fileName),
-                                            File_Path = filePath,
-                                            Created_By = userId,
-                                            Created_On = DateTime.Now.Date,
-                                            Taken_Date = properties.TakenAt,
-                                            Taken_With = string.IsNullOrEmpty(properties.TakenWith) ? string.Empty : Regex.Replace(properties.TakenWith, @"[^0-9a-zA-Z:,]+", " ")
-                                        };
-                                        var newObj = await _equipmentImageRepository.Add(ordImage);
-                                    }
-
-                                    if (stream != null)
-                                    {
-                                        stream.Close();
-                                    }
-
-
-                                    _result = true;
-                                }
-                                catch (Exception ex)
-                                {
-                                    _logger.LogError($"At image upload: {ex.ToString}");
-                                    _result = false;
-                                }
+                                    Equipment_Id = equipmentId,
+                                    ImageType = savedImageResponse.FileExtension,
+                                    File_Name = Path.GetFileNameWithoutExtension(fileName),
+                                    File_Path = uploadImagePath.Replace(rootDirectory, ""),
+                                    Created_By = userId,
+                                    Created_On = DateTime.Now.Date,
+                                    Taken_Date = savedImageResponse.TakenAt,
+                                    Taken_With = string.IsNullOrEmpty(savedImageResponse.TakenWith) ? string.Empty : Regex.Replace(savedImageResponse.TakenWith, @"[^0-9a-zA-Z:,]+", " ")
+                                };
+                                var newObj = await _equipmentImageRepository.Add(ordImage);
                             }
 
                             // Delete 2 days before created files

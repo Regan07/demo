@@ -202,72 +202,25 @@ namespace Avalia.Urdal.API.Controllers
                             chunkFilePath = Path.Join(rootDirectory, chunkFilePath);
                             System.IO.File.Move(fullPath, chunkFilePath, true);
 
-                            string filePath = ModuleImagesHelper.GetOfferPathAndFilename(domain, rootDirectory, offerId.ToString(), finalFileName);
-                            string fileExtension = Path.GetExtension(filePath);
-                            // Compress the image and save it!!!
-                            using (var stream = new FileStream(chunkFilePath, FileMode.Open))
+                            string uploadImagePath = ModuleImagesHelper.GetOfferPathAndFilename(domain, rootDirectory, offerId.ToString(), finalFileName);
+                            uploadImagePath = Path.Join(rootDirectory, uploadImagePath);
+                            var savedImageResponse = ModuleImagesHelper.CompressImageUpdated(chunkFilePath, uploadImagePath);
+
+                            if (savedImageResponse != null)
                             {
-                                try
+                                OfferImage ordImage = new OfferImage()
                                 {
-                                    using (var memStream = new MemoryStream())
-                                    {
-                                        stream.CopyTo(memStream);
-                                        memStream.Position = 0;
-
-                                        var scaleImage = Image.FromStream(memStream, false, false);
-
-                                        var properties = ModuleImagesHelper.GetImageTakenDateFromStream(scaleImage);
-
-                                        var targetPath = Path.Join(rootDirectory, filePath);
-                                        scaleImage.Save(targetPath);
-                                        long length = new FileInfo(targetPath).Length;
-
-                                        if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
-                                        {
-                                            try
-                                            {
-                                                string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
-                                                if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
-                                                scaleImage.Save(SourcePath);
-                                                string DestPath = targetPath;
-                                                await Task.Run(() => ModuleImagesHelper.CompressImage(SourcePath, DestPath));
-                                            }
-                                            catch { }
-                                        }
-
-                                        scaleImage.Dispose();
-
-
-                                        //save in the database
-                                        OfferImage ordImage = new OfferImage()
-                                        {
-                                            Offer_Id = offerId,
-                                            ImageType = fileExtension,
-                                            File_Name = Path.GetFileNameWithoutExtension(fileName),
-                                            File_Path = filePath,
-                                            Created_By = userId,
-                                            Created_On = DateTime.Now.Date,
-                                            Taken_Date = properties.TakenAt,
-                                            Taken_With = string.IsNullOrEmpty(properties.TakenWith) ? string.Empty : Regex.Replace(properties.TakenWith, @"[^0-9a-zA-Z:,]+", " ")
-                                        };
-                                        var newObj = await _offerImageRepository.Add(ordImage);
-                                    }
-
-                                    if (stream != null)
-                                    {
-                                        stream.Close();
-                                    }
-
-
-                                    _result = true;
-                                }
-                                catch (Exception ex)
-                                {
-                                    _logger.LogError($"At image upload: {ex.ToString}");
-                                    _result = false;
-                                }
+                                    Offer_Id = offerId,
+                                    ImageType = savedImageResponse.FileExtension,
+                                    File_Name = Path.GetFileNameWithoutExtension(fileName),
+                                    File_Path = uploadImagePath.Replace(rootDirectory, ""),
+                                    Created_By = userId,
+                                    Created_On = DateTime.Now.Date,
+                                    Taken_Date = savedImageResponse.TakenAt,
+                                    Taken_With = string.IsNullOrEmpty(savedImageResponse.TakenWith) ? string.Empty : Regex.Replace(savedImageResponse.TakenWith, @"[^0-9a-zA-Z:,]+", " ")
+                                };
+                                var newObj = await _offerImageRepository.Add(ordImage);
                             }
-
 
                             // Delete 2 days before created files
                             string mainPath = Path.Combine(rootDirectory, domain, $"{Constants.OFFER_LOCATION}_chunks");

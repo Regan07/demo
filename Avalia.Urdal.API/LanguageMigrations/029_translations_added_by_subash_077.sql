@@ -1228,3 +1228,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'days', N'days', N'days', N'days', N'days')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'rentedOutOrder')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'rentedOutOrder', N'Order rented', N'Order rented', N'Order rented', N'Order rented')
+END;
