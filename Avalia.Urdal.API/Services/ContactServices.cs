@@ -99,7 +99,12 @@ namespace Avalia.Urdal.API.Services
                     // check the username in system user and user table and throw exception
                     var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
                     systemUserObj.IsCustomerUser = true;
-                    if (systemUser == null)
+                    if (systemUser != null)
+                    {
+                        systemUser.IsCustomerUser = true;
+                        // Make flag IsCustomUser to true
+                        await _systemUserRepository.Update(systemUser);
+                    } else
                     {
                         // Save user in Admin Tenant's system user
                         await _systemUserRepository.Add(systemUserObj);
