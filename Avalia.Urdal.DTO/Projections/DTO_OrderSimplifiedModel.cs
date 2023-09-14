@@ -40,6 +40,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Type_Id { get; set; }
     }
 
+    public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndYourReference : DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId
+    {
+        public virtual string Your_Reference { get; set; }
+    }
+
     public class DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethod : DTO_OrderSimplifiedModelWithParticipantsAndSharePointId
     {
         public virtual string CustomerEmail { get; set; }

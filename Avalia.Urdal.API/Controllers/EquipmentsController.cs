@@ -950,7 +950,7 @@ namespace Avalia.Urdal.API.Controllers
             var rentalEquipmentsOnOrder = new List<OrderWithRentalEquipments>();
             if (orderRentalEquipment.Any())
             {
-                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeId>();
+                var allOrders = await _orderRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndYourReference>();
                 var orderStatusList = await _orderStatusListRepository.GetAll();
                 var rentalOrderType = await _orderTypeListRepository.GetSingle(x => x.IsRental != null && (bool)x.IsRental);
                 var userId = _authServices.GetUserId();
@@ -977,6 +977,7 @@ namespace Avalia.Urdal.API.Controllers
                         orderRental.OrderCustomerName = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId)?.Name;
                         orderRental.OrderCustomerId = orderObj.CustomerId;
                         orderRental.OrderSharepointId = orderObj.SharePoint_Id;
+                        orderRental.Your_Reference = orderObj.Your_Reference;
 
                         if (rentalOrderType != null && orderObj.Type_Id == rentalOrderType.Id)
                         {
