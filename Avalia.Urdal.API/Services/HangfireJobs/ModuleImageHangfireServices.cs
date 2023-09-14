@@ -109,7 +109,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        public static ModuleImageProperties ProcessImage(string imagePath)
+        public ModuleImageProperties ProcessImage(string imagePath)
         {
             var props = ModuleImagesHelper.ReadPropertiesFromImage(imagePath);
 
