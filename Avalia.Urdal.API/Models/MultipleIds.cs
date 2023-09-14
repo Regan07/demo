@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
@@ -16,5 +17,6 @@ namespace Avalia.Urdal.API.Models
     {
         public List<int> ids { get; set; }
         public List<int> approvalIds { get; set; }
+        public DateTime? InvoiceDate { get; set; }
     }
 }
