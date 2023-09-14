@@ -8,6 +8,7 @@ using Avalia.Urdal.DAL.ViewModels;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using OfficeOpenXml;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
@@ -247,14 +248,9 @@ namespace Avalia.Urdal.API.Services
                     if (File.Exists(filePath))
                     {
                         string fileName = Path.GetFileName(image.File_Path);
-                        string newFilePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), webRootPath, order.Id.ToString(), fileName);
-                        string destImagePath = webRootPath + newFilePath;
-                        if (File.Exists(destImagePath))
-                        {
-                            File.Delete(destImagePath);
-                        }
-                        File.Copy(filePath, destImagePath);
-                        orderImage.File_Path = newFilePath;
+                        string destImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), webRootPath, (int)ModuleIdConstants.OFFER, order.Id, fileName);
+                        File.Copy(filePath, destImagePath, true);
+                        orderImage.File_Path = destImagePath.Replace(webRootPath, string.Empty);
                     }
                     await _orderImagesRepository.Add(orderImage);
                 }
@@ -412,15 +408,10 @@ namespace Avalia.Urdal.API.Services
                     if (File.Exists(filePath))
                     {
                         string fileName = Path.GetFileName(image.File_Path);
-                        string newFilePath = ModuleImagesHelper.GetOfferPathAndFilename(_authServices.GetDomain(), webRootPath, offer.Id.ToString(), fileName);
-                        string destImagePath = webRootPath + newFilePath;
-                        if(File.Exists(destImagePath))
-                        {
-                            File.Delete(destImagePath);
-                        }
-                        File.Copy(filePath, destImagePath);
+                        string destImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), webRootPath, (int)ModuleIdConstants.OFFER, offer.Id, fileName);
+                        File.Copy(filePath, destImagePath, true);
 
-                        offerImage.File_Path = newFilePath;
+                        offerImage.File_Path = destImagePath.Replace(webRootPath, "");
                     }
 
                     await _offerImagesRepository.Add(offerImage);

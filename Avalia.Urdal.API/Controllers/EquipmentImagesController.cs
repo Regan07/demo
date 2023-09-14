@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -198,41 +199,34 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            string domain = _authServices.GetDomain();
                             string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
-                            string chunkFilePath = ModuleImagesHelper.GetEquipmentPathAndFilenameForChunk(domain, rootDirectory, equipmentId.ToString(), finalFileName);
-                            chunkFilePath = Path.Join(rootDirectory, chunkFilePath);
-                            System.IO.File.Move(fullPath, chunkFilePath, true);
+                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.EQUIPMENT, equipmentId, finalFileName);
+                            System.IO.File.Copy(fullPath, uploadImagePath, true);
 
-                            string uploadImagePath = ModuleImagesHelper.GetEquipmentPathAndFilename(domain, rootDirectory, equipmentId.ToString(), finalFileName);
-                            uploadImagePath = Path.Join(rootDirectory, uploadImagePath);
-                            var savedImageResponse = ModuleImagesHelper.CompressImageUpdated(chunkFilePath, uploadImagePath);
-
-                            if (savedImageResponse != null)
+                            EquipmentImage ordImage = new EquipmentImage()
                             {
-                                EquipmentImage ordImage = new EquipmentImage()
-                                {
-                                    Equipment_Id = equipmentId,
-                                    ImageType = savedImageResponse.FileExtension,
-                                    File_Name = Path.GetFileNameWithoutExtension(fileName),
-                                    File_Path = uploadImagePath.Replace(rootDirectory, ""),
-                                    Created_By = userId,
-                                    Created_On = DateTime.Now.Date,
-                                    Taken_Date = savedImageResponse.TakenAt,
-                                    Taken_With = string.IsNullOrEmpty(savedImageResponse.TakenWith) ? string.Empty : Regex.Replace(savedImageResponse.TakenWith, @"[^0-9a-zA-Z:,]+", " ")
-                                };
-                                var newObj = await _equipmentImageRepository.Add(ordImage);
-                            }
+                                Equipment_Id = equipmentId,
+                                ImageType = Path.GetExtension(uploadImagePath),
+                                File_Name = Path.GetFileNameWithoutExtension(fileName),
+                                File_Path = uploadImagePath.Replace(rootDirectory, ""),
+                                Created_By = userId,
+                                Created_On = DateTime.Now.Date,
+                                Taken_Date = null,
+                                Taken_With = null,
+                                IsUnderProcessing = false
+                            };
 
-                            // Delete 2 days before created files
-                            string mainPath = Path.Combine(rootDirectory, domain, $"{Constants.EQUIPMENT_LOCATION}_chunks");
-                            CommonHelper.DeleteTempFiles(mainPath, DateTime.Now.AddDays(-2), null);
+                            var newObj = await _equipmentImageRepository.Add(ordImage);
+
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
+
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(_authServices.GetDbName(), uploadImagePath, (int)ModuleIdConstants.EQUIPMENT, newObj.Id));
                         }
                     }
                 }
                 return _result;
             }
-            catch (Exception ex)
+            catch
             {
                 throw;
             }
