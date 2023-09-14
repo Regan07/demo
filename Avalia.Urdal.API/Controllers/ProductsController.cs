@@ -155,7 +155,7 @@ namespace Avalia.Urdal.API.Controllers
         {
             var paginationResult = new PaginationResponse<ProductPaginationModel>();
 
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue; // for safety
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1; // for safety
 
             var parameters = constructProductPaginationParams(paginationRequest);
 
@@ -221,7 +221,7 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@search", searchTerm);
 
-            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
 
             int offset = (start * rowsPerPage) - rowsPerPage;
             if (offset < 0)

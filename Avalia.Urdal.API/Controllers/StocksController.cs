@@ -83,7 +83,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             StockListFilter paginationRequest)
         {
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue;
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
 
             var parameters = constructPaginationParams(paginationRequest);
 
@@ -117,7 +117,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             StockListFilter paginationRequest)
         {
-            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue;
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
 
             var parameters = constructPaginationParams(paginationRequest);
             return await dBProcedureRepository.GetPaginateStocksCount(parameters);
@@ -137,7 +137,7 @@ namespace Avalia.Urdal.API.Controllers
                 searchTerm = paginationRequest.search;
             }
             DynamicParameters parameters = new DynamicParameters();
-            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
 
 
             int offset = (page * rowsPerPage) - rowsPerPage;

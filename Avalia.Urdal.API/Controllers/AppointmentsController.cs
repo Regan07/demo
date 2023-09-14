@@ -107,7 +107,7 @@ namespace Avalia.Urdal.API.Controllers
             await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_CREATED);
             // Sync appointment to Outlook!
             await _outlookServices.SyncAppointmentAsOutlookEvent(newObj);
-            if (newObj.ReminderInMins > 0)
+            if (newObj.ReminderInMins != null && newObj.ReminderInMins > 0)
             {
 
                 if (domain == "avalia")
@@ -256,7 +256,7 @@ namespace Avalia.Urdal.API.Controllers
                 updateDataModel.UpdatedBy = authServices.GetUserId();
 
                 // If reminder is removed from the model then delete the job!
-                if (updateDataModel.ReminderInMins == 0)
+                if (updateDataModel.ReminderInMins == null || updateDataModel.ReminderInMins == 0)
                 {
                     if (!string.IsNullOrEmpty(updateDataModel.HangfireJobId))
                     {
@@ -275,7 +275,7 @@ namespace Avalia.Urdal.API.Controllers
                         appointmentReminderServices.DeleteHangfireJobId(updateDataModel.HangfireJobId);
                     }
 
-                    if (updateDataModel.ReminderInMins > 0)
+                    if (updateDataModel.ReminderInMins != null && updateDataModel.ReminderInMins > 0)
                     {
 
                         if (domain == "avalia")
