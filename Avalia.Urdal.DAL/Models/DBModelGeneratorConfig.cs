@@ -4689,6 +4689,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Image_Url { get; set; }
         public virtual string Taken_With { get; set; }
         public virtual DateTime? Taken_Date { get; set; }
+        public virtual bool? IsUnderProcessing { get; set; }
     }
 
     /// <summary>
@@ -5271,6 +5272,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Image_Url { get; set; }
         public virtual string Taken_With { get; set; }
         public virtual DateTime? Taken_Date { get; set; }
+        public virtual bool? IsUnderProcessing { get; set; }
     }
 
     /// <summary>
@@ -5381,6 +5383,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Image_Url { get; set; }
         public virtual string Taken_With { get; set; }
         public virtual DateTime? Taken_Date { get; set; }
+        public virtual bool? IsUnderProcessing { get; set; }
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -182,9 +183,9 @@ namespace Avalia.Urdal.API.Controllers
                         // create the file in chunks first!
                         var rootDirectory = _configuration["FilesStorageLocation"];
                         string storagePath = CommonHelper.GetTempFolderPath();
-                        if (!Directory.Exists(storagePath))
+                        if (!System.IO.Directory.Exists(storagePath))
                         {
-                            Directory.CreateDirectory(storagePath);
+                            System.IO.Directory.CreateDirectory(storagePath);
                         }
 
                         string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
@@ -198,87 +199,34 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            string domain = _authServices.GetDomain();
                             string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
-                            string chunkFilePath = ModuleImagesHelper.GetEquipmentPathAndFilenameForChunk(domain, rootDirectory, equipmentId.ToString(), finalFileName);
-                            chunkFilePath = Path.Join(rootDirectory, chunkFilePath);
-                            System.IO.File.Move(fullPath, chunkFilePath, true);
+                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.EQUIPMENT, equipmentId, finalFileName);
+                            System.IO.File.Copy(fullPath, uploadImagePath, true);
 
-                            string filePath = ModuleImagesHelper.GetEquipmentPathAndFilename(domain, rootDirectory, equipmentId.ToString(), finalFileName);
-                            string fileExtension = Path.GetExtension(filePath);
-                            // Compress the image and save it!!!
-                            using (var stream = new FileStream(chunkFilePath, FileMode.Open))
+                            EquipmentImage ordImage = new EquipmentImage()
                             {
-                                try
-                                {
-                                    using (var memStream = new MemoryStream())
-                                    {
-                                        stream.CopyTo(memStream);
-                                        memStream.Position = 0;
+                                Equipment_Id = equipmentId,
+                                ImageType = Path.GetExtension(uploadImagePath),
+                                File_Name = Path.GetFileNameWithoutExtension(fileName),
+                                File_Path = uploadImagePath.Replace(rootDirectory, ""),
+                                Created_By = userId,
+                                Created_On = DateTime.Now.Date,
+                                Taken_Date = null,
+                                Taken_With = null,
+                                IsUnderProcessing = false
+                            };
 
-                                        var scaleImage = Image.FromStream(memStream, false, false);
+                            var newObj = await _equipmentImageRepository.Add(ordImage);
 
-                                        var properties = ModuleImagesHelper.GetImageTakenDateFromStream(scaleImage);
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
 
-                                        var targetPath = Path.Join(rootDirectory, filePath);
-                                        scaleImage.Save(targetPath);
-                                        long length = new FileInfo(targetPath).Length;
-
-
-                                        if (length > 1737598 && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
-                                        {
-                                            try
-                                            {
-                                                string SourcePath = Path.Combine(CommonHelper.GetTempFolderPath(), fileName);
-                                                if (System.IO.File.Exists(SourcePath)) System.IO.File.Delete(SourcePath);
-                                                scaleImage.Save(SourcePath);
-                                                string DestPath = targetPath;
-                                                await Task.Run(() => ModuleImagesHelper.CompressImage(SourcePath, DestPath));
-                                            }
-                                            catch { }
-                                        }
-
-                                        scaleImage.Dispose();
-
-                                        //save in the database
-                                        EquipmentImage ordImage = new EquipmentImage()
-                                        {
-                                            Equipment_Id = equipmentId,
-                                            ImageType = fileExtension,
-                                            File_Name = Path.GetFileNameWithoutExtension(fileName),
-                                            File_Path = filePath,
-                                            Created_By = userId,
-                                            Created_On = DateTime.Now.Date,
-                                            Taken_Date = properties.TakenAt,
-                                            Taken_With = string.IsNullOrEmpty(properties.TakenWith) ? string.Empty : Regex.Replace(properties.TakenWith, @"[^0-9a-zA-Z:,]+", " ")
-                                        };
-                                        var newObj = await _equipmentImageRepository.Add(ordImage);
-                                    }
-
-                                    if (stream != null)
-                                    {
-                                        stream.Close();
-                                    }
-
-
-                                    _result = true;
-                                }
-                                catch (Exception ex)
-                                {
-                                    _logger.LogError($"At image upload: {ex.ToString}");
-                                    _result = false;
-                                }
-                            }
-
-                            // Delete 2 days before created files
-                            string mainPath = Path.Combine(rootDirectory, domain, $"{Constants.EQUIPMENT_LOCATION}_chunks");
-                            CommonHelper.DeleteTempFiles(mainPath, DateTime.Now.AddDays(-2), null);
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(_authServices.GetDbName(), uploadImagePath, (int)ModuleIdConstants.EQUIPMENT, newObj.Id));
                         }
                     }
                 }
                 return _result;
             }
-            catch (Exception ex)
+            catch
             {
                 throw;
             }
