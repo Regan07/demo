@@ -1,4 +1,5 @@
 ﻿using Avalia.Urdal.API.Filters;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -26,7 +27,15 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_dashboard_charts")]
         public async Task<IEnumerable<DashboardChart>> GetAllCharts()
         {
-            var results = await _commonManipulations.GetAll();
+            var results = await _commonManipulations.GetMultiple(x => x.Module == Constants.DASHBOARD_CHART);
+            return results.ToList().OrderBy(x => x.SortOrder);
+        }
+
+        [HttpGet]
+        [Route("get_project_dashboard_charts")]
+        public async Task<IEnumerable<DashboardChart>> GetProjectCharts()
+        {
+            var results = await _commonManipulations.GetMultiple(x => x.Module == Constants.PROJECT_CHART);
             return results.ToList().OrderBy(x => x.SortOrder);
         }
 

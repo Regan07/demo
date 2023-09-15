@@ -1082,6 +1082,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool WillCreateOrder { get; set; }
         public virtual int? OrderId { get; set; }
         public virtual string Participants { get; set; }
+        public virtual string Participant_Status { get; set; }
     }
 
     /// <summary>
@@ -5632,6 +5633,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual int SortOrder { get; set; }
         public virtual bool IsEnabled { get; set; }
+        public virtual string Module { get; set; }
     }
 
     /// <summary>
