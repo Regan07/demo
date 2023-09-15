@@ -1031,22 +1031,8 @@ namespace Avalia.Urdal.API.Services
         }
 
 
-        public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId)
+        public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, int orderId)
         {
-            decimal filledQty = 0;
-            if (orderProduct.DrainFillType == null || orderProduct.DrainFillType == 0)
-            {
-                orderProduct.DrainFillType = Constants.DRAINFILL_TYPE_RETURN;
-            }
-            if (orderProduct.DrainFillType == Constants.DRAINFILL_TYPE_REUSE)
-            {
-                filledQty = orderProduct.FillQty - orderProduct.DrainQty;
-            }
-            else if (orderProduct.DrainFillType == Constants.DRAINFILL_TYPE_RETURN)
-            {
-                filledQty = orderProduct.FillQty;
-            }
-
             if (filledQty > 0)
             {
                 var orderOverviewsAsync = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == orderId);
@@ -2562,6 +2548,104 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return stocksAdjusted;
+        }
+
+        private async Task upAdjustStocksAccordingToFIFOForDrainAndFillAndConfirmStockAdjustment(DrainAndFillStockWrapper item, Product productObj)
+        {
+            //if the qty is in positive add it as a new rec.order record
+            if (item.Qty > 0)
+            {
+                WarehouseReceivedOrder receivedOrder = new WarehouseReceivedOrder();
+                receivedOrder.LocationId = item.LocationId;
+                receivedOrder.ProductId = item.ProductId;
+                receivedOrder.WarehouseId = item.WarehouseId;
+                receivedOrder.BatchNumber = string.Empty;
+                receivedOrder.ReceivedOn = DateTime.Now;
+                receivedOrder.ReceivedQty = item.Qty;
+                receivedOrder.AdjustedQty = 0;
+                receivedOrder.OrderItemId = 0; // Since it is from checklist!
+                // FIFO LOGIC
+                receivedOrder.SupplierId = 0;
+                receivedOrder.UsedQty = 0;
+                if (productObj != null)
+                {
+                    receivedOrder.CostPrice = productObj.CostPrice;
+                    receivedOrder.CostPriceNOK = productObj.CostPrice;
+                }
+                receivedOrder.Is_WIN = false;
+
+                await _receivedOrderRepository.Add(receivedOrder);
+            }
+        }
+
+        public async Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> listOfProducts)
+        {
+            var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
+            var allWorkflows = await _productWorkflowRepository.GetAll();
+            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
+
+            foreach (var drainOrFill in listOfProducts)
+            {
+                if (drainOrFill.ProductId != 0)
+                {
+                    var updateProductObj = await _productsRepository.GetSingle(x => x.Id == drainOrFill.ProductId);
+                    if (drainOrFill.Qty != 0)
+                    {
+                        decimal receivedQty = drainOrFill.Qty;
+                        var stockObj = await _stockRepository.GetSingle(x => x.ProductId == drainOrFill.ProductId
+                        && x.LocationId == drainOrFill.LocationId
+                        && x.WarehouseId == drainOrFill.WarehouseId);
+                        var productObj = allProducts.FirstOrDefault(x => x.Id == drainOrFill.ProductId);
+
+                        //logic for allowing stock in negative
+                        if (stockObj == null)
+                        {
+                            stockObj = new Stock();
+                            stockObj.LocationId = drainOrFill.LocationId;
+                            stockObj.WarehouseId = drainOrFill.WarehouseId;
+                            stockObj.OnStock = 0;
+                            stockObj.ProductId = drainOrFill.ProductId;
+                            stockObj = await _stockRepository.Add(stockObj);
+                        }
+
+                        OrderOverview orderOverview = new OrderOverview();
+                        orderOverview.Id = 0; // since it comes fro checklist
+                        orderOverview.Qty = drainOrFill.Qty;
+                        orderOverview.Product_Id = drainOrFill.ProductId;
+                        orderOverview.WarehouseId = drainOrFill.WarehouseId;
+                        orderOverview.LocationId = drainOrFill.LocationId;
+                        orderOverview.Order_Id = orderId;
+                        if (stockObj != null && productObj != null)
+                        {
+                            if (drainOrFill.IsTakeOut)
+                            {
+                                //down adjust using FIFO
+                                decimal qtyToAdjust = drainOrFill.Qty * -1;
+                                await downAdjustStocksAccordingToFIFO(productObj, orderOverview, qtyToAdjust, allWorkflows.ToList(), systemConfig);
+                                stockObj.OnStock = stockObj.OnStock - receivedQty;
+                                await _stockRepository.Update(stockObj, new Dictionary<string, object>());
+                            } else
+                            {
+                                await upAdjustStocksAccordingToFIFOForDrainAndFillAndConfirmStockAdjustment(drainOrFill, updateProductObj);
+                                stockObj.OnStock = stockObj.OnStock + receivedQty;
+                                await _stockRepository.Update(stockObj, new Dictionary<string, object>());
+                            }
+
+                            // Adjust Product Available Qty
+                            var productStockObjAsync = await _stockRepository.GetMultiple(x => x.ProductId == drainOrFill.ProductId);
+                            var productStockObj = productStockObjAsync.ToList();
+
+                            if (productStockObj != null)
+                            {
+                                updateProductObj.Available = productStockObj.Sum(x => x.OnStock);
+                                await _productsRepository.Update(updateProductObj);
+                            }
+                            decimal takenOrAddedQty = drainOrFill.IsTakeOut ? -receivedQty : receivedQty;
+                            await AddProductStockHistory(orderOverview, takenOrAddedQty, allProducts.ToList());//multiply the qty with -1 to show in minus in history, only for DIGITOOL
+                        }
+                    }
+                }
+            }
         }
 
         public async Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials)

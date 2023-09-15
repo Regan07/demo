@@ -3229,9 +3229,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int ChecklistId { get; set; }
         public virtual int DrainProductId { get; set; }
+        public virtual int? DrainWarehouseId { get; set; }
+        public virtual int? DrainLocationId { get; set; }
         public virtual decimal DrainQty { get; set; }
         public virtual decimal DrainPrice { get; set; }
         public virtual int FillProductId { get; set; }
+        public virtual int? FillWarehouseId { get; set; }
+        public virtual int? FillLocationId { get; set; }
         public virtual decimal FillQty { get; set; }
         public virtual decimal FillPrice { get; set; }
         public virtual DateTime DateOn { get; set; }
@@ -3340,9 +3344,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int DrainFillId { get; set; }
         public virtual int DrainProductId { get; set; }
+        public virtual int? DrainWarehouseId { get; set; }
+        public virtual int? DrainLocationId { get; set; }
         public virtual decimal? DrainQty { get; set; }
         public virtual decimal? DrainPrice { get; set; }
         public virtual int FillProductId { get; set; }
+        public virtual int? FillWarehouseId { get; set; }
+        public virtual int? FillLocationId { get; set; }
         public virtual decimal? FillQty { get; set; }
         public virtual decimal? FillPrice { get; set; }
         public virtual DateTime DateOn { get; set; }

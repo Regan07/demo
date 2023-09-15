@@ -12,7 +12,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         //List<ProductViewModel> GetView(int order_id);
         Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts);
         Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
-        Task AddOrUpdateFromDrainFill(DrainFill orderProduct, string userInitial, int sysNr, string equipmentNumber, int orderId);
+        Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, int orderId);
         Task AdddOrUpdateFromHour(List<Hour> hours);
         Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems);
         //void SetOrderIndex(List<OrderOverview> orderOverviews);
@@ -40,5 +40,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<OrderProduct> AddOrderProductWithWWarehouseDetails(OrderProduct orderProduct, List<Warehouse> allWarehouses,
                 List<WarehouseLocation> allWarehouseLocations);
         Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems);
+        Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> products);
     }
 }
