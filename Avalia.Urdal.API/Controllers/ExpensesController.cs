@@ -276,7 +276,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("scan_receipt")]
-        public async Task<ActionResult<List<ReceiptViewModel>>> Upload()
+        public async Task<ActionResult<List<ReceiptViewModel>>> Upload([FromServices] IAzureReceiptProcessConfiguration azureReceiptProcessConfiguration)
         {
             try
             {
@@ -290,10 +290,8 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             try
                             {
-                                string endpoint = "https://fr-digitool-prod-01.cognitiveservices.azure.com/";
-                                string key = "9646ce066bb845ada07b8f0bf9a26cb6";
-                                AzureKeyCredential credential = new AzureKeyCredential(key);
-                                DocumentAnalysisClient client = new DocumentAnalysisClient(new Uri(endpoint), credential);
+                                AzureKeyCredential credential = new AzureKeyCredential(azureReceiptProcessConfiguration.Token);
+                                DocumentAnalysisClient client = new DocumentAnalysisClient(new Uri(azureReceiptProcessConfiguration.Url), credential);
 
                                 AnalyzeDocumentOperation operation = client.AnalyzeDocument(WaitUntil.Completed, "prebuilt-receipt", stream);
 
