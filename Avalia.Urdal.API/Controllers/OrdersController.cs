@@ -1008,7 +1008,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<EquipmentFabricate> equipmentFabricateRepository,
             [FromServices] IDBRepository<EquipmentModel> equipmentModelRepository,
             [FromServices] IDBRepository<OrderType> orderTypesRepository,
+            [FromServices] IDBRepository<OrderStandard> orderStandardRepository,
             [FromServices] IDBRepository<Customer> customerRepository,
+            [FromServices] IDBRepository<Contact> contactRepository,
             [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             [FromServices] IDBRepository<OrderCategory> orderCategoryRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentsRepository,
@@ -1032,6 +1034,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var defaultType = await orderTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var defaultCategory = await orderCategoryRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                var defaultOrderStandard = await orderStandardRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 var allCustomers = await customerRepository.GetMultiple(x => equipmentCustomerIds.Contains(x.Id));
 
                 var systemConfig = await systemConfigRepository.GetSingle(x => x.Id != 0);
@@ -1074,6 +1077,7 @@ namespace Avalia.Urdal.API.Controllers
                             var customerObj = allCustomers.FirstOrDefault(x => x.Id == obj.CustomerId);
                             if (customerObj != null)
                             {
+                                // Address
                                 if (string.IsNullOrEmpty(customerObj.Address))
                                 {
                                     var customerAddresses = await customerAddressRepository.GetMultiple(x => x.Customer_Id == customerObj.Id);
@@ -1089,6 +1093,8 @@ namespace Avalia.Urdal.API.Controllers
                                             var addressProps = new List<string>() { defaultAddress.Address1, defaultAddress.Address2, defaultAddress.City, defaultAddress.PostCode };
                                             addressProps = addressProps.FindAll(x => !string.IsNullOrEmpty(x));
                                             obj.Address = String.Join(", ", addressProps.ToArray());
+
+                                            obj.DeliveryAddress = defaultAddress.Id;
                                         }
                                     }
                                 }
@@ -1109,6 +1115,33 @@ namespace Avalia.Urdal.API.Controllers
                                 {
                                     obj.InvoiceCurrencyId = nokCurrency.Id;
                                 }
+
+                                // payment term
+                                if (customerObj.Company_Id > 0)
+                                {
+                                    var invoiceCustomerObj = allCustomers.FirstOrDefault(x => x.Id == customerObj.Company_Id);
+                                    if (invoiceCustomerObj != null)
+                                    {
+                                        obj.Payment_Term = invoiceCustomerObj.PaymentTerm;
+                                    }
+                                    else
+                                    {
+                                        obj.Payment_Term = customerObj.PaymentTerm;
+                                    }
+                                }
+
+                                // payment method
+                                obj.PaymentMethod = customerObj.PaymentMethod;
+
+                                // invoice rental period
+                                obj.RentalInvoicePeriod = customerObj.RentalInvoicePeriod;
+                            }
+
+                            // Set default contact
+                            var defaultContact = await contactRepository.GetSingle(x => x.Id != 0);
+                            if (defaultContact != null)
+                            {
+                                obj.Contact_Id = defaultContact.Id;
                             }
                         }
                         else
@@ -1125,6 +1158,11 @@ namespace Avalia.Urdal.API.Controllers
                     if (defaultCategory != null)
                     {
                         obj.Category_Id = defaultCategory.Id;
+                    }
+
+                    if (defaultOrderStandard != null)
+                    {
+                        obj.Standard_Id = defaultOrderStandard.Id;
                     }
 
                     obj = validateResponsibleStatus(obj);
