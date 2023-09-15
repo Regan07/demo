@@ -1,6 +1,7 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.HangfireJobs;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -196,35 +197,26 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            string domain = _authServices.GetDomain();
                             string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
-                            string chunkFilePath = ModuleImagesHelper.GetOfferPathAndFilenameForChunk(domain, rootDirectory, offerId.ToString(), finalFileName);
-                            chunkFilePath = Path.Join(rootDirectory, chunkFilePath);
-                            System.IO.File.Move(fullPath, chunkFilePath, true);
-
-                            string uploadImagePath = ModuleImagesHelper.GetOfferPathAndFilename(domain, rootDirectory, offerId.ToString(), finalFileName);
-                            uploadImagePath = Path.Join(rootDirectory, uploadImagePath);
-                            var savedImageResponse = ModuleImagesHelper.CompressImageUpdated(chunkFilePath, uploadImagePath);
-
-                            if (savedImageResponse != null)
+                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.OFFER, offerId, finalFileName);
+                            System.IO.File.Copy(fullPath, uploadImagePath, true);
+                            OfferImage ordImage = new OfferImage()
                             {
-                                OfferImage ordImage = new OfferImage()
-                                {
-                                    Offer_Id = offerId,
-                                    ImageType = savedImageResponse.FileExtension,
-                                    File_Name = Path.GetFileNameWithoutExtension(fileName),
-                                    File_Path = uploadImagePath.Replace(rootDirectory, ""),
-                                    Created_By = userId,
-                                    Created_On = DateTime.Now.Date,
-                                    Taken_Date = savedImageResponse.TakenAt,
-                                    Taken_With = string.IsNullOrEmpty(savedImageResponse.TakenWith) ? string.Empty : Regex.Replace(savedImageResponse.TakenWith, @"[^0-9a-zA-Z:,]+", " ")
-                                };
-                                var newObj = await _offerImageRepository.Add(ordImage);
-                            }
+                                Offer_Id = offerId,
+                                ImageType = Path.GetExtension(uploadImagePath),
+                                File_Name = Path.GetFileNameWithoutExtension(fileName),
+                                File_Path = uploadImagePath.Replace(rootDirectory, ""),
+                                Created_By = userId,
+                                Created_On = DateTime.Now.Date,
+                                Taken_Date = null,
+                                Taken_With = null,
+                                IsUnderProcessing = false,
+                            };
+                            var newObj = await _offerImageRepository.Add(ordImage);
 
-                            // Delete 2 days before created files
-                            string mainPath = Path.Combine(rootDirectory, domain, $"{Constants.OFFER_LOCATION}_chunks");
-                            CommonHelper.DeleteTempFiles(mainPath, DateTime.Now.AddDays(-2), null);
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
+
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(_authServices.GetDbName(), uploadImagePath, (int)ModuleIdConstants.OFFER, newObj.Id));
                         }
                     }
                 }

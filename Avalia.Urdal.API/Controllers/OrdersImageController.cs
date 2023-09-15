@@ -1,7 +1,10 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.HangfireJobs;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
@@ -198,33 +201,25 @@ namespace Avalia.Urdal.API.Controllers
                         if (isLastChunk)
                         {
                             string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
-                            string chunkFilePath = ModuleImagesHelper.GetOrderPathAndFilenameForChunk(rootDirectory, orderId.ToString(), finalFileName);
-                            chunkFilePath = Path.Join(rootDirectory, chunkFilePath);
-                            System.IO.File.Move(fullPath, chunkFilePath, true);
-
-                            string uploadImagePath = ModuleImagesHelper.GetOrderPathAndFilename(_authServices.GetDomain(), rootDirectory, orderId.ToString(), finalFileName);
-                            uploadImagePath = Path.Join(rootDirectory, uploadImagePath);
-                            
-                            var savedImageResponse = ModuleImagesHelper.CompressImageUpdated(chunkFilePath, uploadImagePath);
-                            if (savedImageResponse != null)
+                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.ORDER, orderId, finalFileName);
+                            System.IO.File.Copy(fullPath, uploadImagePath, true);
+                            OrderImage ordImage = new OrderImage()
                             {
-                                OrderImage ordImage = new OrderImage()
-                                {
-                                    Order_Id = orderId,
-                                    ImageType = savedImageResponse.FileExtension,
-                                    File_Name = Path.GetFileNameWithoutExtension(fileName),
-                                    File_Path = uploadImagePath.Replace(rootDirectory, ""),
-                                    Created_By = userId,
-                                    Created_On = DateTime.Now.Date,
-                                    Taken_Date = savedImageResponse.TakenAt,
-                                    Taken_With = string.IsNullOrEmpty(savedImageResponse.TakenWith) ? string.Empty : Regex.Replace(savedImageResponse.TakenWith, @"[^0-9a-zA-Z:,]+", " ")
-                                };
-                                var newObj = await _orderImage.Add(ordImage);
-                            }
+                                Order_Id = orderId,
+                                ImageType = Path.GetExtension(uploadImagePath),
+                                File_Name = Path.GetFileNameWithoutExtension(fileName),
+                                File_Path = uploadImagePath.Replace(rootDirectory, ""),
+                                Created_By = userId,
+                                Created_On = DateTime.Now.Date,
+                                Taken_Date = null,
+                                Taken_With = null,
+                                IsUnderProcessing = false,
+                            };
+                            var newObj = await _orderImage.Add(ordImage);
 
-                            // Delete 2 days before created files
-                            string mainPath = Path.Combine(rootDirectory, $"{Constants.ORDER_LOCATION}_chunks");
-                            CommonHelper.DeleteTempFiles(mainPath, DateTime.Now.AddDays(-2), null);
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
+
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(_authServices.GetDbName(), uploadImagePath, (int)ModuleIdConstants.ORDER, newObj.Id));
                         }
                     }
                 }
