@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Models
     public class ProductUsagePerEmployeeReportFilter
     {
         public List<int> Employees { get; set; }
-        public List<int> ProductTypes { get; set; }
+        public List<string> ProductTypes { get; set; }
         public List<int> Products { get; set; }
         public DateTime? Start { get; set; }
         public DateTime? End { get; set; }

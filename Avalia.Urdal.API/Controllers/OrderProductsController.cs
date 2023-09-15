@@ -630,7 +630,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (request.ProductTypes != null && request.ProductTypes.Count > 0)
                 {
-                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0));
+                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.Type != null && request.ProductTypes.Contains(x.Type));
                     var productTypesProducts = productTypesProductsEnumList.Select(x => x.Id).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && productTypesProducts.Contains((int)x.Product_Id)).ToList();
                 }
@@ -661,7 +661,6 @@ namespace Avalia.Urdal.API.Controllers
                 var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
                 var getAllProducts = await _productRepository.GetAllWithProjection<DTO_ProductSimplifiedModelWithTypeId>();
                 var getAllCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
-                var productTypes = await _productTypeRepository.GetAll();
                 var groupedByOrders = orderOverviewItems.GroupBy(x => x.Order_Id);
                 foreach (var item in groupedByOrders)
                 {
@@ -696,11 +695,7 @@ namespace Avalia.Urdal.API.Controllers
                                 var productObj = getAllProducts.FirstOrDefault(x => x.Id == orderProduct.Product_Id);
                                 if (productObj != null)
                                 {
-                                    var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
-                                    if (productType != null)
-                                    {
-                                        reportOrderProduct.ProductType = productType.Name;
-                                    }
+                                    reportOrderProduct.ProductType = productObj.Type;
                                 }
 
                                 var getUser = getAllUsers.FirstOrDefault(x => x.Id == orderProduct.Created_By);
@@ -751,7 +746,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (request.ProductTypes != null && request.ProductTypes.Count > 0)
                 {
-                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.TypeId != null && request.ProductTypes.Contains(x.TypeId ?? 0));
+                    var productTypesProductsEnumList = await _productRepository.GetMultiple(x => x.Type != null && request.ProductTypes.Contains(x.Type));
                     var productTypesProducts = productTypesProductsEnumList.Select(x => x.Id).ToList();
                     orderOverviewItems = orderOverviewItems.Where(x => x.Product_Id != null && productTypesProducts.Contains((int)x.Product_Id)).ToList();
                 }
@@ -770,7 +765,6 @@ namespace Avalia.Urdal.API.Controllers
             if (orderOverviewItems != null)
             {
                 var getAllUsers = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
-                var productTypes = await _productTypeRepository.GetAll();
                 var groupedByEmployeeList = orderOverviewItems.GroupBy(x => x.Created_By);
                 foreach (var groupedByEmployee in groupedByEmployeeList)
                 {
@@ -806,11 +800,7 @@ namespace Avalia.Urdal.API.Controllers
                         var productObj = getAllProducts.FirstOrDefault(x => x.Id == firstRecord.Product_Id);
                         if (productObj != null)
                         {
-                            var productType = productTypes.FirstOrDefault(x => x.Id == productObj.TypeId);
-                            if (productType != null)
-                            {
-                                reportPerProduct.ProductType = productType.Name;
-                            }
+                            reportPerProduct.ProductType = productObj.Type;
                         }
 
                         decimal qty = 0;
