@@ -112,7 +112,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
         }
 
-        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines)
+        public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, DateTime? invoiceDate = null)
         {
             include_hours_and_products = true;//#8455 always consider the hours and products
 
@@ -140,7 +140,7 @@ namespace Avalia.Urdal.API.Services
                     return invoice;
                 }
 
-                invoice = await constructNewInvoiceObj(order);
+                invoice = await constructNewInvoiceObj(order, invoiceDate);
                 invoice = await _invoiceRepository.Add(invoice);
 
                 decimal totalSum = 0;
@@ -1243,7 +1243,6 @@ namespace Avalia.Urdal.API.Services
             await releaseOverviewRecords(invoiceId);
             await releaseHours(invoiceId);
             await releaseProducts(invoiceId);
-
         }
 
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
