@@ -1997,6 +1997,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the FirstPageTemplate table.
+    /// </summary>
+    [Table("FirstPageTemplate", Schema = "dbo")]
+    public partial class FirstPageTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string HtmlContent { get; set; }
+        public virtual string TemplateRef { get; set; }
+        public virtual bool? IsActive { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CommonChecklist table.
     /// </summary>
     [Table("CommonChecklist", Schema = "dbo")]

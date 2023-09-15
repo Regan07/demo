@@ -17,7 +17,7 @@ namespace Avalia.Urdal.API.Models
     public class DocumentQuickReportRequestModel
     {
         public List<string> Documents { get; set; }
-        public string FirstPageContent { get; set; }
+        public int? FirstPageTemplateId { get; set; }
         public string Title { get; set; }
         public string SharepointId { get; set; }
         public bool UploadToDms { get; set; }

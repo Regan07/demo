@@ -167,6 +167,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateQuickReport(
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
             [FromBody] DocumentQuickReportRequestModel model)
         {
 
@@ -182,9 +183,13 @@ namespace Avalia.Urdal.API.Controllers
             // merge two pdfs
             string pdfPath = Path.Combine(filePath, $"{model.Title}.pdf");
 
-            if (!string.IsNullOrEmpty(model.FirstPageContent))
+            if (model.FirstPageTemplateId != null && model.FirstPageTemplateId > 0)
             {
-                pdfPath = generatePdfReport(pdfPath, model.FirstPageContent, false);
+                var firstPageTemplate = await firstPageTemplateRepo.GetById(model.FirstPageTemplateId ?? 0);
+                if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
+                {
+                    pdfPath = generatePdfReport(pdfPath, firstPageTemplate.HtmlContent, false);
+                }
             }
 
             if (!filePath.EndsWith("\\")) filePath += "\\";
