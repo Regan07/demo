@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Filters;
+﻿using AutoMapper;
+using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
@@ -225,10 +226,13 @@ namespace Avalia.Urdal.API.Controllers
         [Route("convert_to_customer/{id}")]
         public async Task<ActionResult<Customer>> ConvertLeadToCustomer(int id,
             [FromServices] ICustomerService customerServices,
+            [FromServices] IBinServices binServices,
             [FromServices] IDBRepository<Note> notesRepository,
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<LeadContact> leadContactRepository,
-            [FromServices] IDBRepository<Contact> contactRepository)
+            [FromServices] IDBRepository<Contact> contactRepository,
+            [FromServices] IMapper mapper
+            )
         {
             if (id == 0) return NotFound("Lead is not found!");
 
@@ -236,19 +240,12 @@ namespace Avalia.Urdal.API.Controllers
             if (leadObj != null)
             {
                 Customer customer = new Customer();
-                customer.Name = leadObj.Name;
-                customer.Email = leadObj.Email;
-                customer.Phone = leadObj.Phone;
-                customer.Phone_Dialcode = leadObj.Phone_Dialcode;
-                customer.Address = leadObj.Address;
-                customer.PostCode = leadObj.PostCode;
-                customer.City = leadObj.City;
-                //customer.Contact_Id = leadObj.Contact_Id;
-                customer.OrganizationNumber = leadObj.OrganizationNumber;
+                customer = mapper.Map<Customer>(leadObj);
                 customer.ResponsibleId = leadObj.Responsible;
                 customer.IsActive = true;
                 customer.IsCustomer = true;
                 customer.CreatedFrom = leadObj.Id.ToString();
+
                 var newCustomer = await customerServices.CreateAsync(customer);
 
                 var allLeadsNotes = await notesRepository.GetMultiple(x => x.LeadId == id);
@@ -289,6 +286,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 // remove the lead and it's related data
+                await binServices.AddToBin((int)ModuleIdConstants.LEAD, leadObj);
                 await _commonManipulations.Delete(leadObj);
                 return newCustomer;
             }
