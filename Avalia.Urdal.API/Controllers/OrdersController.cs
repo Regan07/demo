@@ -1810,16 +1810,23 @@ namespace Avalia.Urdal.API.Controllers
                 List<int> participants = new List<int>();
                 if (!string.IsNullOrEmpty(order.Participant_Status))
                 {
-                    var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                    if (orderStates != null)
+                    try
                     {
-                        foreach (var orderState in orderStates)
+                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                        if (orderStates != null)
                         {
-                            if (orderState.userid != 0)
+                            foreach (var orderState in orderStates)
                             {
-                                participants.Add(orderState.userid);
+                                if (orderState.userid != 0)
+                                {
+                                    participants.Add(orderState.userid);
+                                }
                             }
                         }
+                    }
+                    catch(Exception ex)
+                    {
+
                     }
                 }
 
