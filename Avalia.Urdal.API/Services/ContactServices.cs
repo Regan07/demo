@@ -143,5 +143,27 @@ namespace Avalia.Urdal.API.Services
                 await _customerPortalUserRepository.Update(customerPortalUser);
             }
         }
+
+        public async Task<bool> DeleteCustomerPortalUser(Contact contactObj)
+        {
+            var isUserDeleted = false;
+            if (contactObj == null) return isUserDeleted;
+            var customerPortalUser = await _customerPortalUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == contactObj.Email.ToLower());
+            if (customerPortalUser != null)
+            {
+                await _customerPortalUserRepository.Delete(customerPortalUser);
+                var systemUser = await _systemUserRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == customerPortalUser.UserName.ToLower());
+                if (systemUser != null)
+                {
+                    systemUser.IsCustomerUser = false;
+                    // Make flag IsCustomUser to false when portal user is deleted
+                    await _systemUserRepository.Update(systemUser);
+                }
+                isUserDeleted = true;
+            }
+            return isUserDeleted;
+        }
+
+
     }
 }

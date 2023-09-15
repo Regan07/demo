@@ -8,5 +8,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<bool> CreateOrUpdateCustomerPortalUser(Contact contactObj);
         void InactiveCustomerPortalUser(Contact contactObj);
+        Task<bool> DeleteCustomerPortalUser(Contact contactObj);
     }
 }
