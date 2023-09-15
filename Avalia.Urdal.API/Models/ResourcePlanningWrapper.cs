@@ -111,6 +111,7 @@ namespace Avalia.Urdal.API.Models
         public string OrderTypeName { get; set; }
         public string ResponsibleName { get; set; }
         public string ProjectLeaderName { get; set; }
+        public string Your_Reference { get; set; }
     }
 
     public class RentalCalendarView
