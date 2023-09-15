@@ -26,4 +26,13 @@ namespace Avalia.Urdal.API.Models
         public Customer Customer { get; set; }
         public List<DrainFillViewModel> DrainFills { get; set; }
     }
+
+    public class DrainAndFillStockWrapper
+    {
+        public int ProductId { get; set; }
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+        public decimal Qty { get; set; }
+        public bool IsTakeOut { get; set; }
+    }
 }

@@ -263,7 +263,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_invoice_from_order_for_rental/{order_id}")]
         public async Task<ActionResult<Invoice>> Create_Invoice(int order_id, MultipleInvoiceableIntIds ids)
         {
-            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids);
+            var invoice = await _invoiceServices.CreateInvoiceFromOrderOverview(order_id, true, ids.ids, ids.InvoiceDate);
 
             if (invoice != null)
             {
