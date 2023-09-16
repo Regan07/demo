@@ -2,6 +2,7 @@ using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
@@ -546,7 +547,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("share/{invoice_id}")]
-        public async Task<ActionResult<InvoiceCompleteActionResult>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
+        public async Task<ActionResult<InvoiceCompleteActionResult>> Share(
+            [FromServices] IAdminDBRepository<MailSentReference> mailSentReferenceRepository,
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
             ShareAttachment share, int invoice_id, bool is_reminder = false)
@@ -587,6 +590,7 @@ namespace Avalia.Urdal.API.Controllers
                     body = share.Body;
                     getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
                 }
+                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 string fromAddress = _smtpConfiguration.From;
                 var settingObj = await invoiceSettingRepository.GetSingle(x => x.Id != 0);
                 if (settingObj != null && !string.IsNullOrEmpty(settingObj.From_Email))
@@ -603,14 +607,17 @@ namespace Avalia.Urdal.API.Controllers
                     share.Cc.AddRange(ccContactEmails);
                 }
 
-                MailSender.SendMail(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 //add share activity
                 int actionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
                 if (is_reminder)
                 {
                     actionType = Constants.INVOICE_COMPLETION_TYPE_REMINDER_SENT;
                 }
-                await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath));
+                await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
+
+                MailSentReference mailSentReference = new MailSentReference();
+                mailSentReference.TenantId = 
 
                 actionResult.Status = 200;
             }
@@ -936,9 +943,10 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(pdfPath);
         }
 
-        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName)
+        private async Task addInvoiceSendActivity(Invoice invoiceObj, int type, string subject, List<string> recipients, string pdfName, string mailId = null)
         {
             InvoiceActivity invoiceActivity = new InvoiceActivity();
+            invoiceActivity.MailId = mailId;
             invoiceActivity.Date_On = DateTime.Now;
             invoiceActivity.Invoice_Id = invoiceObj.Id;
             invoiceActivity.Subject = subject;
