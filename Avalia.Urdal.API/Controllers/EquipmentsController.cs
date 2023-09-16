@@ -1319,7 +1319,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             DynamicParameters parameters = new DynamicParameters();
 
-            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue;
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
 
             int offset = (page * rowsPerPage) - rowsPerPage;
             if (offset < 0) offset = 0;
