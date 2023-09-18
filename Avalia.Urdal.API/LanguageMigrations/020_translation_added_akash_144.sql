@@ -1679,3 +1679,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'templ
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'template', N'firstPageTemplate', N'First page template', N'First page template', N'First page template', N'First page template')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bgJob' AND [Key] = 'reRun')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'bgJob', N'reRun', N'Re-run', N'Re-run', N'Re-run', N'Re-run')
+END;

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
@@ -108,6 +109,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateReport(
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
+            [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
             int id, bool uploadtodms, string sharepoint_id)
         {
             var obj = await _commonManipulations.GetById(id);
@@ -134,10 +136,20 @@ namespace Avalia.Urdal.API.Controllers
                     // merge two pdfs
                     string pdfPath = Path.Combine(filePath, $"{obj.Title}_{DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss")}.pdf");
 
-                    if (!string.IsNullOrEmpty(obj.FirstPageContent))
+                   /* if (!string.IsNullOrEmpty(obj.FirstPageContent))
                     {
                         pdfPath = generatePdfReport(pdfPath, obj.FirstPageContent, false);
+                    }*/
+
+                    if (obj.FirstPageTemplateId != null && obj.FirstPageTemplateId > 0)
+                    {
+                        var firstPageTemplate = await firstPageTemplateRepo.GetById(obj.FirstPageTemplateId ?? 0);
+                        if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
+                        {
+                            pdfPath = generatePdfReport(pdfPath, firstPageTemplate.HtmlContent, false);
+                        }
                     }
+
                     pdfPath = pdfMergerServices.MergeDocuments(filePath, Path.GetFileName(pdfPath));
 
                     if (System.IO.File.Exists(pdfPath))
@@ -165,6 +177,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("generate_quick_report")]
         public async Task<ActionResult<string>> GenerateQuickReport(
+            [FromServices] IModuleFolderServices moduleFolderServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
             [FromServices] ISharePointGraphServices sharePointGraphServices,
             [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
@@ -186,6 +199,11 @@ namespace Avalia.Urdal.API.Controllers
             if (model.FirstPageTemplateId != null && model.FirstPageTemplateId > 0)
             {
                 var firstPageTemplate = await firstPageTemplateRepo.GetById(model.FirstPageTemplateId ?? 0);
+                if (!string.IsNullOrEmpty(firstPageTemplate.TemplateRef))
+                {
+                    firstPageTemplate.HtmlContent = await moduleFolderServices.ReplacePlaceholdersByCustomScript(firstPageTemplate.TemplateRef, model.Module ?? 0, model.RecordId ?? 0, firstPageTemplate.HtmlContent);
+                }
+
                 if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
                 {
                     pdfPath = generatePdfReport(pdfPath, firstPageTemplate.HtmlContent, false);

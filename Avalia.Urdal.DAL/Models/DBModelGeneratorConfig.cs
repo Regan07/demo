@@ -627,6 +627,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VismaBusiness_Id { get; set; }
         public virtual int? IntervalVisit { get; set; }
         public virtual int? VismaBusiness_Associate_Id { get; set; }
+        public virtual int? NoOfEmployees { get; set; }
     }
 
     /// <summary>
@@ -2190,6 +2191,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual int? LeadId { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
+        public virtual int? DeliveryAddress { get; set; }
     }
 
     /// <summary>
@@ -3347,6 +3349,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string TraverseNodeIds { get; set; }
+        public virtual int? FirstPageTemplateId { get; set; }
     }
 
     /// <summary>
@@ -3783,6 +3786,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recepient { get; set; }
         public virtual string SharePointId { get; set; }
         public virtual string AzurePath { get; set; }
+        public virtual string MailId { get; set; }
+        public virtual string MailStatus { get; set; }
     }
 
     /// <summary>

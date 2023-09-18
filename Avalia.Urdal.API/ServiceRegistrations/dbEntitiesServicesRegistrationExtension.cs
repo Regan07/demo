@@ -22,6 +22,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.Translation>, AdminDBRepository<DAL.AdminModels.Translation>>();
             services.AddScoped<IAdminDBRepository<SharePointCredential>, AdminDBRepository<SharePointCredential>>();
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.OutlookEventReference>, AdminDBRepository<DAL.AdminModels.OutlookEventReference>>();
+            services.AddScoped<IAdminDBRepository<MailSentReference>, AdminDBRepository<MailSentReference>>();
 
             //EF Entities
             //   services.AddScoped<IEFDBRepository<Customer>, EFDBRepository<Customer>>();

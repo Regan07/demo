@@ -10,5 +10,7 @@
         public string Password { get; set; }
         public string From { get; set; }
         public string Dev_Team_Emails { get; set; }
+        public string Smtp2GoApiKey { get; set; }
+        public string Smtp2GoApiBaseUrl { get; set; }
     }
 }
