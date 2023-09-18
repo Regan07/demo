@@ -3347,6 +3347,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string TraverseNodeIds { get; set; }
+        public virtual int? FirstPageTemplateId { get; set; }
     }
 
     /// <summary>
