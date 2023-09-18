@@ -29,7 +29,7 @@ namespace Avalia.Urdal.API.Controllers
     public class SharePointController : ControllerBase
     {
         private readonly ISharePointGraphServices _sharePointGraphServices;
-        private readonly IModuleFolderServices _sharePointFolderServices;
+        private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IDBRepository<DocumentTemplate> _documentTemplateRepository;
         private readonly IDBRepository<SharePointSetting> _sharepointSettingRepository;
         private readonly ISpireDocServices _spireDocServices;
@@ -38,14 +38,14 @@ namespace Avalia.Urdal.API.Controllers
         private int userId = 0;
 
         public SharePointController(ISharePointGraphServices sharePointGraphServices,
-            IModuleFolderServices sharePointFolderServices,
+            IModuleFolderServices moduleFolderServices,
             IDBRepository<DocumentTemplate> documentTemplateRepository,
             IDBRepository<SharePointSetting> sharepointSettingRepository,
             ISpireDocServices spireDocServices,
             IConfiguration configuration,
             IAuthServices authServices)
         {
-            _sharePointFolderServices = sharePointFolderServices;
+            _moduleFolderServices = moduleFolderServices;
             _sharePointGraphServices = sharePointGraphServices;
             _documentTemplateRepository = documentTemplateRepository;
             _sharepointSettingRepository = sharepointSettingRepository;
@@ -308,7 +308,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<string> GetHSeDocumentsAndFields()
         {
             List<SharePointItem> result = new List<SharePointItem>();
-            var baseFolderId = await _sharePointFolderServices.FindHseBaseFolderId();
+            var baseFolderId = await _moduleFolderServices.FindHseBaseFolderId();
             return baseFolderId;
         }
 
@@ -323,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
         [Route("make_sure_record_sharepoint_folder")]
         public async Task<ActionResult<string>> MakeSureRecordSharePointFolder(SharePointCreateFolder model)
         {
-            return await _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+            return await _moduleFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
         }
 
         [HttpPost]
@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Controllers
             string parentId = model.Parent_Id;
             if (string.IsNullOrEmpty(parentId))
             {
-                parentId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+                parentId = await _moduleFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
 
                 if (string.IsNullOrEmpty(parentId))
                 {
@@ -487,7 +487,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (Request.Form.ContainsKey("module") && Request.Form.ContainsKey("record_id"))
                     {
-                        parentId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
+                        parentId = await _moduleFolderServices.GetRecordsSharePoinFoldertId(module, recordId);
                     }
                 }
             }
@@ -676,12 +676,12 @@ namespace Avalia.Urdal.API.Controllers
             string sharepointId = model.Parent_Id;
             if (string.IsNullOrEmpty(model.Parent_Id) && model.module > 0 && model.record_id > 0)
             {
-                sharepointId = await _sharePointFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
+                sharepointId = await _moduleFolderServices.GetRecordsSharePoinFoldertId(model.module, model.record_id);
             }
 
             if (!string.IsNullOrEmpty(sharepointId))
             {
-                var moduleFieldValues = await _sharePointFolderServices.GetSharepointModuleFieldValues(model.module, model.record_id, model.properties);
+                var moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(model.module, model.record_id, model.properties);
                 return await createFileFromTemplate(model.template_id, sharepointId, model.properties, moduleFieldValues);
             }
 

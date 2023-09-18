@@ -130,7 +130,9 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<List<AppointmentPaginationModel>> P_PaginateAppointments(DynamicParameters parameters);
 
         Task<IEnumerable<AllModuleChecklistPagiantionModel>> PaginateModuleChecklists(DynamicParameters parameters);
-        
+
         #endregion
+
+        Task<object> ExecuteCustomScript(string _query);
     }
 }

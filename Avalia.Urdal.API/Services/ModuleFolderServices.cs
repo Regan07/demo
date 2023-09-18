@@ -13,7 +13,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using static OfficeOpenXml.ExcelErrorValue;
 
 namespace Avalia.Urdal.API.Services
 {
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CalendarMeetingType> _calendarTypeRepository;
         private readonly IDBRepository<CalendarMeetingState> _calendarStateRepository;
         private readonly IDBRepository<ProductionOrder> _productionOrderRepository;
+        private readonly IDBProcedureRepository _dbProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
 
@@ -90,6 +93,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CalendarMeetingType> calendarTypeRepository,
             IDBRepository<CalendarMeetingState> calendarStateRepository,
             IDBRepository<ProductionOrder> productionOrderRepository,
+            IDBProcedureRepository dbProcedureRepository,
              IConfiguration configuration,
              IWebHostEnvironment hostingEnvironment
             )
@@ -129,6 +133,7 @@ namespace Avalia.Urdal.API.Services
             _calendarStateRepository = calendarStateRepository;
             _productionOrderRepository = productionOrderRepository;
 
+            _dbProcedureRepository = dbProcedureRepository;
             _hostingEnvironment = hostingEnvironment;
             _configuration = configuration;
             
@@ -338,11 +343,12 @@ namespace Avalia.Urdal.API.Services
 
                         if (obj != null)
                         {
-
                             moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
 
                             // status
-                            moduleFieldValues["status"] = await getOrderStatusTextById(obj.Status ?? 0);
+                            var statusText = await getOrderStatusTextById(obj.Status ?? 0);
+                            moduleFieldValues["status"] = statusText;
+                            moduleFieldValues["Status"] = statusText;
 
                             // customer
                             string customerName = string.Empty;
@@ -552,17 +558,7 @@ namespace Avalia.Urdal.API.Services
                                     moduleFieldValues["equipmentyear"] = equipmentObj.Year;
                                 }
                             }
-                            // status
-                            if (obj.Status > 0)
-                            {
-                                var statusText = "";
-                                var statusObj = await _orderStatusListRepository.GetSingle(x => x.Status == obj.Status);
-                                if (statusObj != null)
-                                {
-                                    statusText = statusObj.Name;
-                                }
-                                moduleFieldValues["Status"] = statusText;
-                            }
+                            
                         }
                     }
                     break;
@@ -1184,8 +1180,6 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-
-
         public async Task<ToDo> SyncTodoFolder(ToDo obj)
         {
             int dmsType = await getDMSType();
@@ -1201,7 +1195,6 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-
         public async Task<Product> SyncProductFolder(Product obj)
         {
             int dmsType = await getDMSType();
@@ -1216,8 +1209,6 @@ namespace Avalia.Urdal.API.Services
             }
             return obj;
         }
-
-
 
         public async Task<Equipment> SyncEquipmentFolder(Equipment obj)
         {
@@ -1249,8 +1240,6 @@ namespace Avalia.Urdal.API.Services
             }
             return obj;
         }
-
-
 
         public async Task<Building> SyncBuildingFolder(Building obj)
         {
@@ -1412,6 +1401,65 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return moduleFields;
+        }
+
+        public async Task<string> ReplacePlaceholdersByCustomScript(string customScriptRef, int module, int recordId, string content)
+        {
+            string query = string.Empty;
+            switch (customScriptRef)
+            {
+                case Constants.LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE:
+
+                    if (module == (int)ModuleIdConstants.ORDER && recordId > 0)
+                    {
+                        query = @"Select 
+                                [Order].Id,
+                                [Order].Name As Name,
+                                [Order].StartDate As StartDate,
+                                [Order].EndDate As EndDate,
+                                [Order].Description As Description,
+                                [Order].Tasks_Performed As Tasks_Performed,
+                                [Order].Internal_Comments As Internal_Comments,
+                                [Order].CustomerId as CustomerId,
+                                [Order].Contact_Id as Contact_Id,
+                                CONCAT([Contact].FirstName, [Contact].LastName) as ContactName,
+                                [Customer].Name as CustomerName
+                                from [Order]
+                                LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
+                                LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
+                                where [Order].Id = " + $"{recordId}";
+                    }
+                    break;
+            }
+
+            if (!string.IsNullOrEmpty(query))
+            {
+                var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query);
+
+
+                if (recordObj != null)
+                {
+                    var fieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                    
+                    string pattern = @"\{\{(\w+)\}\}";
+                    MatchCollection matches = Regex.Matches(content, pattern);
+
+                    foreach (Match match in matches)
+                    {
+                        // The captured word will be in match.Groups[1].Value
+                        string placeholder = match.Groups[1].Value;
+                        string placeholderValue = string.Empty;
+
+                        if (!string.IsNullOrEmpty(placeholder))
+                        {
+                            placeholderValue = fieldValues.ContainsKey(placeholder) && fieldValues[placeholder] != null ? fieldValues[placeholder].ToString() : string.Empty;
+                        }
+
+                        content = content.Replace("{{" + placeholder + "}}", placeholderValue);
+                    }
+                }
+            }
+            return content;
         }
     }
 }

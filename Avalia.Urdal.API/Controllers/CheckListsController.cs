@@ -426,9 +426,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GeneratePdf(
             [FromServices] IAuthServices authServices,
             [FromServices] IPdfMergerServices pdfMergerServices,
-            [FromServices] ISpireDocServices spireDocServices,
-            [FromServices] IModuleFolderServices sharePointFolderServices,
-            [FromServices] IChecklistApiServices checklistApiServices,
+            [FromServices] IModuleFolderServices moduleFolderServices,
             [FromServices] IChecklistServices checklistPdfMappingServices,
             [FromServices] IDBRepository<OrderChecklist> orderChecklistRepository,
             [FromServices] IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
@@ -506,7 +504,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (moduleId > 0)
                         {
-                            var moduleFieldValues = await sharePointFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
+                            var moduleFieldValues = await moduleFolderServices.GetSharepointModuleFieldValues(moduleId, recordId, new Dictionary<string, string>());
                             foreach (var item in moduleFieldValues)
                             {
 

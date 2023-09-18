@@ -199,10 +199,10 @@ namespace Avalia.Urdal.API.Controllers
         [HttpGet]
         [Route("get_module_field_values")]
         public async Task<Dictionary<string, object>> GetModuleFieldValues(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] IModuleFolderServices moduleFolderServices,
             int module, int record_id)
         {
-            var result = await sharePointFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
+            var result = await moduleFolderServices.GetSharepointModuleFieldValues(module, record_id, new Dictionary<string, string>());
             return result;
         }
 

@@ -172,5 +172,15 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual DateTime? ExpiresIn { get; set; }
         public virtual string Scope { get; set; }
     }
+
+    [Table("MailSentReference", Schema = "dbo")]
+    public partial class MailSentReference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TenantId { get; set; }
+        public virtual string MailId { get; set; }
+    }
 }
 

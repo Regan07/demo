@@ -14,7 +14,6 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
@@ -192,35 +191,6 @@ namespace Avalia.Urdal.API.Controllers
             obj.Created_On = DateTime.Now;
             obj.Number = await getNumber();
 
-            if (obj.Participants == "[]" || string.IsNullOrEmpty(obj.Participants))
-            {
-                obj.Participants = null;
-            }
-            List<int> participants = new List<int>();
-            if (!string.IsNullOrEmpty(obj.Participant_Status))
-            {
-                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
-                if (orderStates != null)
-                {
-                    foreach (var orderState in orderStates)
-                    {
-                        if (orderState.userid != 0)
-                        {
-                            participants.Add(orderState.userid);
-                        }
-                    }
-                }
-            }
-
-            if (participants.Count > 0)
-            {
-                obj.Participants = JsonConvert.SerializeObject(participants);
-            }
-            else
-            {
-                obj.Participants = null;
-            }
-
             //sync for integrations
             obj = await _syncForIntegrations.On_ProjectCreate(obj);
 
@@ -303,34 +273,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 obj.Updated_By = _authServices.GetUserId();
                 obj.Updated_On = DateTime.Now;
-                if (obj.Participants == "[]" || string.IsNullOrEmpty(obj.Participants))
-                {
-                    obj.Participants = null;
-                }
-                List<int> participants = new List<int>();
-                if (!string.IsNullOrEmpty(obj.Participant_Status))
-                {
-                    var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
-                    if (orderStates != null)
-                    {
-                        foreach (var orderState in orderStates)
-                        {
-                            if (orderState.userid != 0)
-                            {
-                                participants.Add(orderState.userid);
-                            }
-                        }
-                    }
-                }
-
-                if (participants.Count > 0)
-                {
-                    obj.Participants = JsonConvert.SerializeObject(participants);
-                }
-                else
-                {
-                    obj.Participants = null;
-                }
                 var newObj = await _dBRepository.Update(obj);
                 //SharePoint Folder
                 await SyncProjectFolder(newObj);

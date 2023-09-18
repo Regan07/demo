@@ -627,6 +627,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VismaBusiness_Id { get; set; }
         public virtual int? IntervalVisit { get; set; }
         public virtual int? VismaBusiness_Associate_Id { get; set; }
+        public virtual int? NoOfEmployees { get; set; }
     }
 
     /// <summary>
@@ -2190,6 +2191,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual int? LeadId { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
+        public virtual int? DeliveryAddress { get; set; }
     }
 
     /// <summary>
@@ -3784,6 +3786,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Recepient { get; set; }
         public virtual string SharePointId { get; set; }
         public virtual string AzurePath { get; set; }
+        public virtual string MailId { get; set; }
+        public virtual string MailStatus { get; set; }
     }
 
     /// <summary>
@@ -5669,6 +5673,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CreatedBy { get; set; }
         public virtual DateTime? CompletedOn { get; set; }
         public virtual int? CompletedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the UserPreference table.
+    /// </summary>
+    [Table("UserPreference", Schema = "dbo")]
+    public partial class UserPreference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Identifier { get; set; }
+        public virtual string Content { get; set; }
     }
 }
 
