@@ -1664,3 +1664,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'adminComments', N'Admin comments', N'Admin comments', N'Admin comments', N'Admin comments')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'template' AND [Key] = 'updateFirstPageTemplate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'template', N'updateFirstPageTemplate', N'Update first page template', N'Update first page template', N'Update first page template', N'Update first page template')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'template' AND [Key] = 'createFirstPageTemplate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'template', N'createFirstPageTemplate', N'Create first page template', N'Create first page template', N'Create first page template', N'Create first page template')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'template' AND [Key] = 'firstPageTemplate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'template', N'firstPageTemplate', N'First page template', N'First page template', N'First page template', N'First page template')
+END;

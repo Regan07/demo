@@ -414,14 +414,20 @@ namespace Avalia.Urdal.API.Services
             result.ChildrenFolderItems = new List<SharePointFolderItems>();
             foreach (var childrenId in childrenIds)
             {
-                var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[childrenId].Request().GetAsync();
-                if (item != null)
+                try
                 {
-                    SharePointFolderItems sharePointFolderItems = new SharePointFolderItems();
-                    sharePointFolderItems.Folder_Id = item.Id;
-                    sharePointFolderItems.Folder_Name = item.Name;
-                    sharePointFolderItems.Items = await GetFolderItems(item.Id);
-                    result.ChildrenFolderItems.Add(sharePointFolderItems);
+                    var item = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[childrenId].Request().GetAsync();
+                    if (item != null)
+                    {
+                        SharePointFolderItems sharePointFolderItems = new SharePointFolderItems();
+                        sharePointFolderItems.Folder_Id = item.Id;
+                        sharePointFolderItems.Folder_Name = item.Name;
+                        sharePointFolderItems.Items = await GetFolderItems(item.Id);
+                        result.ChildrenFolderItems.Add(sharePointFolderItems);
+                    }
+                } catch
+                {
+                    // child item deleted
                 }
 
             }
@@ -1309,6 +1315,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     result.LastModifiedTime = item.LastModifiedDateTime != null ? item.LastModifiedDateTime.Value.DateTime : DateTime.MinValue;
 
+                    result.Id = item.Id;
                     result.Path = item.WebUrl;
                     result.WebUrl = item.WebUrl;
                     result.Title = item.Name;

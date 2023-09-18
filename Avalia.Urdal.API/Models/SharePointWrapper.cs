@@ -206,6 +206,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string Title { get; set; }
         public string Path { get; set; }
+        public string Id { get; set; }
         public string Mimetype { get; set; }
         public bool IsDocument { get; set; }
         public string WebUrl { get; set; }

@@ -84,6 +84,7 @@ namespace Avalia.Urdal.API.Services
             decimal expectedCost = 0;
             decimal expectedSale = 0;
             decimal expectedEarning = 0;
+            decimal orderLinesToInvoice = 0;
 
             var orderIds = new List<int>();
             var ordersList = new List<DTO_OrderSimplifiedModelForOrderReport>();
@@ -161,6 +162,12 @@ namespace Avalia.Urdal.API.Services
                 Value = expectedEarning,
                 Order = 8
             });
+            result.Sales_Report.Add(new DashboardChartResult()
+            {
+                Name = "expectedEarning",
+                Value = expectedEarning,
+                Order = 8
+            });
 
 
             if (ordersList.Count > 0)
@@ -179,8 +186,15 @@ namespace Avalia.Urdal.API.Services
 
                 if (orderOverviews.Count() > 0)
                 {
+                    orderLinesToInvoice = orderOverviews.Where(x => x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat) - result.Orderlines_Invoiced;
+                    result.Sales_Report.Add(new DashboardChartResult()
+                    {
+                        Name = "orderLinesToInvoice",
+                        Value = orderLinesToInvoice,
+                        Order = 11
+                    });
                     result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null && x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat);
-                    result.Orderlines_To_Invoice = orderOverviews.Where(x => x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat) - result.Orderlines_Invoiced;
+                    result.Orderlines_To_Invoice = orderLinesToInvoice;
                 }
 
                 if (model.StartDate != null && model.EndDate != null)

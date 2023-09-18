@@ -1083,6 +1083,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool WillCreateOrder { get; set; }
         public virtual int? OrderId { get; set; }
         public virtual string Participants { get; set; }
+        public virtual string Participant_Status { get; set; }
     }
 
     /// <summary>
@@ -1994,6 +1995,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsEnabled { get; set; }
         public virtual string Title { get; set; }
         public virtual int? SortOrder { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the FirstPageTemplate table.
+    /// </summary>
+    [Table("FirstPageTemplate", Schema = "dbo")]
+    public partial class FirstPageTemplate
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string Title { get; set; }
+        public virtual string HtmlContent { get; set; }
+        public virtual string TemplateRef { get; set; }
+        public virtual bool? IsActive { get; set; }
     }
 
     /// <summary>
@@ -3332,6 +3348,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ModifiedBy { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string TraverseNodeIds { get; set; }
+        public virtual int? FirstPageTemplateId { get; set; }
     }
 
     /// <summary>
@@ -5635,6 +5652,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual int SortOrder { get; set; }
         public virtual bool IsEnabled { get; set; }
+        public virtual string Module { get; set; }
     }
 
     /// <summary>
