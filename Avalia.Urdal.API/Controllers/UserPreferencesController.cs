@@ -79,6 +79,30 @@ namespace Avalia.Urdal.API.Controllers
             return newObj;
         }
 
+        [HttpPost]
+        [Route("bulk_save")]
+        public async Task<ActionResult<List<UserPreference>>> BulkSave([FromBody] List<UserPreference> list)
+        {
+            var result = new List<UserPreference>();
+            if (list != null)
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    if (list[i].Id != 0)
+                    {
+                        var obj = await _commonManipulations.Update(list[i]);
+                        result.Add(obj);
+                    }
+                    else
+                    {
+                        var obj = await _commonManipulations.Add(list[i]);
+                        result.Add(obj);
+                    }
+                }
+            }
+            return result;
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<UserPreference>> Put(int id, [FromBody] Dictionary<string, object> parameters)
         {
