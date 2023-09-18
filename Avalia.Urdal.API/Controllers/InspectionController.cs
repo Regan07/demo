@@ -106,9 +106,14 @@ namespace Avalia.Urdal.API.Controllers
             {
                 offset = 0;
             }
+            string searchTerm = string.Empty;
+            if (!string.IsNullOrEmpty(paginationRequest.search))
+            {
+                searchTerm = paginationRequest.search;
+            }
 
             DynamicParameters parameters = new DynamicParameters();
-            parameters.Add("@search", paginationRequest.search);
+            parameters.Add("@search", searchTerm);
             parameters.Add("@offset", offset);
             parameters.Add("@limit", paginationRequest.rowsPerPage);
 
