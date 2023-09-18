@@ -375,5 +375,9 @@ namespace Avalia.Urdal.API.Models
         // Project chart data
         public const string PROJECT_CHART = "project";
         public const string DASHBOARD_CHART = "dashboard";
+
+
+        // First page custom template script constants
+        public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
     }
 }
