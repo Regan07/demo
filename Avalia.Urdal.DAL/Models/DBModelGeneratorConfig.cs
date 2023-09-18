@@ -2191,6 +2191,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual int? LeadId { get; set; }
         public virtual int? VismaBusiness_Id { get; set; }
+        public virtual int? DeliveryAddress { get; set; }
     }
 
     /// <summary>
