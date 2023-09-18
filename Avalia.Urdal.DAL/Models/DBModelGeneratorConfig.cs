@@ -5669,5 +5669,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? CompletedOn { get; set; }
         public virtual int? CompletedBy { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the UserPreference table.
+    /// </summary>
+    [Table("UserPreference", Schema = "dbo")]
+    public partial class UserPreference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Identifier { get; set; }
+        public virtual string Content { get; set; }
+    }
 }
 
