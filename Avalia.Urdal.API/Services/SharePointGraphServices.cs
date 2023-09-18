@@ -1315,6 +1315,7 @@ namespace Avalia.Urdal.API.Services
                     }
                     result.LastModifiedTime = item.LastModifiedDateTime != null ? item.LastModifiedDateTime.Value.DateTime : DateTime.MinValue;
 
+                    result.Id = item.Id;
                     result.Path = item.WebUrl;
                     result.WebUrl = item.WebUrl;
                     result.Title = item.Name;
