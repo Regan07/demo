@@ -1,11 +1,14 @@
 ﻿using Avalia.Urdal.API.Models;
+using Avalia.Urdal.DAL.Models;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Dynamic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -1066,5 +1069,32 @@ namespace Avalia.Urdal.API.Helpers
             }
             return result;
         }
+
+        public static ExpandoObject GetTranslationExpandoResult(string locale, IEnumerable<Translation> allTranslations, List<InvoiceReportTranslatons> translations) // InvoiceReportTranslatons - Class initially added with this name
+        {
+            dynamic expando = new ExpandoObject();
+            if (string.IsNullOrEmpty(locale)) return expando;
+            locale = FirstCharToUpper(locale);
+            var translationValues = (IDictionary<string, object>)expando;
+
+            foreach (var transation in translations)
+            {
+                var translatedKey = allTranslations.FirstOrDefault(x => x.SectionKey == transation.SectionKey && x.Key == transation.Key);
+                if (translatedKey != null)
+                {
+                    string langText = $"{locale}_Value";
+                    PropertyInfo propertyInfo = translatedKey.GetType().GetProperty(langText);
+                    object propertyValue = propertyInfo.GetValue(translatedKey);
+
+                    translationValues[transation.Key] = (string)propertyValue;
+                }
+                else
+                {
+                    translationValues[transation.Key] = null;
+                }
+            }
+            return expando;
+        }
+
     }
 }
