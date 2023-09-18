@@ -241,6 +241,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 Customer customer = new Customer();
                 customer = mapper.Map<Customer>(leadObj);
+                customer.Industry = $"{leadObj.IndustryCode ?? string.Empty} {leadObj.IndustryText ?? string.Empty}";
                 customer.ResponsibleId = leadObj.Responsible;
                 customer.IsActive = true;
                 customer.IsCustomer = true;
