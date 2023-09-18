@@ -1138,7 +1138,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
 
                             // Set default contact
-                            var defaultContact = await contactRepository.GetSingle(x => x.Id != 0);
+                            var defaultContact = await contactRepository.GetSingle(x => x.Customer_Id == customerObj.Id && x.Id != 0);
                             if (defaultContact != null)
                             {
                                 obj.Contact_Id = defaultContact.Id;

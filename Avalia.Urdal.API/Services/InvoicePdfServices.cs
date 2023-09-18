@@ -1744,6 +1744,11 @@ namespace Avalia.Urdal.API.Services
                 {
                     reminderDate = payload.ReminderDate.Value.ToString("dd.MM.yyyy");
                 }
+                string comments = string.Empty;
+                if (!string.IsNullOrEmpty(payload.Comments))
+                {
+                    comments = payload.Comments;
+                }
 
                 string content = @"<html>
                       <head>
@@ -1835,18 +1840,6 @@ namespace Avalia.Urdal.API.Services
                                </div>
                             </div>
                             <div class='col-xs-6 pr-2'>
-                              <div class='col-xs-12'>
-                                  <h1 class='text-right'>
-                                    <span class='fw-bold'>" + (isCreditNote ? translation.creditNote : translation.invoice) + @"</span> 
-                                    <span class='fw-normal'>#" + payload.Number + @"</span>
-                                  </h1>
-                                </div>
-                              <div class='col-xs-12 pl-3'>
-                                <h4><strong>" + payload.CommonSettingObjData.PartyName + @"</strong></h4>
-                              </div>
-                              <div class='col-xs-12 pl-3'>
-                                " + (!string.IsNullOrEmpty(payload.CommonSettingObjData.Post_Address) ? payload.CommonSettingObjData.Post_Address.Replace("\n", "<br />") : "") + @"
-                              </div>
                             </div>
                           </div>
                           <div class='row'>
@@ -1904,6 +1897,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
+                              " + comments + @"
                             </div>
                             <div class='col-xs-6 ps-5'>
                               <table class='table table-borderless table-sm table-border'>
@@ -1931,7 +1925,7 @@ namespace Avalia.Urdal.API.Services
                                   </tr>
                                 </tbody>
                               </table>
-                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.description + @": </strong>" + payload.Comments + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
+                              " + (systemInfo.HideEquipmentDetailsOnInvoice != null && (bool)systemInfo.HideEquipmentDetailsOnInvoice ? "" : "<div class='row'><div class='col-xs-12 padding-top'><strong>" + translation.machineName + @": </strong>" + payload.InvoiceEquipmentModel.MachineNames + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.machineNumber + @": </strong>" + payload.InvoiceEquipmentModel.MachineNumbers + @"</div><div class='col-xs-12 padding-top'><strong>" + translation.done + @": </strong>" + payload.Tasks_Performed + @"</div></div>") + @"
                             </div>
                           </div>
                           <div class='row'>
