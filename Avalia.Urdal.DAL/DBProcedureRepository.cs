@@ -1177,5 +1177,23 @@ namespace Avalia.Urdal.DAL
         }
 
         #endregion
+
+        public async Task<object> ExecuteCustomScript(string _query)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                // _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId) BEGIN INSERT INTO OutlookEventReference (ModuleId, RecordId, OutlookEventId) OUTPUT Inserted.Id VALUES (@moduleId, @recordId, @outlookEventId) END ELSE SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId END";
+                DynamicParameters parameters = new DynamicParameters();
+/*
+                parameters.Add("@moduleId", moduleId);
+                parameters.Add("@recordId", recordId);
+                parameters.Add("@outlookEventId", outlookEventId);*/
+                var result = await _con.QueryAsync<object>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
     }
 }
