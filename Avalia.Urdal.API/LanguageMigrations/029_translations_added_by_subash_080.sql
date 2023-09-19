@@ -1243,3 +1243,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'proje
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'project', N'isGenerateNumber', N'Is generate projectnumber?', N'Is generate projectnumber?', N'Is generate projectnumber?', N'Is generate projectnumber?')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'forEmployee')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'forEmployee', N'For employee', N'For employee', N'For employee', N'For employee')
+END;
