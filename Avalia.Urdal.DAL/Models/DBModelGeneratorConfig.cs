@@ -1291,6 +1291,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderPagePanels { get; set; }
         public virtual bool? Include_ProjectLeader_Also_In_MyOrders { get; set; }
         public virtual bool IsOrderInvoicedOnce { get; set; }
+        public virtual bool IsGenerateProjectNumber { get; set; }
     }
 
     /// <summary>
@@ -5674,6 +5675,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CreatedBy { get; set; }
         public virtual DateTime? CompletedOn { get; set; }
         public virtual int? CompletedBy { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the UserPreference table.
+    /// </summary>
+    [Table("UserPreference", Schema = "dbo")]
+    public partial class UserPreference
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual string Identifier { get; set; }
+        public virtual string Content { get; set; }
     }
 }
 
