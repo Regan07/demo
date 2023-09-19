@@ -22,6 +22,8 @@ using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
@@ -62,35 +64,45 @@ namespace Avalia.Urdal.API.Controllers
             //[FromServices] IDBRepository<Customer> customersRepository
 
             )//
-        {
+       {
 
-            InvoiceHelper.CreateInvoiceKIDNumber("13219", null, new SystemConfiguration() { KidNumberTemplate = 5 });
+            string ehfFile = @"C:\Users\Ruban\Desktop\Invoice_926918281_30172.xml";
+            string digicareToken = "eyJhbGciOiJSUzI1NiIsImtpZCI6IkEyRTE0OTBGOTg4QTMwM0VBNzRBNDFDOTZFNzQ1MEFGODMyNTc4QTBSUzI1NiIsInR5cCI6ImF0K2p3dCIsIng1dCI6Im91RkpENWlLTUQ2blNrSEpiblJRcjRNbGVLQSJ9.eyJuYmYiOjE2OTUwMzQwMjgsImV4cCI6MTY5NTA0NDAyOCwiaXNzIjoiaHR0cHM6Ly9pZC5kaWdpY2FyZS5ubyIsImNsaWVudF9pZCI6ImN1c3RvbS1jbGllbnQtMzVjYWRmMzYtNTcwMC00MGNmLTkwOTctZDQ0MDBlNmMzYmY0Iiwic3ViIjoiNjBhZDljMDQtM2ZjYS00M2NiLWE1ZGMtZDcyODNkZjVlNzg1IiwiZGlnaWNhcmVyZXNvdXJjZSI6IntcIkRhdGFcIjpbe1wiTmFtZVwiOlwiRGlnaUNhcmUuQWNjZXNzUG9pbnRcIixcIlRpdGxlXCI6XCJBY2Nlc3MgUG9pbnQgcmVzb3VyY2VcIixcIlJvbGVzXCI6W1wiU2VydmljZVVzZXJcIl19XX0iLCJqdGkiOiI2MTcyQjI3Q0UzNzI4QzIzNDU3N0VDOEE0NDlCOUQ5QiIsImlhdCI6MTY5NTAzNDAyOCwic2NvcGUiOlsiZGlnaWNhcmVkZWZhdWx0Il19.pzf_FHEpno6e9MGIRH9u4IXizU-CPrTffgfYc4O_tjhbdp4gOTAtA00N3IdQNENQGs9-xz1kcjfu1jyvnryq1FN1SZOy_FMwp5cCkODKW2oxQ3OnvCRYuYdlp_27FE-AbPVxMaqAXOpC4apOoSCYKhlY6m39V2sV-Ss4PoMfmxTAiUeXfmv1urBZbBFK4W-nv7IvrL2m4h8NY8CfRKCVBZwLaEdOdiMWeVkivU6on8I6F26AIMUiw9fmAbc7pIxyL1ac4XRvu7DK5nr51A-rbpbXT_mNdqjU99YD8T3kt_fqTQDLqZa3aE9ciaJlpDFEPMllr5UNOJppvUwp1pd9Kw";
 
-            //await twentyFourSevenServices.GetInvoiceTest();
-            DBRepository<OrderRentalEquipment> orderRentalEquipmentRepository = new DBRepository<OrderRentalEquipment>(_configuration, "Urdal");
-            var allRentalEquipments = await orderRentalEquipmentRepository.GetMultiple(x => x.RentStart != null && x.RentStart.Value.Date <= DateTime.Now.Date &&
-                                                    (x.RentEnd == null
-                                                        || (x.RentEnd != null && x.RentEnd.Value.Date <= DateTime.Now.Date && (x.IsInvoiced == null || !(bool)x.IsInvoiced))
-                                                        || (x.RentEnd != null && x.RentEnd.Value.Date >= DateTime.Now.Date)));
+            //using (var httpClient = new HttpClient())
+            //using (var formData = new MultipartFormDataContent())
+            //{
+            //    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{digicareToken}");
+            //    // Add a file to the request
+            //   // var fileContent = new StreamContent(System.IO.File.OpenRead(ehfFile));
+            //    byte[] fileBytes = System.IO.File.ReadAllBytes(ehfFile);
+            //    ByteArrayContent fileContent = new ByteArrayContent(fileBytes);
+            //    formData.Add(fileContent, "file", "Invoice_926918281_30172.xml");
 
-            List<VoucherType> voucherTypes = new();
-            var voucherTypeJsonFiles = Path.Combine(_hostingEnvironment.WebRootPath, "resources/duett_vouchertypes.json");
+            //    // Make the POST request
+            //    var response = await httpClient.PostAsync("https://ap-prod.digicare.no/api/invoices", formData);
+            //    var result = await response.Content.ReadAsStringAsync();
 
-            if (System.IO.File.Exists(voucherTypeJsonFiles))
-            {
-                var voucherTypesStr = System.IO.File.ReadAllText(voucherTypeJsonFiles, Encoding.UTF8);
-                var testObj = JsonConvert.DeserializeObject<List<VoucherType>>(voucherTypesStr);
-                foreach (var item in testObj)
-                {
-                    var str = item.Description.Trim();
-                }
-            }
-            CommonHelper.ExtractTextBetweenTwoString("Ruban Felix Joshva", "Ruban", "Joshva");
-            var test = string.IsNullOrWhiteSpace("      ");
-            //throw new Exception("Test sentry");
-            //InvoiceHelper.CreateInvoiceKIDNumberForDBlikk("35044", "10210");
-            // var lastNumber = await powerOfficeServices.GetLastInvoiceNumber();
-            // await twentyFourSevenServices.SyncAllProductsFrom24_7IntoDigitool();
+            //    if (response.IsSuccessStatusCode)
+            //    {
+            //        Console.WriteLine("File uploaded successfully.");
+            //    }
+            //    else
+            //    {
+            //        Console.WriteLine($"Error: {response.StatusCode}");
+            //    }
+            //}
+
+            var client = new HttpClient();
+            var request = new HttpRequestMessage(HttpMethod.Post, "https://ap-prod.digicare.no/api/invoices");
+            request.Headers.Add("Authorization", "Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IkEyRTE0OTBGOTg4QTMwM0VBNzRBNDFDOTZFNzQ1MEFGODMyNTc4QTBSUzI1NiIsInR5cCI6ImF0K2p3dCIsIng1dCI6Im91RkpENWlLTUQ2blNrSEpiblJRcjRNbGVLQSJ9.eyJuYmYiOjE2OTUwMzQwMjgsImV4cCI6MTY5NTA0NDAyOCwiaXNzIjoiaHR0cHM6Ly9pZC5kaWdpY2FyZS5ubyIsImNsaWVudF9pZCI6ImN1c3RvbS1jbGllbnQtMzVjYWRmMzYtNTcwMC00MGNmLTkwOTctZDQ0MDBlNmMzYmY0Iiwic3ViIjoiNjBhZDljMDQtM2ZjYS00M2NiLWE1ZGMtZDcyODNkZjVlNzg1IiwiZGlnaWNhcmVyZXNvdXJjZSI6IntcIkRhdGFcIjpbe1wiTmFtZVwiOlwiRGlnaUNhcmUuQWNjZXNzUG9pbnRcIixcIlRpdGxlXCI6XCJBY2Nlc3MgUG9pbnQgcmVzb3VyY2VcIixcIlJvbGVzXCI6W1wiU2VydmljZVVzZXJcIl19XX0iLCJqdGkiOiI2MTcyQjI3Q0UzNzI4QzIzNDU3N0VDOEE0NDlCOUQ5QiIsImlhdCI6MTY5NTAzNDAyOCwic2NvcGUiOlsiZGlnaWNhcmVkZWZhdWx0Il19.pzf_FHEpno6e9MGIRH9u4IXizU-CPrTffgfYc4O_tjhbdp4gOTAtA00N3IdQNENQGs9-xz1kcjfu1jyvnryq1FN1SZOy_FMwp5cCkODKW2oxQ3OnvCRYuYdlp_27FE-AbPVxMaqAXOpC4apOoSCYKhlY6m39V2sV-Ss4PoMfmxTAiUeXfmv1urBZbBFK4W-nv7IvrL2m4h8NY8CfRKCVBZwLaEdOdiMWeVkivU6on8I6F26AIMUiw9fmAbc7pIxyL1ac4XRvu7DK5nr51A-rbpbXT_mNdqjU99YD8T3kt_fqTQDLqZa3aE9ciaJlpDFEPMllr5UNOJppvUwp1pd9Kw");
+            var content = new MultipartFormDataContent();
+            content.Add(new StreamContent(System.IO.File.OpenRead(ehfFile)), "file", "/C:/Users/Ruban/Desktop/Invoice_926918281_30172.xml");
+            request.Content = content;
+            var response = await client.SendAsync(request);
+            response.EnsureSuccessStatusCode();
+            var result = await response.Content.ReadAsStringAsync();
+
 
             return true;
         }

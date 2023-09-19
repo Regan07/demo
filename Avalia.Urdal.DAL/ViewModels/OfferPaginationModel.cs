@@ -22,6 +22,12 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string DeviationTitle { get; set; }
         public string LeadName { get; set; }
 
+        public string DeliveryAddress_Address1 { get; set; }
+        public string DeliveryAddress_Address2 { get; set; }
+        public string DeliveryAddress_City { get; set; }
+        public string DeliveryAddress_Country { get; set; }
+        public string DeliveryAddress_PostCode { get; set; }
+
         public int? Total { get; set; }
     }
 

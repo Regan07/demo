@@ -32,6 +32,9 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public int? Total { get; set; }
         public bool OrderHasIncompleteChecklists { get; set; }
+
+        public string ProjectName { get; set; }
+        public int ProjectNumber { get; set; }
     }
 
     public class OrderPaginationModelWithCompleted : OrderPaginationModel

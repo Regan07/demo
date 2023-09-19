@@ -1684,3 +1684,38 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'bgJob
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'bgJob', N'reRun', N'Re-run', N'Re-run', N'Re-run', N'Re-run')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2GoStatus' AND [Key] = 'delivered')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'delivered', N'Delivered', N'Delivered', N'Delivered', N'Delivered')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2GoStatus' AND [Key] = 'spam')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'spam', N'Spam', N'Spam', N'Spam', N'Spam')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2GoStatus' AND [Key] = 'bounced')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'bounced', N'Bounced', N'Bounced', N'Bounced', N'Bounced')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2GoStatus' AND [Key] = 'opened')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'opened', N'Opened', N'Opened', N'Opened', N'Opened')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2GoStatus' AND [Key] = 'processed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'processed', N'Processed', N'Processed', N'Processed', N'Processed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2GoStatus' AND [Key] = 'clicked')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'clicked', N'Clicked', N'Clicked', N'Clicked', N'Clicked')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2GoStatus' AND [Key] = 'rejected')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'rejected', N'Rejected', N'Rejected', N'Rejected', N'Rejected')
+END;
