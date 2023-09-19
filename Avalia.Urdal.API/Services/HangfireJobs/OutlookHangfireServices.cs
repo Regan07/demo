@@ -35,7 +35,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly ITenantOpenServices _tenantOpenServices;
         private readonly IGraphAPIConfiguration _graphApiConfiguration;
 
-
         public OutlookHangfireServices(
             IAdminDBRepository<Tenant> tenantsRepository,
             IAdminDBRepository<SystemUser> systemUsersRepository,

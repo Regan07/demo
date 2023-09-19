@@ -548,6 +548,36 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 var attendees = new List<Attendee>();
+                if (!string.IsNullOrEmpty(appointment.Responsible))
+                {
+                    var responsibleUsers = new List<int>();
+                    try
+                    {
+                        responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
+                        if (responsibleUsers != null && responsibleUsers.Count > 0)
+                        {
+                            var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
+                            foreach (var participant in participants)
+                            {
+                                attendees.Add(new Attendee
+                                {
+                                    EmailAddress = new EmailAddress
+                                    {
+                                        Address = participant.Email
+                                    },
+                                    Type = AttendeeType.Required
+                                });
+                            }
+                        }
+
+                    }
+                    catch
+                    {
+                        responsibleUsers = new List<int>();
+                    }
+                }
+
+                //check if the customer or lead has to be added as attendee
 
                 if (appointment.CustomerId != null && appointment.CustomerId > 0 && appointment.AddAsAttendee)
                 {
@@ -580,69 +610,6 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
 
-                if (!string.IsNullOrEmpty(appointment.Responsible))
-                {
-                    var responsibleUsers = new List<int>();
-                    try
-                    {
-                        responsibleUsers = JsonConvert.DeserializeObject<List<int>>(appointment.Responsible);
-                        if (responsibleUsers != null && responsibleUsers.Count > 0)
-                        {
-                            var participants = await _userRepository.GetMultiple(x => responsibleUsers.Contains(x.Id) && !string.IsNullOrEmpty(x.Email));
-                            foreach (var participant in participants)
-                            {
-                                attendees.Add(new Attendee
-                                {
-                                    EmailAddress = new EmailAddress
-                                    {
-                                        Address = participant.Email
-                                    },
-                                    Type = AttendeeType.Required
-                                });
-                            }
-                        }
-
-                    }
-                    catch
-                    {
-                        responsibleUsers = new List<int>();
-                    }
-                }
-
-                //check if the customer or lead has to be added as attendee
-                if(appointment.AddAsAttendee)
-                {
-                    if(appointment.CustomerId != null && appointment.CustomerId != 0)
-                    {
-                        var customerObj = await _customersRepository.GetSingle(x => x.Id == appointment.CustomerId);
-                        if(customerObj != null && !string.IsNullOrEmpty(customerObj.Email))
-                        {
-                            attendees.Add(new Attendee
-                            {
-                                EmailAddress = new EmailAddress
-                                {
-                                    Address = customerObj.Email
-                                },
-                                Type = AttendeeType.Required
-                            });
-                        }
-                    }
-                    else if(appointment.LeadId != null && appointment.LeadId != 0)
-                    {
-                        var leadObj = await _leadsRepository.GetSingle(x => x.Id == appointment.LeadId);
-                        if (leadObj != null && !string.IsNullOrEmpty(leadObj.Email))
-                        {
-                            attendees.Add(new Attendee
-                            {
-                                EmailAddress = new EmailAddress
-                                {
-                                    Address = leadObj.Email
-                                },
-                                Type = AttendeeType.Required
-                            });
-                        }
-                    }
-                }
 
                 outlookEvent.Attendees = attendees;
                 // Set reminder!
