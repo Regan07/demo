@@ -809,6 +809,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? CustomerId { get; set; }
         public virtual int? AppointmentFor { get; set; }
         public virtual bool AddAsAttendee { get; set; }
+        public virtual string MeetingLocation { get; set; }
     }
 
     /// <summary>
