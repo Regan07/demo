@@ -194,6 +194,17 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IDBProcedureRepository dBProcedureRepository,
             int id)
         {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                //sync to sharepoint
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = await _sharePointFolderServices.SyncOrderFolder(obj);
+                    await _dBRepository.Update(obj);
+                }
+
+            }
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", id);
             return await dBProcedureRepository.GetOrderDetailView(parameters);
