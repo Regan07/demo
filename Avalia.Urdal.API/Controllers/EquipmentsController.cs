@@ -100,11 +100,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet("{id}")]
-        public async Task<ActionResult<Equipment>> Get(int id)
+        public async Task<ActionResult<Equipment>> Get(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = await sharePointFolderServices.SyncEquipmentFolder(obj);
+                }
+
                 return obj;
             }
             else
@@ -121,11 +128,17 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<OrderType> orderTypeRepository,
             [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<User> userRepository,
+            [FromServices] IModuleFolderServices sharePointFolderServices,
             int id)
         {
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
+                if(string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = await sharePointFolderServices.SyncEquipmentFolder(obj);
+                }
+
                 var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
                 var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
                 DateTime? Last_Visit = null;

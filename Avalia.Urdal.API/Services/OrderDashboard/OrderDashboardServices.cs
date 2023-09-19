@@ -186,6 +186,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (orderOverviews.Count() > 0)
                 {
+                    result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null && x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat);
                     orderLinesToInvoice = orderOverviews.Where(x => x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat) - result.Orderlines_Invoiced;
                     result.Sales_Report.Add(new DashboardChartResult()
                     {
@@ -193,7 +194,7 @@ namespace Avalia.Urdal.API.Services
                         Value = orderLinesToInvoice,
                         Order = 11
                     });
-                    result.Orderlines_Invoiced = orderOverviews.Where(x => x.Invoice_Id != null && x.Sum_Ex_Vat != null).Sum(x => (decimal)x.Sum_Ex_Vat);
+
                     result.Orderlines_To_Invoice = orderLinesToInvoice;
                 }
 

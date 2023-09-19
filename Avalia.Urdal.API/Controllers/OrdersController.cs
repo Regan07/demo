@@ -194,6 +194,17 @@ namespace Avalia.Urdal.API.Controllers
              [FromServices] IDBProcedureRepository dBProcedureRepository,
             int id)
         {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                //sync to sharepoint
+                if (string.IsNullOrEmpty(obj.SharePoint_Id))
+                {
+                    obj = await _sharePointFolderServices.SyncOrderFolder(obj);
+                    await _dBRepository.Update(obj);
+                }
+
+            }
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@id", id);
             return await dBProcedureRepository.GetOrderDetailView(parameters);
@@ -1848,16 +1859,23 @@ namespace Avalia.Urdal.API.Controllers
                 List<int> participants = new List<int>();
                 if (!string.IsNullOrEmpty(order.Participant_Status))
                 {
-                    var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                    if (orderStates != null)
+                    try
                     {
-                        foreach (var orderState in orderStates)
+                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                        if (orderStates != null)
                         {
-                            if (orderState.userid != 0)
+                            foreach (var orderState in orderStates)
                             {
-                                participants.Add(orderState.userid);
+                                if (orderState.userid != 0)
+                                {
+                                    participants.Add(orderState.userid);
+                                }
                             }
                         }
+                    }
+                    catch(Exception ex)
+                    {
+
                     }
                 }
 

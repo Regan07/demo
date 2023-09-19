@@ -46,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Equipment> _equipmentsRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistsRepository;
         private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistsRepository;
+        private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
@@ -63,6 +64,7 @@ namespace Avalia.Urdal.API.Controllers
             IDBRepository<Equipment> equipmentsRepository,
             IDBRepository<OrderChecklist> orderChecklistsRepository,
             IDBRepository<EquipmentChecklist> equipmentChecklistsRepository,
+            IDBRepository<Project> projectsRepository,
             IDBRepository<OrderRentalEquipment> orderRentalEquipmentsRepository,
             IDBProcedureRepository dBProcedureRepository,
             IConfiguration configuration,
@@ -82,6 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             _equipmentsRepository = equipmentsRepository;
             _orderChecklistsRepository = orderChecklistsRepository;
             _equipmentChecklistsRepository = equipmentChecklistsRepository;
+            _projectsRepository = projectsRepository;
             _orderRentalEquipmentsRepository = orderRentalEquipmentsRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _configuration = configuration;
@@ -170,6 +173,15 @@ namespace Avalia.Urdal.API.Controllers
                     if (projectlead != null)
                     {
                         reportInfo.ProjectLeader = projectlead;
+                    }
+                }
+
+                if (orderObj.Project_Id != null)
+                {
+                    var projectObj = await _projectsRepository.GetById(orderObj.Project_Id ?? 0);
+                    if (projectObj != null)
+                    {
+                        reportInfo.OrderProject = projectObj;
                     }
                 }
 
