@@ -40,7 +40,12 @@ BEGIN
 		CurrentInvoiceActivity.MailStatus As MailStatus 
 		FROM Invoice
 		LEFT JOIN [Order]  ON [Order].Id = Invoice.Order_Id
-		LEFT JOIN (SELECT TOP (1) *  FROM InvoiceActivity Order by Id desc) AS CurrentInvoiceActivity ON CurrentInvoiceActivity.Invoice_Id = Invoice.Id
+		LEFT JOIN (
+			SELECT Invoice_Id, MAX(Id) AS MaxId
+			FROM InvoiceActivity
+			GROUP BY Invoice_Id
+		) AS LatestInvoiceActivity ON Invoice.Id = LatestInvoiceActivity.Invoice_Id
+		LEFT JOIN InvoiceActivity AS CurrentInvoiceActivity ON LatestInvoiceActivity.MaxId = CurrentInvoiceActivity.Id
         ' + @CommonSearchQuery + '
     ) AS CustomersWithRowNumbers) AS CustomersWithRowNumbers_2
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
@@ -82,7 +87,12 @@ BEGIN
 		CurrentInvoiceActivity.MailStatus As MailStatus 
 		FROM Invoice
 		LEFT JOIN [Order]  ON [Order].Id = Invoice.Order_Id
-		LEFT JOIN (SELECT TOP (1) *  FROM InvoiceActivity Order by Id desc) AS CurrentInvoiceActivity ON CurrentInvoiceActivity.Invoice_Id = Invoice.Id
+		LEFT JOIN (
+			SELECT Invoice_Id, MAX(Id) AS MaxId
+			FROM InvoiceActivity
+			GROUP BY Invoice_Id
+		) AS LatestInvoiceActivity ON Invoice.Id = LatestInvoiceActivity.Invoice_Id
+		LEFT JOIN InvoiceActivity AS CurrentInvoiceActivity ON LatestInvoiceActivity.MaxId = CurrentInvoiceActivity.Id
 		where (@status = ''
 			OR (@status = 'draft' and Invoice.Status = @status)
 			OR (@status = 'completed' and Invoice.Status = @status)
