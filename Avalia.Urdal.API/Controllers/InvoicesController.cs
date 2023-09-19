@@ -1,6 +1,7 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -548,7 +549,7 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("share/{invoice_id}")]
         public async Task<ActionResult<InvoiceCompleteActionResult>> Share(
-            [FromServices] IAdminDBRepository<MailSentReference> mailSentReferenceRepository,
+            [FromServices] IInvoiceHangfireServices invoiceHangfireServices,
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<InvoiceSetting> invoiceSettingRepository,
             [FromServices] IDBRepository<Contact> contactsRepository,
@@ -616,8 +617,8 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
-                MailSentReference mailSentReference = new MailSentReference();
-                mailSentReference.TenantId = 
+                //Add the sent mail reference to the AdminDB
+                Hangfire.BackgroundJob.Enqueue(() => invoiceHangfireServices.AddSentMailReference(_authServices.GetDomain(), mailId));
 
                 actionResult.Status = 200;
             }

@@ -5532,6 +5532,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? LeadId { get; set; }
         public virtual int? CustomerId { get; set; }
         public virtual int? AppointmentId { get; set; }
+        public virtual int? OrderId { get; set; }
         public virtual DateTime? Date { get; set; }
         public virtual string Content { get; set; }
         public virtual DateTime? CreatedOn { get; set; }
