@@ -162,7 +162,8 @@ namespace Avalia.Urdal.API.Models
 
     public class InvoicePaginationRequest : PaginationRequest
     {
-        public string Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
+        public string Status { get; set; }
+        public int? OrderId { get; set; }
     }
 
 

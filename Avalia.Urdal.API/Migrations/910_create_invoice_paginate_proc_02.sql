@@ -1,11 +1,12 @@
-﻿CREATE OR ALTER PROCEDURE [dbo].[P_PaginateInvoice]  
+﻿CREATE OR ALTER  PROCEDURE [dbo].[P_PaginateInvoice]  
     -- Add the parameters for the stored procedure here  
     @offset int,  
     @limit int,  
     @search varchar(255),  
     @sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
-    @status varchar(255)
+    @status varchar(255),
+	@orderId int
 AS  
 BEGIN  
     -- SET NOCOUNT ON added to prevent extra result sets from  
@@ -23,6 +24,7 @@ BEGIN
 			OR (@status = ''toBeExported'' and (Invoice.Exported_For_Uni = 1 or Invoice.Exported_For_Visma = 1))
 			OR (@status = ''exported'' and (Invoice.Exported_For_Uni != 1 and Invoice.Exported_For_Visma != 1))
 			)
+		AND (@orderId = 0 OR Invoice.Order_Id = @orderId)
         AND ((Invoice.Number LIKE ''%'' + @search + ''%'')
 				OR (Invoice.CustomerName LIKE ''%'' + @search + ''%'')
 				OR (Invoice.OrderCustomerName LIKE ''%'' + @search + ''%''))
@@ -51,24 +53,24 @@ BEGIN
     WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
     '
 
-    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @status varchar(255)',
-                                    @offset, @limit, @search, @SortColumn, @sortOrder, @status
+    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @status varchar(255), @orderId int',
+                                    @offset, @limit, @search, @SortColumn, @sortOrder, @status, @orderId
 
 
     EXEC sp_recompile P_PaginateInvoice
 END
 
-
 GO
 
-CREATE OR ALTER    PROCEDURE [dbo].[P_GetInvoicePaginationTotalCount]
+CREATE OR ALTER  PROCEDURE [dbo].[P_GetInvoicePaginationTotalCount]
 	-- Add the parameters for the stored procedure here
 	@offset int,  
     @limit int,  
     @search varchar(255),  
     @sortcolumn NVARCHAR(MAX),  
     @sortOrder NVARCHAR(MAX),
-    @status varchar(255)
+    @status varchar(255),
+	@orderId int
 
 AS
 BEGIN
@@ -101,6 +103,7 @@ BEGIN
 			OR (@status = 'toBeExported' and (Invoice.Exported_For_Uni = 1 or Invoice.Exported_For_Visma = 1))
 			OR (@status = 'exported' and (Invoice.Exported_For_Uni != 1 and Invoice.Exported_For_Visma != 1))
 			)
+		AND (@orderId = 0 OR Invoice.Order_Id = @orderId)
         AND ((Invoice.Number LIKE '%' + @search + '%')
 				OR (Invoice.CustomerName LIKE '%' + @search + '%')
 				OR (Invoice.OrderCustomerName LIKE '%' + @search + '%'))
@@ -110,4 +113,3 @@ BEGIN
 
 
 END
-

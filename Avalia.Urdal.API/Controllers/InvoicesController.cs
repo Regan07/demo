@@ -280,6 +280,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
+            parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
 
             return parameters;
         }
