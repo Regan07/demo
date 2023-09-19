@@ -503,11 +503,6 @@ namespace Avalia.Urdal.API.Services
                     Content = appointment.Description ?? string.Empty
                 };
 
-                if(!string.IsNullOrEmpty(appointment.MeetingLocation))
-                {
-                    outlookEvent.Location = new Location() { DisplayName = appointment.MeetingLocation };
-                }
-
                 DateTime endDate = (DateTime)appointment.StartDate;
 
                 if (!string.IsNullOrEmpty(appointment.StartAt))
@@ -538,10 +533,10 @@ namespace Avalia.Urdal.API.Services
                     TimeZone = _headerTimeZone.StandardName
                 };
 
-                outlookEvent.Location = new Location
+                if (!string.IsNullOrEmpty(appointment.MeetingLocation))
                 {
-                    DisplayName = string.Empty
-                };
+                    outlookEvent.Location = new Location() { DisplayName = appointment.MeetingLocation };
+                }
 
                 if (appointment.AppointmentFor != null && appointment.AppointmentFor > 0)
                 {
