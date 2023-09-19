@@ -160,6 +160,11 @@ namespace Avalia.Urdal.API.Models
         public DateTime? NextVisitTill { get; set; }
     }
 
+    public class InvoicePaginationRequest : PaginationRequest
+    {
+        public string Status { get; set; } // -1 - All, 0 - InActive, 1 - Active
+    }
+
 
     public class DeviationMeasurePaginationRequest : PaginationRequest
     {
