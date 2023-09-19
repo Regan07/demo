@@ -1719,3 +1719,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'rejected', N'Rejected', N'Rejected', N'Rejected', N'Rejected')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'reRunJobConfirmation')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'reRunJobConfirmation', N'Are you sure, you want to re-run this job?', N'Are you sure, you want to re-run this job?', N'Are you sure, you want to re-run this job?', N'Are you sure, you want to re-run this job?')
+END;
