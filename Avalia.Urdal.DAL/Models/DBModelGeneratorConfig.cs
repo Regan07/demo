@@ -1291,6 +1291,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrderPagePanels { get; set; }
         public virtual bool? Include_ProjectLeader_Also_In_MyOrders { get; set; }
         public virtual bool IsOrderInvoicedOnce { get; set; }
+        public virtual bool IsGenerateProjectNumber { get; set; }
     }
 
     /// <summary>
@@ -5532,6 +5533,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? LeadId { get; set; }
         public virtual int? CustomerId { get; set; }
         public virtual int? AppointmentId { get; set; }
+        public virtual int? OrderId { get; set; }
         public virtual DateTime? Date { get; set; }
         public virtual string Content { get; set; }
         public virtual DateTime? CreatedOn { get; set; }

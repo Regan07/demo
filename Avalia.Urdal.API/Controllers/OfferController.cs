@@ -129,6 +129,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Customer> customerRepository,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<Event> eventsRepository,
+            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             int id)
         {
             var obj = await _offerRepository.GetById(id);
@@ -187,6 +188,19 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result.DeviationNumber = deviationObj.AutoNumber;
                         result.DeviationTitle = deviationObj.Title;
+                    }
+                }
+
+                if (result.DeliveryAddress != null && result.DeliveryAddress != 0)
+                {
+                    var addressObj = await customerAddressRepository.GetById((int)result.DeliveryAddress);
+                    if(addressObj != null)
+                    {
+                        result.DeliveryAddress_Address1 = addressObj.Address1;
+                        result.DeliveryAddress_Address2 = addressObj.Address2;
+                        result.DeliveryAddress_City = addressObj.City;
+                        result.DeliveryAddress_Country = addressObj.Country;
+                        result.DeliveryAddress_PostCode = addressObj.PostCode;
                     }
                 }
 
@@ -294,12 +308,12 @@ namespace Avalia.Urdal.API.Controllers
                 throw new Exception("Offer med samme nummer eksisterer allerede!");
             }
 
-            var userId  = _authServices.GetUserId();
+            var userId = _authServices.GetUserId();
             obj.Updated_By = userId;
             obj.Updated_On = DateTime.Now;
             obj.Created_By = userId;
             obj.Created_On = DateTime.Now;
-            
+
             if (obj.Number == null || obj.Number == 0)
             {
                 obj.Number = await getNumber();

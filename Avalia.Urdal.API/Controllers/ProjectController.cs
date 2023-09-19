@@ -178,7 +178,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult<Project>> Post(Project obj)
+        public async Task<ActionResult<Project>> Post(Project obj,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepo)
         {
             var allExistingObjs = await _dBRepository.GetAllWithProjection<DTO_ProjectSimplifiedModel>();
             if (allExistingObjs.Any(x => x.Number != 0 && x.Number == obj.Number))
@@ -189,7 +190,13 @@ namespace Avalia.Urdal.API.Controllers
             obj.Updated_On = DateTime.Now;
             obj.Created_By = _authServices.GetUserId();
             obj.Created_On = DateTime.Now;
-            obj.Number = await getNumber();
+
+            // check if the generate project number is enabled!
+            var systemConfig = await systemConfigRepo.GetSingle(x => x.Id > 0);
+            if (systemConfig != null && systemConfig.IsGenerateProjectNumber)
+            {
+                obj.Number = await getNumber();
+            }
 
             //sync for integrations
             obj = await _syncForIntegrations.On_ProjectCreate(obj);
