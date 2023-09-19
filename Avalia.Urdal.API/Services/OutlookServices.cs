@@ -503,6 +503,11 @@ namespace Avalia.Urdal.API.Services
                     Content = appointment.Description ?? string.Empty
                 };
 
+                if(!string.IsNullOrEmpty(appointment.MeetingLocation))
+                {
+                    outlookEvent.Location = new Location() { DisplayName = appointment.MeetingLocation };
+                }
+
                 DateTime endDate = (DateTime)appointment.StartDate;
 
                 if (!string.IsNullOrEmpty(appointment.StartAt))

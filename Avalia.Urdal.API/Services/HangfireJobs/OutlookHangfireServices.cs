@@ -323,6 +323,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 appointment.Description = eventObj.Body.Content ?? appointment.Description;
             }
 
+            if(eventObj.Location != null && !string.IsNullOrEmpty(eventObj.Location.DisplayName))
+            {
+                appointment.MeetingLocation = eventObj.Location.DisplayName;
+            }
+
             TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
             if (systemConfig != null)
             {
