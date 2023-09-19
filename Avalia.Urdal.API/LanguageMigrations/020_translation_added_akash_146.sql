@@ -1709,3 +1709,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'processed', N'Processed', N'Processed', N'Processed', N'Processed')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2GoStatus' AND [Key] = 'clicked')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'clicked', N'Clicked', N'Clicked', N'Clicked', N'Clicked')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'smtp2GoStatus' AND [Key] = 'rejected')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'smtp2GoStatus', N'rejected', N'Rejected', N'Rejected', N'Rejected', N'Rejected')
+END;
