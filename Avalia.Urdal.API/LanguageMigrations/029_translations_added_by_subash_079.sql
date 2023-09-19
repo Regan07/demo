@@ -1238,3 +1238,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderLinesToInvoice', N'Ufakturert', N'Order rented', N'Uninvoiced', N'Uninvoiced')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'project' AND [Key] = 'isGenerateNumber')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'project', N'isGenerateNumber', N'Is generate projectnumber?', N'Is generate projectnumber?', N'Is generate projectnumber?', N'Is generate projectnumber?')
+END;
