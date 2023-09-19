@@ -5,10 +5,12 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Hangfire;
 using Microsoft.Build.Framework;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
@@ -18,15 +20,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         private readonly IConfiguration _configuration;
         private readonly IAdminDBRepository<Tenant> _tenantRepository;
         private readonly IAdminDBRepository<MailSentReference> _mailSentReferencesRepository;
+        private readonly ISmtp2GoServices _smtp2GoServices;
         private readonly ILoggerManager _logger;
         public InvoiceHangfireServices(IConfiguration configuration,
             IAdminDBRepository<Tenant> tenantRepository,
             IAdminDBRepository<MailSentReference> mailSentReferencesRepository,
+            ISmtp2GoServices smtp2GoServices,
             ILoggerManager logger)
         {
             _configuration = configuration;
             _tenantRepository = tenantRepository;
             _mailSentReferencesRepository = mailSentReferencesRepository;
+            _smtp2GoServices = smtp2GoServices;
             _logger = logger;
         }
 
@@ -88,6 +93,24 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             catch (Exception ex)
             {
                 _logger.LogError($"mailResult: {JsonConvert.SerializeObject(mailResult)}, error: {ex.ToString()}");
+            }
+        }
+
+        [AutomaticRetry(Attempts = 0)]
+        public async Task UpdateEmailSentStatus(string dbName, string mailId)
+        {
+            IDBRepository<InvoiceActivity> invoiceActivityRepository = new DBRepository<InvoiceActivity>(_configuration, dbName);
+
+            var invoiceActivityObj = await invoiceActivityRepository.GetSingle(x => x.MailId != null && x.MailId == mailId);
+            if(invoiceActivityObj != null && invoiceActivityObj.MailStatus != "delivered")
+            {
+                var emails = await _smtp2GoServices.GetEmailStatuses(mailId);
+                if(emails != null && emails.Count > 0)
+                {
+                    var email = emails.FirstOrDefault();
+                    invoiceActivityObj.MailStatus = email.status;
+                    await invoiceActivityRepository.Update(invoiceActivityObj);
+                }
             }
         }
     }
