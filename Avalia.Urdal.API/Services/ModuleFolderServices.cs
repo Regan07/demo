@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -1406,6 +1407,8 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> ReplacePlaceholdersByCustomScript(string customScriptRef, int module, int recordId, string content)
         {
             string query = string.Empty;
+            DynamicParameters parameters = new DynamicParameters();
+
             switch (customScriptRef)
             {
                 case Constants.LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE:
@@ -1427,14 +1430,17 @@ namespace Avalia.Urdal.API.Services
                                 from [Order]
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
-                                where [Order].Id = " + $"{recordId}";
+                                where [Order].Id = @recordId";
+                        
+                        parameters.Add("@recordId", recordId);
                     }
                     break;
             }
 
             if (!string.IsNullOrEmpty(query))
             {
-                var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query);
+
+                var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
 
                 if (recordObj != null)
