@@ -267,5 +267,6 @@ namespace Avalia.Urdal.API.Models
     {
         public int LeadId { get; set; }
         public int CustomerId { get; set; }
+        public int OrderId { get; set; }
     }
 }
