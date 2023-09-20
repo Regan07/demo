@@ -46,21 +46,4 @@ namespace Avalia.Urdal.DTO
         public bool IsAppointmentToday { get; set; }
         public int Total { get; set; }
     }
-
-    public class LeadNotePaginationModel
-    {
-        public int Id { get; set; }
-        public string Title { get; set; }
-        public int? LeadId { get; set; }
-        public int? CustomerId { get; set; }
-        public DateTime? Date { get; set; }
-        public string Content { get; set; }
-        public int Total { get; set; }
-        public DateTime? CreatedOn { get; set; }
-        public DateTime? UpdatedOn { get; set; }
-        public string CreatedByName { get; set; }
-        public string UpdatedByName { get; set; }
-        public string CustomerName { get; set; }
-        public string LeadName { get; set; }
-    }
 }

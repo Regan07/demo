@@ -1631,10 +1631,10 @@ namespace Avalia.Urdal.API.Services
             {
                 productObj = await _productsRepository.Update(productObj);
                 // if product number or name different then update the order materials
-                if (productNumber != productObj.Number || productName != productObj.Name)
-                {
-                    await updateOrderMaterialsProducts(productObj, productNumber, productName);
-                }
+                //if (productNumber != productObj.Number || productName != productObj.Name)
+                //{
+                //  //  await updateOrderMaterialsProducts(productObj, productNumber, productName);
+                //}
             }
         }
         private async Task updateOrderMaterialsProducts(Product product, string oldProductNumber, string oldProductName)

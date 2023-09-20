@@ -188,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
             string domain, TripletexEventResponse model)
         {
             _loggerManager.LogInfo("project event is called: " + domain);
-            Hangfire.BackgroundJob.Enqueue(() => tripletexHangfireServices.SyncProjectFromTripletex(domain, model));
+            Hangfire.BackgroundJob.Schedule(() => tripletexHangfireServices.SyncProjectFromTripletex(domain, model), TimeSpan.FromSeconds(10));
             return true;
         }
 
@@ -204,7 +204,7 @@ namespace Avalia.Urdal.API.Controllers
             if (model != null && model.value != null)
             {
                 _loggerManager.LogInfo("customer event is called: " + domain);
-                Hangfire.BackgroundJob.Enqueue(() => tripletexHangfireServices.SyncCustomerFromTripletexWithHangfire(domain, model));
+                Hangfire.BackgroundJob.Schedule(() => tripletexHangfireServices.SyncCustomerFromTripletexWithHangfire(domain, model), TimeSpan.FromSeconds(10));
             }
             return true;
         }
@@ -220,7 +220,7 @@ namespace Avalia.Urdal.API.Controllers
             if (model != null && model.value != null)
             {
                 _loggerManager.LogInfo("supplier event is called: " + domain);
-                Hangfire.BackgroundJob.Enqueue(() => tripletexHangfireServices.SyncCustomerFromTripletexWithHangfire(domain, model));
+                Hangfire.BackgroundJob.Schedule(() => tripletexHangfireServices.SyncCustomerFromTripletexWithHangfire(domain, model), TimeSpan.FromSeconds(10));
             }
             return true;
         }
@@ -245,7 +245,7 @@ namespace Avalia.Urdal.API.Controllers
             if (model != null && model.value != null)
             {
                 _loggerManager.LogInfo("product event is called " + domain);
-                Hangfire.BackgroundJob.Enqueue(() => tripletexHangfireServices.SyncProductFromTripletexWithHangfire(domain, model));
+                Hangfire.BackgroundJob.Schedule(() => tripletexHangfireServices.SyncProductFromTripletexWithHangfire(domain, model), TimeSpan.FromSeconds(10));
             }
             return true;
         }
@@ -275,10 +275,6 @@ namespace Avalia.Urdal.API.Controllers
         //    }
         //    return true;
         //}
-
-
-
-
 
         [HttpPost]
         [Route("order_delete")]
