@@ -11,6 +11,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Mail;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Helpers
 {
@@ -94,14 +95,18 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
-        public static string SendMailByApiKey(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
+        public static async Task<string> SendMailByApiKey(ISmtpConfiguration smtpConfig, string From, List<string> To, List<string> Cc, List<string> Bcc, string subject, string body, List<AttachmentModel> attachments)
         {
             // Construct payload
             NewMail newMail = new NewMail();
             newMail.api_key = smtpConfig.Smtp2GoApiKey;
             newMail.sender = From;
             newMail.subject = subject;
-            newMail.html_body = body;
+
+            if(!string.IsNullOrEmpty(body))
+            {
+                newMail.html_body = body;
+            }
 
             if (To != null)
             {
@@ -144,7 +149,7 @@ namespace Avalia.Urdal.API.Helpers
                         attachmentItem.filename = item.OriginalFileName;
                         attachmentItem.mimetype = MimeTypeMap.GetMimeType(Path.GetExtension(item.PhysicalPath));
                         // Read file contents into a byte array
-                        byte[] fileBytes = File.ReadAllBytes(item.PhysicalPath);
+                        byte[] fileBytes = await File.ReadAllBytesAsync(item.PhysicalPath);
 
                         // Convert byte array to Base64 string
                         attachmentItem.fileblob = Convert.ToBase64String(fileBytes);
@@ -165,9 +170,9 @@ namespace Avalia.Urdal.API.Helpers
                 request.Content = new StringContent(stringData, System.Text.Encoding.UTF8, "application/json");
                 request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
 
-                HttpResponseMessage response = client.Send(request);
+                HttpResponseMessage response = await client.SendAsync(request);
 
-                string result = response.Content.ReadAsStringAsync().Result;
+                string result = await response.Content.ReadAsStringAsync();
                 var mailResponseObj = JsonConvert.DeserializeObject<MailResponse>(result);
                 if (mailResponseObj != null && mailResponseObj.data != null)
                 {

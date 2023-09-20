@@ -60,14 +60,17 @@ namespace Avalia.Urdal.API.Controllers
         [Route("test")]
         public async Task<ActionResult<bool>> Test(
             [FromServices] IWebHostEnvironment _hostingEnvironment,
-            [FromServices] ITwentyFourSevenServices twentyFourSevenServices
+            [FromServices] ITwentyFourSevenServices twentyFourSevenServices,
+            [FromServices] ISmtp2GoServices smtp2GoServices
             //[FromServices] IDBRepository<Customer> customersRepository
 
             )//
        {
 
-            string ehfFile = @"C:\Users\Ruban\Desktop\Invoice_926918281_30172.xml";
-            string digicareToken = "eyJhbGciOiJSUzI1NiIsImtpZCI6IkEyRTE0OTBGOTg4QTMwM0VBNzRBNDFDOTZFNzQ1MEFGODMyNTc4QTBSUzI1NiIsInR5cCI6ImF0K2p3dCIsIng1dCI6Im91RkpENWlLTUQ2blNrSEpiblJRcjRNbGVLQSJ9.eyJuYmYiOjE2OTUwMzQwMjgsImV4cCI6MTY5NTA0NDAyOCwiaXNzIjoiaHR0cHM6Ly9pZC5kaWdpY2FyZS5ubyIsImNsaWVudF9pZCI6ImN1c3RvbS1jbGllbnQtMzVjYWRmMzYtNTcwMC00MGNmLTkwOTctZDQ0MDBlNmMzYmY0Iiwic3ViIjoiNjBhZDljMDQtM2ZjYS00M2NiLWE1ZGMtZDcyODNkZjVlNzg1IiwiZGlnaWNhcmVyZXNvdXJjZSI6IntcIkRhdGFcIjpbe1wiTmFtZVwiOlwiRGlnaUNhcmUuQWNjZXNzUG9pbnRcIixcIlRpdGxlXCI6XCJBY2Nlc3MgUG9pbnQgcmVzb3VyY2VcIixcIlJvbGVzXCI6W1wiU2VydmljZVVzZXJcIl19XX0iLCJqdGkiOiI2MTcyQjI3Q0UzNzI4QzIzNDU3N0VDOEE0NDlCOUQ5QiIsImlhdCI6MTY5NTAzNDAyOCwic2NvcGUiOlsiZGlnaWNhcmVkZWZhdWx0Il19.pzf_FHEpno6e9MGIRH9u4IXizU-CPrTffgfYc4O_tjhbdp4gOTAtA00N3IdQNENQGs9-xz1kcjfu1jyvnryq1FN1SZOy_FMwp5cCkODKW2oxQ3OnvCRYuYdlp_27FE-AbPVxMaqAXOpC4apOoSCYKhlY6m39V2sV-Ss4PoMfmxTAiUeXfmv1urBZbBFK4W-nv7IvrL2m4h8NY8CfRKCVBZwLaEdOdiMWeVkivU6on8I6F26AIMUiw9fmAbc7pIxyL1ac4XRvu7DK5nr51A-rbpbXT_mNdqjU99YD8T3kt_fqTQDLqZa3aE9ciaJlpDFEPMllr5UNOJppvUwp1pd9Kw";
+            var test = smtp2GoServices.GetEmailStatuses("1qiWST-wSHRQt-1w");
+
+           // string ehfFile = @"C:\Users\Ruban\Desktop\Invoice_926918281_30172.xml";
+            //string digicareToken = "eyJhbGciOiJSUzI1NiIsImtpZCI6IkEyRTE0OTBGOTg4QTMwM0VBNzRBNDFDOTZFNzQ1MEFGODMyNTc4QTBSUzI1NiIsInR5cCI6ImF0K2p3dCIsIng1dCI6Im91RkpENWlLTUQ2blNrSEpiblJRcjRNbGVLQSJ9.eyJuYmYiOjE2OTUwMzQwMjgsImV4cCI6MTY5NTA0NDAyOCwiaXNzIjoiaHR0cHM6Ly9pZC5kaWdpY2FyZS5ubyIsImNsaWVudF9pZCI6ImN1c3RvbS1jbGllbnQtMzVjYWRmMzYtNTcwMC00MGNmLTkwOTctZDQ0MDBlNmMzYmY0Iiwic3ViIjoiNjBhZDljMDQtM2ZjYS00M2NiLWE1ZGMtZDcyODNkZjVlNzg1IiwiZGlnaWNhcmVyZXNvdXJjZSI6IntcIkRhdGFcIjpbe1wiTmFtZVwiOlwiRGlnaUNhcmUuQWNjZXNzUG9pbnRcIixcIlRpdGxlXCI6XCJBY2Nlc3MgUG9pbnQgcmVzb3VyY2VcIixcIlJvbGVzXCI6W1wiU2VydmljZVVzZXJcIl19XX0iLCJqdGkiOiI2MTcyQjI3Q0UzNzI4QzIzNDU3N0VDOEE0NDlCOUQ5QiIsImlhdCI6MTY5NTAzNDAyOCwic2NvcGUiOlsiZGlnaWNhcmVkZWZhdWx0Il19.pzf_FHEpno6e9MGIRH9u4IXizU-CPrTffgfYc4O_tjhbdp4gOTAtA00N3IdQNENQGs9-xz1kcjfu1jyvnryq1FN1SZOy_FMwp5cCkODKW2oxQ3OnvCRYuYdlp_27FE-AbPVxMaqAXOpC4apOoSCYKhlY6m39V2sV-Ss4PoMfmxTAiUeXfmv1urBZbBFK4W-nv7IvrL2m4h8NY8CfRKCVBZwLaEdOdiMWeVkivU6on8I6F26AIMUiw9fmAbc7pIxyL1ac4XRvu7DK5nr51A-rbpbXT_mNdqjU99YD8T3kt_fqTQDLqZa3aE9ciaJlpDFEPMllr5UNOJppvUwp1pd9Kw";
 
             //using (var httpClient = new HttpClient())
             //using (var formData = new MultipartFormDataContent())
@@ -93,15 +96,15 @@ namespace Avalia.Urdal.API.Controllers
             //    }
             //}
 
-            var client = new HttpClient();
-            var request = new HttpRequestMessage(HttpMethod.Post, "https://ap-prod.digicare.no/api/invoices");
-            request.Headers.Add("Authorization", "Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IkEyRTE0OTBGOTg4QTMwM0VBNzRBNDFDOTZFNzQ1MEFGODMyNTc4QTBSUzI1NiIsInR5cCI6ImF0K2p3dCIsIng1dCI6Im91RkpENWlLTUQ2blNrSEpiblJRcjRNbGVLQSJ9.eyJuYmYiOjE2OTUwMzQwMjgsImV4cCI6MTY5NTA0NDAyOCwiaXNzIjoiaHR0cHM6Ly9pZC5kaWdpY2FyZS5ubyIsImNsaWVudF9pZCI6ImN1c3RvbS1jbGllbnQtMzVjYWRmMzYtNTcwMC00MGNmLTkwOTctZDQ0MDBlNmMzYmY0Iiwic3ViIjoiNjBhZDljMDQtM2ZjYS00M2NiLWE1ZGMtZDcyODNkZjVlNzg1IiwiZGlnaWNhcmVyZXNvdXJjZSI6IntcIkRhdGFcIjpbe1wiTmFtZVwiOlwiRGlnaUNhcmUuQWNjZXNzUG9pbnRcIixcIlRpdGxlXCI6XCJBY2Nlc3MgUG9pbnQgcmVzb3VyY2VcIixcIlJvbGVzXCI6W1wiU2VydmljZVVzZXJcIl19XX0iLCJqdGkiOiI2MTcyQjI3Q0UzNzI4QzIzNDU3N0VDOEE0NDlCOUQ5QiIsImlhdCI6MTY5NTAzNDAyOCwic2NvcGUiOlsiZGlnaWNhcmVkZWZhdWx0Il19.pzf_FHEpno6e9MGIRH9u4IXizU-CPrTffgfYc4O_tjhbdp4gOTAtA00N3IdQNENQGs9-xz1kcjfu1jyvnryq1FN1SZOy_FMwp5cCkODKW2oxQ3OnvCRYuYdlp_27FE-AbPVxMaqAXOpC4apOoSCYKhlY6m39V2sV-Ss4PoMfmxTAiUeXfmv1urBZbBFK4W-nv7IvrL2m4h8NY8CfRKCVBZwLaEdOdiMWeVkivU6on8I6F26AIMUiw9fmAbc7pIxyL1ac4XRvu7DK5nr51A-rbpbXT_mNdqjU99YD8T3kt_fqTQDLqZa3aE9ciaJlpDFEPMllr5UNOJppvUwp1pd9Kw");
-            var content = new MultipartFormDataContent();
-            content.Add(new StreamContent(System.IO.File.OpenRead(ehfFile)), "file", "/C:/Users/Ruban/Desktop/Invoice_926918281_30172.xml");
-            request.Content = content;
-            var response = await client.SendAsync(request);
-            response.EnsureSuccessStatusCode();
-            var result = await response.Content.ReadAsStringAsync();
+            //var client = new HttpClient();
+            //var request = new HttpRequestMessage(HttpMethod.Post, "https://ap-prod.digicare.no/api/invoices");
+            //request.Headers.Add("Authorization", "Bearer eyJhbGciOiJSUzI1NiIsImtpZCI6IkEyRTE0OTBGOTg4QTMwM0VBNzRBNDFDOTZFNzQ1MEFGODMyNTc4QTBSUzI1NiIsInR5cCI6ImF0K2p3dCIsIng1dCI6Im91RkpENWlLTUQ2blNrSEpiblJRcjRNbGVLQSJ9.eyJuYmYiOjE2OTUxMDkwNjAsImV4cCI6MTY5NTExOTA2MCwiaXNzIjoiaHR0cHM6Ly9pZC5kaWdpY2FyZS5ubyIsImNsaWVudF9pZCI6ImN1c3RvbS1jbGllbnQtMzVjYWRmMzYtNTcwMC00MGNmLTkwOTctZDQ0MDBlNmMzYmY0Iiwic3ViIjoiNjBhZDljMDQtM2ZjYS00M2NiLWE1ZGMtZDcyODNkZjVlNzg1IiwiZGlnaWNhcmVyZXNvdXJjZSI6IntcIkRhdGFcIjpbe1wiTmFtZVwiOlwiRGlnaUNhcmUuQWNjZXNzUG9pbnRcIixcIlRpdGxlXCI6XCJBY2Nlc3MgUG9pbnQgcmVzb3VyY2VcIixcIlJvbGVzXCI6W1wiU2VydmljZVVzZXJcIl19XX0iLCJqdGkiOiJCMDhBMjIwNjBCN0NEQzBDN0VGMEIwQUQ1MjM4Q0EyRSIsImlhdCI6MTY5NTEwOTA2MCwic2NvcGUiOlsiZGlnaWNhcmVkZWZhdWx0Il19.U09jdd1-V9GJjj3IKfT0nIkNHMsrJJHQlicotk5FoM85lU8MeRQbzvgPOhM6zs-izbgWSYyOsbiG1qjdtJFH0AQ4XLslNEZdySKRk0eFQu21bfrkZAsbGLGHN_BCx1WsL6NKvOAoaXp5jhaZG0RrqB1yyXLepRjzjCr9RnJQAtvuAVJh4Nv9dHoJlkPXw2aaj_TriR-kti7u4vwQVKdkfyWxTG_CF-7l8F5QgtSVORtS_8LwH6QzNUdPyMiIY08Gcwr2T_M7-g7k9rh6eV-lBm69YN-mcz46dev98yprirmuejB-NbI6fStJvlpjePJSPhdkefzYMfnFt7JaHaSvSw");
+            //var content = new MultipartFormDataContent();
+            //content.Add(new StreamContent(System.IO.File.OpenRead(ehfFile)), "file", Path.GetFileName(ehfFile));
+            //request.Content = content;
+            //var response = await client.SendAsync(request);
+            //response.EnsureSuccessStatusCode();
+            //var result = await response.Content.ReadAsStringAsync();
 
 
             return true;

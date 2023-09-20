@@ -51,7 +51,8 @@ namespace Avalia.Urdal.API.Helpers
                 long length = new FileInfo(sourceFilePath).Length;
                 var fileExtension = Path.GetExtension(sourceFilePath);
 
-                if (length > maxFileSize && new List<string> { ".png", ".jpg" }.Contains(fileExtension))
+                var encoder = GetEncoderInfoFromExtension(fileExtension);
+                if (encoder != null && length > maxFileSize) // encoder will returned for .jpg and .png
                 {
                     string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
                     System.IO.File.Copy(sourceFilePath, srcImgFromTemp, true);
@@ -66,12 +67,10 @@ namespace Avalia.Urdal.API.Helpers
                     {
                         using (Bitmap bmp = new Bitmap(srcImgFromTemp))
                         {
-                            var jpgEncoder = ImageCodecInfo.GetImageDecoders().First(codec => codec.FormatID == ImageFormat.Jpeg.Guid);
-                            System.Drawing.Imaging.Encoder QualityEncoder = System.Drawing.Imaging.Encoder.Quality;
                             EncoderParameters myEncoderParameters = new EncoderParameters(1);
-                            EncoderParameter myEncoderParameter = new EncoderParameter(QualityEncoder, compressLevel);
+                            EncoderParameter myEncoderParameter = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, compressLevel);
                             myEncoderParameters.Param[0] = myEncoderParameter;
-                            bmp.Save(compressedImage, jpgEncoder, myEncoderParameters);
+                            bmp.Save(compressedImage, encoder, myEncoderParameters);
                             length = new FileInfo(compressedImage).Length;
                             compressLevel -= 3;
                         }
@@ -140,6 +139,29 @@ namespace Avalia.Urdal.API.Helpers
             scaleImage = null;
 
             return result;
+        }
+
+        private static ImageCodecInfo GetEncoderInfoFromExtension(string fileExtension)
+        {
+            // Map file extensions to ImageFormat types
+            ImageFormat format;
+
+            switch (fileExtension)
+            {
+                case ".jpg":
+                case ".jpeg":
+                    format = ImageFormat.Jpeg;
+                    break;
+                case ".png":
+                    format = ImageFormat.Png;
+                    break;
+                // Add support for more image formats as needed
+                default:
+                    return null; // Unsupported format
+            }
+
+            // Get the ImageCodecInfo for the specified format
+            return ImageCodecInfo.GetImageEncoders().FirstOrDefault(codec => codec.FormatID == format.Guid);
         }
     }
 }

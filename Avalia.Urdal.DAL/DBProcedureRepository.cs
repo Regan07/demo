@@ -227,6 +227,26 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<InvoicePaginationModel>> PaginateInvoices(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var results = await _con.QueryAsync<InvoicePaginationModel>("P_PaginateInvoice", parameters, commandType: CommandType.StoredProcedure);
+                return results.ToList();
+            }
+        }
+
+        public async Task<int> GetPaginateInvoicesCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetInvoicePaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
         public async Task<IEnumerable<ExpertisePaginationModel>> PaginateExpertise(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

@@ -195,6 +195,8 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@tilldate", paginationRequest.DateTil != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.DateTil) : "9999-01-01 00:00:00");
 
             parameters.Add("@createdBy", paginationRequest.CreatedBy);
+            parameters.Add("@projectId", paginationRequest.ProjectId);
+            parameters.Add("@orderId", paginationRequest.OrderId);
 
 
             orderPaginationResult.items = await dBProcedureRepository.PaginateExpenses(parameters);

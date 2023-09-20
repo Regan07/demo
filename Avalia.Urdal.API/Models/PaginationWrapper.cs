@@ -148,6 +148,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? DateFrom { get; set; }
         public DateTime? DateTil { get; set; }
         public int CreatedBy { get; set; }
+        public int? ProjectId { get; set; }
+        public int? OrderId { get; set; }
     }
 
     public class CustomerPaginationRequest : PaginationRequest
@@ -158,6 +160,12 @@ namespace Avalia.Urdal.API.Models
         public int CustomerPriority { get; set; }
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }
+    }
+
+    public class InvoicePaginationRequest : PaginationRequest
+    {
+        public string Status { get; set; }
+        public int? OrderId { get; set; }
     }
 
 
