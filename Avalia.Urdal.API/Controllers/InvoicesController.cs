@@ -679,7 +679,7 @@ namespace Avalia.Urdal.API.Controllers
                     share.Cc.AddRange(ccContactEmails);
                 }
 
-                var mailId = MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
+                var mailId = await MailSender.SendMailByApiKey(_smtpConfiguration, fromAddress, share.To, share.Cc, share.Bcc, share.Subject, getBody, attachments);
                 //add share activity
                 int actionType = Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND;
                 if (is_reminder)
@@ -689,7 +689,12 @@ namespace Avalia.Urdal.API.Controllers
                 await addInvoiceSendActivity(invoiceObj, actionType, share.Subject, share.To, Path.GetFileName(filePath), mailId);
 
                 //Add the sent mail reference to the AdminDB
-                Hangfire.BackgroundJob.Enqueue(() => invoiceHangfireServices.AddSentMailReference(_authServices.GetDomain(), mailId));
+               // Hangfire.BackgroundJob.Enqueue(() => invoiceHangfireServices.AddSentMailReference(_authServices.GetDomain(), mailId));
+
+                //schedule the job to poll the mail status
+                Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(1));//after 1 mins once
+                Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(3));//after 3 mins once
+                Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.UpdateEmailSentStatus(_authServices.GetDbName(), mailId), TimeSpan.FromMinutes(7));//after 7 mins once
 
                 actionResult.Status = 200;
             }
@@ -701,6 +706,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             return actionResult;
         }
+
+
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(

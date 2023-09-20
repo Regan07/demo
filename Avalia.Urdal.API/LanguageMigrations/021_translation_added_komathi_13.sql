@@ -174,3 +174,9 @@ END;
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'showCount', N'Show count', N'Show count', N'Show count', N'Show count')
 END;
+
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'dragAndImagesHere')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'dragAndImagesHere', N'Drag and drops images here', N'Drag and drops images here', N'Drag and drops images here', N'Drag and drops images here')
+END;
