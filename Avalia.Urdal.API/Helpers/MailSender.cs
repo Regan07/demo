@@ -102,7 +102,11 @@ namespace Avalia.Urdal.API.Helpers
             newMail.api_key = smtpConfig.Smtp2GoApiKey;
             newMail.sender = From;
             newMail.subject = subject;
-            newMail.html_body = body;
+
+            if(!string.IsNullOrEmpty(body))
+            {
+                newMail.html_body = body;
+            }
 
             if (To != null)
             {

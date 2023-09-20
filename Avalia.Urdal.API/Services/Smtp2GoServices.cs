@@ -47,6 +47,7 @@ namespace Avalia.Urdal.API.Services
                     if (response.IsSuccessStatusCode && mailResponseObj.data != null && mailResponseObj.data.emails != null && mailResponseObj.data.emails.Count > 0)
                     {
                         var emails = mailResponseObj.data.emails.Where(x => x.email_id != null && x.email_id == eMailId).OrderByDescending(x => x.delivered_at).ToList();
+                        return emails;
                     }
                     else
                     {
