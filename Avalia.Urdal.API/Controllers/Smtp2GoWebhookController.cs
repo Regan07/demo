@@ -21,13 +21,13 @@ namespace Avalia.Urdal.API.Controllers
         {
         }
 
-        [HttpPost]
-        [Route("receive")]
-        public void Smtp2GoWebhookResponse(
-            [FromServices] IInvoiceHangfireServices invoiceHangfireServices,
-          [FromForm] Smtp2GoWebhookResponse mailResult)
-        {
-            Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.ProcessSmtp2GoWebhookCall(mailResult), TimeSpan.FromSeconds(5));
-        }
+        //[HttpPost]
+        //[Route("receive")]
+        //public void Smtp2GoWebhookResponse(
+        //    [FromServices] IInvoiceHangfireServices invoiceHangfireServices,
+        //  [FromForm] Smtp2GoWebhookResponse mailResult)
+        //{
+        //    Hangfire.BackgroundJob.Schedule(() => invoiceHangfireServices.ProcessSmtp2GoWebhookCall(mailResult), TimeSpan.FromSeconds(5));
+        //}
     }
 }
