@@ -1426,7 +1426,12 @@ namespace Avalia.Urdal.API.Services
                                 [Order].CustomerId as CustomerId,
                                 [Order].Contact_Id as Contact_Id,
                                 CONCAT([Contact].FirstName, [Contact].LastName) as ContactName,
-                                [Customer].Name as CustomerName
+                                [Customer].Name as CustomerName,
+                                [Order].InvoiceReference,
+                                [Order].Your_Reference,
+                                [Order].Main_Order_Id,
+                                [Order].HoursEstimation As HoursEstimation,
+                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged
                                 from [Order]
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
@@ -1458,7 +1463,18 @@ namespace Avalia.Urdal.API.Services
 
                         if (!string.IsNullOrEmpty(placeholder))
                         {
-                            placeholderValue = fieldValues.ContainsKey(placeholder) && fieldValues[placeholder] != null ? fieldValues[placeholder].ToString() : string.Empty;
+                            var placeholderValueObj = fieldValues.ContainsKey(placeholder) && fieldValues[placeholder] != null ? fieldValues[placeholder] : null;
+
+                            if (placeholderValueObj != null)
+                            {
+                                if (placeholderValueObj.GetType() == typeof(DateTime))
+                                {
+                                    placeholderValue = ((DateTime)placeholderValueObj).ToString("dd.MM.yyyy HH:mm");
+                                } else
+                                {
+                                    placeholderValue = placeholderValueObj.ToString();
+                                }
+                            }
                         }
 
                         content = content.Replace("{{" + placeholder + "}}", placeholderValue);
