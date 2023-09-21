@@ -250,11 +250,12 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var models = await equipmentModelRepo.GetAll();
                 var fabricates = await equipmentFabricateRepo.GetAll();
-                var equipments = await _dBRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithBarcodeAndModelAndFabricateIdAndCustomerId>();
+                var equipments = await _dBRepository.GetAll();
                 if (!show_all)
                 {
                     equipments = equipments.Where(x => x.Customer_Id == customer_id);
                 }
+                // EquipmentViewModel used in lots of places, will change to getAllProjection later
                 foreach (var item in equipments)
                 {
                     EquipmentViewModel model = new EquipmentViewModel();

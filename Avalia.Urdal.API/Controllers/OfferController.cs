@@ -671,10 +671,12 @@ namespace Avalia.Urdal.API.Controllers
                 bodyContent = bodyContent.Replace("{{system_logo}}", systemLogo);
                 bodyContent = bodyContent.Replace("{{system_name}}", commonSetting.PartyName);
 
-                string acceptLink = $"{webUrl}offermail_status?state=accepted&token={linkAsBase64Str}";
-                bodyContent = bodyContent.Replace("{accept_link}", acceptLink);
-                string declineLink = $"{webUrl}offermail_status?state=declined&token={linkAsBase64Str}";
-                bodyContent = bodyContent.Replace("{decline_link}", declineLink);
+                var statusActionLink = webUrl + "offermail_status?state={0}&"+$"token={linkAsBase64Str}";
+
+
+                bodyContent = bodyContent.Replace("{accept_link}", String.Format(statusActionLink, "accepted"));
+                bodyContent = bodyContent.Replace("{decline_link}", String.Format(statusActionLink, "declined"));
+                bodyContent = bodyContent.Replace("{contact_me_link}", String.Format(statusActionLink, "contact_me"));
 
                 if (model.ForApproval)
                 {

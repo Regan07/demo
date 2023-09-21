@@ -1724,3 +1724,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'reRunJobConfirmation', N'Are you sure, you want to re-run this job?', N'Are you sure, you want to re-run this job?', N'Are you sure, you want to re-run this job?', N'Are you sure, you want to re-run this job?')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'contactMeOfferResponse')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'contactMeOfferResponse', N'Thank you! We will reach out to you soon.', N'Thank you! We will reach out to you soon.', N'Thank you! We will reach out to you soon.', N'Thank you! We will reach out to you soon.')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'contactMe')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'contactMe', N'Contact me', N'Kontakt meg', N'Contact me', N'Contact me')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer' AND [Key] = 'sendingResponse')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'sendingResponse', N'Sending response', N'Sending response', N'Sending response', N'Sending response')
+END;

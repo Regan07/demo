@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -53,8 +55,8 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("set_as_accepted")]
-        public async Task<ActionResult> SetAsAccepted(OfferOpenApiModel model)
+        [Route("set_status/{status}")]
+        public async Task<ActionResult> SetAsAccepted(OfferOpenApiModel model, int status)
         {
             var tenant = await getTenant(model);
             if (tenant == null)
@@ -64,14 +66,16 @@ namespace Avalia.Urdal.API.Controllers
 
             IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
             var offerObj = await offersRepository.GetById(tenant.OfferId);
-            if (offerObj != null)
+            if (offerObj != null
+                && new List<int>() { Constants.OFFER_STATE_ACCEPTED, Constants.OFFER_STATE_DECLINED, Constants.OFFER_STATE_CONTACT_ME }.Contains(status))
             {
                 if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
                 {
                     return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
                 }
 
-                offerObj.Status = Constants.OFFER_STATE_ACCEPTED;
+                offerObj.Status = status;
+                if (offerObj.Status == Constants.OFFER_STATE_DECLINED) offerObj.DeclinedComments = model.DeclinedComments;
                 offerObj.IsUserActionSubmitted = true;
                 await offersRepository.Update(offerObj);
 
@@ -80,47 +84,6 @@ namespace Avalia.Urdal.API.Controllers
                 await addHistory(offersHistoryRepository, offerObj);
 
                 //notify the offer creater on acceptance
-                if (offerObj.Created_By != null)
-                {
-                    await notifyCreatorOfTheOffer(tenant, offerObj);
-                }
-            }
-            else
-            {
-                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
-            }
-
-            return Ok();
-        }
-
-        [HttpPost]
-        [Route("set_as_declined")]
-        public async Task<ActionResult> SetAsDeclined(OfferOpenApiModel model)
-        {
-            var tenant = await getTenant(model);
-            if (tenant == null)
-            {
-                return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
-            }
-            IDBRepository<Offer> offersRepository = new DBRepository<Offer>(_configuration, tenant.DbName);
-            var offerObj = await offersRepository.GetById(tenant.OfferId);
-            if (offerObj != null)
-            {
-                if (offerObj.IsUserActionSubmitted != null && (bool)offerObj.IsUserActionSubmitted)
-                {
-                    return StatusCode(Constants.INVALID_TOKEN_STATUS_CODE);
-                }
-
-                offerObj.Status = Constants.OFFER_STATE_DECLINED;
-                offerObj.DeclinedComments = model.DeclinedComments;
-                offerObj.IsUserActionSubmitted = true;
-                await offersRepository.Update(offerObj);
-
-                //add history
-                IDBRepository<OfferHistory> offersHistoryRepository = new DBRepository<OfferHistory>(_configuration, tenant.DbName);
-                await addHistory(offersHistoryRepository, offerObj);
-
-                //notify the offer creater on declined
                 if (offerObj.Created_By != null)
                 {
                     await notifyCreatorOfTheOffer(tenant, offerObj);
@@ -149,6 +112,10 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     status = "Akseptert";
                 }
+                else if (offer.Status == Constants.OFFER_STATE_CONTACT_ME)
+                {
+                    status = "Kontakt meg";
+                }
                 string offerNumber = string.Empty;
                 if (offer.Number != null)
                 {
@@ -156,7 +123,9 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 string webUrl = _configuration["WebUrl"];
                 string offerUrl = $"{webUrl}offers/{offer.Id}/detail";
-                string body = $"Hei, tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLower()}.";
+                string body = $"Hei {userObj.Name}, <br><br> tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLower()}.";
+                body = MailTemplatesHelper.GetInfoShareMailTemplate(body);
+
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
             }
         }
