@@ -412,6 +412,23 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //Set ourreference
+            int ourReferenceUserId = 0;
+            if(order.ProjectLead_Id != null && order.ProjectLead_Id != 0)
+            {
+                ourReferenceUserId = (int)order.ProjectLead_Id;
+            }
+            else
+            {
+                ourReferenceUserId = _authServices.GetUserId();
+            }
+            var ourReferenceUserObj = await _usersRepository.GetById(ourReferenceUserId);
+            if(ourReferenceUserObj != null)
+            {
+                invoice.Our_Reference = ourReferenceUserId;
+                invoice.OurReferenceName = ourReferenceUserObj.Name;
+            }
+
             var customerAddress = await _customerAddressRepository.GetById(order.DeliveryAddress);
 
             if (isInvoiceToCustomerIsDifferent)//if the invoice to customer is different take the address from him
