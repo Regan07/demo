@@ -45,6 +45,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<OrderHistory> _orderHistoryRepository;
         private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<DrainFill> _drainFillRepository;
         private readonly IMapper _mapper;
         private readonly IConfiguration _configuration;
         private readonly ISyncForIntegrations _syncForIntegrations;
@@ -75,6 +76,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<OrderHistory> orderHistoryRepository,
             IDBRepository<Translation> translationRepository,
+            IDBRepository<DrainFill> drainFillRepository,
             IMapper mapper,
             IConfiguration configuration,
             ISyncForIntegrations syncForIntegrations,
@@ -110,6 +112,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _invoicePdfServices = invoicePdfServices;
             _translationRepository = translationRepository;
+            _drainFillRepository = drainFillRepository;
         }
 
         public async Task<Invoice> CreateInvoiceFromOrderOverview(int order_id, bool include_hours_and_products, List<int> specificOrderLines, DateTime? invoiceDate = null)
@@ -1267,6 +1270,25 @@ namespace Avalia.Urdal.API.Services
             var records = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0
                                                                                 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT);
             await _orderOverviewServices.CalculateTotalStockOfProduct(records.ToList());
+
+            // Stock handling for Drain & Fill!
+            var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+            
+            var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
+            var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+
+            foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
+            {
+                var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
+                if (drainFillObj != null)
+                {
+                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, false);
+                    await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
+
+                    drainFillObj.IsInvoiced = true;
+                    await _drainFillRepository.Update(drainFillObj);
+                }
+            }
         }
 
         private async Task putBackWarehouseQtiesOnDeletionOrCreditNoteCreation(Invoice invoice)
@@ -1286,6 +1308,26 @@ namespace Avalia.Urdal.API.Services
             }
 
             await _orderOverviewServices.HandleOrderMaterialDeletionAndAdjustStocks(records.ToList());
+
+            // Drain and fill put back the stock which is taken out
+            // Stock handling for Drain & Fill!
+            var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+
+            var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
+            var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
+
+            foreach (var overviewDrainAndFill in orderOverviewsTypeDrainAndFill)
+            {
+                var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
+                if (drainFillObj != null)
+                {
+                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, true);
+                    await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
+
+                    drainFillObj.IsInvoiced = false;
+                    await _drainFillRepository.Update(drainFillObj);
+                }
+            }
         }
 
         private async Task releaseOverviewRecords(int invoiceId)
