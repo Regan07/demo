@@ -891,7 +891,7 @@ namespace Avalia.Urdal.API.Services
             {
                 if (item.Value != null && item.Value.GetType() == typeof(DateTime))
                 {
-                    moduleFieldValues[item.Key] = ((DateTime)item.Value).ToString("dd.MM.yyyy HH:mm");
+                    moduleFieldValues[item.Key] = ((DateTime)item.Value).ToString("dd.MM.yyyy");
                 }
             }
             return moduleFieldValues;
@@ -1469,7 +1469,7 @@ namespace Avalia.Urdal.API.Services
                             {
                                 if (placeholderValueObj.GetType() == typeof(DateTime))
                                 {
-                                    placeholderValue = ((DateTime)placeholderValueObj).ToString("dd.MM.yyyy HH:mm");
+                                    placeholderValue = ((DateTime)placeholderValueObj).ToString("dd.MM.yyyy");
                                 } else
                                 {
                                     placeholderValue = placeholderValueObj.ToString();
