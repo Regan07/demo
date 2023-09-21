@@ -369,46 +369,9 @@ namespace Avalia.Urdal.API.Controllers
                                 userObj = new User();
                             }
 
-
-                            //decimal filledQty = 0;
-                            if (drainFillObj.DrainFillType == null || drainFillObj.DrainFillType == 0)
-                            {
-                                drainFillObj.DrainFillType = Constants.DRAINFILL_TYPE_RETURN;
-                            }
-
-                            // Adjust the stock for drain and fill products when checklist completes!
-                            bool isSameProduct = isSameProductForDrainAndFill(drainFillObj);
-                            bool isReturnType = drainFillObj.DrainFillType == Constants.DRAINFILL_TYPE_RETURN;
-                            bool isReuseType = drainFillObj.DrainFillType == Constants.DRAINFILL_TYPE_REUSE;
-                            decimal drainFillQty = 0;
-                            var listOfProducts = new List<DrainAndFillStockWrapper>();
-
-                            if (isSameProduct && isReturnType || !isSameProduct && isReturnType)
-                            {
-                                // if it is same/different product & type is return then consider only the fill product!
-                                drainFillQty = drainFillObj.FillQty;
-
-                                listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = true, ProductId = drainFillObj.FillProductId, Qty = drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
-                            }
-                            else if (isSameProduct && isReuseType)
-                            {
-                                // if it is same product  & type is reuse then consider drain(increase stock) & fill(reduce stock) product!
-                                drainFillQty = drainFillObj.FillQty - drainFillObj.DrainQty;
-
-                                listOfProducts.Add(new DrainAndFillStockWrapper() { ProductId = drainFillObj.DrainProductId, Qty = drainFillObj.DrainQty, WarehouseId = drainFillObj.DrainWarehouseId ?? 0, LocationId = drainFillObj.DrainLocationId ?? 0 });
-                                listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = true, ProductId = drainFillObj.FillProductId, Qty = drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
-                            }
-                            else if (!isSameProduct && isReuseType)
-                            {
-                                // if it is different product & type is reuse then consider drain(increase stock) & fill(reduce stock) product!
-                                drainFillQty = drainFillObj.FillQty;
-
-                                listOfProducts.Add(new DrainAndFillStockWrapper() { ProductId = drainFillObj.DrainProductId, Qty = drainFillObj.DrainQty, WarehouseId = drainFillObj.DrainWarehouseId ?? 0, LocationId = drainFillObj.DrainLocationId ?? 0 });
-                                listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = true, ProductId = drainFillObj.FillProductId, Qty = drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
-                            }
-
-                            await orderOverviewServices.DrainAndFillStockAdjustment(orderObj.Id, listOfProducts);
-
+                            // Drain and fill!
+                            var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, false);
+                            decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
                             await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
                         }
 
@@ -461,11 +424,6 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
-        }
-
-        private bool isSameProductForDrainAndFill(DrainFill drainFill)
-        {
-            return drainFill.DrainProductId == drainFill.FillProductId;
         }
 
         [HttpDelete("{id}")]

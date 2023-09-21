@@ -1039,131 +1039,135 @@ namespace Avalia.Urdal.API.Services
                 var orderOverviews = orderOverviewsAsync.ToList();
                 int entryType = Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL;
                 OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == orderProduct.Id && x.Entry_Type == entryType);
-                if (orderOverview == null)
+                // If the drain and fill product is invoiced then don't update it from the checklist!
+                if (orderOverview == null || (orderOverview != null && (orderOverview.Invoice_Id == null || orderOverview.Invoice_Id == 0)))
                 {
-                    orderOverview = new OrderOverview();
-                }
-                orderOverview.Order_Id = orderId;
-                orderOverview.Entry_Id = orderProduct.Id;
-                orderOverview.Entry_Type = entryType;
-                var productObj = await _productsRepository.GetById(orderProduct.FillProductId);
-                decimal productTax = 0;
-                if (productObj != null)
-                {
-                    orderOverview.Product_Id = productObj.Id;
-                    orderOverview.Is_Rate = productObj.Is_Rate;
-                    orderOverview.Number = productObj.Number;
-                    orderOverview.Description = productObj.Name;
-                    orderOverview.Net_Price = productObj.CostPrice != null ? (decimal)productObj.CostPrice : 0;
-                    productTax = productObj.Tax ?? 0;
-                    if (productObj.UnitId != null)
+                    if (orderOverview == null)
                     {
-                        var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
-                        if (unitObj != null)
-                        {
-                            orderOverview.Unit_Id = unitObj.Id;
-                        }
+                        orderOverview = new OrderOverview();
                     }
-
-                    var taxObj = await _productTaxRepository.GetById(productObj.ProductTax_Id ?? 0);
-                    if (taxObj != null)
+                    orderOverview.Order_Id = orderId;
+                    orderOverview.Entry_Id = orderProduct.Id;
+                    orderOverview.Entry_Type = entryType;
+                    var productObj = await _productsRepository.GetById(orderProduct.FillProductId);
+                    decimal productTax = 0;
+                    if (productObj != null)
                     {
-                        orderOverview.Vat = (decimal)taxObj.Percentage;
+                        orderOverview.Product_Id = productObj.Id;
+                        orderOverview.Is_Rate = productObj.Is_Rate;
+                        orderOverview.Number = productObj.Number;
+                        orderOverview.Description = productObj.Name;
+                        orderOverview.Net_Price = productObj.CostPrice != null ? (decimal)productObj.CostPrice : 0;
+                        productTax = productObj.Tax ?? 0;
+                        if (productObj.UnitId != null)
+                        {
+                            var unitObj = await _unitsRepository.GetById(productObj.UnitId ?? 0);
+                            if (unitObj != null)
+                            {
+                                orderOverview.Unit_Id = unitObj.Id;
+                            }
+                        }
+
+                        var taxObj = await _productTaxRepository.GetById(productObj.ProductTax_Id ?? 0);
+                        if (taxObj != null)
+                        {
+                            orderOverview.Vat = (decimal)taxObj.Percentage;
+                        }
+                        else
+                        {
+                            orderOverview.Vat = 25;
+                        }
                     }
                     else
                     {
+                        var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                        if (defaultUnit != null)
+                        {
+                            orderOverview.Unit_Id = defaultUnit.Id;
+                        }
                         orderOverview.Vat = 25;
                     }
-                }
-                else
-                {
-                    var defaultUnit = await _unitsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                    if (defaultUnit != null)
-                    {
-                        orderOverview.Unit_Id = defaultUnit.Id;
-                    }
-                    orderOverview.Vat = 25;
-                }
-                string comments = $"({userInitial}) ({orderProduct.DateOn.ToString("dd.MM.yyyy")}), Sys.Id:{sysNr}, Anleggsnr:{equipmentNumber}. {orderProduct.Comments}";
-                orderOverview.Comments = comments;
+                    string comments = $"({userInitial}) ({orderProduct.DateOn.ToString("dd.MM.yyyy")}), Sys.Id:{sysNr}, Anleggsnr:{equipmentNumber}. {orderProduct.Comments}";
+                    orderOverview.Comments = comments;
 
-                orderOverview.Qty = (decimal)filledQty;
-                orderOverview.Entered_Qty = orderOverview.Qty;
-                orderOverview.To_Invoice = (decimal)filledQty;
+                    orderOverview.Qty = (decimal)filledQty;
+                    orderOverview.Entered_Qty = orderOverview.Qty;
+                    orderOverview.To_Invoice = (decimal)filledQty;
 
-                orderOverview.Base_Price = (decimal)orderProduct.FillPrice;
-                //if it is not a rate then set discount #8869
-                if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
-                {
-                    var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
-                    if (customerObj.Supply_Discount_Rate != null)
+                    orderOverview.Base_Price = (decimal)orderProduct.FillPrice;
+                    //if it is not a rate then set discount #8869
+                    if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
                     {
-                        orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                        var customerObj = await getInvoiceCustomer(orderOverview.Order_Id);
+                        if (customerObj.Supply_Discount_Rate != null)
+                        {
+                            orderOverview.Discount = (decimal)customerObj.Supply_Discount_Rate;
+                        }
+                        else
+                        {
+                            orderOverview.Discount = 0;
+                        }
                     }
                     else
                     {
                         orderOverview.Discount = 0;
                     }
-                }
-                else
-                {
-                    orderOverview.Discount = 0;
-                }
-                orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
+                    orderOverview.Cost = orderOverview.Qty * orderOverview.Net_Price;
 
-                decimal salePrice = orderOverview.Base_Price ?? 0;
-                decimal qty = orderOverview.Qty ?? 0;
-                decimal vat = orderOverview.Vat ?? 0;
-                if (vat != 0)
-                {
-                    vat = vat / 100;
-                }
-
-                //new calculation from front-end logic
-                var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
-                var sumIncVat = sumExVat * (1 + vat);
-                var sumVat = sumExVat * vat;
-                orderOverview.Sum_Ex_Vat = sumExVat;
-                orderOverview.Price = sumIncVat;
-                if (orderOverview.Cost != null)
-                {
-                    orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
-                }
-                if (orderOverview.DB != null)
-                {
-                    if (sumExVat == 0)
+                    decimal salePrice = orderOverview.Base_Price ?? 0;
+                    decimal qty = orderOverview.Qty ?? 0;
+                    decimal vat = orderOverview.Vat ?? 0;
+                    if (vat != 0)
                     {
-                        sumExVat = 1;
+                        vat = vat / 100;
                     }
-                    orderOverview.DG = orderOverview.DB * 100 / sumExVat;
-                }
-                orderOverview.Created_On = orderProduct.DateOn;
-                orderOverview.Created_By = orderProduct.UserId;
-                orderOverview.Modified_On = DateTime.Now;
-                orderOverview.Modified_By = orderProduct.UserId;
-                if (orderOverview.Id == 0)
-                {
-                    orderOverview.Order_Index = Int32.MaxValue;
-                    orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
-                    //set order
-                    await SetOrderIndexForNewRows(orderOverview);
+                    //new calculation from front-end logic
+                    var sumExVat = qty * salePrice * (1 - orderOverview.Discount / 100);
+                    var sumIncVat = sumExVat * (1 + vat);
+                    var sumVat = sumExVat * vat;
+                    orderOverview.Sum_Ex_Vat = sumExVat;
+                    orderOverview.Price = sumIncVat;
+                    if (orderOverview.Cost != null)
+                    {
+                        orderOverview.DB = orderOverview.Sum_Ex_Vat - orderOverview.Cost;
+                    }
+                    if (orderOverview.DB != null)
+                    {
+                        if (sumExVat == 0)
+                        {
+                            sumExVat = 1;
+                        }
+                        orderOverview.DG = orderOverview.DB * 100 / sumExVat;
+                    }
+                    orderOverview.Created_On = orderProduct.DateOn;
+                    orderOverview.Created_By = orderProduct.UserId;
+                    orderOverview.Modified_On = DateTime.Now;
+                    orderOverview.Modified_By = orderProduct.UserId;
+                    if (orderOverview.Id == 0)
+                    {
+                        orderOverview.Order_Index = Int32.MaxValue;
+                        orderOverview = await _orderOverviewRepository.Add(orderOverview);
 
-                    orderOverviews.Add(orderOverview);
-                }
-                else
-                {
-                    orderOverview = await _orderOverviewRepository.Update(orderOverview);
-                }
+                        //set order
+                        await SetOrderIndexForNewRows(orderOverview);
 
-                if (productTax > 0)
-                {
-                    //add productTaxRow
-                    await addOrUpdateProductTaxRow(orderOverview, productTax);
-                }
+                        orderOverviews.Add(orderOverview);
+                    }
+                    else
+                    {
+                        orderOverview = await _orderOverviewRepository.Update(orderOverview);
+                    }
 
-                //set order index
-                // SetOrderIndex(orderOverviews);
+                    if (productTax > 0)
+                    {
+                        //add productTaxRow
+                        await addOrUpdateProductTaxRow(orderOverview, productTax);
+                    }
+
+                    //set order index
+                    // SetOrderIndex(orderOverviews);
+                }
             }
         }
 
@@ -2646,6 +2650,66 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
+        }
+
+        public DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, bool isCredit)
+        {
+            DrainAndFillStockView drainAndFillStockView = new DrainAndFillStockView();
+            if (drainFillObj.DrainFillType == null || drainFillObj.DrainFillType == 0)
+            {
+                drainFillObj.DrainFillType = Constants.DRAINFILL_TYPE_RETURN;
+            }
+
+            // Adjust the stock for drain and fill products when checklist completes!
+            bool isSameProduct = isSameProductForDrainAndFill(drainFillObj);
+            bool isReturnType = drainFillObj.DrainFillType == Constants.DRAINFILL_TYPE_RETURN;
+            bool isReuseType = drainFillObj.DrainFillType == Constants.DRAINFILL_TYPE_REUSE;
+            decimal drainFillQty = 0;
+            var listOfProducts = new List<DrainAndFillStockWrapper>();
+
+            if (isSameProduct && isReturnType || !isSameProduct && isReturnType)
+            {
+                // if it is same/different product & type is return then consider only the fill product!
+                drainFillQty = drainFillObj.FillQty;
+
+                if (drainFillObj.FillWarehouseId != null && drainFillObj.FillWarehouseId > 0 && drainFillObj.FillLocationId != null && drainFillObj.FillLocationId > 0)
+                {
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
+                }
+            }
+            else if (isSameProduct && isReuseType)
+            {
+                // if it is same product  & type is reuse then consider only the fill product!
+                drainFillQty = drainFillObj.FillQty - drainFillObj.DrainQty;
+
+                if (drainFillObj.FillWarehouseId != null && drainFillObj.FillWarehouseId > 0 && drainFillObj.FillLocationId != null && drainFillObj.FillLocationId > 0)
+                {
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = drainFillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
+                }
+            }
+            else if (!isSameProduct && isReuseType)
+            {
+                // if it is different product & type is reuse then consider drain(increase stock) & fill(reduce stock) product!
+                drainFillQty = drainFillObj.FillQty;
+
+                if (drainFillObj.DrainWarehouseId != null && drainFillObj.DrainWarehouseId > 0 && drainFillObj.DrainLocationId != null && drainFillObj.DrainLocationId > 0)
+                {
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = isCredit, ProductId = drainFillObj.DrainProductId, Qty = drainFillObj.DrainQty, WarehouseId = drainFillObj.DrainWarehouseId ?? 0, LocationId = drainFillObj.DrainLocationId ?? 0 });
+                }
+                if (drainFillObj.FillWarehouseId != null && drainFillObj.FillWarehouseId > 0 && drainFillObj.FillLocationId != null && drainFillObj.FillLocationId > 0)
+                {
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
+                }
+            }
+            drainAndFillStockView.Qty = drainFillQty;
+            drainAndFillStockView.StockableProducts = listOfProducts;
+
+            return drainAndFillStockView;
+        }
+
+        private bool isSameProductForDrainAndFill(DrainFill drainFill)
+        {
+            return drainFill.DrainProductId == drainFill.FillProductId;
         }
 
         public async Task HandleOrderMaterialDeletionAndAdjustStocks(List<OrderOverview> orderMaterials)

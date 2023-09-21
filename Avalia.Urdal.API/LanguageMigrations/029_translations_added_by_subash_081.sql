@@ -1248,3 +1248,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'forEmployee', N'For employee', N'For employee', N'For employee', N'For employee')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'drainAndFill' AND [Key] = 'stockAdjustedDone')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'drainAndFill', N'stockAdjustedDone', N'Stock has been adjusted and the invoice is created', N'Stock has been adjusted and the invoice is created', N'Stock has been adjusted and the invoice is created', N'Stock has been adjusted and the invoice is created')
+END;

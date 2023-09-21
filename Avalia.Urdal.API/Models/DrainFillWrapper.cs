@@ -35,4 +35,10 @@ namespace Avalia.Urdal.API.Models
         public decimal Qty { get; set; }
         public bool IsTakeOut { get; set; }
     }
+
+    public class DrainAndFillStockView
+    {
+        public decimal Qty { get; set; }
+        public List<DrainAndFillStockWrapper> StockableProducts { get; set; }
+    }
 }
