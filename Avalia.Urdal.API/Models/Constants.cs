@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Models
         public const int OFFER_STATE_SENT = 3;
         public const int OFFER_STATE_ACCEPTED = 4;
         public const int OFFER_STATE_DECLINED = 5;
+        public const int OFFER_STATE_CONTACT_ME = 6;
 
         //Project Sales Volume stages
         public const string PROJECT_SALE_STAGE_BASIS = "basis";
