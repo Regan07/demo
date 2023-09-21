@@ -15,6 +15,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Start { get; set; }
         public DateTime? End { get; set; }
         public List<string> SelectedColumns { get; set; }
+        public string Locale { get; set; }
     }
 
 
