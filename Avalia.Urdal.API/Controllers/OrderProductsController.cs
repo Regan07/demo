@@ -131,7 +131,7 @@ namespace Avalia.Urdal.API.Controllers
             int order_id)
         {
             var records = await orderOverviewRepository.GetMultiple(x => x.Order_Id == order_id &&
-            x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT &&
+            (x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL) &&
             (x.Invoice_Id == null || x.Invoice_Id == 0));
             if (records != null && records.Count() > 0)
             {

@@ -1049,6 +1049,14 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Order_Id = orderId;
                     orderOverview.Entry_Id = orderProduct.Id;
                     orderOverview.Entry_Type = entryType;
+                    if (orderProduct.FillWarehouseId != null && orderProduct.FillWarehouseId != 0)
+                    {
+                        orderOverview.WarehouseId = orderProduct.FillWarehouseId;
+                    }
+                    if (orderProduct.FillLocationId != null && orderProduct.FillLocationId != 0)
+                    {
+                        orderOverview.LocationId = orderProduct.FillLocationId;
+                    }
                     var productObj = await _productsRepository.GetById(orderProduct.FillProductId);
                     decimal productTax = 0;
                     if (productObj != null)
