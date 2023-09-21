@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
@@ -1406,6 +1407,8 @@ namespace Avalia.Urdal.API.Services
         public async Task<string> ReplacePlaceholdersByCustomScript(string customScriptRef, int module, int recordId, string content)
         {
             string query = string.Empty;
+            DynamicParameters parameters = new DynamicParameters();
+
             switch (customScriptRef)
             {
                 case Constants.LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE:
@@ -1423,18 +1426,26 @@ namespace Avalia.Urdal.API.Services
                                 [Order].CustomerId as CustomerId,
                                 [Order].Contact_Id as Contact_Id,
                                 CONCAT([Contact].FirstName, [Contact].LastName) as ContactName,
-                                [Customer].Name as CustomerName
+                                [Customer].Name as CustomerName,
+                                [Order].InvoiceReference,
+                                [Order].Your_Reference,
+                                [Order].Main_Order_Id,
+                                [Order].HoursEstimation As HoursEstimation,
+                                (Select Sum([Hour].To_Invoice) from [Hour] Where [Hour].Order_Id = [Order].Id) As HoursLogged
                                 from [Order]
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
-                                where [Order].Id = " + $"{recordId}";
+                                where [Order].Id = @recordId";
+                        
+                        parameters.Add("@recordId", recordId);
                     }
                     break;
             }
 
             if (!string.IsNullOrEmpty(query))
             {
-                var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query);
+
+                var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
 
                 if (recordObj != null)
@@ -1452,7 +1463,18 @@ namespace Avalia.Urdal.API.Services
 
                         if (!string.IsNullOrEmpty(placeholder))
                         {
-                            placeholderValue = fieldValues.ContainsKey(placeholder) && fieldValues[placeholder] != null ? fieldValues[placeholder].ToString() : string.Empty;
+                            var placeholderValueObj = fieldValues.ContainsKey(placeholder) && fieldValues[placeholder] != null ? fieldValues[placeholder] : null;
+
+                            if (placeholderValueObj != null)
+                            {
+                                if (placeholderValueObj.GetType() == typeof(DateTime))
+                                {
+                                    placeholderValue = ((DateTime)placeholderValueObj).ToString("dd.MM.yyyy HH:mm");
+                                } else
+                                {
+                                    placeholderValue = placeholderValueObj.ToString();
+                                }
+                            }
                         }
 
                         content = content.Replace("{{" + placeholder + "}}", placeholderValue);

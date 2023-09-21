@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -98,6 +99,15 @@ namespace Avalia.Urdal.API.Controllers
                 customerId = paginationRequest.CustomerId;
             }
             parameters.Add("@customerid", customerId);
+            parameters.Add("@search", searchTerm);
+
+            int orderId = 0;
+            if (paginationRequest.OrderId > 0)
+            {
+                orderId = paginationRequest.OrderId;
+            }
+
+            parameters.Add("@orderid", orderId);
             parameters.Add("@search", searchTerm);
 
             // Created by filter
