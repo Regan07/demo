@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using OfficeOpenXml;
@@ -26,9 +27,12 @@ namespace Avalia.Urdal.API.Services
         string[] excels = new string[] { ".xls", ".xlsx" };
 
         private readonly IWebHostEnvironment _hostingEnvironment;
-        public SpireDocServices(IWebHostEnvironment hostingEnvironment)
+        private readonly IPdfMergerServices _pdfMergerServices;
+        public SpireDocServices(IWebHostEnvironment hostingEnvironment, 
+                                IPdfMergerServices pdfMergerServices)
         {
             _hostingEnvironment = hostingEnvironment;
+            _pdfMergerServices = pdfMergerServices;
         }
 
         public List<string> ExtractPlaceHolders(string docPath)
@@ -221,7 +225,16 @@ namespace Avalia.Urdal.API.Services
                 }
                 else if (excels.Contains(extension))
                 {
-                    throw new Exception("Sorry, No conversion for excel is available at the moment!");
+                    string folderTempPath = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid().ToString());
+                    if (!Directory.Exists(filePath)) Directory.CreateDirectory(folderTempPath);
+
+                    var destPath = Path.Combine(folderTempPath, Path.GetFileName(filePath));
+
+                    CommonHelper.CopyFile(filePath, destPath, true);
+
+                    pdfPath = _pdfMergerServices.MergeDocuments(folderTempPath, Path.GetFileName(pdfPath));
+
+                    // throw new Exception("Sorry, No conversion for excel is available at the moment!");
                     //excel
                     //pdfPath = ConvertExcelToPdf(filePath, pdfPath);
                 }
