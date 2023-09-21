@@ -295,7 +295,7 @@ namespace Avalia.Urdal.API.Controllers
                                 AzureKeyCredential credential = new AzureKeyCredential(azureReceiptProcessConfiguration.Token);
                                 DocumentAnalysisClient client = new DocumentAnalysisClient(new Uri(azureReceiptProcessConfiguration.Url), credential);
 
-                                AnalyzeDocumentOperation operation = client.AnalyzeDocument(WaitUntil.Completed, "prebuilt-receipt", stream);
+                                AnalyzeDocumentOperation operation = await client.AnalyzeDocumentAsync(WaitUntil.Completed, "prebuilt-receipt", stream);
 
                                 AnalyzeResult result = operation.Value;
 

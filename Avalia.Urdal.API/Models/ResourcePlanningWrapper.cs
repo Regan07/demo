@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Models
         public string Comments { get; set; }
         public string OrderNumber { get; set; }
         public string OrderName { get; set; }
+        public int? OrderStatus { get; set; }
         public string CustomerName { get; set; }
         public int CustomerId { get; set; }
         public string ProjectName { get; set; }

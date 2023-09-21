@@ -195,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
             var systemConfig = await systemConfigRepo.GetSingle(x => x.Id > 0);
             if (systemConfig != null && systemConfig.IsGenerateProjectNumber)
             {
-                obj.Number = await getNumber();
+                obj.Number = await getNumber(systemConfig);
             }
 
             //sync for integrations
@@ -236,7 +236,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        private async Task<int> getNumber()
+        private async Task<int> getNumber(SystemConfiguration systemConfig)
         {
             int numStarts = 1;
 
@@ -244,6 +244,15 @@ namespace Avalia.Urdal.API.Controllers
             if (allRecords != null && allRecords.Any())
             {
                 numStarts = (int)allRecords.Max(x => x.Number);
+            }
+            
+            if(systemConfig.ProjectNumberStartsAt != null && systemConfig.ProjectNumberStartsAt > 0)
+            {
+                int numberToStartFrom = (int)systemConfig.ProjectNumberStartsAt - 1;
+                if(numStarts < numberToStartFrom)
+                {
+                    numStarts = numberToStartFrom;
+                }
             }
 
             numStarts = numStarts + 1;

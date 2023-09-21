@@ -1293,6 +1293,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Include_ProjectLeader_Also_In_MyOrders { get; set; }
         public virtual bool IsOrderInvoicedOnce { get; set; }
         public virtual bool IsGenerateProjectNumber { get; set; }
+        public virtual int? ProjectNumberStartsAt { get; set; }
     }
 
     /// <summary>

@@ -485,6 +485,7 @@ namespace Avalia.Urdal.API.Controllers
                         viewModel.StartAt = !string.IsNullOrEmpty(order.StartAt) ? order.StartAt : "07:00";
                         viewModel.EndAt = !string.IsNullOrEmpty(order.EndAt) ? order.EndAt : "15:00";
                         viewModel.OrderName = order.Name ?? String.Empty;
+                        viewModel.OrderStatus = order.Status;
                         if (order.Number != null)
                         {
                             viewModel.OrderNumber = order.Number.ToString();
@@ -575,6 +576,7 @@ namespace Avalia.Urdal.API.Controllers
                             allResourcePlannings.Append(newObj);
                         }
                         viewModel.OrderName = order.Name ?? String.Empty;
+                        viewModel.OrderStatus = order.Status;
                         if (order.Number != null)
                         {
                             viewModel.OrderNumber = order.Number.ToString();
@@ -672,6 +674,7 @@ namespace Avalia.Urdal.API.Controllers
                         allResourcePlannings.Append(newObj);
                     }
                     viewModel.OrderName = order.Name ?? String.Empty;
+                    viewModel.OrderStatus = order.Status;
                     if (order.Number != null)
                     {
                         viewModel.OrderNumber = order.Number.ToString();
