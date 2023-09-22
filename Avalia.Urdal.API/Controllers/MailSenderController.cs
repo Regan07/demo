@@ -59,7 +59,7 @@ namespace Avalia.Urdal.API.Controllers
                     bccAddress = JsonConvert.DeserializeObject<List<string>>(share.Bcc);
                 }
 
-                MailSender.SendMail(_smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, share.Subject, getBody, null);
+                MailSender.SendMailAsync(_smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, share.Subject, getBody, null);
 
                 share.SentOn = DateTime.Now;
                 share.SentBy = _authServices.GetUserId();
