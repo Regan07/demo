@@ -52,9 +52,9 @@ BEGIN
                         ((Select TOP(1) OrderBuilding.Order_Id FROM OrderBuilding
                                 WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
                                 IN (Select Building.Id From Building WHERE 
-                                        ((@zipfrom > 0 AND @zipto > 0) AND (Building.Zip >= @zipfrom AND Building.Zip <= @zipto))
-                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (Building.Zip = @zipfrom))
-                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (Building.Zip = @zipto))))
+                                        ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) >= @zipfrom AND TRY_CAST(Building.Zip as int) <= @zipto))
+                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST(Building.Zip as int) = @zipfrom))
+                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) = @zipto))))
                                         
                         
 					))))
@@ -267,9 +267,9 @@ BEGIN
                         ((Select TOP(1) OrderBuilding.Order_Id FROM OrderBuilding
                                 WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
                                 IN (Select Building.Id From Building WHERE 
-                                        ((@zipfrom > 0 AND @zipto > 0) AND (Building.Zip >= @zipfrom AND Building.Zip <= @zipto))
-                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (Building.Zip = @zipfrom))
-                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (Building.Zip = @zipto))))
+                                        ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) >= @zipfrom AND TRY_CAST(Building.Zip as int) <= @zipto))
+                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST(Building.Zip as int) = @zipfrom))
+                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) = @zipto))))
                                         
                         
 					))))
@@ -469,9 +469,9 @@ BEGIN
                         ((Select TOP(1) OrderBuilding.Order_Id FROM OrderBuilding
                                 WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
                                 IN (Select Building.Id From Building WHERE 
-                                        ((@zipfrom > 0 AND @zipto > 0) AND (Building.Zip >= @zipfrom AND Building.Zip <= @zipto))
-                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (Building.Zip = @zipfrom))
-                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (Building.Zip = @zipto))))
+                                        ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) >= @zipfrom AND TRY_CAST(Building.Zip as int) <= @zipto))
+                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST(Building.Zip as int) = @zipfrom))
+                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) = @zipto))))
                                         
                         
 					))))
@@ -596,9 +596,9 @@ BEGIN
                         ((Select TOP(1) OrderBuilding.Order_Id FROM OrderBuilding
                                 WHERE OrderBuilding.Order_Id = [Order].Id AND OrderBuilding.Building_Id
                                 IN (Select Building.Id From Building WHERE 
-                                        ((@zipfrom > 0 AND @zipto > 0) AND (Building.Zip >= @zipfrom AND Building.Zip <= @zipto))
-                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (Building.Zip = @zipfrom))
-                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (Building.Zip = @zipto))))
+                                        ((@zipfrom > 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) >= @zipfrom AND TRY_CAST(Building.Zip as int) <= @zipto))
+                                        OR ((@zipfrom > 0 AND @zipto = 0) AND (TRY_CAST(Building.Zip as int) = @zipfrom))
+                                        OR ((@zipfrom = 0 AND @zipto > 0) AND (TRY_CAST(Building.Zip as int) = @zipto))))
                                         
                         
 					))))
