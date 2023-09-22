@@ -149,6 +149,7 @@ namespace Avalia.Urdal.API.Controllers
                         var lastCompletedInspection = completedInspections.First();
                         Last_Visit = lastCompletedInspection.Date;
                         model.EquipmentInspectionStatus = lastCompletedInspection.Status;
+                        model.EquipmentInspectionId = lastCompletedInspection.Id;
                     }
 
                     // Next visit
@@ -187,8 +188,15 @@ namespace Avalia.Urdal.API.Controllers
                         if (nextComingInspection.NextInspection != null && nextComingInspection.NextInspection <= DateTime.Today)
                         {
                             model.EquipmentInspectionStatus = nextComingInspection.NextInspection < DateTime.Today ? Constants.INSPECTION_STATUS_OVERDUE : nextComingInspection.Status;
+                            model.EquipmentInspectionId = nextComingInspection.Id;
+
                         }
-                        if (string.IsNullOrEmpty(model.EquipmentInspectionStatus)) model.EquipmentInspectionStatus = nextComingInspection.Status;
+                        if (string.IsNullOrEmpty(model.EquipmentInspectionStatus))
+                        {
+                            model.EquipmentInspectionStatus = nextComingInspection.Status;
+                            model.EquipmentInspectionId = nextComingInspection.Id;
+
+                        }
                     }
 
                 }
