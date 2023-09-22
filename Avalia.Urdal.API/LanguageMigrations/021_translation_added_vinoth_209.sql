@@ -2026,8 +2026,8 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'defectsToBeHandledMsg')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'defectsToBeHandledMsg',
-    N'There are defects in the inspection that require your attention and handling.',
-    N'There are defects in the inspection that require your attention and handling.',
-    N'There are defects in the inspection that require your attention and handling.',
-    N'There are defects in the inspection that require your attention and handling.')
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
+    N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.')
 END;
