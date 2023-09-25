@@ -429,66 +429,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_offer_from_order/{order_id}")]
         public async Task<ActionResult<Offer>> CreateFromOrder(
            [FromServices] IOfferServices offerServices,
-           [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepo,
-           [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
-           [FromServices] IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepo,
-           [FromServices] IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepo,
-           [FromServices] IDBRepository<OfferBuilding> offerBuildingRepo,
-           [FromServices] IDBRepository<OrderBuilding> orderBuildingRepo,
-           int order_id, bool copyFoldersAndDocuments, bool copyProducts, bool copy_images, bool copy_equipments, bool copy_buildings, bool copy_checklists)
+           [FromBody] CopySubModuleRecordsSelect copySubModuleRecordsSelect,
+           int order_id)
         {
             var nextOfferNumber = await getNumber();
-            var newObj = await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copyFoldersAndDocuments, copyProducts, copy_images, copy_checklists);
-
-            // copy order equipments to offer
-            if (copy_equipments)
-            {
-                var orderEquipments = await orderEquipmentRepo.GetMultiple(x => x.Order_Id == order_id);
-                if (orderEquipments != null && orderEquipments.Count() > 0)
-                {
-                    List<OfferEquipment> offerEquipments = new List<OfferEquipment>();
-                    foreach (OrderEquipment orderEquipment in orderEquipments)
-                    {
-                        var offerEquipment = _mapper.Map<OfferEquipment>(orderEquipment);
-                        offerEquipment.Id = 0;
-                        offerEquipment.Offer_Id = newObj.Id;
-                        offerEquipments.Add(offerEquipment);
-                    }
-                    await offerEquipmentRepo.AddMultiple(offerEquipments);
-                }
-            }
-            if (copy_buildings)
-            {
-                // copy order buildings to offer
-                var orderBuildings = await orderBuildingRepo.GetMultiple(x => x.Order_Id == order_id);
-                if (orderBuildings != null && orderBuildings.Count() > 0)
-                {
-                    List<OfferBuilding> offerBuildings = new List<OfferBuilding>();
-                    foreach (OrderBuilding orderBuilding in orderBuildings)
-                    {
-                        var offerBuilding = _mapper.Map<OfferBuilding>(orderBuilding);
-                        offerBuilding.Id = 0;
-                        offerBuilding.Offer_Id = newObj.Id;
-                        offerBuildings.Add(offerBuilding);
-                    }
-                    await offerBuildingRepo.AddMultiple(offerBuildings);
-                }
-            }
-
-            // Copy Offer Earning and Discount data to order
-            var orderEarningAndDiscounts = await orderEarningAndDiscountRepo.GetMultiple(x => x.OrderId == order_id);
-            if (orderEarningAndDiscounts != null && orderEarningAndDiscounts.Count() > 0)
-            {
-                List<OfferEarningAndDiscount> offerEarningAndDiscounts = new List<OfferEarningAndDiscount>();
-                foreach (OrderEearningAndDiscount orderEarningAndDiscount in orderEarningAndDiscounts)
-                {
-                    var offerEarningAndDiscount = _mapper.Map<OfferEarningAndDiscount>(orderEarningAndDiscount);
-                    offerEarningAndDiscount.Id = 0;
-                    offerEarningAndDiscount.OfferId = newObj.Id;
-                    offerEarningAndDiscounts.Add(offerEarningAndDiscount);
-                }
-                await offerEarningAndDiscountRepo.AddMultiple(offerEarningAndDiscounts);
-            }
+            var newObj = await offerServices.CreateOfferFromOrder(order_id, nextOfferNumber, copySubModuleRecordsSelect);
 
             //add history
             await addHistory(newObj, "Created from order");

@@ -426,7 +426,7 @@ namespace Avalia.Urdal.API.Services
             return order;
         }
 
-        public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, bool copyFoldersAndDocuments, bool copyProducts, bool copyImages, bool copyChecklists)
+        public async Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect)
         {
             var orderObj = await _ordersRepository.GetById(orderId);
             if (orderObj == null)
@@ -466,13 +466,13 @@ namespace Avalia.Urdal.API.Services
 
             offer = await _offersRepository.Add(offer);
 
-            if (copyFoldersAndDocuments)
+            if (copySubModuleRecordsSelect.copy_folder_and_documents)
             {
                 // copy offer documents to order
                 await _documentManagementServices.CopyFolder(orderObj.SharePoint_Id, offer.SharePoint_Id, orderObj.AzureSharePath, offer.AzureSharePath);
             }
 
-            if (copyImages)
+            if (copySubModuleRecordsSelect.copy_images)
             {
                 var orderImages = await _orderImagesRepository.GetMultiple(x => x.Order_Id == orderObj.Id);
                 foreach (var image in orderImages)
@@ -498,7 +498,7 @@ namespace Avalia.Urdal.API.Services
             var allWarehouses = await _warehousesRepository.GetAll();
             var allWarehouseLocations = await _warehouseLocationRepository.GetAll();
 
-            if (copyProducts)
+            if (copySubModuleRecordsSelect.copy_products)
             {
                 //need to copy the orderproducts && orderoverviews
                 var orderProducts = await _orderProductsRepository.GetMultiple(x => x.OrderId == orderId);
@@ -540,9 +540,59 @@ namespace Avalia.Urdal.API.Services
             }
 
             // Copy checklist offer to order
-            if (copyChecklists)
+            if (copySubModuleRecordsSelect.copy_checklists)
             {
                 bool copied = await _checklistServices.CopyChecklistsToAnotherModule((int)ModuleIdConstants.ORDER, orderObj.Id, (int)ModuleIdConstants.OFFER, offer.Id);
+            }
+
+            // copy order equipments to offer
+            if (copySubModuleRecordsSelect.copy_equipments)
+            {
+                var orderEquipments = await _orderEquipmentRepository.GetMultiple(x => x.Order_Id == orderId);
+                if (orderEquipments != null && orderEquipments.Count() > 0)
+                {
+                    List<OfferEquipment> offerEquipments = new List<OfferEquipment>();
+                    foreach (OrderEquipment orderEquipment in orderEquipments)
+                    {
+                        var offerEquipment = _mapper.Map<OfferEquipment>(orderEquipment);
+                        offerEquipment.Id = 0;
+                        offerEquipment.Offer_Id = offer.Id;
+                        offerEquipments.Add(offerEquipment);
+                    }
+                    await _offerEquipmentRepository.AddMultiple(offerEquipments);
+                }
+            }
+            if (copySubModuleRecordsSelect.copy_buildings)
+            {
+                // copy order buildings to offer
+                var orderBuildings = await _orderBuildingRepository.GetMultiple(x => x.Order_Id == orderId);
+                if (orderBuildings != null && orderBuildings.Count() > 0)
+                {
+                    List<OfferBuilding> offerBuildings = new List<OfferBuilding>();
+                    foreach (OrderBuilding orderBuilding in orderBuildings)
+                    {
+                        var offerBuilding = _mapper.Map<OfferBuilding>(orderBuilding);
+                        offerBuilding.Id = 0;
+                        offerBuilding.Offer_Id = offer.Id;
+                        offerBuildings.Add(offerBuilding);
+                    }
+                    await _offerBuildingRepository.AddMultiple(offerBuildings);
+                }
+            }
+
+            // Copy Offer Earning and Discount data to order
+            var orderEarningAndDiscounts = await _orderEarningAndDiscountRepo.GetMultiple(x => x.OrderId == orderId);
+            if (orderEarningAndDiscounts != null && orderEarningAndDiscounts.Count() > 0)
+            {
+                List<OfferEarningAndDiscount> offerEarningAndDiscounts = new List<OfferEarningAndDiscount>();
+                foreach (OrderEearningAndDiscount orderEarningAndDiscount in orderEarningAndDiscounts)
+                {
+                    var offerEarningAndDiscount = _mapper.Map<OfferEarningAndDiscount>(orderEarningAndDiscount);
+                    offerEarningAndDiscount.Id = 0;
+                    offerEarningAndDiscount.OfferId = offer.Id;
+                    offerEarningAndDiscounts.Add(offerEarningAndDiscount);
+                }
+                await _offerEarningAndDiscountRepo.AddMultiple(offerEarningAndDiscounts);
             }
 
             //update orderid in offer
