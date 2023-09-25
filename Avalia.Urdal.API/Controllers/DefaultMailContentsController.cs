@@ -114,7 +114,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("get_default_content")]
+        [Route("get_view")]
         public async Task<ActionResult<DefaultMailContentViewModel>> GetDefaultContent(MailContentGetModel model)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Action.Equals(model.Action));
