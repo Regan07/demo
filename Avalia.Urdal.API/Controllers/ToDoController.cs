@@ -203,7 +203,7 @@ namespace Avalia.Urdal.API.Controllers
                 //string body = $"Hi {assignedUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; You have been assigned for new task <a href='{taskUrl}'>{obj.Title}</a>";
                 //body += createdUser != null ? $" by {createdUser.Name}." : ".";
 
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { assignedUser.Email }, null, null, subject, body, null);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { assignedUser.Email }, null, null, subject, body, null);
             }
             return newObj;
         }
@@ -258,7 +258,7 @@ namespace Avalia.Urdal.API.Controllers
                                 //string body = $"Hi {createdByUser.Name}, <br /> <br /> &emsp;&emsp;&emsp; Task <a href='{taskUrl}'>{obj.Title}</a>, status changed to {taskStatusObj.Name}";
                                 //body += updatedByUser != null ? $" by {updatedByUser.Name}." : ".";
 
-                                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
+                                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { createdByUser.Email }, null, null, subject, body, null);
                             }
                         }
                     }

@@ -443,7 +443,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     var body = errorMsg.Aggregate((a, b) => a + " " + b);
                     var to = _configuration["Responsible_Persons"].Split(';').Select(mail => mail.Trim()).ToList();
-                    MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, new List<string>(), new List<string>(), "Important - Error occured while import product", body, null);
+                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, new List<string>(), new List<string>(), "Important - Error occured while import product", body, null);
                 }
             }
 

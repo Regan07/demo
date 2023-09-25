@@ -24,4 +24,10 @@ namespace Avalia.Urdal.API.Models
         public List<int> SelectedOrderLineIds { get; set; }
         public List<string> SelectedDocumentIds { get; set; }
     }
+
+    public class ShareAttachmentWithRecepientsRemember : ShareAttachment
+    {
+        public bool? RememberRecepients { get; set; }
+        public string DefaultMailTemplateAction { get; set; }
+    }
 }

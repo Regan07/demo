@@ -230,7 +230,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string body = model.Body;
                 string subject = $"{_configuration["SystemName"]} Event Rapport";
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
             }
             return true;
         }
@@ -374,7 +374,7 @@ namespace Avalia.Urdal.API.Controllers
                         var subject = "New Event Registered";
                         var body = $"Hi {userObj.Name}, you have been assigned for event";
 
-                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
                     }
                 }
 
@@ -389,7 +389,7 @@ namespace Avalia.Urdal.API.Controllers
                             var subject = "New Event Registered";
                             var body = $"New Event is created";
 
-                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
+                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
                         }
                     }
                 }

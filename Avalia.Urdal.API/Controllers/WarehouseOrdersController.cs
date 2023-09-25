@@ -803,7 +803,7 @@ namespace Avalia.Urdal.API.Controllers
                 fromUser = _smtpConfiguration.From;
             }
 
-            MailSender.SendMail(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, fromUser, share.To, share.Cc, share.Bcc, share.Subject, body, attachments);
             await addWarehouseOrderTrackingActivity(order_id, "Sent", share.To);
 
             var getOrder = await _commonManipulations.GetSingle(x => x.Id == order_id);
