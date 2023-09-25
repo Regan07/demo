@@ -106,7 +106,7 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("get_body_content")]
+        [Route("PlaceHoldersReplacedContent")]
         public async Task<ActionResult<string>> GetBodyContent(MailContentGetModel obj)
         {
             if (obj != null) return await _defaultMailContentServices.GetBodyContent(obj);
