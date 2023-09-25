@@ -12,6 +12,7 @@
         public int LocationId { get; set; }
         public string LocationName { get; set; }
         public decimal OnStock { get; set; }
+        public decimal Available { get; set; }
         public decimal? Counted { get; set; }
         public decimal? SalesPrice { get; set; }
         public decimal? CostPrice { get; set; }
