@@ -42,4 +42,10 @@ namespace Avalia.Urdal.API.Models
     {
         public string ProductWorkflow_States { get; set; }
     }
+
+    public class ProductWithDefaultWarehouseAndLocationId : Product
+    {
+        public int DefaultWarehouseId { get; set; }
+        public int DefaultLocationId { get; set; }
+    }
 }
