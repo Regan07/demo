@@ -28,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductGroup> _productGroupRepo;
         private readonly IDBRepository<ProductWorkFlow> _workFlowManipulations;
         private readonly IDBRepository<SystemConfiguration> _systemConfigRepo;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
 
         public CCSheetServices(IDBRepository<CCSheet> cCSheetManipulations,
@@ -42,6 +43,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WarehouseReceivedOrder> receivedOrdersManipulations,
             IDBRepository<ProductWorkFlow> workFlowManipulations,
             IDBRepository<SystemConfiguration> systemConfigRepo,
+            IDBProcedureRepository dBProcedureRepository,
             IAuthServices authServices)
         {
             _cCSheetManipulations = cCSheetManipulations;
@@ -56,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             _receivedOrdersManipulations = receivedOrdersManipulations;
             _workFlowManipulations = workFlowManipulations;
             _systemConfigRepo = systemConfigRepo;
+            _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
         }
 
@@ -150,6 +153,8 @@ namespace Avalia.Urdal.API.Services
             var allLocations = await _warehouseLocationManipulations.GetAllWithProjection<DTO_WarehouseLocationSimplifiedModel>();
             var allWorkflows = await _workFlowManipulations.GetAll();
             var systemConfig = await _systemConfigRepo.GetSingle(x => x.Id != 0);
+
+            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
 
             var sheetObj = await _cCSheetManipulations.GetById(sheetId);
             if (sheetObj != null)
@@ -246,7 +251,9 @@ namespace Avalia.Urdal.API.Services
                     stock.OnStock = item.OnStock;
                     stock.Counted = item.Counted;
 
-
+                    var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId);
+                    var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                    stock.Available = stock.OnStock - qty;
 
                     stock.ProductId = item.ProductId;
                     stock.SalesPrice = item.CostPrice;
@@ -601,6 +608,8 @@ namespace Avalia.Urdal.API.Services
         #region Private_Methods
         private async Task CreateAllCCItems(CCSheet sheet)
         {
+            var getAllOrderMaterials = await _dBProcedureRepository.GetOrderOverviewForStockListPage();
+
             var allProducts = await _productManipulations.GetMultiple(x => x.StockItem != null && (bool)x.StockItem);
             var checkProductGroupCondition = false;
             var allStocks = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheet.WarehouseId);// && (x.ReceivedQty + x.AdjustedQty ?? 0) > 0
@@ -658,6 +667,14 @@ namespace Avalia.Urdal.API.Services
                             productStock = productStock + stock;
                         }
                     }
+
+                    if(sheet.IncludeReservedProducts != null && (bool)sheet.IncludeReservedProducts && productStock != 0)
+                    {
+                        var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == getProductObj.Id);
+                        var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                        productStock = productStock - qty;
+                    }
+
                     if (productStock != 0)
                     {
                         CCSheetItem sheetItem = new CCSheetItem();

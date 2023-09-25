@@ -537,7 +537,7 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Order_Index = parentOrderOverview.Order_Index;
 
                 orderOverview.Order_Id = parentOrderOverview.Order_Id;
-                orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+                orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX;
                 orderOverview.ProductGroupId = taxProductObj.Group_Id;
                 orderOverview.Product_Id = taxProductObj.Id;
                 orderOverview.SaleAccountId = taxProductObj.SalesAccountId;
@@ -607,31 +607,31 @@ namespace Avalia.Urdal.API.Services
                 orderOverview.Modified_On = DateTime.Now;
                 orderOverview.Modified_By = parentOrderOverview.Modified_By;
 
-                //set warehouse and location
-                var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == orderOverview.Product_Id);
-                if (productWarehouseLocation != null)
-                {
-                    orderOverview.WarehouseId = productWarehouseLocation.WarehouseId;
-                    orderOverview.LocationId = productWarehouseLocation.LocationId;
-                }
-                else
-                {
-                    Warehouse defaultWarehouse = await _warehousesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
-                    if (defaultWarehouse != null)
-                    {
-                        var currentWarehouseLocations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == defaultWarehouse.Id);
-                        if (currentWarehouseLocations != null)
-                        {
-                            var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
-                            if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
-                            if (warehouseLocation != null)
-                            {
-                                orderOverview.WarehouseId = defaultWarehouse.Id;
-                                orderOverview.LocationId = warehouseLocation.Id;
-                            }
-                        }
-                    }
-                }
+                ////set warehouse and location
+                //var productWarehouseLocation = await _productWarehouseLocationRepository.GetSingle(x => x.ProductId == orderOverview.Product_Id);
+                //if (productWarehouseLocation != null)
+                //{
+                //    orderOverview.WarehouseId = productWarehouseLocation.WarehouseId;
+                //    orderOverview.LocationId = productWarehouseLocation.LocationId;
+                //}
+                //else
+                //{
+                //    Warehouse defaultWarehouse = await _warehousesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+                //    if (defaultWarehouse != null)
+                //    {
+                //        var currentWarehouseLocations = await _warehouseLocationRepository.GetMultiple(x => x.WarehouseId == defaultWarehouse.Id);
+                //        if (currentWarehouseLocations != null)
+                //        {
+                //            var warehouseLocation = currentWarehouseLocations.FirstOrDefault(x => x.IsDefault);
+                //            if (warehouseLocation == null) warehouseLocation = currentWarehouseLocations.FirstOrDefault();
+                //            if (warehouseLocation != null)
+                //            {
+                //                orderOverview.WarehouseId = defaultWarehouse.Id;
+                //                orderOverview.LocationId = warehouseLocation.Id;
+                //            }
+                //        }
+                //    }
+                //}
 
                 if (orderOverview.Id == 0)
                 {

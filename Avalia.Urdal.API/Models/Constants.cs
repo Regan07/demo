@@ -125,6 +125,7 @@ namespace Avalia.Urdal.API.Models
         public const int ORDER_OVERVIEW_ENTRY_TYPE_INVOICE = 3;
         public const int ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL = 4;
         public const int ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON = 5;
+        public const int ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX = 6;
 
         public const int DRAINFILL_TYPE_REUSE = 1;
         public const int DRAINFILL_TYPE_RETURN = 2;
