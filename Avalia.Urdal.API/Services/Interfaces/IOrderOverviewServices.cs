@@ -40,7 +40,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<OrderProduct> AddOrderProductWithWWarehouseDetails(OrderProduct orderProduct, List<Warehouse> allWarehouses,
                 List<WarehouseLocation> allWarehouseLocations);
         Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems);
-        Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> products);
+        Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> products, bool isPartialCredit);
         DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, bool isCredit);
     }
 }

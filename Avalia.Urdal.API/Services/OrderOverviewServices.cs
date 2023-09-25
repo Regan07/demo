@@ -2727,7 +2727,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> listOfProducts)
+        public async Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> listOfProducts, bool isPartialCredit)
         {
             var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
             var allWorkflows = await _productWorkflowRepository.GetAll();
