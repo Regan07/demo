@@ -1283,7 +1283,7 @@ namespace Avalia.Urdal.API.Services
                 if (drainFillObj != null)
                 {
                     var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, false);
-                    await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
+                    await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts, false);
 
                     drainFillObj.IsInvoiced = true;
                     await _drainFillRepository.Update(drainFillObj);
@@ -1322,7 +1322,7 @@ namespace Avalia.Urdal.API.Services
                 if (drainFillObj != null)
                 {
                     var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, true);
-                    await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
+                    await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts, isPartialCreditNote);
 
                     drainFillObj.IsInvoiced = false;
                     await _drainFillRepository.Update(drainFillObj);
