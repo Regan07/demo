@@ -321,7 +321,7 @@ namespace Avalia.Urdal.API.Services
                 //validate the EHF
                 //validateEHF(xmlFile);
 
-                await Task.Run(() => UploadToFtp(xmlFile));
+                await UploadToFtp(xmlFile);
                 return true;
             }
             catch (Exception ex)
