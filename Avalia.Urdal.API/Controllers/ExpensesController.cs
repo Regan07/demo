@@ -393,6 +393,34 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+
+        [HttpPost]
+        [Route("share")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            [FromServices] IDBRepository<DefaultMailContent> defaultMailContentRepo,
+            ShareAttachmentWithRecepientsRemember model)
+        {
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            if (model.RememberRecepients == true && !string.IsNullOrEmpty(model.DefaultMailTemplateAction) && model.To != null && model.To.Any())
+            {
+                var mailContentObj = await defaultMailContentRepo.GetSingle(x => x.Action == model.DefaultMailTemplateAction);
+
+                if (mailContentObj != null)
+                {
+                    mailContentObj.DefaultRecepients = JsonConvert.SerializeObject(model.To);
+                    mailContentObj = await defaultMailContentRepo.Update(mailContentObj);
+                }
+            }
+
+            string body = model.Body;
+            string subject = model.Subject;
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, new List<AttachmentModel>() { });
+            return true;
+        }
+
+
         [HttpPost]
         [Route("generate_report")]
         public async Task<List<ExpensesReportResult>> GetReports(ExpensesReportFilter request)

@@ -25,13 +25,16 @@ namespace Avalia.Urdal.API.Controllers
     {
         [HttpPost]
         [Route("share")]
-        public async Task<ActionResult<int>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
-            [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo,
-            [FromServices] IAuthServices _authServices,
-            MailSentHistory share)
+        public async Task<ActionResult<int>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+                                                    [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo,
+                                                    [FromServices] IAuthServices _authServices,
+                                                    MailSentHistory share)
         {
             try
             {
+
+                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
                 string body = string.Empty;
                 string getBody = string.Empty;
                 if (!string.IsNullOrEmpty(share.Body))

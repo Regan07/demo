@@ -1,5 +1,7 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
@@ -21,15 +23,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IAdminDBRepository<Tenant> _adminDBRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         public OfferOpenController(
             IAdminDBRepository<Tenant> adminDBRepository,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration)
+            ISmtpMailboxServices smtpMailboxServices)
         {
             _configuration = configuration;
             _adminDBRepository = adminDBRepository;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
         }
 
         [HttpPost]
@@ -125,6 +127,8 @@ namespace Avalia.Urdal.API.Controllers
                 string offerUrl = $"{webUrl}offers/{offer.Id}/detail";
                 string body = $"Hei {userObj.Name}, <br><br> tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLower()}.";
                 body = MailTemplatesHelper.GetInfoShareMailTemplate(body);
+
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
             }

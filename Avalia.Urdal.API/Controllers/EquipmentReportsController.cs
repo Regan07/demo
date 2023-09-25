@@ -23,15 +23,15 @@ namespace Avalia.Urdal.API.Controllers
     public class EquipmentReportsController : ControllerBase
     {
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IEquipmentReportServices _equipmentReportServices;
         public EquipmentReportsController(
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
+            ISmtpMailboxServices smtpMailboxServices,
             IEquipmentReportServices equipmentReportServices)
         {
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _equipmentReportServices = equipmentReportServices;
         }
 
@@ -144,9 +144,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("share_serialnumber_report")]
-        public async Task<ActionResult<bool>> ShareSerialNumberReport(
-            [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            EquipmentSerialNumberReportShareModel shareReportModel)
+        public async Task<ActionResult<bool>> ShareSerialNumberReport(EquipmentSerialNumberReportShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -178,16 +176,14 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 
         [HttpPost]
         [Route("share_status_report")]
-        public async Task<ActionResult<bool>> ShareStatusReport(
-            [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            EquipmentStatusReportShareModel shareReportModel)
+        public async Task<ActionResult<bool>> ShareStatusReport(EquipmentStatusReportShareModel shareReportModel)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             if (shareReportModel.FileSendType == 1)//pdf only
@@ -219,7 +215,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment2.PhysicalPath = xlsxFile;
                 attachments.Add(attachment2);
             }
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
