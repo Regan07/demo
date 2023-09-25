@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
             if (obj.AuthenticationMethod != Constants.AUTH_METHOD_SHAREPOINT_LOGIN)
             {
                 //send link to reset the password
-                _passwordResetServices.SendPasswordSetLink(obj, willUseMob);
+                await _passwordResetServices.SendPasswordSetLink(obj, willUseMob);
             }
             obj.Password = "*******";
 
@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await _dBRepository.Update(userObj);
 
-                _passwordResetServices.SendPasswordSetLink(userObj, false);
+                await _passwordResetServices.SendPasswordSetLink(userObj, false);
 
                 return true;
             }

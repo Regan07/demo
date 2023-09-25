@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly Object _lockObject = new object();
 
         public WarehouseServices(
@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Services
              IMapper mapper,
              ILoggerManager logger,
              IConfiguration configuration,
-             ISmtpConfiguration smtpConfiguration)
+             ISmtpMailboxServices smtpMailboxServices)
         {
             _warehouseLocationRepository = warehouseLocationRepository;
             _warehouseLocationGroupRepository = warehouseLocationGroupRepository;
@@ -125,7 +125,7 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _logger = logger;
             _mapper = mapper;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
         }
 
         public async Task<string> ExportWarehouseLocations(List<WarehouseLocation> locations)
@@ -587,6 +587,7 @@ namespace Avalia.Urdal.API.Services
                 var allCustomerAddresses = await _customerAddressRepository.GetAll();
 
                 var templateFilePath = Path.Combine(_configuration["FilesStorageLocation"], "SupplierOrderReportTemplates", "SupplierOrderReport.txt");
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                 foreach (var order in orders)
                 {
                     lock (_lockObject)

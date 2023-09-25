@@ -27,7 +27,6 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<GrossMargin> _grossMarginRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountRepository;
         private readonly ILoggerManager _logger;
-        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<DiscountGroup> _discountGroupsRepository;
@@ -54,7 +53,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> productWorkflowStatesRepository,
             IDBRepository<WorkOrderColumn> workOrderColumnsRepository,
             ILoggerManager logger,
-            ISmtpConfiguration smtpConfiguration,
             IDBRepository<User> usersRepository,
             IDBRepository<Customer> customersRepository,
             IDBRepository<DiscountGroup> discountGroupsRepository,
@@ -78,7 +76,6 @@ namespace Avalia.Urdal.API.Services
             _productWorkflowStatesRepository = productWorkflowStatesRepository;
             _workOrderColumnsRepository = workOrderColumnsRepository;
             _logger = logger;
-            _smtpConfiguration = smtpConfiguration;
             _usersRepository = usersRepository;
             _customersRepository = customersRepository;
             _discountGroupsRepository = discountGroupsRepository;
