@@ -372,7 +372,7 @@ namespace Avalia.Urdal.API.Controllers
                             // Drain and fill!
                             var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, false);
                             decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
-                            await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, newObj.Order_Id ?? 0);
+                            await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj);
                         }
 
                         if (!string.IsNullOrEmpty(checklistSaveModel.ReportFileName))
