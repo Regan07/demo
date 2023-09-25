@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Services
         XNamespace cacXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2";
         XNamespace cbcXmlns = "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2";
         private readonly ILoggerManager _logger;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IConfiguration _configuration;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IDBRepository<EhfConfiguration> _ehfConfigurationRepository;
@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> usersRepository;
         public EHFServices(
             ILoggerManager logger,
-            ISmtpConfiguration smtpConfiguration,
+            ISmtpMailboxServices smtpMailboxServices,
             IConfiguration configuration, IDocumentManagementServices documentManagementServices,
             IDBRepository<EhfConfiguration> ehfConfigurationRepository,
             IAuthServices authServices,
@@ -47,7 +47,7 @@ namespace Avalia.Urdal.API.Services
             ICurrencyServices currencyServices, IDBRepository<User> usersRepository)
         {
             _logger = logger;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _configuration = configuration;
             _documentManagementServices = documentManagementServices;
             _ehfConfigurationRepository = ehfConfigurationRepository;
@@ -326,6 +326,8 @@ namespace Avalia.Urdal.API.Services
             }
             catch (Exception ex)
             {
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+
                 _logger.LogError(ex.ToString());
                 var supportTeams = _configuration.GetSection("SupportTeams").Get<List<string>>();
                 string subject = $"{_authServices.GetDomain()}: EHF generation failed!";

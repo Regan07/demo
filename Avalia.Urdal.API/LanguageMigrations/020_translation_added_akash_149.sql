@@ -1739,3 +1739,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'offer', N'sendingResponse', N'Sending response', N'Sending response', N'Sending response', N'Sending response')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'products' AND [Key] = 'additionalRateTaxes')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'products', N'additionalRateTaxes', N'Additional rate taxes', N'Tilleggsavgift', N'Additional rate taxes', N'Additional rate taxes')
+END;

@@ -21,6 +21,7 @@
         WAREHOUSE_ORDER = 17,
         PRODUCTION_ORDER = 18,
         APPOINTMENT = 19,
-        LEAD = 21
+        LEAD = 21,
+        EXPENSE = 22
     }
 }

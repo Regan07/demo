@@ -46,7 +46,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Currency> _currencyRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
 
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IMapper _mapper;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
@@ -77,7 +77,7 @@ namespace Avalia.Urdal.API.Services
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductWorkFlow> productWorkFlowRepository,
              IDBRepository<SystemConfiguration> systemConfigSettings,
-            ISmtpConfiguration smtpConfiguration,
+            ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
             ILoggerManager logger,
             IAuthServices authServices,
@@ -104,7 +104,7 @@ namespace Avalia.Urdal.API.Services
             _currenciesRepository = currenciesRepository;
             _orderProductsRepository = orderProductsRepository;
             _unitManipulations = unitManipulations;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _currencyRepository = currencyRepository;
             _mapper = mapper;
             _logger = logger;
@@ -1774,6 +1774,7 @@ namespace Avalia.Urdal.API.Services
                     if (getWarehouse != null)
                     {
                         mailAddress.Add(getWarehouse.NotificationMail);
+                        var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                         MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, mailAddress,
                             null, null,
                             "Hi Hei. Nytt produkt forespørsel er blitt sendt til lager.",

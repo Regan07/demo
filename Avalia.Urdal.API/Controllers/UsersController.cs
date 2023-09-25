@@ -32,7 +32,7 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<User> _commonManipulations;
         private readonly IAuthServices _authServices;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         private readonly IMapper _mapper;
@@ -50,7 +50,7 @@ namespace Avalia.Urdal.API.Controllers
 
         public UsersController(IDBRepository<User> commonManipulations,
             IAuthServices authServices,
-            ISmtpConfiguration smtpConfiguration,
+             ISmtpMailboxServices smtpMailboxServices,
             IConfiguration configuration,
             IWebHostEnvironment hostingEnvironment,
             IMapper mapper,
@@ -61,7 +61,7 @@ namespace Avalia.Urdal.API.Controllers
             _commonManipulations = commonManipulations;
             _hostingEnvironment = hostingEnvironment;
             _authServices = authServices;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _configuration = configuration;
             _mapper = mapper;
             _sharePointFolderServices = sharePointFolderServices;
@@ -313,7 +313,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 await _commonManipulations.Update(userObj, new Dictionary<string, object>());
 
-                SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
+                await SendPasswordSetLink(userObj, _configuration["PasswordSetLink"]);
                 return true;
             }
             else
@@ -338,7 +338,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     link = _configuration["PWA_PasswordSetLink"];
                 }
-                SendPasswordSetLink(userObj, link);
+                await SendPasswordSetLink(userObj, link);
                 return true;
             }
             else
@@ -473,10 +473,11 @@ namespace Avalia.Urdal.API.Controllers
         }
 
 
-        private void SendPasswordSetLink(User user, string passwordSettingLink)
+        private async Task SendPasswordSetLink(User user, string passwordSettingLink)
         {
             if (!string.IsNullOrEmpty(user.Email) && !string.IsNullOrEmpty(user.UserName))
             {
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                 string templateFile = _hostingEnvironment.WebRootPath + "/MailTemplates/PasswordSet.txt";
                 string body;
                 //Read License template file 

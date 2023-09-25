@@ -25,21 +25,21 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
 
         public ShopboxServices(IDBRepository<ShopboxConfiguration> shopboxConfigManipulations,
             IDBRepository<ProductCategory> productCategoryManipulations,
             IDBRepository<ProductUnit> productUnitManipulations,
             IDBRepository<Stock> stockManipulations,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
+            ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
             IDBRepository<CustomerAddress> customerAddressRepository)
         {
             _productUnitManipulations = productUnitManipulations;
             _stockManipulations = stockManipulations;
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _productCategoryManipulations = productCategoryManipulations;
             _shopboxConfigManipulations = shopboxConfigManipulations;
             _productsRepository = productsRepository;
@@ -52,7 +52,7 @@ namespace Avalia.Urdal.API.Services
             string dbName)
         {
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, dbName);
             _productUnitManipulations = new DBRepository<ProductUnit>(_configuration, dbName);
             _stockManipulations = new DBRepository<Stock>(_configuration, dbName);
             _productCategoryManipulations = new DBRepository<ProductCategory>(_configuration, dbName);
@@ -516,6 +516,7 @@ namespace Avalia.Urdal.API.Services
             if (errorMsg.Count > 1)
             {
                 var body = errorMsg.Aggregate((a, b) => a + " " + b);
+                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                 var to = _configuration["Responsible_Persons"].Split(';').Select(mail => mail.Trim()).ToList();
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, new List<string>(), new List<string>(), "Important - Issues occured while product import", body, null);
             }
