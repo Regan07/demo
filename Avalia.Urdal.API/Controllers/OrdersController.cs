@@ -17,6 +17,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using OfficeOpenXml.FormulaParsing.Excel.Functions.RefAndLookup;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using Shark.PdfConvert;
@@ -1715,7 +1716,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("copy_order")]
-        public async Task<ActionResult<ResultBase>> CopyOrder(CopyOrderModel request)
+        public async Task<ActionResult<ResultBase>> CopyOrder(
+            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepo,
+            [FromServices] IDBRepository<OrderImage> orderImageRepo,
+            [FromServices] IChecklistServices checklistServices,
+            [FromBody] CopyOrderModel request)
         {
             try
             {
@@ -1723,6 +1728,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var allOrders = await _dBRepository.GetMultiple(x => request.order_ids.Contains(x.Id));
                     var allOrderEquipments = await _orderEquipmentsRepository.GetMultiple(x => request.order_ids.Contains(x.Order_Id));
+                    var allOrderBuildings = await orderBuildingRepo.GetMultiple(x => request.order_ids.Contains(x.Order_Id));
                     foreach (var currentOrder in allOrders)
                     {
                         var item = CommonHelper.Clone(currentOrder);
@@ -1753,22 +1759,73 @@ namespace Avalia.Urdal.API.Controllers
                         if (newOrderResponse != null && newOrderResponse.Value != null)
                         {
                             var newOrder = newOrderResponse.Value;
-                            if (request.CopyOrderLines)
+                            if (request.copy_products)
                             {
                                 await _orderOverviewServices.CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
                             }
-
-                            // copy order equipments
-                            var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == currentOrder.Id);
-                            if (orderEquipments != null && orderEquipments.Count() > 0)
+                            
+                            if (request.copy_folder_and_documents)
                             {
-                                foreach (var orderEquipment in orderEquipments)
-                                {
-                                    var newOrderEquipment = CommonHelper.Clone(orderEquipment);
-                                    newOrderEquipment.Order_Id = newOrder.Id;
-                                    newOrderEquipment.Id = 0;
+                                await _documentManagementServices.CopyFolder(currentOrder.SharePoint_Id, newOrder.SharePoint_Id, currentOrder.AzureSharePath, newOrder.AzureSharePath);
+                            }
 
-                                    newOrderEquipment = await _orderEquipmentsRepository.Add(newOrderEquipment);
+                            if (request.copy_equipments)
+                            {
+                                var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == currentOrder.Id);
+                                if (orderEquipments != null && orderEquipments.Count() > 0)
+                                {
+                                    foreach (var orderEquipment in orderEquipments)
+                                    {
+                                        var newOrderEquipment = CommonHelper.Clone(orderEquipment);
+                                        newOrderEquipment.Order_Id = newOrder.Id;
+                                        newOrderEquipment.Id = 0;
+
+                                        newOrderEquipment = await _orderEquipmentsRepository.Add(newOrderEquipment);
+                                    }
+                                }
+                            }
+
+                            if (request.copy_buildings)
+                            {
+                                var orderBuildings = allOrderBuildings.Where(x => x.Order_Id == currentOrder.Id);
+                                if (orderBuildings != null && orderBuildings.Count() > 0)
+                                {
+                                    foreach (var orderBuilding in orderBuildings)
+                                    {
+                                        var newOrderBuilding = CommonHelper.Clone(orderBuilding);
+                                        newOrderBuilding.Order_Id = newOrder.Id;
+                                        newOrderBuilding.Id = 0;
+
+                                        newOrderBuilding = await orderBuildingRepo.Add(newOrderBuilding);
+                                    }
+                                }
+                            }
+
+                            if (request.copy_checklists)
+                            {
+                                bool copied = await checklistServices.CopyChecklistsToAnotherModule((int)ModuleIdConstants.ORDER, currentOrder.Id, (int)ModuleIdConstants.ORDER, newOrder.Id);
+                            }
+
+                            if (request.copy_images)
+                            {
+                                var orderImages = await orderImageRepo.GetMultiple(x => x.Order_Id == currentOrder.Id);
+                                foreach (var image in orderImages)
+                                {
+                                    var orderImage = _mapper.Map<OrderImage>(image);
+                                    orderImage.Id = 0;
+                                    orderImage.Order_Id = newOrder.Id;
+                                    string webRootPath = _configuration["FilesStorageLocation"];
+                                    string filePath = webRootPath + orderImage.File_Path;
+                                    if (System.IO.File.Exists(filePath))
+                                    {
+                                        string fileName = Path.GetFileName(image.File_Path);
+                                        string destImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), webRootPath, (int)ModuleIdConstants.ORDER, newOrder.Id, fileName);
+                                        CommonHelper.CopyFile(filePath, destImagePath, true);
+                                        
+                                        orderImage.File_Path = destImagePath.Replace(webRootPath, "");
+                                    }
+
+                                    await orderImageRepo.Add(orderImage);
                                 }
                             }
                         }
@@ -2350,70 +2407,14 @@ namespace Avalia.Urdal.API.Controllers
         [Route("create_order_from_offer/{offer_id}")]
         public async Task<ActionResult<Order>> CreateFromOffer(
             [FromServices] IOfferServices offerServices,
-            [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepo,
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepo,
-            [FromServices] IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepo,
-            [FromServices] IDBRepository<OrderEearningAndDiscount> orderEarningAndDiscountRepo,
-            [FromServices] IDBRepository<OfferBuilding> offerBuildingRepo,
-            [FromServices] IDBRepository<OrderBuilding> orderBuildingRepo,
-            int offer_id, bool copy_folder_and_documents, bool copy_products, bool copy_images, bool copy_equipments, bool copy_buildings, bool copy_checklists)
+            [FromBody] CopySubModuleRecordsSelect copySubModuleRecordsSelect,
+            int offer_id)
         {
             var nextOrderNumber = await getNumber();
-            var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copy_folder_and_documents, copy_products, copy_images, copy_checklists);
+            var newObj = await offerServices.CreateOrderFromOffer(offer_id, nextOrderNumber, copySubModuleRecordsSelect);
 
             await _syncForIntegrations.On_OrderUpdate(newObj);
-
-            // copy offer equipments to order
-            if (copy_equipments)
-            {
-                var offerEquipments = await offerEquipmentRepo.GetMultiple(x => x.Offer_Id == offer_id);
-                if (offerEquipments != null && offerEquipments.Count() > 0)
-                {
-                    List<OrderEquipment> orderEquipments = new List<OrderEquipment>();
-                    foreach (OfferEquipment offerEquipment in offerEquipments)
-                    {
-                        var orderEquipment = _mapper.Map<OrderEquipment>(offerEquipment);
-                        orderEquipment.Id = 0;
-                        orderEquipment.Order_Id = newObj.Id;
-                        orderEquipments.Add(orderEquipment);
-                    }
-                    await orderEquipmentRepo.AddMultiple(orderEquipments);
-                }
-            }
-
-            if (copy_buildings)
-            {
-                // copy offer buildings to order
-                var offerBuildings = await offerBuildingRepo.GetMultiple(x => x.Offer_Id == offer_id);
-                if (offerBuildings != null && offerBuildings.Count() > 0)
-                {
-                    List<OrderBuilding> orderBuildings = new List<OrderBuilding>();
-                    foreach (OfferBuilding offerBuilding in offerBuildings)
-                    {
-                        var orderBuilding = _mapper.Map<OrderBuilding>(offerBuilding);
-                        orderBuilding.Id = 0;
-                        orderBuilding.Order_Id = newObj.Id;
-                        orderBuildings.Add(orderBuilding);
-                    }
-                    await orderBuildingRepo.AddMultiple(orderBuildings);
-                }
-            }
-
-            // Copy Offer Earning and Discount data to order
-            var offerEarningAndDiscounts = await offerEarningAndDiscountRepo.GetMultiple(x => x.OfferId == offer_id);
-            if (offerEarningAndDiscounts != null && offerEarningAndDiscounts.Count() > 0)
-            {
-                List<OrderEearningAndDiscount> orderEarningAndDiscounts = new List<OrderEearningAndDiscount>();
-                foreach (OfferEarningAndDiscount offerEarningAndDiscount in offerEarningAndDiscounts)
-                {
-                    var orderEarningAndDiscount = _mapper.Map<OrderEearningAndDiscount>(offerEarningAndDiscount);
-                    orderEarningAndDiscount.Id = 0;
-                    orderEarningAndDiscount.OrderId = newObj.Id;
-                    orderEarningAndDiscounts.Add(orderEarningAndDiscount);
-                }
-                await orderEarningAndDiscountRepo.AddMultiple(orderEarningAndDiscounts);
-            }
-
+            
             //auto add products
             await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, null);
 
