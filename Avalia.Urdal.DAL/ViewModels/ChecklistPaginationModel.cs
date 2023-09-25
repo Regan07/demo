@@ -70,8 +70,11 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string Offer_Name { get; set; }
         public int? Offer_Number { get; set; }
         public int Total { get; set; }
-
+        
+        /* Inspection */
         public int Inspection_Id { get; set; }
+        public string Inspection_Status { get; set; }
+        public bool? IsInspectionFinalized { get; set; }
 
         // Hse checklist props
         public int? Category_Id { get; set; }
