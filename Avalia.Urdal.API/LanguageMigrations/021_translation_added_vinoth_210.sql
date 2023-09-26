@@ -2031,3 +2031,12 @@ BEGIN
     N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.',
     N'There are defects in the inspection that require your attention. Please unlock the checklist(s) to handle.')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'noChecklistFoundForInspection')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'noChecklistFoundForInspection',
+    N'Checklist is not found for the inspection. Please add checklist!',
+    N'Checklist is not found for the inspection. Please add checklist!',
+    N'Checklist is not found for the inspection. Please add checklist!',
+    N'Checklist is not found for the inspection. Please add checklist!')
+END;

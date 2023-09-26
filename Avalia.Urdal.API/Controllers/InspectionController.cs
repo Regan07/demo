@@ -176,34 +176,39 @@ namespace Avalia.Urdal.API.Controllers
             var existingObj = await _dbRepository.GetById(id);
             if (existingObj != null)
             {
-                var userId = _authServices.GetUserId();
-                existingObj.isFinalized = true;
-                // Set status based on the checklist's defect status
-                var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id && x.DefectCounts != null && (int)x.DefectCounts > 0);
-                string inspectionStatus = string.Empty;
-                if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
+                // check if inspection has checklist
+                var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
+                if (inspectionChecklists != null && inspectionChecklists.Count() > 0)
                 {
-                    var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
-                    inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
-                }
-                else // No defects in checklists
-                {
-                    inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
-                }
-                existingObj.Status = inspectionStatus;
+                    var userId = _authServices.GetUserId();
+                    existingObj.isFinalized = true;
+                    // Set status based on the checklist's defect status
+                    var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id && x.DefectCounts != null && (int)x.DefectCounts > 0);
+                    string inspectionStatus = string.Empty;
+                    if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
+                    {
+                        var isAllDefectsApproved = inpsectionChecklits.All(x => x.DefectCounts == x.DefectsApproved);
+                        inspectionStatus = isAllDefectsApproved ? Constants.INSPECTION_STATUS_REPAIRED_APPROVED : Constants.INSPECTION_STATUS_NOT_APPROVED;
+                    }
+                    else // No defects in checklists
+                    {
+                        inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
+                    }
+                    existingObj.Status = inspectionStatus;
 
-                if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
-                {
-                    existingObj.ApprovedBy = userId;
-                    existingObj.ApprovedAt = DateTime.Now;
-                }
-                existingObj.ModifiedBy = userId;
-                existingObj.ModifiedAt = DateTime.Now;
+                    if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)
+                    {
+                        existingObj.ApprovedBy = userId;
+                        existingObj.ApprovedAt = DateTime.Now;
+                    }
+                    existingObj.ModifiedBy = userId;
+                    existingObj.ModifiedAt = DateTime.Now;
 
-                var newObj = await _dbRepository.Update(existingObj);
-                DynamicParameters parameters = new DynamicParameters();
-                parameters.Add("@id", newObj.Id);
-                return await dBProcedureRepository.GetInspectionDetailView(parameters);
+                    var newObj = await _dbRepository.Update(existingObj);
+                    DynamicParameters parameters = new DynamicParameters();
+                    parameters.Add("@id", newObj.Id);
+                    return await dBProcedureRepository.GetInspectionDetailView(parameters);
+                } return StatusCode(204); // No checklist found for the inspection.
             }
             else
             {
