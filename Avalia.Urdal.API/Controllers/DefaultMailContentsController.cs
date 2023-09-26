@@ -6,8 +6,10 @@ using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -104,11 +106,30 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
-        [Route("get_body_content")]
+        [Route("PlaceHoldersReplacedContent")]
         public async Task<ActionResult<string>> GetBodyContent(MailContentGetModel obj)
         {
             if (obj != null) return await _defaultMailContentServices.GetBodyContent(obj);
             else return NotFound();
+        }
+
+        [HttpPost]
+        [Route("get_view")]
+        public async Task<ActionResult<DefaultMailContentViewModel>> GetDefaultContent(MailContentGetModel model)
+        {
+            var obj = await _commonManipulations.GetSingle(x => x.Action.Equals(model.Action));
+            if (obj != null)
+            {
+                var result = JsonConvert.DeserializeObject<DefaultMailContentViewModel>(JsonConvert.SerializeObject(obj));
+
+                result.PlaceHoldersReplacedContent = await _defaultMailContentServices.GetBodyContent(model);
+
+                return result;
+            }
+            else
+            {
+                return NotFound();
+            }
         }
 
     }
