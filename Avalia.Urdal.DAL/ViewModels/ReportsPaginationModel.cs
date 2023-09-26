@@ -21,7 +21,7 @@ namespace Avalia.Urdal.DAL.ViewModels
 
     public class OrderRentalEquipmentReportResult : OrderRentalEquipment
     {
-        public string Equipment_SerialNumber { get; set; }
+        public string Equipment_Serial_Number { get; set; }
         public string Equipment_Model { get; set; }
         public string Equipment_Fabricate { get; set; }
         public string Order_Name { get; set; }
