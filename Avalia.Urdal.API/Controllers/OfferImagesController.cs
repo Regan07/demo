@@ -168,6 +168,7 @@ namespace Avalia.Urdal.API.Controllers
                 bool _result = false;
                 var files = Request.Form.Files;
                 var offerId = Convert.ToInt32(Request.Form["record_id"]);
+                var fileId = Request.Form["file_id"].ToString();
                 bool isLastChunk = false;
                 if (Request.Form.ContainsKey("is_last"))
                 {
@@ -187,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-                        string fullPath = Path.Combine(storagePath, offerId.ToString() + "_" + DateTime.Now.ToString("yyyyMMdd") + "_" + fileName);
+                        string fullPath = Path.Combine(storagePath, $"{offerId}_{fileId}_{DateTime.Now.ToString("yyyyMMdd")}_{fileName}");
                         using (var stream = new FileStream(fullPath, FileMode.Append))
                         {
                             await file.CopyToAsync(stream);
