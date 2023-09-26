@@ -35,6 +35,8 @@ BEGIN
 			WHERE
 			(@equipmentIds = '' OR (OrderRentalEquipment.EquipmentId IN (SELECT value FROM OPENJSON(@equipmentIds))))
 			AND (@orderIds = '' OR (OrderRentalEquipment.OrderId IN (SELECT value FROM OPENJSON(@orderIds))))
+			AND (@typeIds = '' OR (Equipment.Type_Id IN (SELECT value FROM OPENJSON(@typeIds))))
+			AND (@customerIds = '' OR ([Order].CustomerId IN (SELECT value FROM OPENJSON(@customerIds))))
 			AND (OrderRentalEquipment.RentStart >= @rentFrom OR @rentFrom IS NULL)
 			AND (OrderRentalEquipment.RentEnd <= @rentTill OR @rentTill IS NULL)
 
