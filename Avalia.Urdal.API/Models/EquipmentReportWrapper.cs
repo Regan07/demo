@@ -110,4 +110,14 @@ namespace Avalia.Urdal.API.Models
         public int? StatusId { get; set; }
         public string StatusName { get; set; }
     }
+
+    public class OrderRentalEquipmentReportFilter
+    {
+        public List<int> TypeIds { get; set; }
+        public List<int> EquipmentIds { get; set; }
+        public List<int> OrderIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+        public DateTime? RentFrom { get; set; }
+        public DateTime? RentTill { get; set; }
+    }
 }

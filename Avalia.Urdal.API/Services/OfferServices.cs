@@ -673,6 +673,8 @@ namespace Avalia.Urdal.API.Services
         }
 
 
+
+
         public string GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();

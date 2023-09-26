@@ -339,6 +339,15 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<IEnumerable<OrderRentalEquipmentReportResult>> GetOrderRentalEquipmentReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderRentalEquipmentReportResult>("P_GetOrderRentalEquipmentReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
         public async Task<InvoiceResultEHF> GetInvoiceEHFResult(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))

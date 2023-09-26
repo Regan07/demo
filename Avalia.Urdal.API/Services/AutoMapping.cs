@@ -79,6 +79,7 @@ namespace Avalia.Urdal.API.Services
             CreateMap<BudgetViewModelWithAndProjectName, BudgetViewModel>();
             CreateMap<Order, OrderWithExtraProps>();
             CreateMap<Lead, Customer>();
+            CreateMap<Product, ProductWithDefaultWarehouseAndLocationId>();
         }
     }
 }
