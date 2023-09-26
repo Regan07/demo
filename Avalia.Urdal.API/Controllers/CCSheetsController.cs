@@ -125,8 +125,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<CCSheetItem> ccsheetItemsRepository,
             int ccsheet_id)
         {
-            var items = await ccsheetItemsRepository.GetMultiple(x => x.CCSheetId == ccsheet_id && (x.LocationId == 0 || x.Counted == null || x.Counted == 0));
-            if (items != null && items.Count() > 0)
+            var items = await ccsheetItemsRepository.GetMultiple(x => x.CCSheetId == ccsheet_id && (x.LocationId == 0 || x.Counted == null));
+            if (items != null && items.Count() > 0)//if any row exists without location or counted set, then not all rows are count yet, so return false
             {
                 return false;
             }
@@ -135,7 +135,6 @@ namespace Avalia.Urdal.API.Controllers
                 return true;
             }
         }
-
 
         [HttpPost]
         [Route("having_incomplete_sheet/{id}")]
