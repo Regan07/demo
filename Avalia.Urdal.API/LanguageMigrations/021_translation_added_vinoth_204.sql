@@ -1914,3 +1914,12 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'custo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'leadName', N'Lead name', N'Lead name', N'Lead name', N'Lead name')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'includeReservedProducts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'includeReservedProducts',
+    N'Include reserved products (from orders)',
+    N'Include reserved products (from orders)',
+    N'Include reserved products (from orders)',
+    N'Include reserved products (from orders)')
+END;

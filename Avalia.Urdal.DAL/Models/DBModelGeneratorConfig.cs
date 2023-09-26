@@ -5211,6 +5211,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Tripletex_ElNumber { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
         public virtual int? AdditionalTaxRateProductId { get; set; }
+        public virtual string StandardOfferText { get; set; }
     }
 
     /// <summary>
