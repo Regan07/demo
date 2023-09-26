@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -11,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> DeleteRentalProductAndReCalculateOrderRentalEquipmentPrice(OrderRentalEquipmentProduct orderRentalEquipmentProduct);
         Task DeleteApprovalAndOrderoverviews(OrderRentalEquipment rentalEquipment, bool shouldRecreateApproval);
         Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync();
+        Task<IEnumerable<OrderRentalEquipmentReportResult>> GetReport(OrderRentalEquipmentReportFilter filter);
     }
 }

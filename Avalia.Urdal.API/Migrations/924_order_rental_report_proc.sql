@@ -1,0 +1,44 @@
+﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderRentalEquipmentReport]
+
+@equipmentIds varchar(max),
+@typeIds varchar(max),
+@orderIds varchar(max),
+@customerIds varchar(max),
+@rentFrom datetime,
+@rentTill datetime
+
+AS
+BEGIN
+	-- SET NOCOUNT ON added to prevent extra result sets from
+	-- interfering with SELECT statements.
+	SET NOCOUNT ON;
+
+	Select 
+			OrderRentalEquipment.*,
+			[Order].Name As Order_Name,
+			[Order].Number As Order_Number,
+			[Customer].Name As Customer_Name,
+			Equipment.Id AS Equipment_Id,
+			EquipmentFabricate.Name AS Equipment_Fabricate,
+			EquipmentModel.Name AS Equipment_Model,
+			Equipment.Serial_Number AS Equipment_Serial_Number,
+			0 As RentPerDay,
+			0 As OneTimeFee,
+			0 As Total,
+			0 As RentalDays
+			from OrderRentalEquipment
+			LEFT JOIN Equipment ON Equipment.Id = OrderRentalEquipment.EquipmentId
+			LEFT JOIN EquipmentFabricate ON EquipmentFabricate.Id = Equipment.Fabricate_Id
+			LEFT JOIN EquipmentModel ON EquipmentModel.Id = Equipment.Model_Id
+			LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
+			LEFT JOIN [Customer] ON [Customer].Id = [Order].CustomerId
+			WHERE
+			(@equipmentIds = '' OR (OrderRentalEquipment.EquipmentId IN (SELECT value FROM OPENJSON(@equipmentIds))))
+			AND (@orderIds = '' OR (OrderRentalEquipment.OrderId IN (SELECT value FROM OPENJSON(@orderIds))))
+			AND (OrderRentalEquipment.RentStart >= @rentFrom OR @rentFrom IS NULL)
+			AND (OrderRentalEquipment.RentEnd <= @rentTill OR @rentTill IS NULL)
+
+
+EXEC sp_recompile P_GetOrderRentalEquipmentReport
+
+END

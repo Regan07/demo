@@ -3,7 +3,9 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.Graph;
 using Newtonsoft.Json;
 using System;
@@ -33,7 +35,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderOverview> _orderOverviewsRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
         private readonly IDBRepository<RentalApprovalAttachment_File> _rentalAttachmentRepository;
-
+        private readonly IDBProcedureRepository _dBProcedureRepository;
         public OrderRentalEquipmentServices(
             IDBRepository<OrderRentalEquipment> rentalEquipmentsRepository,
             IDBRepository<OrderRentalEquipmentProduct> rentalProductsRepository,
@@ -52,7 +54,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Holiday> holidaysRepository,
             IDBRepository<OrderOverview> orderOverviewsRepository,
             IDBRepository<OrderProduct> orderProductsRepository,
-            IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository)
+            IDBRepository<RentalApprovalAttachment_File> rentalAttachmentRepository,
+            IDBProcedureRepository dBProcedureRepository)
         {
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _rentalEquipmentsRepository = rentalEquipmentsRepository;
@@ -72,6 +75,7 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewsRepository = orderOverviewsRepository;
             _orderProductsRepository = orderProductsRepository;
             _rentalAttachmentRepository = rentalAttachmentRepository;
+            _dBProcedureRepository = dBProcedureRepository;
         }
 
         public async Task<OrderRentalEquipment> SaveRentalWithRentalProducts(OrderRentalEquipment obj)
@@ -396,6 +400,46 @@ namespace Avalia.Urdal.API.Services
             }
 
             return approvalList;
+        }
+
+        public async Task<IEnumerable<OrderRentalEquipmentReportResult>> GetReport(OrderRentalEquipmentReportFilter filter)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            var equipmentIds = string.Empty;
+            if (filter.EquipmentIds != null && filter.EquipmentIds.Count > 0)
+            {
+                equipmentIds = JsonConvert.SerializeObject(filter.EquipmentIds);
+            }
+            parameters.Add("@equipmentIds", equipmentIds);
+
+            var typeIds = string.Empty;
+            if (filter.TypeIds != null && filter.TypeIds.Count > 0)
+            {
+                typeIds = JsonConvert.SerializeObject(filter.TypeIds);
+            }
+            parameters.Add("@typeIds", typeIds);
+
+            var orderIds = string.Empty;
+            if (filter.OrderIds != null && filter.OrderIds.Count > 0)
+            {
+                orderIds = JsonConvert.SerializeObject(filter.OrderIds);
+            }
+            parameters.Add("@orderIds", orderIds);
+
+            var customerIds = string.Empty;
+            if (filter.CustomerIds != null && filter.CustomerIds.Count > 0)
+            {
+                customerIds = JsonConvert.SerializeObject(filter.CustomerIds);
+            }
+            parameters.Add("@customerIds", customerIds);
+
+            parameters.Add("@rentFrom", filter.RentFrom);
+            parameters.Add("@rentTill", filter.RentTill);
+
+            var results = await _dBProcedureRepository.GetOrderRentalEquipmentReport(parameters);
+
+            return results;
         }
 
     }

@@ -1,9 +1,11 @@
 ﻿using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -141,6 +143,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             if (obj == null) return null;
             return await _orderRentalEquipmentServices.SaveRentalWithRentalProducts(obj);
+        }
+
+        [HttpPost]
+        [Route("get_rental_report")]
+        public async Task<IEnumerable<OrderRentalEquipmentReportResult>> GetReport(OrderRentalEquipmentReportFilter filter)
+        {
+            return await _orderRentalEquipmentServices.GetReport(filter);
         }
 
         [HttpPut("{id}")]
