@@ -202,7 +202,8 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
                             string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.ORDER, orderId, finalFileName);
-                            System.IO.File.Copy(fullPath, uploadImagePath, true);
+                            CommonHelper.CopyFile(fullPath, uploadImagePath, true);
+                            System.IO.File.Delete(fullPath);
                             OrderImage ordImage = new OrderImage()
                             {
                                 Order_Id = orderId,
