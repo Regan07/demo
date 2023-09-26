@@ -74,15 +74,16 @@ namespace Avalia.Urdal.API.Services
                 Dictionary<string, object> moduleFieldValues = new Dictionary<string, object>();
                 switch (module)
                 {
-                    case 1:
-                    case 3:
-                    case 4:
-                    case 12:
-                    case 16:
-                    case 19:
+                    case (int)ModuleIdConstants.ORDER:
+                    case (int)ModuleIdConstants.EQUIPMENT:
+                    case (int)ModuleIdConstants.OFFER:
+                    case (int)ModuleIdConstants.TASK:
+                    case (int)ModuleIdConstants.Invoice:
+                    case (int)ModuleIdConstants.APPOINTMENT:
+                    case (int)ModuleIdConstants.EXPENSE:
                         moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
                         break;
-                    case 17:
+                    case (int)ModuleIdConstants.WAREHOUSE_ORDER:
                         moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(14, recordId, new Dictionary<string, string>()); // 14 Warehouse supplier order
                         break;
                 }
