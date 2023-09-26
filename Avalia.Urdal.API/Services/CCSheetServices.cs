@@ -670,7 +670,7 @@ namespace Avalia.Urdal.API.Services
 
                     if(sheet.IncludeReservedProducts != null && (bool)sheet.IncludeReservedProducts && productStock != 0)
                     {
-                        var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == getProductObj.Id);
+                        var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == item.Key.LocationId && x.Product_Id == getProductObj.Id);
                         var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
                         productStock = productStock - qty;
                     }

@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using System;
@@ -359,6 +360,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj)
         {
+            List<OrderOverview> results = new List<OrderOverview>();
             if (filledQty > 0)
             {
 
@@ -509,7 +511,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         orderOverview = await _orderOverviewRepository.Update(orderOverview);
                     }
-
+                    results.Add(orderOverview);
 
                     if (additionalRateTaxProductId > 0)
                     {
@@ -521,6 +523,8 @@ namespace Avalia.Urdal.API.Services
                     // SetOrderIndex(orderOverviews);
                 }
             }
+            //make sure the products exists in stock
+            await MakeSureTheProductExistsInStock(results);
         }
 
         private async Task addOrUpdateAdditionalRateTaxProductRow(OrderOverview parentOrderOverview, int taxRateProductId, CustomerSaleType customerSaleTypeObj, decimal? exchangeRate)
