@@ -29,10 +29,10 @@ namespace Avalia.Urdal.API.Controllers
             ILoggerManager logger)
         {
             _configuration = configuration;
-
-            CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null);
             _checklistApiConfiguration = checklistApiConfiguration;
             _logger = logger;
+
+            CommonHelper.DeleteTempFiles(null, DateTime.Now.AddMinutes(-30), null);
         }
 
         [HttpGet]
