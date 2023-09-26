@@ -82,19 +82,20 @@ namespace Avalia.Urdal.API.Services
 
         public OrderServices(
             IChecklistApiConfiguration checklistApiConfiguration,
+            IConfiguration configuration,
+            ILoggerManager logger,
+            IAuthServices authServices,
 
+            IDBProcedureRepository dBProcedureRepository,
             IDBRepository<Order> ordersRepository,
             IDBRepository<OrderCategory> orderCategoriesRepository,
             IDBRepository<OrderType> orderTypesRepository,
             IDBRepository<Building> buildingRepository,
             IDBRepository<Product> productsRepository,
             IDBRepository<Equipment> equipmentRepository,
-            ILoggerManager logger,
-            IAuthServices authServices,
             IDBRepository<User> usersRepository,
             IDBRepository<Contact> contactRepository,
             IDBRepository<CustomerNetPrice> customerNetpricessRepository,
-            IDBProcedureRepository dBProcedureRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<Invoice> invoicesRepository,
@@ -108,7 +109,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderBuilding> orderBuildingsRepository,
             IDBRepository<SystemConfiguration> systemConfigRepository,
             IDBRepository<Project> projectsRepository,
-            IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<OrderParticipantStatu> orderParticipantStatusRepository,
             IDBRepository<OrderStatusList> orderStatusRepo,
             IDBRepository<OrderStatusNotification> orderStatusNotificationRepository,
@@ -131,21 +131,24 @@ namespace Avalia.Urdal.API.Services
 
             IMapper mapper)
         {
-            _usersRepository = usersRepository;
-            _buildingRepository = buildingRepository;
+            _checklistApiConfiguration = checklistApiConfiguration;
+            _configuration = configuration;
+            _logger = logger;
+            _authServices = authServices;
+
+            _dBProcedureRepository = dBProcedureRepository;
             _orderCategoriesRepository = orderCategoriesRepository;
             _orderTypesRepository = orderTypesRepository;
+            _buildingRepository = buildingRepository;
             _productsRepository = productsRepository;
             _equipmentRepository = equipmentRepository;
-            _logger = logger;
-            _orderEquipmentsRepository = orderEquipmentsRepository;
-            _authServices = authServices;
-            _ordersRepository = ordersRepository;
-            _customerNetpricessRepository = customerNetpricessRepository;
+            _usersRepository = usersRepository;
             _contactRepository = contactRepository;
-            _dBProcedureRepository = dBProcedureRepository;
-            _checklistRepository = checklistRepository;
+            _customerNetpricessRepository = customerNetpricessRepository;
             _hoursRepository = hoursRepository;
+            _orderEquipmentsRepository = orderEquipmentsRepository;
+            _ordersRepository = ordersRepository;
+            _checklistRepository = checklistRepository;
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
             _orderStatusRepo = orderStatusRepo;
@@ -176,7 +179,6 @@ namespace Avalia.Urdal.API.Services
             _orderOverviewServices = orderOverviewServices;
             _outlookServices = outlookServices;
             _checklistServices = checklistServices;
-            _checklistApiConfiguration = checklistApiConfiguration;
             _mapper = mapper;
             userId = _authServices.GetUserId();
         }
@@ -1712,9 +1714,8 @@ namespace Avalia.Urdal.API.Services
             return list.OrderByDescending(x => x.ValidUntil).FirstOrDefault();
         }
 
-        public async Task<Order> CreateOrder(Order obj,
-                                                    int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false)
+        public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, bool isCopiedOrder = false)
         {
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
@@ -1938,7 +1939,7 @@ namespace Avalia.Urdal.API.Services
                 buildingObj = await _buildingRepository.GetById(building_id);
             }
 
-            if (!isfrompartialcredit)
+            if (!isfrompartialcredit && !isCopiedOrder)
             {
                 await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
             }
@@ -2058,8 +2059,12 @@ namespace Avalia.Urdal.API.Services
             //participant states in seperate table
             await Task.Run(() => manageParticipantStates(newObj));
 
-            // create default checklists
-            await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
+            if (!isCopiedOrder)
+            {
+                // create default checklists
+                await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
+            }
+
 
             // sync order in outlook calendar
             await _outlookServices.SyncOrderAsOutlookEvent(newObj);
@@ -2098,7 +2103,7 @@ namespace Avalia.Urdal.API.Services
                 item.EndAt = null;
                 item.Id = 0;
 
-                var newOrder = await CreateOrder(item, 0, 0, null, false);
+                var newOrder = await CreateOrder(item, 0, 0, null, false, false, true);
                 if (newOrder != null)
                 {
                     if (model.copy_products)
