@@ -644,6 +644,70 @@ namespace Avalia.Urdal.API.Controllers
 
         }
 
+        [HttpPost]
+        [Route("bulk_save")]
+        public async Task<ActionResult<List<Hour>>> BulkSave(
+            [FromServices] IOrderOverviewServices orderOverviewServices,
+            [FromServices] ITimeAndLeaveServices timeAndLeaveServices,
+            List<Hour> hours)
+        {
+            var result = new List<Hour>();
+            var userId = _authServices.GetUserId();
+            foreach (var hour in hours)
+            {
+                var obj = CommonHelper.Clone(hour);
+
+                if (obj.User_Id == null || obj.User_Id == 0)
+                {
+                    throw new Exception("Hour entry can not be added without user.");
+                }
+
+                obj.Created_At = DateTime.Now;
+                obj.Updated_At = obj.Created_At;
+                obj.Updated_By = userId;
+                obj.CreatedBy = obj.Updated_By;
+                if (obj.Break_Hr == null) obj.Break_Hr = 0;
+
+                if (obj.Amount == 0)
+                {
+                    var calculateHours = (Convert.ToDateTime(obj.End_Date) - Convert.ToDateTime(obj.Start_Date));
+                    obj.Amount = (decimal)calculateHours.TotalHours;
+                    obj.To_Invoice = obj.Amount;
+                }
+
+                if (obj.To_Invoice != null && obj.To_Invoice != 0)
+                {
+                    obj.InvoiceSetBy = userId;
+                    obj.InvoiceSetAt = DateTime.Now;
+                }
+
+                if (obj.AbsenceType_Id != null && obj.AbsenceType_Id > 0)
+                {
+                    obj = await getTotalWorkingHours_After_Holidays(obj);
+                    obj.To_Invoice = 0;
+                }
+
+                var newObj = await _dBRepository.Add(obj);
+
+                //notify hr responsible if is a leave
+                if (newObj.Type == Constants.HOUR_TYPE_NON_WORKING)
+                {
+                    await timeAndLeaveServices.NotifyOnLeaveApply(newObj);
+                }
+
+                //sync to order overview
+                if (newObj.State == Constants.HOUR_STATE_APPROVED)
+                {
+                    await orderOverviewServices.AdddOrUpdateFromHour(new List<Hour>() { newObj });
+                }
+
+                result.Add(newObj);
+            }
+
+            return result;
+        }
+
+
         [HttpPut]
         [Route("bulk_update")]
         public async Task<IEnumerable<Hour>> BulkUpdate(
