@@ -380,5 +380,8 @@ namespace Avalia.Urdal.API.Models
 
         // First page custom template script constants
         public const string LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE = "LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE";
+
+        //MS consents
+        public const string MS_CONSENTS = "all_basics,outlook_sync";
     }
 }
