@@ -2107,6 +2107,17 @@ namespace Avalia.Urdal.API.Services
                 item.ChildOfferId = null;
                 item.Id = 0;
 
+                // sync to sharepoint
+                if (string.IsNullOrEmpty(item.SharePoint_Id))
+                {
+                    item = await _sharePointFolderServices.SyncOrderFolder(item);
+                }
+                // Now CoBuilder_Folder will store on server 
+                if (string.IsNullOrEmpty(item.CoBuilder_Folder_SharePoint_Id))
+                {
+                    item = await _sharePointFolderServices.SyncOrderCoBuilderFolder(item);
+                }
+
                 var newOrder = await _ordersRepository.Add(item);
                 if (newOrder != null)
                 {
