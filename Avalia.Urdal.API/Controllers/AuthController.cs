@@ -143,6 +143,52 @@ namespace Avalia.Urdal.API.Controllers
             return response;
         }
 
+        [HttpGet]
+        [Route("new_sharepoint_consent")]
+        public async Task<ActionResult> NewSharePointConsent(
+            [FromServices] IGraphAPIConfigForNewMsConsent graphAPIConfiguration,
+            string code)
+        {
+            string responseContent = "Success. Thank you! You can close this tab now.";
+            try
+            {
+                //sharepoint login
+                string clientId = graphAPIConfiguration.ClientId;
+                string secretKey = graphAPIConfiguration.SecretKey;
+                string callBackUrl = graphAPIConfiguration.CallbackUrl;
+
+                string scopes = graphAPIConfiguration.Scopes;
+                string url = graphAPIConfiguration.MSTokenCreationUrl;
+
+                var authResult = await GraphTokenHelper.GetAccessTokenWithAuthorizationCode(url, clientId, secretKey, code, callBackUrl, scopes);
+
+                var sp_user = await _sharePointGraphServices.GetCurrentUser(authResult.AccessToken);
+                if (sp_user == null)
+                {
+                    return Unauthorized();
+                }
+
+                string customerDomain = await getCustomerDomain(authResult.AccessToken, sp_user.UserPrincipalName);
+                var tenants = await _tenantsRepository.GetMultiple(x => x.CustomerDomain.ToLower() == customerDomain.ToLower());
+                if (tenants == null || tenants.Count() == 0)
+                {
+                    throw new Exception("No tenant found!");
+                }
+
+                foreach (var tenant in tenants)
+                {
+                    tenant.GivenMSConsents = Constants.MS_CONSENTS;
+                    await _tenantsRepository.Update(tenant);
+                }
+            }
+            catch (Exception ex)
+            {
+                responseContent = $"Process failed with following error: {ex.ToString()}";
+            }
+            string htmlContent = $"<center><h2>{responseContent}</h2><center>";
+            return Content(htmlContent.ToString(), "text/html");
+        }
+
         [AllowAnonymous]
         [HttpPost]
         public async Task<ActionResult> Post(
