@@ -131,15 +131,15 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if(string.IsNullOrEmpty(obj.SharePoint_Id))
-                {
-                    obj = await sharePointFolderServices.SyncEquipmentFolder(obj);
-                }
-
-                EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
-                model = _mapper.Map<EquipmentViewWithBuilding>(obj);
+                var model = _mapper.Map<EquipmentViewWithBuilding>(obj);
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
+
+                model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
+                if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
+                {
+                    model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
+                }
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
                 {
