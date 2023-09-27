@@ -2125,12 +2125,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         await CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
                     }
-
-                    if (model.copy_folder_and_documents)
-                    {
-                        await _documentManagementServices.CopyFolder(currentOrder.SharePoint_Id, newOrder.SharePoint_Id, currentOrder.AzureSharePath, newOrder.AzureSharePath);
-                    }
-
+                   
                     if (model.copy_equipments)
                     {
                         var orderEquipments = allOrderEquipments.Where(x => x.Order_Id == currentOrder.Id);
@@ -2188,6 +2183,18 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             await _orderImageRepo.Add(orderImage);
+                        }
+                    }
+
+                    if (model.copy_folder_and_documents)
+                    {
+                        try
+                        {
+                            await _documentManagementServices.CopyFolder(currentOrder.SharePoint_Id, newOrder.SharePoint_Id, currentOrder.AzureSharePath, newOrder.AzureSharePath);
+                        }
+                        catch
+                        {
+
                         }
                     }
                 }

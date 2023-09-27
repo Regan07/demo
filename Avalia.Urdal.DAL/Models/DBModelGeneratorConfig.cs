@@ -3551,6 +3551,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TaskType table.
+    /// </summary>
+    [Table("TaskType", Schema = "dbo")]
+    public partial class TaskType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual string Name { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Invoice table.
     /// </summary>
     [Table("Invoice", Schema = "dbo")]
