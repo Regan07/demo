@@ -1745,12 +1745,10 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'products', N'additionalRateTaxes', N'Additional rate taxes', N'Tilleggsavgift', N'Additional rate taxes', N'Additional rate taxes')
 END;
 
-
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'settings' AND [Key] = 'updateTaskType')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'settings', N'updateTaskType', N'Update task type', N'Update task type', N'Update task type', N'Update task type')
 END;
-
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'products' AND [Key] = 'createTaskType')
 BEGIN
