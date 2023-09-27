@@ -41,6 +41,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<User> _usersRepository;
         private readonly IDBRepository<Contact> _contactRepository;
         private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
+        private readonly IDBRepository<OrderProduct> _orderProductRepository;
         private readonly IDBRepository<CustomerNetPrice> _customerNetpricessRepository;
         private readonly IDBRepository<Hour> _hoursRepository;
         private readonly IDBRepository<WorkType> _workTypesRepository;
@@ -95,6 +96,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<User> usersRepository,
             IDBRepository<Contact> contactRepository,
+            IDBRepository<OrderProduct> orderProductRepository,
             IDBRepository<CustomerNetPrice> customerNetpricessRepository,
             IDBRepository<Hour> hoursRepository,
             IDBRepository<WorkType> workTypesRepository,
@@ -148,6 +150,7 @@ namespace Avalia.Urdal.API.Services
             _hoursRepository = hoursRepository;
             _orderEquipmentsRepository = orderEquipmentsRepository;
             _ordersRepository = ordersRepository;
+            _orderProductRepository = orderProductRepository;
             _checklistRepository = checklistRepository;
             _workTypesRepository = workTypesRepository;
             _invoicesRepository = invoicesRepository;
@@ -1715,7 +1718,7 @@ namespace Avalia.Urdal.API.Services
         }
 
         public async Task<Order> CreateOrder(Order obj, int equipment_id, int building_id, string from_module,
-                                                    bool isfromequipmentrental, bool isfrompartialcredit = false, bool isCopiedOrder = false)
+                                                    bool isfromequipmentrental, bool isfrompartialcredit = false)
         {
             var defaultCurrency = await _currencyServices.GetDefaultCurrency();
             var nokCurrency = await _currencyListRepository.GetSingle(x => x.Name == defaultCurrency);
@@ -1932,20 +1935,16 @@ namespace Avalia.Urdal.API.Services
             {
                 await CloneEarningAndDiscountsFromCustomer(newObj.Id, newObj.CustomerId);
             }
-
             //do auto add products
-            if (buildingObj == null && building_id != 0)
+            if (!isfrompartialcredit)
             {
-                buildingObj = await _buildingRepository.GetById(building_id);
-            }
+                if (buildingObj == null && building_id != 0)
+                {
+                    buildingObj = await _buildingRepository.GetById(building_id);
+                }
 
-            if (!isfrompartialcredit && !isCopiedOrder)
-            {
                 await _orderOverviewServices.AutoAddProductsToOrderOnCreation(newObj, buildingObj);
             }
-
-            //add history
-            await AddHistory(newObj, "Created");
             if (equipment_id > 0)
             {
                 //add orderequipment relation
@@ -1985,6 +1984,8 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            //add history
+            await AddHistory(newObj, "Created");
 
             //check for response/participant status and set status to completed
             if (newObj.Status == Constants.CUSTOMER_ORDER_STATUS_ON_GOING)
@@ -2059,12 +2060,8 @@ namespace Avalia.Urdal.API.Services
             //participant states in seperate table
             await Task.Run(() => manageParticipantStates(newObj));
 
-            if (!isCopiedOrder)
-            {
-                // create default checklists
-                await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
-            }
-
+            // create default checklists
+            await Task.Run(() => CreateDefaultChecklistsForOrders(new List<Order> { newObj }));
 
             // sync order in outlook calendar
             await _outlookServices.SyncOrderAsOutlookEvent(newObj);
@@ -2090,25 +2087,32 @@ namespace Avalia.Urdal.API.Services
                     orders.Add(item.Id);
                     item.Main_Order_Id = JsonConvert.SerializeObject(orders);
                 }
+                item.Number = await getNumber();
                 item.SharePoint_Id = null;
                 item.SharePoint_Link = null;
                 item.CoBuilder_Folder_SharePoint_Id = string.Empty;
                 item.CoBuilder_Folder_SharePoint_Link = string.Empty;
                 item.Tripletex_Id = null;
                 item.Tripletex_Url = null;
-                item.Number = null;
+                item.Cordel_Id = null;
+                item.ExpenseSharepoint_Id = null;
+                item.Images_Folder_SharePoint_Id = null;
+                item.Images_Folder_SharePoint_Link = null;
+                item.ParentOfferId = null;
+                item.PcKasse_Id = null;
+                item.UniMicro_Id = 0;
+                item.VismaBusiness_Id = null;
+                item.ExpenseSharepoint_Link = null;
                 item.ParentOfferId = null;
                 item.ChildOfferId = null;
-                item.StartAt = null;
-                item.EndAt = null;
                 item.Id = 0;
 
-                var newOrder = await CreateOrder(item, 0, 0, null, false, false, true);
+                var newOrder = await _ordersRepository.Add(item);
                 if (newOrder != null)
                 {
                     if (model.copy_products)
                     {
-                        await _orderOverviewServices.CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
+                        await CopyOrderOverviewsToNewOrder(currentOrder, newOrder);
                     }
 
                     if (model.copy_folder_and_documents)
@@ -2176,9 +2180,80 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
-
-
             }
+        }
+
+        private async Task<bool> CopyOrderOverviewsToNewOrder(Order parentOrder, Order newOrder)
+        {
+            var orderProducts = await _orderProductRepository.GetMultiple(x => x.OrderId == parentOrder.Id);
+            var orderOverviews = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == parentOrder.Id);
+            foreach (var offerOverviewObj in orderOverviews)
+            {
+                //add overview
+                var neworderOverview = CommonHelper.Clone(offerOverviewObj);
+                neworderOverview.Id = 0;
+
+                if (neworderOverview.Entry_Type != Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                {
+                    neworderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+                    neworderOverview.Entry_Id = 0;
+                    neworderOverview.Product_Id = 0;
+                }
+
+                if (offerOverviewObj.Entry_Id != 0)
+                {
+                    var oldOrderProduct = orderProducts.FirstOrDefault(x => x.Id == offerOverviewObj.Entry_Id);
+                    if (oldOrderProduct != null)
+                    {
+                        var newOrderProduct = CommonHelper.Clone(oldOrderProduct);
+                        newOrderProduct.Id = 0;
+                        newOrderProduct.OrderId = newOrder.Id;
+                        newOrderProduct.OrderId = newOrder.Id;
+                        newOrderProduct.Invoice_Id = null;
+                        newOrderProduct.Invoice_Item_Id = null;
+                        newOrderProduct.Supplier_Id = null;
+                        newOrderProduct.Supplier_InvoiceId = null;
+                        newOrderProduct.Supplier_InvoiceNumber = null;
+                        newOrderProduct = await _orderProductRepository.Add(newOrderProduct);
+
+                        neworderOverview.Id = 0;
+                        neworderOverview.Entry_Id = newOrderProduct.Id;
+                    }
+                }
+
+                neworderOverview.Order_Id = newOrder.Id;
+                neworderOverview.Created_By = userId;
+                neworderOverview.Created_On = DateTime.Now;
+                neworderOverview.Modified_By = userId;
+                neworderOverview.Modified_On = DateTime.Now;
+                neworderOverview.Invoice_Id = null;
+                neworderOverview.Invoice_Item_Id = null;
+                neworderOverview.IsPacked = null;
+                neworderOverview.SupplierOrderId = null;
+                neworderOverview.SupplierOrderItemId = null;
+                neworderOverview.Supplier_InvoiceId = null;
+                neworderOverview.Supplier_InvoiceNumber = null;
+                neworderOverview.Tripletex_Id = null;
+                neworderOverview.Tripletex_Url = null;
+                neworderOverview.VismaBusiness_Id = null;
+                neworderOverview.PcKasse_Id = null;
+                neworderOverview.Is_Locked = null;
+                neworderOverview.RelatedInvoice_OrderOverviewId = null;
+                neworderOverview.ProductionOrderId = null;
+                neworderOverview.ProductionProductId = null;
+                neworderOverview.ExpenseItemId = null;
+                neworderOverview.EquipmentRentalProductId = null;
+                neworderOverview.EquipmentRentalId = null;
+                neworderOverview.Cordel_Id = null;
+                neworderOverview.ExpenseId = null;
+                neworderOverview.CopiedFromOrderOverviewId = null;
+                neworderOverview.CopiedToOrderId = null;
+                neworderOverview.SupplierOrderItemIdRef = null;
+
+                await _orderOverviewRepository.Add(neworderOverview);
+            }
+
+            return true;
         }
 
         private Order validateResponsibleStatus(Order obj)
