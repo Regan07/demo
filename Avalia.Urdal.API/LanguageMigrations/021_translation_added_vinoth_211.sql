@@ -2040,3 +2040,13 @@ BEGIN
     N'Checklist is not found for the inspection. Please add checklist!',
     N'Checklist is not found for the inspection. Please add checklist!')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistStatus' AND [Key] = 'completed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistStatus', N'completed', N'Completed', N'Completed', N'Completed', N'Completed')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklistStatus' AND [Key] = 'not_completed')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistStatus', N'not_completed', N'Not completed', N'Not completed', N'Not completed', N'Not completed')
+END;
