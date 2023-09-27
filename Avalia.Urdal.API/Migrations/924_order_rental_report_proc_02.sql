@@ -1,4 +1,4 @@
-﻿CREATE OR ALTER   PROCEDURE [dbo].[P_GetOrderRentalEquipmentReport]
+﻿CREATE OR ALTER PROCEDURE [dbo].[P_GetOrderRentalEquipmentReport]
 
 @equipmentIds varchar(max),
 @typeIds varchar(max),
@@ -19,15 +19,15 @@ BEGIN
 			[Order].Number As Order_Number,
 			[Customer].Name As Customer_Name,
 			Equipment.Id AS Equipment_Id,
+			Equipment.Machine AS Equipment_Machine,
+			EquipmentType.Name AS Equipment_Type,
 			EquipmentFabricate.Name AS Equipment_Fabricate,
 			EquipmentModel.Name AS Equipment_Model,
 			Equipment.Serial_Number AS Equipment_Serial_Number,
-			0 As RentPerDay,
-			0 As OneTimeFee,
-			0 As Total,
 			0 As RentalDays
 			from OrderRentalEquipment
 			LEFT JOIN Equipment ON Equipment.Id = OrderRentalEquipment.EquipmentId
+			LEFT JOIN EquipmentType ON EquipmentType.Id = Equipment.Type_Id
 			LEFT JOIN EquipmentFabricate ON EquipmentFabricate.Id = Equipment.Fabricate_Id
 			LEFT JOIN EquipmentModel ON EquipmentModel.Id = Equipment.Model_Id
 			LEFT JOIN [Order] ON [Order].Id = OrderRentalEquipment.OrderId
