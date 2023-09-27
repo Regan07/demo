@@ -876,6 +876,33 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case (int)ModuleIdConstants.EXPENSE:
+                    {
+                        DynamicParameters parameters = new DynamicParameters();
+
+                        var query = @"Select 
+                                        [Expense].*,
+                                        ExpensePaymentType.Name As ExpensePaymentType_Name,
+                                        Project.Name As Project_Name,
+                                        Project.Number As Project_Number,
+                                        [Order].Name As Order_Name,
+                                        [Order].Number As Order_Number
+                                        from [Expense]
+                                        LEFT JOIN [Order] ON [Order].Id = [Expense].Order_Id
+                                        LEFT JOIN Project ON Project.Id = [Expense].Project_Id
+                                        LEFT JOIN ExpensePaymentType ON ExpensePaymentType.Id = [Expense].ExpensePaymentTypeId
+                                        where [Expense].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
+                    }
+                    break;
             }
 
             // do the template filling action here
@@ -1373,6 +1400,9 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.APPOINTMENT:
                     moduleName = nameof(Appointment);
+                    break;
+                case (int)ModuleIdConstants.EXPENSE:
+                    moduleName = nameof(Expense);
                     break;
             }
 
