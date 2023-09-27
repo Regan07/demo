@@ -66,6 +66,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<OrderBalance>, DBRepository<OrderBalance>>();
             services.AddScoped<IPDOData<OrderBalance>, PDOData<OrderBalance>>();
 
+            services.AddScoped<IDBRepository<TaskType>, DBRepository<TaskType>>();
+            services.AddScoped<IPDOData<TaskType>, PDOData<TaskType>>();
+
             services.AddScoped<IDBRepository<HSEWheel>, DBRepository<HSEWheel>>();
             services.AddScoped<IPDOData<HSEWheel>, PDOData<HSEWheel>>();
 

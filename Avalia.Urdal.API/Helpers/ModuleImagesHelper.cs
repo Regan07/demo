@@ -28,7 +28,7 @@ namespace Avalia.Urdal.API.Helpers
                     mainPath = Path.Combine(webRootPath, Constants.ORDER_LOCATION, recordId.ToString());
                     break;
                 case (int)ModuleIdConstants.OFFER:
-                    mainPath = Path.Combine(webRootPath, Constants.OFFER_LOCATION, recordId.ToString());
+                    mainPath = Path.Combine(webRootPath, domain, Constants.OFFER_LOCATION, recordId.ToString());
                     break;
                 case (int)ModuleIdConstants.EQUIPMENT:
                     mainPath = Path.Combine(webRootPath, domain, Constants.EQUIPMENT_LOCATION, recordId.ToString());
