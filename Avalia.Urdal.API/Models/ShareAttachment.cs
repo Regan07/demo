@@ -14,6 +14,7 @@ namespace Avalia.Urdal.API.Models
 
         public string FromMailAddress { get; set; }
         public string Locale { get; set; }
+        public bool isAttachmentFromChecklistApi { get; set; }
     }
 
     public class OrderPriceRequestShare : ShareAttachment

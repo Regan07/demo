@@ -168,6 +168,7 @@ namespace Avalia.Urdal.API.Controllers
                 bool _result = false;
                 var files = Request.Form.Files;
                 var offerId = Convert.ToInt32(Request.Form["record_id"]);
+                var fileId = Request.Form["file_id"].ToString();
                 bool isLastChunk = false;
                 if (Request.Form.ContainsKey("is_last"))
                 {
@@ -187,7 +188,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
 
                         string fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-                        string fullPath = Path.Combine(storagePath, offerId.ToString() + "_" + DateTime.Now.ToString("yyyyMMdd") + "_" + fileName);
+                        string fullPath = Path.Combine(storagePath, $"{offerId}_{fileId}_{DateTime.Now.ToString("yyyyMMdd")}_{fileName}");
                         using (var stream = new FileStream(fullPath, FileMode.Append))
                         {
                             await file.CopyToAsync(stream);
@@ -199,7 +200,8 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
                             string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.OFFER, offerId, finalFileName);
-                            System.IO.File.Copy(fullPath, uploadImagePath, true);
+                            CommonHelper.CopyFile(fullPath, uploadImagePath, true);
+                            System.IO.File.Delete(fullPath);
                             OfferImage ordImage = new OfferImage()
                             {
                                 Offer_Id = offerId,
