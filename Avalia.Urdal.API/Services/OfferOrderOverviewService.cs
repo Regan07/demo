@@ -128,7 +128,7 @@ namespace Avalia.Urdal.API.Services
 
                         if (isProductAddedNewlyToOverview && !string.IsNullOrEmpty(productObj.StandardOfferText))
                         {
-                            offerObj.StandardOrderText = string.IsNullOrEmpty(offerObj.Description) ? productObj.StandardOfferText : (offerObj.Description + "<br>" + productObj.StandardOfferText);
+                            offerObj.StandardOrderText = string.IsNullOrEmpty(offerObj.StandardOrderText) ? productObj.StandardOfferText : (offerObj.StandardOrderText + "<br>" + productObj.StandardOfferText);
                             isOfferUpdated = true;
                         }
 
