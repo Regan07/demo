@@ -85,7 +85,7 @@ BEGIN
 									Order By [Order].StartDate ASC);
 
 			SET @sql = 'Update dbo.[Equipment] SET 
-									CalculatedNextVisitDate = (IIF(@nextVisitDate is not null, @nextVisitDate [Equipment].CalculatedNextVisitDate))
+									CalculatedNextVisitDate = (IIF(@nextVisitDate is not null, @nextVisitDate, [Equipment].CalculatedNextVisitDate))
 									WHERE [Equipment].Id IN (Select OrderEquipment.Equipment_Id FROM OrderEquipment WHERE OrderEquipment.Order_Id = @OrderId)'
 			EXEC sp_executesql @sql, 
 								N'@nextVisitDate datetime, @OrderId INT',
@@ -102,7 +102,7 @@ BEGIN
 									Order By [Order].StartDate ASC);
 
 			SET @sql = 'Update dbo.[Equipment] SET 
-									CalculatedNextVisitDate = (IIF(@nextVisitDate is not null, @nextVisitDate [Equipment].CalculatedNextVisitDate))
+									CalculatedNextVisitDate = (IIF(@nextVisitDate is not null, @nextVisitDate, [Equipment].CalculatedNextVisitDate))
 									WHERE [Equipment].Id IN (Select OrderEquipment.Equipment_Id FROM OrderEquipment WHERE OrderEquipment.Order_Id = @OrderId)'
 			EXEC sp_executesql @sql, 
 								N'@nextVisitDate datetime, @OrderId INT',
