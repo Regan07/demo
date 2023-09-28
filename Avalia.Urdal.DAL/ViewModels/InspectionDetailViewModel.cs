@@ -23,5 +23,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int ChecklistsDefectsApproved { get; set; }
         public bool HasIncompleteChecklists { get; set; }
         public int InspectionChecklistsCount { get; set; }
+        public int NotCompletedChecklistsCount { get; set; }
     }
 }

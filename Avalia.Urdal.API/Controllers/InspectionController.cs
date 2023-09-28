@@ -180,8 +180,8 @@ namespace Avalia.Urdal.API.Controllers
                 var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
                 if (inspectionChecklists != null && inspectionChecklists.Count() > 0)
                 {
-                    var notCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2 && x.MachineServiceRadioStatus != 2).ToList();
-                    if (notCompletedChecklists.Count() > 0) return StatusCode(205);
+                    /*var notCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2 && x.MachineServiceRadioStatus != 2).ToList();
+                    if (notCompletedChecklists.Count() > 0) return StatusCode(205);*/
 
                     /* Updated status to completed to unlocked checklists */
                     var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.MachineServiceRadioStatus == 2 && x.Status != 2).ToList();
@@ -192,7 +192,7 @@ namespace Avalia.Urdal.API.Controllers
                     var userId = _authServices.GetUserId();
                     existingObj.isFinalized = true;
                     // Set status based on the checklist's defect status
-                    var inpsectionChecklits = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id && x.DefectCounts != null && (int)x.DefectCounts > 0);
+                    var inpsectionChecklits = inspectionChecklists.Where(x => x.DefectCounts != null && (int)x.DefectCounts > 0);
                     string inspectionStatus = string.Empty;
                     if (inpsectionChecklits != null && inpsectionChecklits.Count() > 0) // One or more checklist has defects
                     {
@@ -203,6 +203,13 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         inspectionStatus = Constants.INSPECTION_STATUS_APPROVED;
                     }
+                    // If at all there is no defects or defects are approved then check if there are checklist's status not completed.
+                    var statusNotCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2);
+                    if ((inspectionStatus == Constants.INSPECTION_STATUS_APPROVED || inspectionStatus == Constants.INSPECTION_STATUS_REPAIRED_APPROVED) && statusNotCompletedChecklists.Count() > 0)
+                    {
+                        inspectionStatus = Constants.INSPECTION_STATUS_NOT_APPROVED;
+                    }
+
                     existingObj.Status = inspectionStatus;
 
                     if (existingObj.Status == Constants.INSPECTION_STATUS_APPROVED || existingObj.Status == Constants.INSPECTION_STATUS_REPAIRED_APPROVED)

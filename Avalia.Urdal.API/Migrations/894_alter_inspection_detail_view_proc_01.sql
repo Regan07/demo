@@ -25,6 +25,7 @@ BEGIN
 	[Equipment].Barcode as Barcode,
 	[Equipment].ServiceInterval as ServiceInterval,
 	(Select COUNT(*) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id) As InspectionChecklistsCount,
+	(Select COUNT(*) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id AND InspectionChecklist.Status != 2) As NotCompletedChecklistsCount,
 	(Select SUM(DefectCounts) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id) As ChecklistsDefectCount,
 	(Select SUM(DefectsApproved) from InspectionChecklist where InspectionChecklist.Inspection_Id = Inspection.Id) As ChecklistsDefectsApproved,
 	(SELECT IIF(COUNT(*) > 0, 1, 0) AS HasIncompleteChecklists
