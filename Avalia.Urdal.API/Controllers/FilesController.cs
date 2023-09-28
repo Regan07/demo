@@ -146,7 +146,7 @@ namespace Avalia.Urdal.API.Controllers
                     System.IO.File.Delete(filePath);
                 }
 
-                string url = $"{_checklistApiConfiguration.Url}files/download?fileName={HttpUtility.UrlEncode(fileName)}";
+                string url = $"{_checklistApiConfiguration.Url}api/files/download?fileName={fileName}";
 
                 var httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);

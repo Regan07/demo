@@ -885,27 +885,30 @@ namespace Avalia.Urdal.API.Services
         }
         public async Task CopyFolder(string sourceFolderId, string destFolderId)
         {
-            var init = await initialize();
-            if (init._graphClient == null)
+            if (!string.IsNullOrEmpty(sourceFolderId) && !string.IsNullOrEmpty(destFolderId))
             {
-                return;
-            }
-            var drive = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Request().GetAsync();
-            var parentReference = new ItemReference
-            {
-                DriveId = drive.Id,
-                Id = destFolderId
-            };
-
-            var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFolderId].Children.Request().GetAsync();
-            if (items != null && items.Count > 0)
-            {
-                foreach (var item in items)
+                var init = await initialize();
+                if (init._graphClient == null)
                 {
-                    var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
+                    return;
+                }
+                var drive = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Request().GetAsync();
+                var parentReference = new ItemReference
+                {
+                    DriveId = drive.Id,
+                    Id = destFolderId
+                };
+
+                var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceFolderId].Children.Request().GetAsync();
+                if (items != null && items.Count > 0)
+                {
+                    foreach (var item in items)
+                    {
+                        var copyEventRequest = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Copy(null, parentReference).Request().PostAsync();
+
+                    }
 
                 }
-
             }
         }
 

@@ -306,6 +306,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentId { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? HSECircleId { get; set; }
+        public virtual int? TypeId { get; set; }
+
     }
 
     /// <summary>
@@ -3517,6 +3519,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CreateDeviationForBattery { get; set; }
         public virtual int? Pnr { get; set; }
         public virtual string CustomerReferenceNumber { get; set; }
+        public virtual DateTime? CalculatedLastVisitDate { get; set; }
+        public virtual DateTime? CalculatedNextVisitDate { get; set; }
     }
 
     /// <summary>
@@ -3546,6 +3550,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TaskType table.
+    /// </summary>
+    [Table("TaskType", Schema = "dbo")]
+    public partial class TaskType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>
@@ -4058,6 +4076,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool WillCalculateNextVisit { get; set; }
+        public virtual bool? IsClosed { get; set; }
     }
 
     /// <summary>
