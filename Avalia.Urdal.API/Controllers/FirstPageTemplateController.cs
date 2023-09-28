@@ -61,6 +61,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<FirstPageTemplate>> Post(FirstPageTemplate obj, [FromServices] IAuthServices authServices)
         {
             var newObj = await _commonManipulations.Add(obj);
+            await UpdateDefaultListItem(newObj);
             return newObj;
         }
 
@@ -75,6 +76,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 var updateDataModel = CommonHelper.Clone(newObj);
                 var updated = await _commonManipulations.Update(updateDataModel);
+                await UpdateDefaultListItem(newObj);
                 return updated;
             }
             else
@@ -110,5 +112,24 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        private async Task UpdateDefaultListItem(FirstPageTemplate obj)
+        {
+
+            if (obj.Can_Download_As_Order_Detail_Report == true)
+            {
+                var allRecords = await _commonManipulations.GetMultiple(x => x.Id != obj.Id && x.Can_Download_As_Order_Detail_Report == true);
+                foreach (var item in allRecords)
+                {
+                    var param = new Dictionary<string, object>();
+                    if (obj.Can_Download_As_Order_Detail_Report == true)
+                    {
+                        param.Add(nameof(item.Can_Download_As_Order_Detail_Report).ToLower(), false);
+                    }
+                    await _commonManipulations.Update(item, param);
+                }
+            }
+        }
+
     }
 }
