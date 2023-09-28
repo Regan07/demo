@@ -75,6 +75,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int Inspection_Id { get; set; }
         public string Inspection_Status { get; set; }
         public bool? IsInspectionFinalized { get; set; }
+        public int? MachineServiceRadioStatus { get; set; }
 
         // Hse checklist props
         public int? Category_Id { get; set; }

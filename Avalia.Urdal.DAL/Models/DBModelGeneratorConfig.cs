@@ -3516,6 +3516,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DefectCounts { get; set; }
         public virtual int? DefectsApproved { get; set; }
+        public virtual int? MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>

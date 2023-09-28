@@ -2050,3 +2050,12 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'check
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklistStatus', N'not_completed', N'Not completed', N'Not completed', N'Not completed', N'Not completed')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inspection' AND [Key] = 'checklistsNotCompleted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'inspection', N'checklistsNotCompleted',
+    N'Checklist is not completed. Please complete and proceed.',
+    N'Checklist is not completed. Please complete and proceed.',
+    N'Checklist is not completed. Please complete and proceed.',
+    N'Checklist is not completed. Please complete and proceed.')
+END;

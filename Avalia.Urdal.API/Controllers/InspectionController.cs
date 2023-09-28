@@ -180,6 +180,15 @@ namespace Avalia.Urdal.API.Controllers
                 var inspectionChecklists = await _inspectionChecklistRepository.GetMultiple(x => x.Inspection_Id == existingObj.Id);
                 if (inspectionChecklists != null && inspectionChecklists.Count() > 0)
                 {
+                    var notCompletedChecklists = inspectionChecklists.Where(x => x.Status != 2 && x.MachineServiceRadioStatus != 2).ToList();
+                    if (notCompletedChecklists.Count() > 0) return StatusCode(205);
+
+                    /* Updated status to completed to unlocked checklists */
+                    var inspectionChecklistsToUpdateStatus = inspectionChecklists.Where(x => x.MachineServiceRadioStatus == 2 && x.Status != 2).ToList();
+                    Dictionary<string, object> updateProperty = new Dictionary<string, object>();
+                    updateProperty.Add("status", 2);
+                    await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklistsToUpdateStatus, updateProperty);
+
                     var userId = _authServices.GetUserId();
                     existingObj.isFinalized = true;
                     // Set status based on the checklist's defect status
@@ -208,7 +217,7 @@ namespace Avalia.Urdal.API.Controllers
                     DynamicParameters parameters = new DynamicParameters();
                     parameters.Add("@id", newObj.Id);
                     return await dBProcedureRepository.GetInspectionDetailView(parameters);
-                } return StatusCode(204); // No checklist found for the inspection.
+                } else return StatusCode(204); // No checklist found for the inspection.
             }
             else
             {
@@ -272,7 +281,6 @@ namespace Avalia.Urdal.API.Controllers
                 Dictionary<string, object> updateProperties = new Dictionary<string, object>();
                 updateProperties.Add("status", 1);
                 await _inspectionChecklistRepository.UpdateMultiple(inspectionChecklists.ToList(), updateProperties);
-                return true;
             }
             var inspectionObj = await _dbRepository.GetById(inspection_id);
             if (inspectionObj != null)
