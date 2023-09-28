@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net.Http;
 using System.Threading.Tasks;
+using System.Web;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -145,7 +146,7 @@ namespace Avalia.Urdal.API.Controllers
                     System.IO.File.Delete(filePath);
                 }
 
-                string url = $"{_checklistApiConfiguration.Url}/files/download?fileName={fileName}";
+                string url = $"{_checklistApiConfiguration.Url}files/download?fileName={HttpUtility.UrlEncode(fileName)}";
 
                 var httpClient = new HttpClient();
                 httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
