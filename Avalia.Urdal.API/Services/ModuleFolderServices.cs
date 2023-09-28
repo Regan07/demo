@@ -1436,16 +1436,22 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ReplacePlaceholdersByCustomScript(string customScriptRef, int module, int recordId, string content)
         {
-            string query = string.Empty;
-            DynamicParameters parameters = new DynamicParameters();
-
-            switch (customScriptRef)
+            var fieldValues = new Dictionary<string, object>();
+            if (module > 0 && recordId > 0)
             {
-                case Constants.LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE:
+                switch (module)
+                {
+                    case (int)ModuleIdConstants.ORDER:
+                        {
+                            DynamicParameters parameters = new DynamicParameters();
+                            var query = @"Select 
+                                [Order].*
+                                from [Order]
+                                where [Order].Id = @recordId";
 
-                    if (module == (int)ModuleIdConstants.ORDER && recordId > 0)
-                    {
-                        query = @"Select 
+                            if (!string.IsNullOrEmpty(customScriptRef) && customScriptRef == Constants.LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE)
+                            {
+                                query = @"Select 
                                 [Order].Id,
                                 [Order].Name As Name,
                                 [Order].StartDate As StartDate,
@@ -1466,50 +1472,43 @@ namespace Avalia.Urdal.API.Services
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
                                 where [Order].Id = @recordId";
-                        
-                        parameters.Add("@recordId", recordId);
-                    }
-                    break;
+                            }
+
+                            parameters.Add("@recordId", recordId);
+                            var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                            fieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
+                        break;
+                }
+
             }
 
-            if (!string.IsNullOrEmpty(query))
+            string pattern = @"\{\{(\w+)\}\}";
+            MatchCollection matches = Regex.Matches(content, pattern);
+            foreach (Match match in matches)
             {
+                // The captured word will be in match.Groups[1].Value
+                string placeholder = match.Groups[1].Value;
+                string placeholderValue = string.Empty;
 
-                var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
-
-
-                if (recordObj != null)
+                if (!string.IsNullOrEmpty(placeholder))
                 {
-                    var fieldValues = CommonHelper.ToDictionary<object>(recordObj);
-                    
-                    string pattern = @"\{\{(\w+)\}\}";
-                    MatchCollection matches = Regex.Matches(content, pattern);
+                    var placeholderValueObj = fieldValues.ContainsKey(placeholder) && fieldValues[placeholder] != null ? fieldValues[placeholder] : null;
 
-                    foreach (Match match in matches)
+                    if (placeholderValueObj != null)
                     {
-                        // The captured word will be in match.Groups[1].Value
-                        string placeholder = match.Groups[1].Value;
-                        string placeholderValue = string.Empty;
-
-                        if (!string.IsNullOrEmpty(placeholder))
+                        if (placeholderValueObj.GetType() == typeof(DateTime))
                         {
-                            var placeholderValueObj = fieldValues.ContainsKey(placeholder) && fieldValues[placeholder] != null ? fieldValues[placeholder] : null;
-
-                            if (placeholderValueObj != null)
-                            {
-                                if (placeholderValueObj.GetType() == typeof(DateTime))
-                                {
-                                    placeholderValue = ((DateTime)placeholderValueObj).ToString("dd.MM.yyyy");
-                                } else
-                                {
-                                    placeholderValue = placeholderValueObj.ToString();
-                                }
-                            }
+                            placeholderValue = ((DateTime)placeholderValueObj).ToString("dd.MM.yyyy");
                         }
-
-                        content = content.Replace("{{" + placeholder + "}}", placeholderValue);
+                        else
+                        {
+                            placeholderValue = placeholderValueObj.ToString();
+                        }
                     }
                 }
+
+                content = content.Replace("{{" + placeholder + "}}", placeholderValue);
             }
             return content;
         }
