@@ -1613,7 +1613,7 @@ namespace Avalia.Urdal.API.Services
                         break;
                     default:
                         {
-                            fieldValues = GetSharepointModuleFieldValues(module, recordId, , new Dictionary<string, string>());
+                            fieldValues = await GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
                         }
                         break;
                 }
