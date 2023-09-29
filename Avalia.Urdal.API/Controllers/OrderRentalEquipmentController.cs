@@ -502,33 +502,36 @@ namespace Avalia.Urdal.API.Controllers
                     columnIndex = 0;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Serial_Number;
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Machine;
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
                     var equipmentFabircateValues = new List<string>() { item.Equipment_Fabricate, item.Equipment_Model };
                     var equipmentFabircateValuesString = string.Join(" / ", equipmentFabircateValues.Where(x => !string.IsNullOrEmpty(x)).Select(x => x.ToString()));
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentFabircateValuesString;
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Type;
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
                     var orderValues = new List<string>() { item.Order_Number != null && item.Order_Number > 0 ? item.Order_Number.ToString() : string.Empty, item.Order_Name };
-                    var orderValuesString = string.Join(" - ", equipmentFabircateValues.Where(x => !string.IsNullOrEmpty(x)).Select(x => x.ToString()));
+                    var orderValuesString = string.Join(" - ", orderValues.Where(x => !string.IsNullOrEmpty(x)).Select(x => x.ToString()));
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = orderValuesString;
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Customer_Name;
+
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentStart != null ? item.RentStart.Value.ToString("dd.MM.yyyy") : string.Empty;
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentEnd != null ? item.RentEnd.Value.ToString("dd.MM.yyyy") : string.Empty;
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentalDays != null ? item.RentalDays : string.Empty;
 
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
                     {
                         var value = Math.Round(item.PriceMonthly ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
@@ -538,7 +541,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
                     {
                         var value = Math.Round(item.PriceOneTime ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
@@ -548,7 +551,7 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
 
-                    columnIndex = columnIndex + 1;
+                    columnIndex += 1;
                     {
                         var total = ((item.PriceMonthly ?? 0) * (item.RentalDays ?? 1)) + (item.PriceOneTime ?? 0);
                         var value = Math.Round(total, 2, MidpointRounding.AwayFromZero);
@@ -560,18 +563,21 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                /*row++;
+                row++;
                 var sumCell = worksheet.Cells[$"A{row}:{Constants.EXCEL_COLUMNS[columnIndex]}{row}"];
                 Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
                 sumCell.Style.Font.Bold = true;
                 
-                worksheet.Cells[$"B{row}"].Value = records.Sum(x => x.DrainQty);
-                worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"J{row}"].Value = records.Sum(x => x.PriceMonthly ?? 0);
+                worksheet.Cells[$"J{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"D{row}"].Value = records.Sum(x => x.FillQty);
-                worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";*/
+                worksheet.Cells[$"K{row}"].Value = records.Sum(x => x.PriceOneTime ?? 0);
+                worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"L{row}"].Value = records.Sum(x => ((x.PriceMonthly ?? 0) * (x.RentalDays ?? 1)) + (x.PriceOneTime ?? 0));
+                worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
