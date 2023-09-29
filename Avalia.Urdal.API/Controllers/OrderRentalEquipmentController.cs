@@ -37,6 +37,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IAuthServices _authServices;
         private readonly IDBRepository<OrderRentalEquipment> _commonManipulations;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentManipulations;
+        private readonly IDBRepository<RentalPauseAndResume> _rentalResumeAndPauseRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IOrderRentalEquipmentServices _orderRentalEquipmentServices;
@@ -45,6 +46,7 @@ namespace Avalia.Urdal.API.Controllers
             IAuthServices authServices,
             IDBRepository<OrderRentalEquipment> commonManipulations,
             IDBRepository<OrderEquipment> orderEquipmentManipulations,
+            IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
             IOrderRentalEquipmentServices orderRentalEquipmentServices)
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Controllers
             _authServices = authServices;
             _commonManipulations = commonManipulations;
             _orderEquipmentManipulations = orderEquipmentManipulations;
+            _rentalResumeAndPauseRepository = rentalResumeAndPauseRepository;
             _translationRepository = translationRepository;
             _commonSettingRepository = commonSettingRepository;
             _orderRentalEquipmentServices = orderRentalEquipmentServices;
@@ -558,13 +561,13 @@ namespace Avalia.Urdal.API.Controllers
                 }
 
                 /*row++;
-                var sumCell = worksheet.Cells[$"A{row}:G{row}"];
+                var sumCell = worksheet.Cells[$"A{row}:{Constants.EXCEL_COLUMNS[columnIndex]}{row}"];
                 Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
-                sumCell.Style.Font.Bold = true;*/
-
-                /*worksheet.Cells[$"B{row}"].Value = records.Sum(x => x.DrainQty);
+                sumCell.Style.Font.Bold = true;
+                
+                worksheet.Cells[$"B{row}"].Value = records.Sum(x => x.DrainQty);
                 worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
 
                 worksheet.Cells[$"D{row}"].Value = records.Sum(x => x.FillQty);
