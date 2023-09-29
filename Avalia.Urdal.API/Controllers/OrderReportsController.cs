@@ -2,6 +2,7 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -12,7 +13,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using RtfPipe.Tokens;
 using Shark.PdfConvert;
+using Spire.Pdf.Graphics;
 using System;
 using System.Collections.Generic;
 using System.Dynamic;
@@ -433,6 +436,45 @@ namespace Avalia.Urdal.API.Controllers
                 await documentManagementServices.UploadFile(sharePointOrAzurePath, pdfPath, new Dictionary<string, object>());
             }
             return Path.GetFileName(pdfPath);
+        }
+
+        [HttpPost]
+        [Route("generate_detail_report_pdf/{id}")]
+        public async Task<ActionResult<string>> GenerateOrderDetailReportPdf(
+            [FromServices] IModuleFolderServices moduleFolderServices,
+            [FromServices] IDBRepository<FirstPageTemplate> firstPageTemplateRepo,
+            int id)
+        {
+            var firstPageTemplate = await firstPageTemplateRepo.GetSingle(x => x.Can_Download_As_Order_Detail_Report == true);
+            if (!string.IsNullOrEmpty(firstPageTemplate.TemplateRef))
+            {
+                string tempDir = CommonHelper.GetTempFolderPath();
+                string reportFileName = "Order_detail_report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+                string pdfPath = tempDir + reportFileName;
+
+                if (System.IO.File.Exists(pdfPath))
+                {
+                    System.IO.File.Delete(pdfPath);
+                }
+
+                firstPageTemplate.HtmlContent = await moduleFolderServices.ReplacePlaceholdersByCustomScript(firstPageTemplate.TemplateRef, (int)ModuleIdConstants.ORDER, id, firstPageTemplate.HtmlContent);
+                if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
+                {
+                    PdfConvert.Convert(new PdfConversionSettings
+                    {
+                        Title = reportFileName,
+                        Content = firstPageTemplate.HtmlContent,
+                        OutputPath = pdfPath,
+                        PdfToolPath = _configuration["WkHtmlExePath"],
+                        PageFooterHtml = string.Empty,
+                        PageHeaderHtml = string.Empty
+                    });
+                }
+                
+                return Path.GetFileName(pdfPath);
+            }
+
+            return string.Empty;
         }
 
         [HttpPost]

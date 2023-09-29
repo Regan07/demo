@@ -11,10 +11,17 @@ using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using OfficeOpenXml.Drawing;
+using OfficeOpenXml.Style;
+using OfficeOpenXml;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
+using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -26,15 +33,31 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class OrderRentalEquipmentController : ControllerBase
     {
+        private readonly IConfiguration _configuration;
+        private readonly IAuthServices _authServices;
         private readonly IDBRepository<OrderRentalEquipment> _commonManipulations;
         private readonly IDBRepository<OrderEquipment> _orderEquipmentManipulations;
+        private readonly IDBRepository<RentalPauseAndResume> _rentalResumeAndPauseRepository;
+        private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<CommonSetting> _commonSettingRepository;
         private readonly IOrderRentalEquipmentServices _orderRentalEquipmentServices;
-        public OrderRentalEquipmentController(IDBRepository<OrderRentalEquipment> commonManipulations,
+        public OrderRentalEquipmentController(
+            IConfiguration configuration,
+            IAuthServices authServices,
+            IDBRepository<OrderRentalEquipment> commonManipulations,
             IDBRepository<OrderEquipment> orderEquipmentManipulations,
+            IDBRepository<RentalPauseAndResume> rentalResumeAndPauseRepository,
+            IDBRepository<Translation> translationRepository,
+            IDBRepository<CommonSetting> commonSettingRepository,
             IOrderRentalEquipmentServices orderRentalEquipmentServices)
         {
+            _configuration = configuration;
+            _authServices = authServices;
             _commonManipulations = commonManipulations;
             _orderEquipmentManipulations = orderEquipmentManipulations;
+            _rentalResumeAndPauseRepository = rentalResumeAndPauseRepository;
+            _translationRepository = translationRepository;
+            _commonSettingRepository = commonSettingRepository;
             _orderRentalEquipmentServices = orderRentalEquipmentServices;
         }
 
@@ -151,6 +174,98 @@ namespace Avalia.Urdal.API.Controllers
         {
             return await _orderRentalEquipmentServices.GetReport(filter);
         }
+
+        [HttpPost]
+        [Route("get_rental_excel_report")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(OrderRentalEquipmentReportFilter filter)
+        {
+            var results = await _orderRentalEquipmentServices.GetReport(filter);
+            return Path.GetFileName(await GenerateReportExcel(results));
+        }
+
+        [HttpPost]
+        [Route("share_rental_report")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            OrderRentalEquipmentReportsShareModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = await _orderRentalEquipmentServices.GetReport(shareReportModel);
+                string xlsxFile = await GenerateReportExcel(results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = await _orderRentalEquipmentServices.GetReport(shareReportModel);
+                string xlsxFile = await GenerateReportExcel(results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Utleierapport";
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+
+        private string GeneratePdf(string content, bool isLandscape, string fileName = null, bool canDecode = true)
+        {
+            isLandscape = true;
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Utleierapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (!string.IsNullOrEmpty(fileName))
+            {
+                filePath = Path.Combine(tempDir, fileName);
+            }
+            string htmlContent = string.Empty;
+            if (canDecode)
+            {
+                htmlContent = CommonHelper.Base64Decode(content);
+            }
+            else
+            {
+                htmlContent = content;
+            }
+
+            var settings = new PdfConversionSettings
+            {
+                Title = $"{_configuration["SystemName"]} Rapport",
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = _configuration["WkHtmlExePath"]
+            };
+            if (isLandscape)
+            {
+                settings.Orientation = PdfPageOrientation.Landscape;
+            }
+            PdfConvert.Convert(settings);
+
+            return filePath;
+        }
+
+
 
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderRentalEquipment>> Put(
@@ -287,6 +402,186 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        private async Task<string> GenerateReportExcel(IEnumerable<OrderRentalEquipmentReportResult> records)
+        {
+            string reportName = "Utleierapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + reportName;//
+            FileInfo file = new FileInfo(filePath);
+
+            var lang = _authServices.GetSystemLang();
+
+
+            var translations = await _translationRepository.GetAll();
+
+            var commonSetting = await _commonSettingRepository.GetSingle(x => x.Id > 0);
+            var reportLogoUrl = string.Empty;
+            if (commonSetting != null && !string.IsNullOrEmpty(commonSetting.Report_Logo))
+            {
+                reportLogoUrl = commonSetting.Report_Logo;
+            }
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+
+                if (!string.IsNullOrEmpty(reportLogoUrl))
+                {
+                    var imagePath = await CommonHelper.SaveImageFromUrl(reportLogoUrl);
+                    if (System.IO.File.Exists(imagePath))
+                    {
+                        var fileInfo = new FileInfo(imagePath);
+                        Image img = Image.FromFile(imagePath);
+
+                        decimal height = 100;
+                        decimal width = (img.Width / img.Height) * height;
+                        ExcelPicture pic = worksheet.Drawings.AddPicture("img", fileInfo);
+
+                        pic.AdjustPositionAndSize();
+                        pic.SetPosition(1, 1);
+                        pic.SetSize((int)width, (int)height);
+                        row = 5;
+                    }
+                }
+
+                row++;
+                var columnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.sno", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex = columnIndex + 1;
+
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.equipmentName", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.fabricate", lang, translations) + " / " + TranslationHelper.GetTextByTranslationKey("message.equipment.model", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.type", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.layout.order", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.customer", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.rentStart", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.rentEnd", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.days", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipmentRental.pricePerDay", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.equipment.priceOnTime", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.total", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                foreach (var item in records)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Serial_Number;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Machine;
+
+                    columnIndex = columnIndex + 1;
+                    var equipmentFabircateValues = new List<string>() { item.Equipment_Fabricate, item.Equipment_Model };
+                    var equipmentFabircateValuesString = string.Join(" / ", equipmentFabircateValues.Where(x => !string.IsNullOrEmpty(x)).Select(x => x.ToString()));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = equipmentFabircateValuesString;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Equipment_Type;
+
+                    columnIndex = columnIndex + 1;
+                    var orderValues = new List<string>() { item.Order_Number != null && item.Order_Number > 0 ? item.Order_Number.ToString() : string.Empty, item.Order_Name };
+                    var orderValuesString = string.Join(" - ", equipmentFabircateValues.Where(x => !string.IsNullOrEmpty(x)).Select(x => x.ToString()));
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = orderValuesString;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentStart != null ? item.RentStart.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentEnd != null ? item.RentEnd.Value.ToString("dd.MM.yyyy") : string.Empty;
+
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.RentalDays != null ? item.RentalDays : string.Empty;
+
+
+                    columnIndex = columnIndex + 1;
+                    {
+                        var value = Math.Round(item.PriceMonthly ?? 0, 2, MidpointRounding.AwayFromZero);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex = columnIndex + 1;
+                    {
+                        var value = Math.Round(item.PriceOneTime ?? 0, 2, MidpointRounding.AwayFromZero);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+
+                    columnIndex = columnIndex + 1;
+                    {
+                        var total = ((item.PriceMonthly ?? 0) * (item.RentalDays ?? 1)) + (item.PriceOneTime ?? 0);
+                        var value = Math.Round(total, 2, MidpointRounding.AwayFromZero);
+                        if (value != 0)
+                        {
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
+                            worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                        }
+                    }
+                }
+
+                /*row++;
+                var sumCell = worksheet.Cells[$"A{row}:{Constants.EXCEL_COLUMNS[columnIndex]}{row}"];
+                Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
+                sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+                sumCell.Style.Font.Bold = true;
+                
+                worksheet.Cells[$"B{row}"].Value = records.Sum(x => x.DrainQty);
+                worksheet.Cells[$"B{row}"].Style.Numberformat.Format = "# ###.00";
+
+                worksheet.Cells[$"D{row}"].Value = records.Sum(x => x.FillQty);
+                worksheet.Cells[$"D{row}"].Style.Numberformat.Format = "# ###.00";*/
+
+                for (int i = 1; i <= columnIndex + 1; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+
+                package.Save();
+            }
+            return filePath;
         }
     }
 }

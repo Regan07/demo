@@ -468,6 +468,41 @@ namespace Avalia.Urdal.API.Services
                 getOrderOverviews = getOrderOverviews.Where(x => x.Created_On != null && x.Created_On <= request.OrderItemCreatedTo);
             }
 
+            //total invoiced
+            var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
+            if (request.StartDate != null && request.EndDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate && x.Invoice_Date <= request.EndDate);
+            }
+            else if (request.StartDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate);
+            }
+            else if (request.EndDate != null)
+            {
+                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.EndDate);
+            }
+
+            if (request.OrderItemInvoicedFrom != null || request.OrderItemInvoicedTo != null)
+            {
+                if (request.OrderItemInvoicedFrom != null && request.OrderItemInvoicedTo != null)
+                {
+                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.OrderItemInvoicedFrom && x.Invoice_Date <= request.OrderItemInvoicedTo);
+                }
+                else if (request.OrderItemInvoicedFrom != null)
+                {
+                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.OrderItemInvoicedFrom);
+                }
+                else if (request.OrderItemInvoicedTo != null)
+                {
+                    invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.OrderItemInvoicedTo);
+                }
+
+                var inovicedDateFilterRecordIds = invoices.Select(x => x.Id).ToList();
+
+                getOrderOverviews = getOrderOverviews.Where(x => x.Invoice_Id != null && x.Invoice_Id > 0 && inovicedDateFilterRecordIds.Contains(x.Invoice_Id ?? 0));
+            }
+
             if (getOrderOverviews != null)
             {
                 foreach (var orderProduct in getOrderOverviews)
@@ -623,20 +658,6 @@ namespace Avalia.Urdal.API.Services
             actualCostFromSupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours + orderBalanceCost;
             reportItem.TotalCostOnlySupplierInvoiceAndHours = actualCostFromSupplierInvoiceAndHours;
 
-            //total invoiced
-            var invoices = allInvoices.Where(x => x.Order_Id == order.Id && x.Status == Constants.INVOICE_STATUS_COMPLETED);
-            if (request.StartDate != null && request.EndDate != null)
-            {
-                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate && x.Invoice_Date <= request.EndDate);
-            }
-            else if (request.StartDate != null)
-            {
-                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date >= request.StartDate);
-            }
-            else if (request.EndDate != null)
-            {
-                invoices = invoices.Where(x => x.Invoice_Date != null && x.Invoice_Date <= request.EndDate);
-            }
 
             foreach (var invoice in invoices)
             {

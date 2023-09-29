@@ -57,6 +57,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? EndDate { get; set; }
         public DateTime? OrderItemCreatedFrom { get; set; }
         public DateTime? OrderItemCreatedTo { get; set; }
+        public DateTime? OrderItemInvoicedFrom { get; set; }
+        public DateTime? OrderItemInvoicedTo { get; set; }
         public List<int> Status { get; set; }
         public int? Category_Id { get; set; }
         public int? Type_Id { get; set; }

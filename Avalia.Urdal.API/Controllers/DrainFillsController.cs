@@ -37,26 +37,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<DrainFill> _dBRepository;
-        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<DrainFillHistory> _drainFillHistoryRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
-        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
-        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
-        private readonly IDBRepository<Equipment> _equipmentRepository;
-        private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         public DrainFillsController(
             IDBRepository<User> userRepository,
             IDBRepository<DrainFill> dBRepository,
-            IDBRepository<Product> productRepository,
             IDBRepository<DrainFillHistory> drainFillHistoryRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
-            IDBRepository<OrderChecklist> orderChecklistRepository,
-            IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
-            IDBRepository<Equipment> equipmentRepository,
-            IDBRepository<Order> orderRepository,
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
@@ -65,14 +55,9 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _userRepository = userRepository;
             _userRepository = userRepository;
-            _productRepository = productRepository;
             _translationRepository = translationRepository;
             _commonSettingRepository = commonSettingRepository;
             _drainFillHistoryRepository = drainFillHistoryRepository;
-            _orderChecklistRepository = orderChecklistRepository;
-            _equipmentChecklistRepository = equipmentChecklistRepository;
-            _equipmentRepository = equipmentRepository;
-            _orderRepository = orderRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _mapper = mapper;
             _authServices = authServices;
