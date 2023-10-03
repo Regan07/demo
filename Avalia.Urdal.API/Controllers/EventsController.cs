@@ -19,6 +19,7 @@ using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -338,6 +339,7 @@ namespace Avalia.Urdal.API.Controllers
                                         [FromServices] IDBRepository<User> userRepository,
                                         [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
                                         [FromServices] IModuleFolderServices sharePointFolderServices,
+                                        [FromServices] IWebHostEnvironment hostingEnvironment,
                                         Event obj)
         {
             //set auto-incre number
@@ -362,7 +364,62 @@ namespace Avalia.Urdal.API.Controllers
 
             //add deviation cost to orderoverview
             await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
+            
+            // Construct mail content
+            var mailBodyFilePath = Path.Combine(hostingEnvironment.WebRootPath, "MailTemplates", "eventReportingMailTemplate.html");
+            var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
+            bodyContent = bodyContent.Replace("{{Number}}", newObj.AutoNumber != null ? newObj.AutoNumber.ToString() : string.Empty);
+            bodyContent = bodyContent.Replace("{{Title}}", newObj.Title);
+            bodyContent = bodyContent.Replace("{{Date}}", newObj.Date != null ? newObj.Date.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
+            bodyContent = bodyContent.Replace("{{Deadline}}", newObj.Date != null ? newObj.Deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
 
+            // Location
+            var locationName = string.Empty;
+            if (newObj.LocationId != null)
+            {
+                var eventLocation = await _eventLocationRepository.GetSingle(x => x.Id == newObj.LocationId);
+                if (eventLocation != null) locationName = eventLocation.Name;
+            }
+            bodyContent = bodyContent.Replace("{{LocationName}}", locationName);
+
+            // Type
+            var typeName = string.Empty;
+            if (newObj.Type != null)
+            {
+                var eventType = await _eventTypeRepository.GetSingle(x => x.Id == newObj.Type);
+                if (eventType != null) typeName = eventType.Name;
+            }
+            bodyContent = bodyContent.Replace("{{TypeName}}", typeName);
+
+            // Severity
+            var severityName = string.Empty;
+            if (newObj.Severity != null)
+            {
+                switch (newObj.Severity)
+                {
+                    case 1:
+                        severityName = "Low";
+                        break;
+                    case 2:
+                        severityName = "Medium";
+                        break;
+                    case 3:
+                        severityName = "High";
+                        break;
+                }
+            }
+            bodyContent = bodyContent.Replace("{{SeverityName}}", severityName);
+
+            // ReportedBy
+            var reportedByName = string.Empty;
+            if (newObj.ReportedById != null)
+            {
+                var reportedByObj = await userRepository.GetById(newObj.ReportedById ?? 0);
+                if (reportedByObj != null) reportedByName = reportedByObj.Name;
+            }
+            bodyContent = bodyContent.Replace("{{ReportedByName}}", reportedByName);
+
+            var subject = $"New Event Registered: {newObj.AutoNumber} - {newObj.Title}";
             var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
             if (notificationObj != null)
             {
@@ -371,10 +428,10 @@ namespace Avalia.Urdal.API.Controllers
                     var userObj = await userRepository.GetById(newObj.Responsible ?? 0);
                     if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                     {
-                        var subject = "New Event Registered";
-                        var body = $"Hi {userObj.Name}, you have been assigned for event";
+                        /*var subject = "New Event Registered";
+                        var body = $"Hi {userObj.Name}, you have been assigned for event";*/
 
-                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, bodyContent, null);
                     }
                 }
 
@@ -386,10 +443,10 @@ namespace Avalia.Urdal.API.Controllers
                         var users = await userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
                         if (users != null && users.Count() > 0)
                         {
-                            var subject = "New Event Registered";
-                            var body = $"New Event is created";
+                            /*var subject = "New Event Registered";
+                            var body = $"New Event is created";*/
 
-                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
+                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null);
                         }
                     }
                 }
