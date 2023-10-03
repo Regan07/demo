@@ -94,6 +94,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ISharePointFolderServices, SharePointFolderServices>();
             services.AddScoped<IModuleFolderServices, ModuleFolderServices>();
             services.AddScoped<IAzureFolderServices, AzureFolderServices>();
+            services.AddScoped<IAzureBlobServices, AzureBlobServices>();
 
             //NotificationsQueueEmail & HostedService services
             //services.AddSingleton<IReminderProcedureRepository, ReminderProcedureRepository>();

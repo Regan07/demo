@@ -1298,6 +1298,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsGenerateProjectNumber { get; set; }
         public virtual int? ProjectNumberStartsAt { get; set; }
         public virtual bool? Equipment_As_TrackingDevice { get; set; }
+        public virtual int? Offer_Report_Pdf_Template_File_Id { get; set; }
     }
 
     /// <summary>
@@ -2017,6 +2018,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HtmlContent { get; set; }
         public virtual string TemplateRef { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual bool? Can_Download_As_Order_Detail_Report { get; set; }
     }
 
     /// <summary>
@@ -3527,10 +3529,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string TrackingDevice_Sos_Number_1 { get; set; }
         public virtual string TrackingDevice_Sos_Number_2 { get; set; }
         public virtual string TrackingDevice_Sos_Number_3 { get; set; }
-        public virtual decimal TrackingDevice_Latitude { get; set; }
-        public virtual decimal TrackingDevice_Longitude { get; set; }
-        public virtual int TrackingDevice_Sos { get; set; }
-        public virtual int TrackingDevice_TalkingClock { get; set; }
+        public virtual decimal? TrackingDevice_Latitude { get; set; }
+        public virtual decimal? TrackingDevice_Longitude { get; set; }
+        public virtual int? TrackingDevice_Sos { get; set; }
+        public virtual int? TrackingDevice_TalkingClock { get; set; }
     }
 
     /// <summary>

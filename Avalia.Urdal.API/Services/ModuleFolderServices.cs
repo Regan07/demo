@@ -565,14 +565,38 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.CUSTOMER: //Customer
                     {
-                        var obj = await _customerRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Customer].*
+                                        from [Customer]
+                                        where [Customer].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.EQUIPMENT: //Equipment
                     {
-                        var obj = await _equipmentRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Equipment].*
+                                        from [Equipment]
+                                        where [Equipment].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.OFFER://Offer
@@ -599,38 +623,110 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.PROJECT://Project
                     {
-                        var obj = await _projectsRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Project].*
+                                        from [Project]
+                                        where [Project].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.EMPLOYEE: //Employee
                     {
-                        var obj = await _usersRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [User].*
+                                        from [User]
+                                        where [User].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.BUILDING: //Building
                     {
-                        var obj = await _buildingsRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Building].*
+                                        from [Building]
+                                        where [Building].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.EVENT: //Event
                     {
-                        var obj = await _eventsRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Event].*
+                                        from [Event]
+                                        where [Event].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.CHEMICALLIST: //ChemicalList
                     {
-                        var obj = await _chemicalListRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [ChemicalList].*
+                                        from [ChemicalList]
+                                        where [ChemicalList].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.EXPERTISE: //Expertise
                     {
-                        var obj = await _expertiseRepo.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Expertise].*
+                                        from [Expertise]
+                                        where [Expertise].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.HSE: // HSE
@@ -721,8 +817,20 @@ namespace Avalia.Urdal.API.Services
                     break;
                 case (int)ModuleIdConstants.PRODUCT: //Product
                     {
-                        var obj = await _productsRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Product].*
+                                        from [Product]
+                                        where [Product].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+                        
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
                 case (int)ModuleIdConstants.WARHOUSE_SUPPLIER_ORDER: //SupplierOrder
@@ -793,19 +901,43 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case 15: //Internal Equipment
+                case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
                     {
-                        var obj = await _internalEquipmentRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [InternalEquipment].*
+                                        from [InternalEquipment]
+                                        where [InternalEquipment].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
-                case (int)ModuleIdConstants.Invoice: //Internal Equipment
+                case (int)ModuleIdConstants.Invoice:
                     {
-                        var obj = await _invoiceRepository.GetById(recordId);
-                        if (obj != null) moduleFieldValues = CommonHelper.ToDictionary<object>(obj);
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Invoice].*
+                                        from [Invoice]
+                                        where [Invoice].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
                     }
                     break;
-                case (int)ModuleIdConstants.APPOINTMENT: //Appointments
+                case (int)ModuleIdConstants.APPOINTMENT:
                     {
                         var obj = await _appointmentRepository.GetById(recordId);
                         if (obj != null)
@@ -1436,16 +1568,22 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ReplacePlaceholdersByCustomScript(string customScriptRef, int module, int recordId, string content)
         {
-            string query = string.Empty;
-            DynamicParameters parameters = new DynamicParameters();
-
-            switch (customScriptRef)
+            var fieldValues = new Dictionary<string, object>();
+            if (module > 0 && recordId > 0)
             {
-                case Constants.LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE:
+                switch (module)
+                {
+                    case (int)ModuleIdConstants.ORDER:
+                        {
+                            DynamicParameters parameters = new DynamicParameters();
+                            var query = @"Select 
+                                [Order].*
+                                from [Order]
+                                where [Order].Id = @recordId";
 
-                    if (module == (int)ModuleIdConstants.ORDER && recordId > 0)
-                    {
-                        query = @"Select 
+                            if (!string.IsNullOrEmpty(customScriptRef) && customScriptRef == Constants.LAKK_SPESIALISTEN_AS_FIRST_PAGE_TEMPLATE)
+                            {
+                                query = @"Select 
                                 [Order].Id,
                                 [Order].Name As Name,
                                 [Order].StartDate As StartDate,
@@ -1466,50 +1604,48 @@ namespace Avalia.Urdal.API.Services
                                 LEFT JOIN Customer ON [Order].CustomerId = Customer.Id
                                 LEFT JOIN Contact ON [Order].Contact_Id = Contact.Id
                                 where [Order].Id = @recordId";
-                        
-                        parameters.Add("@recordId", recordId);
-                    }
-                    break;
+                            }
+
+                            parameters.Add("@recordId", recordId);
+                            var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                            fieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
+                        break;
+                    default:
+                        {
+                            fieldValues = await GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
+                        }
+                        break;
+                }
+
             }
 
-            if (!string.IsNullOrEmpty(query))
+            string pattern = @"\{\{(\w+)\}\}";
+            MatchCollection matches = Regex.Matches(content, pattern);
+            foreach (Match match in matches)
             {
+                // The captured word will be in match.Groups[1].Value
+                string placeholder = match.Groups[1].Value;
+                string placeholderValue = string.Empty;
 
-                var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
-
-
-                if (recordObj != null)
+                if (!string.IsNullOrEmpty(placeholder))
                 {
-                    var fieldValues = CommonHelper.ToDictionary<object>(recordObj);
-                    
-                    string pattern = @"\{\{(\w+)\}\}";
-                    MatchCollection matches = Regex.Matches(content, pattern);
+                    var placeholderValueObj = fieldValues.ContainsKey(placeholder) && fieldValues[placeholder] != null ? fieldValues[placeholder] : null;
 
-                    foreach (Match match in matches)
+                    if (placeholderValueObj != null)
                     {
-                        // The captured word will be in match.Groups[1].Value
-                        string placeholder = match.Groups[1].Value;
-                        string placeholderValue = string.Empty;
-
-                        if (!string.IsNullOrEmpty(placeholder))
+                        if (placeholderValueObj.GetType() == typeof(DateTime))
                         {
-                            var placeholderValueObj = fieldValues.ContainsKey(placeholder) && fieldValues[placeholder] != null ? fieldValues[placeholder] : null;
-
-                            if (placeholderValueObj != null)
-                            {
-                                if (placeholderValueObj.GetType() == typeof(DateTime))
-                                {
-                                    placeholderValue = ((DateTime)placeholderValueObj).ToString("dd.MM.yyyy");
-                                } else
-                                {
-                                    placeholderValue = placeholderValueObj.ToString();
-                                }
-                            }
+                            placeholderValue = ((DateTime)placeholderValueObj).ToString("dd.MM.yyyy");
                         }
-
-                        content = content.Replace("{{" + placeholder + "}}", placeholderValue);
+                        else
+                        {
+                            placeholderValue = placeholderValueObj.ToString();
+                        }
                     }
                 }
+
+                content = content.Replace("{{" + placeholder + "}}", placeholderValue);
             }
             return content;
         }

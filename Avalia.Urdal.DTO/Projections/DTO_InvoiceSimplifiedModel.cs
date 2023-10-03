@@ -11,6 +11,8 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int Order_Id { get; set; }
         public virtual int? Number { get; set; }
         public virtual int Type { get; set; }
+        public virtual DateTime? Invoice_Date { get; set; }
+
     }
 
     public class DTO_InvoiceSimplifiedModelWithOnlyGrandTotal : DTO_IdEntity
@@ -22,8 +24,6 @@ namespace Avalia.Urdal.DTO.Projections
     {
         public virtual decimal? Total_Sum { get; set; }
         public virtual decimal? Grand_Total { get; set; }
-        public virtual DateTime? Invoice_Date { get; set; }
-
         public virtual string Status { get; set; }
     }
 }

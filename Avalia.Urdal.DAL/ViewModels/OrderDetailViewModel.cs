@@ -54,5 +54,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectAddress_City { get; set; }
         public string ProjectAddress_Country { get; set; }
         public string ProjectAddress_PostCode { get; set; }
+
+        public bool? OrderDetailReportExists { get; set; }
+
     }
 }
