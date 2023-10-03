@@ -419,6 +419,11 @@ namespace Avalia.Urdal.API.Controllers
             }
             bodyContent = bodyContent.Replace("{{ReportedByName}}", reportedByName);
 
+            // Replace redirect link
+            string webUrl = _configuration["WebUrl"];
+            string eventReportEditUrl = $"{webUrl}event_report/actions/{newObj.Id}";
+            bodyContent = bodyContent.Replace("{{redirect_link}}", eventReportEditUrl);
+
             var subject = $"New Event Registered: {newObj.AutoNumber} - {newObj.Title}";
             var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
             if (notificationObj != null)
