@@ -13,6 +13,7 @@ namespace Avalia.Urdal.API.Models
         public string UserInitial { get; set; }
         public string DrainProductNumber { get; set; }
         public string FillProductNumber { get; set; }
+        public string ExpertiseCertNumber { get; set; }
     }
 
     public class DrainFillReportResult

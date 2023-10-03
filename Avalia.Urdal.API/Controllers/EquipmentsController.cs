@@ -1038,6 +1038,70 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<EquipmentViewWithBuilding>> UpdateSpecific(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<User> userRepository,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                if (parameters.ContainsKey(nameof(Equipment.Pnr).ToLower()))
+                {
+                    var pnrValue = CommonHelper.ParseStringToInt(parameters[nameof(Equipment.Pnr).ToLower()].ToString());
+                    if(pnrValue != 0)
+                    {
+                        var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == pnrValue);
+                        if (samePnrEquipment != null)
+                        {
+                            // don't change this message, web has conditions with message content
+                            throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                        }
+                    }
+                }
+
+                var newObj = await _dBRepository.Update(obj, parameters);
+                //check for customer building existense
+                if (newObj.Building_Id != null && newObj.Customer_Id != null)
+                {
+                    var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
+                                    && x.Building_Id == newObj.Building_Id);
+                    if (customerBuilding == null)
+                    {
+                        customerBuilding = new CustomerBuilding();
+                        customerBuilding.Building_Id = (int)newObj.Building_Id;
+                        customerBuilding.Customer_Id = (int)newObj.Customer_Id;
+                        await customerBuildingRepository.Add(customerBuilding);
+                    }
+                }
+
+                newObj.UpdatedBy = _authServices.GetUserId();
+                //sync to sharepoint
+                newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
+                newObj = await _dBRepository.Update(newObj);
+
+                //add history
+                await addHistory(newObj);
+
+                EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
+                model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
+
+                if (model.UpdatedBy != null && model.UpdatedBy > 0)
+                {
+                    model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
+                }
+
+                return model;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPut("updatefollowup/{id}")]
         public async Task<ActionResult<bool>> UpdateFollowUp(int id, Equipment equipment)
         {

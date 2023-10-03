@@ -10,6 +10,8 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -28,6 +30,7 @@ using System.Net.Http.Headers;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Controllers
@@ -67,8 +70,83 @@ namespace Avalia.Urdal.API.Controllers
 
             )//
        {
+            try
+            {
+                string htmlContent = "<p>&nbsp;</p><p><strong>Order:</strong></p><p>edited by rosy</p><p><strong>Standard order text</strong></p><p>&nbsp;</p><figure class=\"image\"><img src=\"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxITEhESEhMVFhUWFhYVFRYXGBcXFRIVGBYXFxgYFhUYHSggGBolHRcWITEhJikrLi4vFx8zODMsNygtLisBCgoKDg0OGxAQGy0/9k=\"></figure>";
+                var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
 
-            var test = smtp2GoServices.GetEmailStatuses("1qiWST-wSHRQt-1w");
+                // Match base64 images in the HTML content
+                var matches = base64Regex.Matches(htmlContent);
+
+                // Iterate through matched images
+                foreach (Match match in matches)
+                {
+                    var imageType = match.Groups["type"].Value;
+                    var base64Data = match.Groups["data"].Value;
+
+                    // Convert base64 data to binary
+                    var binaryData = Convert.FromBase64String(base64Data);
+
+                    // Generate a unique file name for the image
+                    //var fileName = $"{Guid.NewGuid()}.{imageType}";
+
+                    //// Upload the image to Azure Blob Storage
+                    //UploadImageToBlobStorage(binaryData, fileName);
+
+                    //// Replace the base64 image in the HTML with the URL of the uploaded image
+                    //var imageUrl = GetImageUrl(fileName);
+                    //htmlContent = htmlContent.Replace(match.Value, imageUrl);
+                }
+
+
+                // Your Azure Storage connection string
+                string connectionString = "DefaultEndpointsProtocol=https;AccountName=blobprocessdrive;AccountKey=KVx60Cs2yuAC7eyCZugHoMv19QxV1/zH/N8+gZcCuGdaNabdSLhUSHZxJqOgc4jJy7o8IQUH+cr/+ASty/IUlg==;EndpointSuffix=core.windows.net";
+                string containerName = "digitool-dev";
+
+                // Create a BlobServiceClient
+                BlobServiceClient blobServiceClient = new BlobServiceClient(connectionString);
+
+                // Get a BlobContainerClient for your container
+                BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient("");
+
+                //BlobUploadOptions options = new BlobUploadOptions
+                //{
+                //    HttpHeaders = new BlobHttpHeaders
+                //    {
+                //        ContentType = "image/jpeg" // Set the appropriate content type for your image
+                //    }
+                //};
+                // Upload the image
+                using FileStream fs = System.IO.File.OpenRead("C:\\Users\\Ruban\\Desktop\\processed.jpeg");
+                BlobClient blobClient = new BlobClient(connectionString, containerName, "processed.jpeg");
+                // Specify the content type as a blob HTTP header
+                //blobClient.SetHttpHeaders(new BlobHttpHeaders
+                //{
+                //    ContentType = "image/jpeg" // Set the appropriate content type for your image
+                //});
+
+                // Specify the content type and content disposition
+                BlobUploadOptions options = new BlobUploadOptions
+                {
+                    
+                    HttpHeaders = new BlobHttpHeaders
+                    {
+                        ContentType = "image/jpeg", // Set the appropriate content type for your image
+                        ContentDisposition = "inline" // Set to "inline" for browser display
+                    }
+                };
+
+                await blobClient.UploadAsync(fs, options: options);
+
+                Uri blobUri = blobClient.Uri;
+                string imageUrl = blobUri.ToString();
+            }
+            catch(Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+
+           // var test = smtp2GoServices.GetEmailStatuses("1qiWST-wSHRQt-1w");
 
            // string ehfFile = @"C:\Users\Ruban\Desktop\Invoice_926918281_30172.xml";
             //string digicareToken = "eyJhbGciOiJSUzI1NiIsImtpZCI6IkEyRTE0OTBGOTg4QTMwM0VBNzRBNDFDOTZFNzQ1MEFGODMyNTc4QTBSUzI1NiIsInR5cCI6ImF0K2p3dCIsIng1dCI6Im91RkpENWlLTUQ2blNrSEpiblJRcjRNbGVLQSJ9.eyJuYmYiOjE2OTUwMzQwMjgsImV4cCI6MTY5NTA0NDAyOCwiaXNzIjoiaHR0cHM6Ly9pZC5kaWdpY2FyZS5ubyIsImNsaWVudF9pZCI6ImN1c3RvbS1jbGllbnQtMzVjYWRmMzYtNTcwMC00MGNmLTkwOTctZDQ0MDBlNmMzYmY0Iiwic3ViIjoiNjBhZDljMDQtM2ZjYS00M2NiLWE1ZGMtZDcyODNkZjVlNzg1IiwiZGlnaWNhcmVyZXNvdXJjZSI6IntcIkRhdGFcIjpbe1wiTmFtZVwiOlwiRGlnaUNhcmUuQWNjZXNzUG9pbnRcIixcIlRpdGxlXCI6XCJBY2Nlc3MgUG9pbnQgcmVzb3VyY2VcIixcIlJvbGVzXCI6W1wiU2VydmljZVVzZXJcIl19XX0iLCJqdGkiOiI2MTcyQjI3Q0UzNzI4QzIzNDU3N0VDOEE0NDlCOUQ5QiIsImlhdCI6MTY5NTAzNDAyOCwic2NvcGUiOlsiZGlnaWNhcmVkZWZhdWx0Il19.pzf_FHEpno6e9MGIRH9u4IXizU-CPrTffgfYc4O_tjhbdp4gOTAtA00N3IdQNENQGs9-xz1kcjfu1jyvnryq1FN1SZOy_FMwp5cCkODKW2oxQ3OnvCRYuYdlp_27FE-AbPVxMaqAXOpC4apOoSCYKhlY6m39V2sV-Ss4PoMfmxTAiUeXfmv1urBZbBFK4W-nv7IvrL2m4h8NY8CfRKCVBZwLaEdOdiMWeVkivU6on8I6F26AIMUiw9fmAbc7pIxyL1ac4XRvu7DK5nr51A-rbpbXT_mNdqjU99YD8T3kt_fqTQDLqZa3aE9ciaJlpDFEPMllr5UNOJppvUwp1pd9Kw";
@@ -738,12 +816,17 @@ namespace Avalia.Urdal.API.Controllers
                     if (listOfDomains != null && listOfDomains.Count > 0)
                     {
                         var tenants = await adminDBRepository.GetMultiple(x => listOfDomains.Contains(x.CustomerSubDomain, StringComparer.OrdinalIgnoreCase) && x.IsActive != null && (bool)x.IsActive);
-                        foreach (var tenantObj in tenants)
+                        if(tenants != null && tenants.Count() > 0)
                         {
-                            availableTenants.Add(tenantObj.Domain, tenantObj.Name);
+                            tenants = tenants.OrderBy(x => x.Name).ToList();
+                            foreach (var tenantObj in tenants)
+                            {
+                                availableTenants.Add(tenantObj.Domain, tenantObj.Name);
+                            }
                         }
                     }
                 }
+
 
                 bool isExternalEmployee = user.IsExternalEmployee ?? false;
 

@@ -112,6 +112,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Refrigerant> refrigerantsRepository,
             [FromServices] IDBRepository<Building> buildingsRepository,
             [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<Expertise> expertisesRepository,
+            [FromServices] IDBRepository<ExpertiseType> expertiseTypesRepository,
             int equipment_id)
         {
             DrainFillReportResult result = new DrainFillReportResult();
@@ -155,6 +157,14 @@ namespace Avalia.Urdal.API.Controllers
             result.DrainFills = new List<DrainFillViewModel>();
             var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
+            List<DTO_ExpertiseSimplifiedModelWithCertNumber> expertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
+            var expertiseTypesForProtocol = await expertiseTypesRepository.GetSingle(x => x.IsDefaultInProtocol != null && (bool)x.IsDefaultInProtocol);
+            if(expertiseTypesForProtocol != null)
+            {
+                var expertisesEnum = await expertisesRepository.GetMultipleWithProjection<DTO_ExpertiseSimplifiedModelWithCertNumber>(x => x.ExpertiseType != null && x.ExpertiseType == expertiseTypesForProtocol.Id);
+                expertises = expertisesEnum.ToList();
+            }
+
             var checklists = await equipmentChecklistsRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             var checklistIds = checklists.Select(x => x.Id).ToList();
             if (checklistIds != null)
@@ -169,6 +179,12 @@ namespace Avalia.Urdal.API.Controllers
                         if (userObj != null)
                         {
                             viewModel.UserInitial = userObj.Initial;
+
+                            var expertiseObj = expertises.FirstOrDefault(x => x.UserId == userObj.Id);
+                            if(expertiseObj != null)
+                            {
+                                viewModel.ExpertiseCertNumber = expertiseObj.CertificateNumber;
+                            }
                         }
                         result.DrainFills.Add(viewModel);
                     }
