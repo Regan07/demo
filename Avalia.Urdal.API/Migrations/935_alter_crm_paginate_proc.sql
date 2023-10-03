@@ -1,0 +1,104 @@
+﻿ALTER  PROCEDURE [dbo].[P_PaginateCustomers]  
+    -- Add the parameters for the stored procedure here  
+    @offset int,  
+    @limit int,  
+    @search varchar(255),  
+    @sortcolumn NVARCHAR(MAX),  
+    @sortOrder NVARCHAR(MAX),  
+    @contacttype int,  
+    @status int,
+    @customerpriority int,
+	@responsibleIds varchar(MAX),
+	@nextVisitFrom datetime,
+	@nextVisitTill datetime
+AS  
+BEGIN  
+    -- SET NOCOUNT ON added to prevent extra result sets from  
+    -- interfering with SELECT statements.  
+    DECLARE @SqlQuery NVARCHAR(MAX)
+    DECLARE @CountQuery NVARCHAR(MAX)
+    DECLARE @CommonSearchQuery NVARCHAR(MAX)
+	DECLARE @NextVisitFilterQuery NVARCHAR(MAX)
+
+    -- COMMON SEARCH QUERY
+    SET @CommonSearchQuery = '
+    WHERE ((@contacttype = -1) OR (@contacttype = 1 AND (Customer.IsCustomer = 1 OR Customer.IsPrivateCustomer = 1)) OR (@contacttype = 2 AND Customer.IsSupplier = 1))
+            AND ((@status = -1) OR (@status = 1 AND Customer.IsActive = 1) OR (@status = 0 AND Customer.IsActive = 0))
+			AND (@responsibleIds = '''' OR (Customer.ResponsibleId IN (SELECT value FROM OPENJSON(@responsibleIds)))) -- responsible filter
+            AND ((@customerpriority = 0) OR (@customerpriority = Customer.Priority))
+            AND (Customer.Name LIKE ''%'' + @search + ''%''
+           OR Customer.Email LIKE ''%'' + @search + ''%''
+           OR Customer.Custom_Number LIKE ''%'' + @search + ''%''
+           OR Customer.Phone LIKE ''%'' + @search + ''%''
+           OR Customer.Website LIKE ''%'' + @search + ''%''
+           OR Customer.OrganizationNumber LIKE ''%'' + @search + ''%''
+           OR Customer.Industry LIKE ''%'' + @search + ''%''
+           OR U.Name LIKE ''%'' + @search + ''%'')
+    '
+	-- NEXT VISIT FILTER
+	 SET @NextVisitFilterQuery = ' 
+					WHERE (NextVisitDate >= @nextVisitFrom OR @nextVisitFrom IS NULL)
+							AND (NextVisitDate <= @nextVisitTill OR @nextVisitTill IS NULL)';
+
+    -- QUERY TO RETURN RECORDS
+    SET @SqlQuery = '
+    SELECT *,
+		(SELECT ISNULL(SUM(Total_Sum), 0) FROM  [Invoice] 
+                        WHERE 
+							[Invoice].Customer_Id = CustomersWithRowNumbers_2.Id
+		                    AND YEAR([Invoice].CreatedOn) = Year(GETDATE())) As TotalSaleThisYear,
+		(SELECT ISNULL(SUM(Total_Sum), 0) FROM  [Invoice] 
+                        WHERE 
+							[Invoice].Customer_Id = CustomersWithRowNumbers_2.Id
+		                    AND YEAR([Invoice].CreatedOn) = (Year(GETDATE()) - 1)) As TotalSaleLastYear
+        FROM  (SELECT *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM (
+        SELECT  Customer.*,
+        U.Name as ResponsibleName,
+		lna.Id as NextAppointmentId,
+		lna.Name as NextAppointmentName,
+		lna.StartDate as NextAppointmentStartDate,
+		DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.StartDate is null, NULL, lad.StartDate)) as NextVisitDate,
+		CASE
+		WHEN lna.StartDate = CAST(GETDATE() AS Date) THEN 1
+			ELSE 0
+		END AS IsAppointmentToday,
+		CASE
+				WHEN lna.StartDate = CAST(GETDATE() AS Date) THEN ''yellow''
+				WHEN lna.StartDate < CAST(GETDATE() AS Date) THEN ''red''
+				ELSE ''''
+				END AS AppointmentColor,
+		lna.StartAt as NextAppointmentStartAt,
+		lna.EndAt as NextAppointmentEndAt
+        FROM [dbo].[Customer] AS Customer
+		OUTER APPLY
+			(
+				SELECT TOP 1 Appointment.Id, Appointment.Name, Appointment.StartDate, Appointment.StartAt, Appointment.EndAt
+				FROM Appointment
+				WHERE Appointment.CustomerId = [Customer].Id 
+				AND Appointment.StartDate IS NOT NULL
+				AND Appointment.Status IN (SELECT CalendarMeetingState.Id FROM CalendarMeetingState WHERE CalendarMeetingState.Id = Appointment.Status AND (CalendarMeetingState.IsClosed is null Or CalendarMeetingState.IsClosed != 1))
+				-- AND Appointment.StartDate >= CAST(GETDATE() As Date)
+				ORDER BY Appointment.StartDate ASC
+			) lna -- CUSTOMER NEXT APPOINTMENT
+		OUTER APPLY
+        (
+			SELECT  TOP 1 ladForNextVisit.Id, ladForNextVisit.Name, ladForNextVisit.StartDate, ladForNextVisit.StartAt, ladForNextVisit.EndAt, Status
+			FROM Appointment as ladForNextVisit
+			LEFT JOIN CalendarMeetingState AS AppointmentStatus ON AppointmentStatus.Id = ladForNextVisit.Status
+			WHERE ladForNextVisit.CustomerId = Customer.Id AND ladForNextVisit.StartDate <= CAST(GETDATE() As Date) AND AppointmentStatus.WillCalculateNextVisit = 1
+			ORDER BY ladForNextVisit.StartDate DESC
+        ) lad
+        LEFT JOIN [dbo].[User] AS U ON Customer.ResponsibleId = U.Id
+        ' + @CommonSearchQuery + '
+           -- Add additional fields as needed
+    ) AS CustomersWithRowNumbers
+	'+ @NextVisitFilterQuery +') AS CustomersWithRowNumbers_2
+    WHERE RowNum BETWEEN (@offset + 1) AND (@limit + @offset)
+    '
+
+    EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @contactType INT, @status INT, @responsibleIds varchar(MAX), @customerpriority INT, @nextVisitFrom datetime, @nextVisitTill datetime',
+                                    @offset, @limit, @search, @SortColumn, @sortOrder, @contacttype, @status, @responsibleIds, @customerpriority, @nextVisitFrom, @nextVisitTill
+
+
+    EXEC sp_recompile P_PaginateCustomers
+END

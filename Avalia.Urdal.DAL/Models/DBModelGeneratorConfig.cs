@@ -1298,6 +1298,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsGenerateProjectNumber { get; set; }
         public virtual int? ProjectNumberStartsAt { get; set; }
         public virtual bool? Equipment_As_TrackingDevice { get; set; }
+        public virtual int? Offer_Report_Pdf_Template_File_Id { get; set; }
     }
 
     /// <summary>
