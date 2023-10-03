@@ -28,9 +28,12 @@ namespace Avalia.Urdal.API.Controllers
     public class NotesController : Controller
     {
         private readonly IDBRepository<Note> _commonManipulations;
-        public NotesController(IDBRepository<Note> commonManipulations)
+        private readonly IAzureBlobServices _azureBlobServices;
+        public NotesController(IDBRepository<Note> commonManipulations,
+            IAzureBlobServices azureBlobServices)
         {
             _commonManipulations = commonManipulations;
+            _azureBlobServices = azureBlobServices;
         }
 
         [HttpGet]
@@ -162,6 +165,9 @@ namespace Avalia.Urdal.API.Controllers
                 obj.UpdatedOn = DateTime.Now;
                 obj.UpdatedBy = _authServices.GetUserId();
             }
+
+            obj.Content = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Content);
+            
             var newObj = await _commonManipulations.Add(obj);
             return newObj;
         }
@@ -176,8 +182,11 @@ namespace Avalia.Urdal.API.Controllers
                 var newObj = await _commonManipulations.Update(obj, parameters);
 
                 var updateDataModel = CommonHelper.Clone(newObj);
+
+                updateDataModel.Content = await _azureBlobServices.ReplaceBase64ImagesByBlobUrl(obj.Content);
                 updateDataModel.UpdatedOn = DateTime.Now;
                 updateDataModel.UpdatedBy = _authServices.GetUserId();
+
                 await _commonManipulations.Update(updateDataModel);
                 
                 return updateDataModel;

@@ -30,6 +30,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int? Order_Number { get; set; }
         public string Customer_Name { get; set; }
         public decimal? RentalDays { get; set; }
+        public decimal? Total { get; set; }
 
     }
 }

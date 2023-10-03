@@ -445,6 +445,8 @@ namespace Avalia.Urdal.API.Services
 
             var allHolidays = await _holidaysRepository.GetAll();
 
+            rentalEquipments = rentalEquipments.Where(x => x.RentStart != null);
+
             foreach (var rentalEquipment in rentalEquipments)
             {
                 if (rentalEquipment.RentEnd == null) rentalEquipment.RentEnd = DateTime.Now;
@@ -457,7 +459,7 @@ namespace Avalia.Urdal.API.Services
                     // check for pause and resume information subtract the days
                     var pausedDays = 0;
                     var rentalPauseResumeData = allRentalPauseAndResumes.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id);
-                    if (rentalPauseResumeData != null && rentalPauseResumeData.Count() > 0)
+                    if (rentalPauseResumeData != null && rentalPauseResumeData.Any())
                     {
                         var pauseForRental = rentalPauseResumeData.Where(x => x.OrderRentalEquipmentId == rentalEquipment.Id && x.PausedOn != null).OrderBy(x => x.PausedOn).ToList();
 
@@ -467,12 +469,12 @@ namespace Avalia.Urdal.API.Services
                             var resumedAt = pauseData.ResumedOn != null ? (DateTime)pauseData.ResumedOn : DateTime.Now.Date;
                             pausedDays += ((resumedAt - pausedAt).Days + 1);
                         }
-                        totalDays = (totalDays - pausedDays);
+                        totalDays = totalDays - pausedDays;
                     }
 
                     var allDatesBetweenStartAndEnd = CommonHelper.GetAllBetweenDates(rentalEquipment.RentStart.Value.Date, rentalEquipment.RentEnd.Value.Date);
                     //skip holidays in the rental period
-                    if (rentalEquipment.SkipHolidays != null && (bool)rentalEquipment.SkipHolidays)
+                    if (rentalEquipment.SkipHolidays == true)
                     {
                         int holidaysCount = 0;
                         foreach (var item in allDatesBetweenStartAndEnd)
@@ -486,7 +488,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     //skip weekends in the rental period
-                    if (rentalEquipment.SkipWeekends != null && (bool)rentalEquipment.SkipWeekends)
+                    if (rentalEquipment.SkipWeekends == true)
                     {
                         var weekendsCount = allDatesBetweenStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday).Count();
                         totalDays = totalDays - weekendsCount;
@@ -500,6 +502,8 @@ namespace Avalia.Urdal.API.Services
                 }
 
                 rentalEquipment.RentalDays = rentalEquipment.RentalDays == null || rentalEquipment.RentalDays == 0 ? 1 : rentalEquipment.RentalDays;
+
+                rentalEquipment.Total = ((rentalEquipment.PriceMonthly ?? 0) * (rentalEquipment.RentalDays ?? 1)) + (rentalEquipment.PriceOneTime ?? 0);
             }
 
             return rentalEquipments;

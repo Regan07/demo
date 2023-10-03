@@ -553,8 +553,7 @@ namespace Avalia.Urdal.API.Controllers
 
                     columnIndex += 1;
                     {
-                        var total = ((item.PriceMonthly ?? 0) * (item.RentalDays ?? 1)) + (item.PriceOneTime ?? 0);
-                        var value = Math.Round(total, 2, MidpointRounding.AwayFromZero);
+                        var value = Math.Round(item.Total ?? 0, 2, MidpointRounding.AwayFromZero);
                         if (value != 0)
                         {
                             worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = value;
@@ -576,7 +575,7 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"K{row}"].Value = records.Sum(x => x.PriceOneTime ?? 0);
                 worksheet.Cells[$"K{row}"].Style.Numberformat.Format = "# ###.00";
 
-                worksheet.Cells[$"L{row}"].Value = records.Sum(x => ((x.PriceMonthly ?? 0) * (x.RentalDays ?? 1)) + (x.PriceOneTime ?? 0));
+                worksheet.Cells[$"L{row}"].Value = records.Sum(x => x.Total ?? 0);
                 worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
