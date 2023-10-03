@@ -446,7 +446,7 @@ namespace Avalia.Urdal.API.Controllers
             int id)
         {
             var firstPageTemplate = await firstPageTemplateRepo.GetSingle(x => x.Can_Download_As_Order_Detail_Report == true);
-            if (!string.IsNullOrEmpty(firstPageTemplate.TemplateRef))
+            if (!string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
             {
                 string tempDir = CommonHelper.GetTempFolderPath();
                 string reportFileName = "Order_detail_report_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
