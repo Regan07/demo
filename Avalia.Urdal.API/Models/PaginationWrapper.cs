@@ -162,6 +162,21 @@ namespace Avalia.Urdal.API.Models
         public DateTime? NextVisitTill { get; set; }
     }
 
+    public class EventPaginationRequest : PaginationRequest
+    {
+        public List<int> LocationIds { get; set; }
+        public List<int> CategoryIds { get; set; }
+        public List<int> Status { get; set; }
+        public List<int> Severity { get; set; }
+        public DateTime? Deadline { get; set; }
+        public DateTime? DeadlineTo { get; set; }
+        public List<int> ResponsibleIds { get; set; }
+        public List<int> Ids { get; set; }
+        public int Type { get; set; }
+        public int Projectid { get; set; }
+        public int BuildingId { get; set; }
+    }
+
     public class InvoicePaginationRequest : PaginationRequest
     {
         public string Status { get; set; }
