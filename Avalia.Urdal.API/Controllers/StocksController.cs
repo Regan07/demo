@@ -399,6 +399,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var locationItem in locations)
                 {
+                    foreach (var item in locationItem)
+                    {
+                        item.BatchNumber = string.IsNullOrEmpty(item.BatchNumber) ? null : item.BatchNumber;
+                    }
                     var batchNumbers = locationItem.GroupBy(x => x.BatchNumber);
                     foreach (var batchItem in batchNumbers)
                     {
@@ -442,6 +446,10 @@ namespace Avalia.Urdal.API.Controllers
             {
                 foreach (var locationItem in locations)
                 {
+                    foreach (var item in locationItem)
+                    {
+                        item.BatchNumber = string.IsNullOrEmpty(item.BatchNumber) ? null : item.BatchNumber;
+                    }
                     var batchNumbers = locationItem.GroupBy(x => x.BatchNumber);
                     foreach (var batchItem in batchNumbers)
                     {
