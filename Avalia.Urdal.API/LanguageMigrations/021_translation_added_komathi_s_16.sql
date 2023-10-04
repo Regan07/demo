@@ -197,4 +197,12 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'sendNotification', N'Send notification', N'Send notification', N'Send notification', N'Send notification')
 END;
 
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'unitPrice')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'unitPrice', N'Unit price', N'Unit price', N'Unit price', N'Unit price')
+END;
 
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'isDefaultInProtocol')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isDefaultInProtocol', N'Is default protocol', N'Is default protocol', N'Is default protocol', N'Is default protocol')
+END;

@@ -3106,6 +3106,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual int? SalesAccountId { get; set; }
         public virtual int? VatId { get; set; }
+
+        public virtual decimal? UnitPrice { get; set; }
+        public virtual decimal? ExclVat { get; set; }
     }
 
     /// <summary>
