@@ -51,9 +51,9 @@ BEGIN
     SET @SqlQuery = '
 		SELECT *
 			FROM  ( SELECT *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM (
-			Select [Event].*
-				  Order.Name as Order_Name,
-				  Order.Number as Order_Number,
+			Select [Event].*,
+				  [Order].Number as Order_Number,
+				  [Order].Name as Order_Name,
 				  EventLocation.Name as Location_Name,
 				  EventCategory.Name as Category_Name,
 				  EventType.Name as Type_Name,
