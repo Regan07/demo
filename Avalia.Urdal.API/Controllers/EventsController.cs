@@ -371,7 +371,7 @@ namespace Avalia.Urdal.API.Controllers
             bodyContent = bodyContent.Replace("{{Number}}", newObj.AutoNumber != null ? newObj.AutoNumber.ToString() : string.Empty);
             bodyContent = bodyContent.Replace("{{Title}}", newObj.Title);
             bodyContent = bodyContent.Replace("{{Date}}", newObj.Date != null ? newObj.Date.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
-            bodyContent = bodyContent.Replace("{{Deadline}}", newObj.Date != null ? newObj.Deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
+            bodyContent = bodyContent.Replace("{{Deadline}}", newObj.Deadline != null ? newObj.Deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
 
             // Location
             var locationName = string.Empty;
