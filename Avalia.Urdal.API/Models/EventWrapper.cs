@@ -26,7 +26,8 @@ namespace Avalia.Urdal.API.Models
         public string Category_Name { get; set; }
         public string Status_Name { get; set; }
         public string Type_Name { get; set; }
-        public string Order_Number { get; set; }
+        public int? Order_Number { get; set; }
+        public string Order_Name { get; set; }
 
         public int? OfferNumber { get; set; }
         public string OfferName { get; set; }
