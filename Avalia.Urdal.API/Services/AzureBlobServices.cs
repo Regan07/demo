@@ -23,8 +23,7 @@ namespace Avalia.Urdal.API.Services
 
         private int userId = 0;
         private string _connectionString = "DefaultEndpointsProtocol=https;AccountName=blobprocessdrive;AccountKey=KVx60Cs2yuAC7eyCZugHoMv19QxV1/zH/N8+gZcCuGdaNabdSLhUSHZxJqOgc4jJy7o8IQUH+cr/+ASty/IUlg==;EndpointSuffix=core.windows.net";
-        private string _containerName = "digitool-dev";
-
+       
         public AzureBlobServices(
             IAzureStorageServices azureStorageServices,
             IAuthServices authServices,
@@ -41,6 +40,8 @@ namespace Avalia.Urdal.API.Services
         {
             try
             {
+                string _containerName = _authServices.GetDomain();
+                
                 // htmlContent = "<p>&nbsp;</p><p><strong>Order:</strong></p><p>edited by rosy</p><p><strong>Standard order text</strong></p><p>&nbsp;</p><figure class=\"image\"><img src=\"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxITEhESEhMVFhUWFhYVFRYXGBcXFRIVGBYXFxgYFhUYHSggGBolHRcWITEhJikrLi4vFx8zODMsNygtLisBCgoKDg0OGxAQGy0/9k=\"></figure>";
                 var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
 
@@ -56,6 +57,7 @@ namespace Avalia.Urdal.API.Services
 
                     // Get a BlobContainerClient for your container
                     BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient("");
+                    await containerClient.CreateIfNotExistsAsync();
 
                     BlobUploadOptions options = new BlobUploadOptions
                     {
