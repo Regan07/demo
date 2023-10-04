@@ -1875,7 +1875,7 @@ BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'trackingDeviceType', N'Device type', N'Device type', N'Device type', N'Device type')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'updateOrderDateFromScheduledDates')
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'updateOrderDateFromScheduledDates')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'updateOrderDateFromScheduledDates', N'Update order date from scheduled dates', N'Update order date from scheduled dates', N'Update order date from scheduled dates', N'Update order date from scheduled dates')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'updateOrderDateFromScheduledDates', N'Update order date from scheduled dates', N'Update order date from scheduled dates', N'Update order date from scheduled dates', N'Update order date from scheduled dates')
 END;
