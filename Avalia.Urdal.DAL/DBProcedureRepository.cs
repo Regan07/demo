@@ -565,12 +565,14 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage()
+        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(int productId = 0)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", commandType: CommandType.StoredProcedure);
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@productId", productId);
+                return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

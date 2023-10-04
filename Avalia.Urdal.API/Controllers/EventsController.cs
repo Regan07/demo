@@ -111,6 +111,15 @@ namespace Avalia.Urdal.API.Controllers
                         result.OfferName = offerObj.Name;
                     }
                 }
+                if (result.ProjectId != null && result.ProjectId != 0)
+                {
+                    var orderObj = await _orderRepository.GetById((int)result.ProjectId);
+                    if (orderObj != null)
+                    {
+                        result.Order_Number = orderObj.Number;
+                        result.Order_Name = orderObj.Name;
+                    }
+                }
 
                 return result;
             }
@@ -438,7 +447,7 @@ namespace Avalia.Urdal.API.Controllers
                 allEventsList.ForEach(x =>
                 {
                     EventViewModel eventView = JsonConvert.DeserializeObject<EventViewModel>(JsonConvert.SerializeObject(x));
-                    eventView.Order_Number = orders.FirstOrDefault(y => y.Id == x.ProjectId)?.Number.ToString();
+                    eventView.Order_Number = orders.FirstOrDefault(y => y.Id == x.ProjectId)?.Number;
                     eventView.Type_Name = x.Type != null && x.Type > 0 ? eventTypes.FirstOrDefault(y => y.Id == x.Type)?.Name : string.Empty;
                     eventView.Status_Name = x.Status != null && x.Status > 0 ? statusList.FirstOrDefault(y => y.Id == x.Status)?.Name : string.Empty;
                     eventView.Category_Name = x.CategoryId != null && x.CategoryId > 0 ? eventCategories.FirstOrDefault(y => y.Id == x.CategoryId)?.Name : string.Empty;
