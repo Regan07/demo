@@ -6,6 +6,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -30,17 +31,23 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<InternalEquipment> _dBRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingsRepository;
+        private readonly IDBRepository<InternalEquipmentApprovalHistory> _approvalHistoryRepository;
+        private readonly IDBRepository<User> _userDBRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly IAuthServices _authServices;
         public InternalEquipmentsController(IDBRepository<InternalEquipment> dBRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<CommonSetting> commonSettingsRepository,
+            IDBRepository<InternalEquipmentApprovalHistory> approvalHistoryRepository,
+             IDBRepository<User> userDBRepository,
             IAuthServices authServices)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _authServices = authServices;
             _dBProcedureRepository = dBProcedureRepository;
             _dBRepository = dBRepository;
+            _approvalHistoryRepository = approvalHistoryRepository;
+            _userDBRepository = userDBRepository;
             _commonSettingsRepository = commonSettingsRepository;
         }
 
@@ -264,9 +271,11 @@ namespace Avalia.Urdal.API.Controllers
                 var objs = await _dBRepository.GetMultiple(x => equipmentIds.Contains(x.Id));
                 foreach (var obj in objs)
                 {
-                    obj.ApprovedBy = _authServices.GetUserId();
-                    obj.ApprovedOn = DateTime.Now;
-                    await _dBRepository.Update(obj);
+                    InternalEquipmentApprovalHistory approvalHistory = new InternalEquipmentApprovalHistory();
+                    approvalHistory.InternalEquipmentId = obj.Id;
+                    approvalHistory.ApprovedBy = _authServices.GetUserId();
+                    approvalHistory.ApprovedOn = DateTime.Now;
+                    await _approvalHistoryRepository.Add(approvalHistory);
                 }
                 return true;
             }
@@ -274,6 +283,16 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpPost]
+        [Route("approval_query")]
+        public async Task<ActionResult<dynamic>> ApprovalQuery(
+            [FromServices] ITenantProvider tenantProvider,
+            [FromServices] IPDOData<InternalEquipmentApprovalHistory> pDOData, PDOQuery query)
+        {
+            var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
+            return result;
         }
 
 
@@ -289,6 +308,8 @@ namespace Avalia.Urdal.API.Controllers
 
         private async Task<string> ConstructXlsx(IEnumerable<InternalEquipmentPaginationModel> internalEquipments)
         {
+            var internalApprovalList = await _approvalHistoryRepository.GetAll();
+            var usersList = await _userDBRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
             var commonSettings = await _commonSettingsRepository.GetSingle(x => x.Id > 0);
             if (commonSettings == null) commonSettings = new CommonSetting();
             string tempDir = CommonHelper.GetTempFolderPath();
@@ -355,13 +376,18 @@ namespace Avalia.Urdal.API.Controllers
                             worksheet.Cells[$"C{row}"].Value = internalEquipment.Type_Name;
                         }
 
-                        if (internalEquipment.ApprovedOn != null)
+                        var lastApprovalRecord = internalApprovalList.Where(x => x.InternalEquipmentId == internalEquipment.Id).OrderByDescending(x => x.ApprovedOn).FirstOrDefault(x => x.ApprovedBy > 0);
+                        if (lastApprovalRecord != null)
                         {
-                            worksheet.Cells[$"D{row}"].Value = internalEquipment.ApprovedOn.Value.ToString("dd.MM.yyyy");
-                        }
-                        if (!string.IsNullOrEmpty(internalEquipment.ApprovedByName))
-                        {
-                            worksheet.Cells[$"E{row}"].Value = internalEquipment.ApprovedByName;
+                            if (lastApprovalRecord.ApprovedOn != null)
+                            {
+                                worksheet.Cells[$"D{row}"].Value = lastApprovalRecord.ApprovedOn.Value.ToString("dd.MM.yyyy");
+                            }
+                            var approvedByObj = usersList.FirstOrDefault(x => x.Id == lastApprovalRecord.ApprovedBy);
+                            if (approvedByObj != null && !string.IsNullOrEmpty(approvedByObj.Name))
+                            {
+                                worksheet.Cells[$"E{row}"].Value = approvedByObj.Name;
+                            }
                         }
                     }
                 }

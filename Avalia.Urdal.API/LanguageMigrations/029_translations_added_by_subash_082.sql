@@ -1253,3 +1253,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'drain
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'drainAndFill', N'stockAdjustedDone', N'Stock has been adjusted and the invoice is created', N'Stock has been adjusted and the invoice is created', N'Stock has been adjusted and the invoice is created', N'Stock has been adjusted and the invoice is created')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'internalEquipment' AND [Key] = 'approvalHistory')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'internalEquipment', N'approvalHistory', N'Approval history', N'Approval history', N'Approval history', N'Approval history')
+END;

@@ -1040,6 +1040,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentApprovalHistory table.
+    /// </summary>
+    [Table("InternalEquipmentApprovalHistory", Schema = "dbo")]
+    public partial class InternalEquipmentApprovalHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InternalEquipmentId { get; set; }
+        public virtual int ApprovedBy { get; set; }
+        public virtual DateTime? ApprovedOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Project table.
     /// </summary>
     [Table("Project", Schema = "dbo")]
