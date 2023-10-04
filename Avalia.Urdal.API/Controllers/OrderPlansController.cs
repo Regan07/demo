@@ -84,7 +84,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<List<OrderPlan>>> BulkSave(
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<ResourcePlanning> resourcesRepository,
-            [FromBody] List<OrderPlanSaveModel> models)
+            [FromBody] List<OrderPlanSaveModel> models, bool UpdateOrderDateFromScheduler)
         {
             List<OrderPlan> result = new List<OrderPlan>();
             if (models != null && models.Count > 0)
@@ -135,6 +135,16 @@ namespace Avalia.Urdal.API.Controllers
                     var orderObj = await orderRepository.GetById(orderId);
                     if (orderObj != null)
                     {
+                        if (UpdateOrderDateFromScheduler)
+                        {
+                            var allOrderPlans = await _dBRepository.GetMultiple(x => x.OrderId == orderId);
+                            if (allOrderPlans != null && allOrderPlans.Any())
+                            {
+                                orderObj.StartDate = allOrderPlans.Min(x => x.DateOn);
+                                orderObj.EndDate = allOrderPlans.Max(x => x.DateOn);
+                            }
+                        }
+
                         orderObj.OccurOnSpecificDays = true;
                         orderObj = await orderRepository.Update(orderObj);
                     }
