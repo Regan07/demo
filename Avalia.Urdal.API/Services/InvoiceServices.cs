@@ -1283,7 +1283,7 @@ namespace Avalia.Urdal.API.Services
                 if (drainFillObj != null)
                 {
                     var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, false);
-                    await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts, false);
+                    await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
 
                     drainFillObj.IsInvoiced = true;
                     await _drainFillRepository.Update(drainFillObj);
@@ -1311,7 +1311,19 @@ namespace Avalia.Urdal.API.Services
 
             // Drain and fill put back the stock which is taken out
             // Stock handling for Drain & Fill!
-            var orderOverviewsTypeDrainAndFill = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+            // Just check if the material rows are created by Partial credit!
+            var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
+            if (isPartialCreditNote)
+            {
+                var drainFillRecords = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+                var originalInvoicedRowIds = drainFillRecords.Select(x => x.RelatedInvoice_OrderOverviewId).ToList();
+                var materials = await _orderOverviewRepository.GetMultiple(x => originalInvoicedRowIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+                orderOverviewsTypeDrainAndFill = materials.ToList();
+            } else
+            {
+                var materials = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+                orderOverviewsTypeDrainAndFill = materials.ToList();
+            }
 
             var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
             var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
@@ -1322,7 +1334,7 @@ namespace Avalia.Urdal.API.Services
                 if (drainFillObj != null)
                 {
                     var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, true);
-                    await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts, isPartialCreditNote);
+                    await _orderOverviewServices.DrainAndFillStockAdjustment(invoice.Order_Id, drainFillProducts.StockableProducts);
 
                     drainFillObj.IsInvoiced = false;
                     await _drainFillRepository.Update(drainFillObj);
