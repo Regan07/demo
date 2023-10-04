@@ -6,7 +6,10 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -251,6 +254,120 @@ namespace Avalia.Urdal.API.Controllers
             });
 
             return filePath;
+        }
+
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<EventPaginationModel>>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
+         EventPaginationRequest paginationRequest)
+        {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
+
+            var parameters = constructPaginationParams(paginationRequest);
+
+            PaginationResponse<EventPaginationModel> paginationResult = new PaginationResponse<EventPaginationModel>();
+
+            paginationResult.items = await dBProcedureRepository.PaginateEvents(parameters);
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
+
+            var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                paginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = paginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                paginationResult.items = list.AsEnumerable();
+            }
+
+            return paginationResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            EventPaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateEventsCount(parameters);
+        }
+
+        private DynamicParameters constructPaginationParams(EventPaginationRequest paginationRequest)
+        {
+            string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
+
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
+
+            int page = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
+
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
+            int offset = (page * rowsPerPage) - rowsPerPage;
+            if (offset < 0) offset = 0;
+
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", rowsPerPage + 1);
+            parameters.Add("@search", searchTerm);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortOrder", sortOrder);
+
+            parameters.Add("@type", paginationRequest.Type);
+            parameters.Add("@projectid", paginationRequest.Projectid);
+
+            var ids = string.Empty;
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            {
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
+            }
+            parameters.Add("@ids", ids);
+
+            var status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            {
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
+            }
+            parameters.Add("@statusIds", status);
+
+            var locationIds = string.Empty;
+            if (paginationRequest.LocationIds != null && paginationRequest.LocationIds.Count > 0)
+            {
+                locationIds = JsonConvert.SerializeObject(paginationRequest.LocationIds);
+            }
+            parameters.Add("@locationIds", locationIds);
+
+            var categoryIds = string.Empty;
+            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Count > 0)
+            {
+                categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
+            }
+            parameters.Add("@categoryIds", categoryIds);
+
+            var severityIds = string.Empty;
+            if (paginationRequest.Severity != null && paginationRequest.Severity.Count > 0)
+            {
+                severityIds = JsonConvert.SerializeObject(paginationRequest.Severity);
+            }
+            parameters.Add("@severityIds", severityIds);
+
+            var responsibleIds = string.Empty;
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
+            {
+                responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
+            }
+            parameters.Add("@responsibleIds", responsibleIds);
+
+            parameters.Add("@buildingId", paginationRequest.BuildingId);
+
+            return parameters;
         }
 
         [HttpPost]
