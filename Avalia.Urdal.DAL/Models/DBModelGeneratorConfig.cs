@@ -3536,6 +3536,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? TrackingDevice_Longitude { get; set; }
         public virtual int? TrackingDevice_Sos { get; set; }
         public virtual int? TrackingDevice_TalkingClock { get; set; }
+        public virtual int? TrackingDevice_Type { get; set; }
+        public virtual DateTime? TrackingDevice_SosDate { get; set; }
     }
 
     /// <summary>
