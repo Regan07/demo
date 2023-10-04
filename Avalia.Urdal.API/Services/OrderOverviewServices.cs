@@ -2731,7 +2731,7 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> listOfProducts, bool isPartialCredit)
+        public async Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> listOfProducts)
         {
             var allProducts = await _productsRepository.GetAllWithProjection<DTO_ProductSimplifiedManageReturnAndTakeOut>();
             var allWorkflows = await _productWorkflowRepository.GetAll();
@@ -2762,7 +2762,7 @@ namespace Avalia.Urdal.API.Services
                         }
 
                         OrderOverview orderOverview = new OrderOverview();
-                        orderOverview.Id = 0; // since it comes fro checklist
+                        orderOverview.Id = 0; // since it comes from checklist
                         orderOverview.Qty = drainOrFill.Qty;
                         orderOverview.Product_Id = drainOrFill.ProductId;
                         orderOverview.WarehouseId = drainOrFill.WarehouseId;
