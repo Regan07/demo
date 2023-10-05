@@ -143,7 +143,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<Dictionary<string, List<string>>>> ImportExcel([FromServices] ILeadService leadService)
+        public async Task<ActionResult<Dictionary<string, List<string>>>> ImportExcel(bool importOnlyNew, [FromServices] ILeadService leadService)
         {
             Dictionary<string, List<string>> duplicates = new Dictionary<string, List<string>>();
             var files = Request.Form.Files;
@@ -167,7 +167,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        duplicates = await leadService.ImportLeads(fullPath);
+                        duplicates = await leadService.ImportLeads(fullPath, importOnlyNew);
                     }
                 }
             }
