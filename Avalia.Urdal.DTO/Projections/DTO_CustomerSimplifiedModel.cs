@@ -11,6 +11,11 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual string Name { get; set; }
     }
 
+    public class DTO_CustomerSimpliedModelWithPaymentTerm : DTO_CustomerSimplifiedModel
+    { 
+        public virtual int? PaymentTerm { get; set; }
+    }
+
     public class DTO_CustomerSimplifiedModelWithCurrencyId : DTO_IdEntity
     {
         public virtual int? CurrencyId { get; set; }

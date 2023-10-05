@@ -258,7 +258,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<OrderRentalApprovalList>> OverviewProductsListForRentalApprovalAsync()
         {
-            var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
+            var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimpliedModelWithPaymentTerm>();
             var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethodAndInvoiceRef>();
             var allFabricates = await _equipmentFabricateRepository.GetAll();
             var rentalTypes = await _rentalTypeRepository.GetAll();
@@ -331,11 +331,30 @@ namespace Avalia.Urdal.API.Services
                                     equipment.OrderCustomerEmail = orderObj.CustomerEmail;
                                     equipment.OrderPaymentMethod = orderObj.PaymentMethod;
                                     equipment.InvoiceReference = orderObj.InvoiceReference;
+
+                                    var orderPaymentTerm = orderObj.Payment_Term ?? 0;
+
                                     var customerObj = allCustomers.FirstOrDefault(x => x.Id == orderObj.CustomerId);
                                     if (customerObj != null)
                                     {
                                         equipment.CustomerId = customerObj.Id;
                                         equipment.CustomerName = customerObj.Name;
+
+                                        if(orderPaymentTerm == 0 && customerObj.PaymentTerm != null && customerObj.PaymentTerm != 0)
+                                        {
+                                            orderPaymentTerm = customerObj.PaymentTerm ?? 0;
+                                        }
+                                    }
+
+                                    
+                                    int? defaultPaymentTerms = orderPaymentTerm;
+                                    if (equipment.InvoiceDate != null)
+                                    {
+                                        equipment.DueDate = equipment.InvoiceDate.Value.AddDays(defaultPaymentTerms ?? 0);
+                                    }
+                                    else
+                                    {
+                                        equipment.DueDate = DateTime.Now.AddDays(defaultPaymentTerms ?? 0);
                                     }
                                 }
                                 var rentalEquipmentProducts = allOrderEquipmentRentalProducts.Where(x => x.RentalId == rentalEquipment.Id).ToList();
