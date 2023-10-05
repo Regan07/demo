@@ -6,6 +6,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
 {
     public interface IAzureBlobServices
     {
+        Task<string> UploadFile(string filePath);
+        Task<string> UploadFileFromBase64(string base64Data);
         Task<string> ReplaceBase64ImagesByBlobUrl(string htmlContent);
     }
 }

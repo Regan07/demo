@@ -566,13 +566,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             obj.UpdatedBy = _authServices.GetUserId();
 
-            if (obj.Pnr != null && obj.Pnr > 0)
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+
+            if (equipmenntAsMachine)
             {
-                var samePnrEquipment = await _dBRepository.GetSingle(x => x.Pnr == obj.Pnr);
-                if (samePnrEquipment != null)
+                if (obj.Pnr != null && obj.Pnr > 0)
                 {
-                    // don't change this message, web has conditions with message content
-                    throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                    var samePnrEquipment = await _dBRepository.GetSingle(x => x.Pnr == obj.Pnr);
+                    if (samePnrEquipment != null)
+                    {
+                        // don't change this message, web has conditions with message content
+                        throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                    }
                 }
             }
 
@@ -989,13 +995,19 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (parameters.Pnr != null && parameters.Pnr > 0)
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+
+                if (equipmenntAsMachine)
                 {
-                    var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == parameters.Pnr);
-                    if (samePnrEquipment != null)
+                    if (parameters.Pnr != null && parameters.Pnr > 0)
                     {
-                        // don't change this message, web has conditions with message content
-                        throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                        var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == parameters.Pnr);
+                        if (samePnrEquipment != null)
+                        {
+                            // don't change this message, web has conditions with message content
+                            throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                        }
                     }
                 }
 
@@ -1049,19 +1061,27 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (parameters.ContainsKey(nameof(Equipment.Pnr).ToLower()))
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+
+                if (equipmenntAsMachine)
                 {
-                    var pnrValue = CommonHelper.ParseStringToInt(parameters[nameof(Equipment.Pnr).ToLower()].ToString());
-                    if(pnrValue != 0)
+                    if (parameters.ContainsKey(nameof(Equipment.Pnr).ToLower()))
                     {
-                        var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == pnrValue);
-                        if (samePnrEquipment != null)
+                        var pnrValue = CommonHelper.ParseStringToInt(parameters[nameof(Equipment.Pnr).ToLower()].ToString());
+                        if(pnrValue != 0)
                         {
-                            // don't change this message, web has conditions with message content
-                            throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                            var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == pnrValue);
+                            if (samePnrEquipment != null)
+                            {
+                                // don't change this message, web has conditions with message content
+                                throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                            }
                         }
                     }
+
                 }
+
 
                 var newObj = await _dBRepository.Update(obj, parameters);
                 //check for customer building existense
