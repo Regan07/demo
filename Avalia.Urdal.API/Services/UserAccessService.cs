@@ -235,11 +235,11 @@ namespace Avalia.Urdal.API.Services
                             ModuleId = subPage.ModuleId,
                             WebPageId = subPage.WebPageId,
                             IsEnabled = true,
-                            TranslationKey = item.TranslationKey,
-                            En_Name = item.En_Name,
-                            No_Name = item.No_Name,
-                            Po_Name = item.Po_Name,
-                            Sw_Name = item.Sw_Name
+                            TranslationKey = subPage.TranslationKey,
+                            En_Name = subPage.En_Name,
+                            No_Name = subPage.No_Name,
+                            Po_Name = subPage.Po_Name,
+                            Sw_Name = subPage.Sw_Name
                         });
                         _hasChildPage = true;
                     }
