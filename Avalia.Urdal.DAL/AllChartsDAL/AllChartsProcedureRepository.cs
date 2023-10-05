@@ -163,11 +163,6 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                 return new List<DashboardSaleModel>();
             }
 
-            if(Actions == null || Actions.Count == 0)
-            {
-                return new List<DashboardSaleModel>();
-            }
-
             string query = "";
 
             List<string> widgetQueries = new List<string>();
@@ -264,6 +259,11 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
 		                    WHERE 
 			                    Offer_Id in (SELECT Id FROM Offer 
 				                    WHERE YEAR(Offer.Created_On) = Year(GETDATE())) ");
+            }
+
+            if(widgetQueries == null || widgetQueries.Count == 0)
+            {
+                return new List<DashboardSaleModel>();
             }
 
             query = string.Join(" UNION ALL ", widgetQueries);
