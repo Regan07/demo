@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 };
                 using FileStream fs = System.IO.File.OpenRead(filePath);
-                BlobClient blobClient = new BlobClient(connectionString, containerName, Path.GetFileName(filePath));
+                BlobClient blobClient = new BlobClient(connectionString, containerName, $"{Guid.NewGuid()}.{Path.GetExtension(filePath)}");
                 await blobClient.UploadAsync(fs, options: options);
 
                 Uri blobUri = blobClient.Uri;
