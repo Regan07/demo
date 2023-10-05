@@ -1,10 +1,5 @@
-﻿using AutoMapper;
-using Avalia.Urdal.API.Helpers;
-using Avalia.Urdal.API.Models;
+﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
-using Avalia.Urdal.DAL.AdminModels;
-using Avalia.Urdal.DAL.Interfaces;
-using Avalia.Urdal.DAL.Models;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Microsoft.Extensions.Configuration;
@@ -86,16 +81,11 @@ namespace Avalia.Urdal.API.Services
                 var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
                 // Match base64 images in the HTML content
                 var matches = base64Regex.Matches(htmlContent); 
-
                 if (matches.Any())
                 {
                     foreach (Match match in matches)
                     {
-                        var imageType = match.Groups["type"].Value;
-                        var base64Data = match.Groups["data"].Value;
-                        var base64 = match.ToString();
-
-                        string imageUrl = await UploadFileFromBase64(base64);
+                        string imageUrl = await UploadFileFromBase64(match.ToString());
                         if (!string.IsNullOrEmpty(imageUrl))
                         {
                             htmlContent = htmlContent.Replace(match.Value, imageUrl);
