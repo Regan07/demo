@@ -42,6 +42,8 @@ namespace Avalia.Urdal.API.Services
                 string customerDomain = _domain;
                 string containerName = $"{dbNamePrefix}{customerDomain}";
 
+                containerName = containerName.Replace("_", "-");
+
                 string connectionString = _configuration["AzureBlobConnectionString"];
 
                 BlobServiceClient blobServiceClient = new BlobServiceClient(connectionString);
@@ -72,23 +74,8 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> UploadFileFromBase64(string base64Data)
         {
-            string imageUrl = string.Empty;
-            if (!string.IsNullOrEmpty(base64Data))
-            {
-                // Convert base64 data to binary
-                var imageBytes = Convert.FromBase64String(base64Data);
-                var filePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.png");
-
-                using (MemoryStream ms = new MemoryStream(imageBytes))
-                {
-                    // Create an Image object from the memory stream
-                    System.Drawing.Image image = System.Drawing.Image.FromStream(ms);
-                    // Save the image to a file (optional)
-                    image.Save(filePath, System.Drawing.Imaging.ImageFormat.Png);
-                    imageUrl = await UploadFile(filePath);
-                }
-            }
-
+            var filePath = ModuleImagesHelper.SaveImageFromBase64(base64Data);
+            string imageUrl = await UploadFile(filePath);
             return imageUrl;
         }
 
@@ -106,8 +93,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         var imageType = match.Groups["type"].Value;
                         var base64Data = match.Groups["data"].Value;
+                        var base64 = match.ToString();
 
-                        string imageUrl = await UploadFileFromBase64(base64Data);
+                        string imageUrl = await UploadFileFromBase64(base64);
                         if (!string.IsNullOrEmpty(imageUrl))
                         {
                             htmlContent = htmlContent.Replace(match.Value, imageUrl);

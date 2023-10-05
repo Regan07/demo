@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Helpers
             return result;
         }
 
-        public static bool SaveImageFromBase64(string base64string, string targetPath)
+        public static string SaveImageFromBase64(string base64string, string targetPath = null)
         {
             if (string.IsNullOrEmpty(targetPath))
             {
@@ -158,7 +158,7 @@ namespace Avalia.Urdal.API.Helpers
                 image.Save(targetPath);
             }
 
-            return true;
+            return targetPath;
         }
 
         private static ImageCodecInfo GetEncoderInfoFromExtension(string fileExtension)
