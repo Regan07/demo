@@ -221,7 +221,10 @@ namespace Avalia.Urdal.API.Controllers
 
                             var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(_authServices.GetDbName(), uploadImagePath, (int)ModuleIdConstants.ORDER, newObj.Id));
+                            var dbName = _authServices.GetDbName();
+                            var domain = _authServices.GetDomain();
+
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.ORDER, newObj.Id));
                         }
                     }
                 }
