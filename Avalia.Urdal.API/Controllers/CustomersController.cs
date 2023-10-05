@@ -493,6 +493,40 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
+        [HttpPost]
+        [Route("send_sms_to_customers")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var objs = await _dBRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        if (!string.IsNullOrEmpty(obj.Phone))
+                        {
+                            var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? "+47" : obj.Phone_Dialcode;
+                            var smsModel = new SmsSendModel();
+                            smsModel.To = $"{dialCode}{obj.Phone}";
+                            smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_customer", Module = (int)ModuleIdConstants.CUSTOMER, RecordId = obj.Id });
+                            smsList.Add(smsModel);
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
+        }
+
         private async Task<bool> canDeleteCustomer(Customer customer)
         {
             /* Can be replaced with this SP query 

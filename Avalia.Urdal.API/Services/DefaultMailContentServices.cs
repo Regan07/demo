@@ -81,6 +81,8 @@ namespace Avalia.Urdal.API.Services
                     case (int)ModuleIdConstants.Invoice:
                     case (int)ModuleIdConstants.APPOINTMENT:
                     case (int)ModuleIdConstants.EXPENSE:
+                    case (int)ModuleIdConstants.CUSTOMER:
+                    case (int)ModuleIdConstants.LEAD:
                         moduleFieldValues = await _moduleFolderServices.GetSharepointModuleFieldValues(module, recordId, new Dictionary<string, string>());
                         break;
                     case (int)ModuleIdConstants.WAREHOUSE_ORDER:
