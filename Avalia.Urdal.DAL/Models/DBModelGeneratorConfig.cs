@@ -983,6 +983,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EarningGroups { get; set; }
         public virtual string Cordel_Id { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -4153,6 +4155,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HourAdditions { get; set; }
         public virtual string InternalComments { get; set; }
         public virtual string Cordel_Id { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>

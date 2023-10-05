@@ -720,6 +720,9 @@ namespace Avalia.Urdal.API.Controllers
             var ids = bulkUpdate.ids;
             if (parameters != null && parameters.Count > 0 && ids != null && ids.Count > 0)
             {
+
+                var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
+
                 var userId = _authServices.GetUserId();
                 var objs = await _dBRepository.GetMultiple(x => ids.Contains(x.Id));
                 var hasHourWOUser = objs.FirstOrDefault(x => x.User_Id == null || x.User_Id == 0);
@@ -758,7 +761,12 @@ namespace Avalia.Urdal.API.Controllers
                             newObj.To_Invoice = 0;
                         }
                         newObj = await _dBRepository.Update(newObj);
-                    }
+
+                        // if the hours are approved, sync it to tripletex!
+                        if (enabledIntegrations.Contains(Integrations.TRIPLETEX))
+                        {
+
+                        }
 
                     if (newObj.AbsenceType_Id != null && newObj.To_Invoice > 0)
                     {
@@ -772,7 +780,6 @@ namespace Avalia.Urdal.API.Controllers
             await orderOverviewServices.AdddOrUpdateFromHour(result);
 
             // sync approved hours in cordel
-            var enabledIntegrations = await _syncForIntegrations.GetEnabledIntegrations();
             if (enabledIntegrations.Contains(Integrations.CORDEL))
             { 
                 var groupedByOrderHours = result.Where(x => x.Order_Id != null && x.Order_Id > 0).GroupBy(x => x.Order_Id);

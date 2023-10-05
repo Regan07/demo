@@ -294,6 +294,25 @@ namespace Avalia.Urdal.API.Models
         public string ehfSendStatus { get; set; }//DO_NOT_SEND, SEND, SENT, SEND_FAILURE_RECIPIENT_NOT_FOUND
     }
 
+    public class TripletexWorktype : TripletexEntity
+    {
+        public string name { get; set; }
+        public string number { get; set; }
+        public string activityType { get; set; }
+        public bool isProjectActivity { get; set; }
+        public bool isGeneral { get; set; }
+        public bool isChargeable { get; set; }
+    }
+
+    public class TripletexTimeEntry : TripletexEntity
+    {
+        public TripletexEntity project { get; set; }
+        public TripletexEntity activity { get; set; }
+        public TripletexEntity employee { get; set; }
+        public string date { get; set; }
+        public decimal? hours { get; set; }
+    }
+
     public class TripletexEventResponse
     {
         public int subscriptionId { get; set; }
