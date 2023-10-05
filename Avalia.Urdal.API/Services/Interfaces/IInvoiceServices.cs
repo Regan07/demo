@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -27,6 +28,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> PerformInvoicePUTMethod(Invoice obj, Dictionary<string, object> parameters);
         Task CheckIfCreditNoteAndReleaseInvoice(Invoice obj);
         Task ReleaseInvoicedHoursAndOrderlines(int invoiceId);
+        Task<string> GenerateExcelReport(IEnumerable<InvoicePaginationModel> records);
 
         bool TestFunc(string num);
     }

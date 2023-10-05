@@ -1,8 +1,10 @@
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
@@ -52,6 +54,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly IInvoicePdfServices _invoicePdfServices;
         private readonly ILoggerManager _logger;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
 
         public InvoicesController(IDBRepository<Invoice> dBRepository,
             IInvoiceServices invoiceServices,
@@ -69,6 +72,7 @@ namespace Avalia.Urdal.API.Controllers
             ISyncForIntegrations syncForIntegrations,
             IInvoicePdfServices invoicePdfServices,
             IOrderOverviewServices orderOverviewServices,
+            IDBProcedureRepository dBProcedureRepository,
             ILoggerManager logger)
         {
             _dBRepository = dBRepository;
@@ -87,6 +91,7 @@ namespace Avalia.Urdal.API.Controllers
             _orderOverviewServices = orderOverviewServices;
             _invoicePdfServices = invoicePdfServices;
             _orderRepository = orderRepository;
+            _dBProcedureRepository = dBProcedureRepository;
             _logger = logger;
         }
 
@@ -202,8 +207,6 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPut("{id}")]
         public async Task<ActionResult<Invoice>> Put(
-            [FromServices] IAuthServices authServices,
-            [FromServices] IDBRepository<Order> _ordersRepository,
             int id, [FromBody] Dictionary<string, object> parameters)
         {
             var obj = await _dBRepository.GetById(id);
@@ -219,9 +222,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("paginate_filter")]
-        public async Task<ActionResult<PaginationResponse<InvoicePaginationModel>>> PaginateAndFilter(
-         [FromServices] IDBProcedureRepository dBProcedureRepository,
-         InvoicePaginationRequest paginationRequest)
+        public async Task<ActionResult<PaginationResponse<InvoicePaginationModel>>> PaginateAndFilter(InvoicePaginationRequest paginationRequest)
         {
             if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
 
@@ -229,7 +230,7 @@ namespace Avalia.Urdal.API.Controllers
 
             PaginationResponse<InvoicePaginationModel> paginationResult = new PaginationResponse<InvoicePaginationModel>();
 
-            paginationResult.items = await dBProcedureRepository.PaginateInvoices(parameters);
+            paginationResult.items = await _dBProcedureRepository.PaginateInvoices(parameters);
             paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
 
             var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
@@ -248,13 +249,83 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("get_paginate_filter_count")]
-        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
-            [FromServices] IDBProcedureRepository dBProcedureRepository,
-            InvoicePaginationRequest paginationRequest)
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(InvoicePaginationRequest paginationRequest)
         {
             var parameters = constructPaginationParams(paginationRequest);
 
-            return await dBProcedureRepository.GetPaginateInvoicesCount(parameters);
+            return await _dBProcedureRepository.GetPaginateInvoicesCount(parameters);
+        }
+
+        [HttpPost]
+        [Route("generate_report")]
+        public async Task<IEnumerable<InvoicePaginationModel>> GetReport(InvoicePaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+            var results = await _dBProcedureRepository.PaginateInvoices(parameters);
+
+            return results;
+        }
+
+        [HttpPost]
+        [Route("generate_excel_report")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(InvoicePaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+            var results = await _dBProcedureRepository.PaginateInvoices(parameters);
+
+            return Path.GetFileName(await _invoiceServices.GenerateExcelReport(results));
+        }
+
+        [HttpPost]
+        [Route("share_report")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            InvoiceReportShareModel shareReportModel)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+            string pdfFileName = "Faktura_rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string pdfTitle = $"{_configuration["SystemName"]} Faktura rapport";
+
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var parameters = constructPaginationParams(shareReportModel);
+                var results = await _dBProcedureRepository.PaginateInvoices(parameters);
+                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var parameters = constructPaginationParams(shareReportModel);
+                var results = await _dBProcedureRepository.PaginateInvoices(parameters);
+                string xlsxFile = await _invoiceServices.GenerateExcelReport(results);
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Utleierapport";
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
         }
 
         private DynamicParameters constructPaginationParams(InvoicePaginationRequest paginationRequest)
@@ -272,6 +343,8 @@ namespace Avalia.Urdal.API.Controllers
             if (offset < 0) offset = 0;
 
             DynamicParameters parameters = new DynamicParameters();
+
+            if (string.IsNullOrEmpty(paginationRequest.sortBy)) paginationRequest.sortBy = "Number";
 
             parameters.Add("@offset", offset);
             parameters.Add("@limit", rowsPerPage + 1);

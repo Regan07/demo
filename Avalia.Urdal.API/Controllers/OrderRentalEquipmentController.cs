@@ -191,9 +191,12 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
 
+            string pdfFileName = "Utleierapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            string pdfTitle = $"{_configuration["SystemName"]} Utleierapport";
+
             if (shareReportModel.FileSendType == 1)//pdf only
             {
-                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -210,7 +213,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             else if (shareReportModel.FileSendType == 3)//both
             {
-                string pdfFile = GeneratePdf(shareReportModel.Content, shareReportModel.IsLandscape);
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, pdfFileName, pdfTitle);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(pdfFile);
                 attachment.PhysicalPath = pdfFile;
@@ -229,43 +232,6 @@ namespace Avalia.Urdal.API.Controllers
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
-
-        private string GeneratePdf(string content, bool isLandscape, string fileName = null, bool canDecode = true)
-        {
-            isLandscape = true;
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Utleierapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
-            if (!string.IsNullOrEmpty(fileName))
-            {
-                filePath = Path.Combine(tempDir, fileName);
-            }
-            string htmlContent = string.Empty;
-            if (canDecode)
-            {
-                htmlContent = CommonHelper.Base64Decode(content);
-            }
-            else
-            {
-                htmlContent = content;
-            }
-
-            var settings = new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            };
-            if (isLandscape)
-            {
-                settings.Orientation = PdfPageOrientation.Landscape;
-            }
-            PdfConvert.Convert(settings);
-
-            return filePath;
-        }
-
-
 
         [HttpPut("{id}")]
         public async Task<ActionResult<OrderRentalEquipment>> Put(
