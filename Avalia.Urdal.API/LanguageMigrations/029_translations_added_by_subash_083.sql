@@ -1258,3 +1258,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'inter
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'internalEquipment', N'approvalHistory', N'Approval history', N'Approval history', N'Approval history', N'Approval history')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'importOnlyNew')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'importOnlyNew', N'Dont overwrite the existing and import only new', N'Dont overwrite the existing and import only new', N'Dont overwrite the existing and import only new', N'Dont overwrite the existing and import only new')
+END;

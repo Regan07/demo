@@ -9,7 +9,7 @@ namespace Avalia.Urdal.API.Services
     {
         Task<Customer> CreateAsync(Customer obj);
         Task<string> ExportCustomers(List<int> customerIds);
-        Task ImportCustomers(string filePath);
+        Task ImportCustomers(string filePath, bool importOnlyNew);
         Task CreateMainAddressAndFacilityAddress(Customer customer);
         Task<int> GetNextCustomerNumber();
         Task UpdateDiscountAndEarning(List<ProdcutHourDiscountEarningCommonModel> listOfItems, string moduleType);

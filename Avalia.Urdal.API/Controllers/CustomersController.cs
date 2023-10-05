@@ -436,7 +436,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<bool>> ImportExcel([FromServices] ICustomerService customerServices)
+        public async Task<ActionResult<bool>> ImportExcel(bool importOnlyNew,
+            [FromServices] ICustomerService customerServices)
         {
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
@@ -459,7 +460,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        await customerServices.ImportCustomers(fullPath);
+                        await customerServices.ImportCustomers(fullPath, importOnlyNew);
                     }
                 }
             }

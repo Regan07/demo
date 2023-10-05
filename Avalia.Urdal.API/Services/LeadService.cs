@@ -171,7 +171,7 @@ namespace Avalia.Urdal.API.Services
             return filePath;
         }
 
-        public async Task<Dictionary<string, List<string>>> ImportLeads(string filePath)
+        public async Task<Dictionary<string, List<string>>> ImportLeads(string filePath, bool importOnlyNew)
         {
             Dictionary<string, List<string>> keyValues = new Dictionary<string, List<string>>();
             List<string> duplicatedNames = new List<string>();
@@ -193,7 +193,7 @@ namespace Avalia.Urdal.API.Services
                 var existingLeads = await _leadRepository.GetAll();
                 var allCustomers = await _customerManipulations.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
                 var allLeadContacts = await _leadContactRepository.GetAll();
-                duplicatedNames = await importLeads(leads, existingLeads, allCustomers, allLeadContacts);
+                duplicatedNames = await importLeads(leads, existingLeads, allCustomers, allLeadContacts, importOnlyNew);
                 keyValues.Add(Constants.LEAD_IMPORT_DUPLICATES_FROM_SYSTEM, duplicatedNames);
             }
             return keyValues;
@@ -274,7 +274,11 @@ namespace Avalia.Urdal.API.Services
             return models;
         }
 
-        private async Task<List<string>> importLeads(List<LeadImport> leads, IEnumerable<Lead> existingLeads, IEnumerable<DTO_CustomerSimplifiedModel> allCustomers, IEnumerable<LeadContact> allLeadContacts)
+        private async Task<List<string>> importLeads(List<LeadImport> leads, 
+            IEnumerable<Lead> existingLeads,
+            IEnumerable<DTO_CustomerSimplifiedModel> allCustomers, 
+            IEnumerable<LeadContact> allLeadContacts,
+            bool importOnlyNew)
         {
             List<string> skippedDuplicates = new List<string>();
             foreach (var item in leads)
@@ -292,6 +296,8 @@ namespace Avalia.Urdal.API.Services
 
                     // Check for existing by the ID and as well as by the Name!
                     var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id || x.Name == nameOfTheLead);
+
+                    if (importOnlyNew && existingObj != null) continue; // Skip this existing lead when importing only new!
 
                     if (existingObj == null) existingObj = new Lead();
 
