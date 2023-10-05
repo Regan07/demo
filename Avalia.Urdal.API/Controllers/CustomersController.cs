@@ -145,6 +145,18 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
+        [HttpPost]
+        [Route("bulk_add_history")]
+        public async Task<ActionResult<bool>> BulkAddHistory(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null)
+            {
+                await bulkAddHistoryWithCommnets(obj);
+                return true;
+            }
+            return false;
+        }
+
         [HttpGet("get_history/{id}")]
         public async Task<ActionResult<List<CustomerHistoryWrapper>>> GetHistoryForLead(int id,
             [FromServices] IDBRepository<User> _usersRepo)
@@ -573,6 +585,25 @@ namespace Avalia.Urdal.API.Controllers
             cstomerHistory.CreatedOn = DateTime.Now;
             cstomerHistory.CreatedBy = _authServices.GetUserId();
             await _customerHistoryRepository.Add(cstomerHistory);
+        }
+
+        private async Task bulkAddHistoryWithCommnets(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null && obj.RecordData != null)
+            {
+                foreach (var item in obj.RecordData)
+                {
+                    CustomerHistory cstomerHistory = new CustomerHistory();
+                    cstomerHistory.CustomerId = item.Key; // customerid
+                    cstomerHistory.Comments = obj.Comments;
+                    cstomerHistory.Content = obj.Content;
+                    cstomerHistory.Type = obj.Type;
+                    cstomerHistory.MailSentId = item.Value; // mailsentid
+                    cstomerHistory.CreatedOn = DateTime.Now;
+                    cstomerHistory.CreatedBy = _authServices.GetUserId();
+                    await _customerHistoryRepository.Add(cstomerHistory);
+                }
+            }
         }
     }
 }

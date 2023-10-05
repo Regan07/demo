@@ -104,6 +104,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("bulk_add_history")]
+        public async Task<ActionResult<bool>> BulkAddHistory(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null)
+            {
+                await bulkAddHistoryWithCommnets(obj);
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
         [Route("bulksave_for_1881lookup")]
         public async Task<IEnumerable<Lead>> BulkSaveFor1881(
            [FromBody] List<Lead> leadData,
@@ -502,6 +514,25 @@ namespace Avalia.Urdal.API.Controllers
             leadHistory.CreatedOn = DateTime.Now;
             leadHistory.CreatedBy = _authServices.GetUserId();
             await _leadHistoryRepo.Add(leadHistory);
+        }
+
+        private async Task bulkAddHistoryWithCommnets(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null && obj.RecordData != null)
+            {
+                foreach (var item in obj.RecordData)
+                {
+                    LeadHistory leadHistory = new LeadHistory();
+                    leadHistory.LeadId = item.Key; // LeadId
+                    leadHistory.Comments = obj.Comments;
+                    leadHistory.Content = obj.Content;
+                    leadHistory.Type = obj.Type;
+                    leadHistory.MailSentId = item.Value; // MailSentHistoryId
+                    leadHistory.CreatedOn = DateTime.Now;
+                    leadHistory.CreatedBy = _authServices.GetUserId();
+                    await _leadHistoryRepo.Add(leadHistory);
+                }
+            }
         }
 
         private bool isStatusChanged<T>(T model1, T model2)
