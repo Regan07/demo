@@ -181,6 +181,14 @@ namespace Avalia.Urdal.API.Models
     {
         public string Status { get; set; }
         public int? OrderId { get; set; }
+        public List<int> InvoiceToIds { get; set; }
+        public List<int> OrderCustomerIds { get; set; }
+        public DateTime? InvoiceDateFrom { get; set; }
+        public DateTime? InvoiceDateTill { get; set; }
+        public DateTime? DueDateFrom { get; set; }
+        public DateTime? DueDateTill { get; set; }
+        public int? TotalExVatFrom { get; set; }
+        public int? TotalExVatTo { get; set; }
     }
 
 
