@@ -1,8 +1,12 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using System;
 using System.IO;
 using System.Linq;
@@ -14,36 +18,38 @@ namespace Avalia.Urdal.API.Services
     public class AzureBlobServices : IAzureBlobServices
     {
         private readonly IConfiguration _configuration;
+        private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private string _domain = "";
-        public AzureBlobServices(IConfiguration configuration, IAuthServices authServices)
+        private AzureStorageSetting _azureSetting = null;
+        public AzureBlobServices(IConfiguration configuration, 
+                                 IAuthServices authServices,
+                                 IDBRepository<AzureStorageSetting> azureStorageRepository)
         {
             _configuration = configuration;
+            _azureStorageRepository = azureStorageRepository;
             _domain = authServices.GetDomain();
+
+            _azureSetting = _azureStorageRepository.GetSingle(x => x.Id != 0).Result;
         }
 
-        public AzureBlobServices(IConfiguration configuration, string domain)
+        public AzureBlobServices(IConfiguration configuration, string domain, string dbName)
         {
-            _configuration = configuration;
             _domain = domain;
+            _configuration = configuration;
+            _azureStorageRepository = new DBRepository<AzureStorageSetting>(configuration, dbName);
+
+            _azureSetting = _azureStorageRepository.GetSingle(x => x.Id != 0).Result;
         }
 
         public async Task<string> UploadFile(string filePath)
         {
             string imageUrl = string.Empty;
-
-            if (File.Exists(filePath))
+            if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && File.Exists(filePath))
             {
-                string dbNamePrefix = _configuration["DBNamePrefix"];
-                string customerDomain = _domain;
-                string containerName = $"{dbNamePrefix}{customerDomain}";
-
-                containerName = containerName.Replace("_", "-");
-
-                string connectionString = _configuration["AzureBlobConnectionString"];
-
-                BlobServiceClient blobServiceClient = new BlobServiceClient(connectionString);
-
+                BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
+                
                 // Get a BlobContainerClient for your container
+                string containerName = GetAzureBlobContainerName();
                 BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
                 await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
 
@@ -57,7 +63,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 };
                 using FileStream fs = System.IO.File.OpenRead(filePath);
-                BlobClient blobClient = new BlobClient(connectionString, containerName, $"{Guid.NewGuid()}.{Path.GetExtension(filePath)}");
+                BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, $"{Guid.NewGuid()}.{Path.GetExtension(filePath)}");
                 await blobClient.UploadAsync(fs, options: options);
 
                 Uri blobUri = blobClient.Uri;
@@ -65,6 +71,17 @@ namespace Avalia.Urdal.API.Services
             }
 
             return imageUrl;
+        }
+
+        public string GetAzureBlobContainerName()
+        {
+            string dbNamePrefix = _configuration["DBNamePrefix"];
+            string customerDomain = _domain;
+            string containerName = $"{dbNamePrefix}{customerDomain}";
+
+            containerName = containerName.Replace("_", "-");
+
+            return containerName;
         }
 
         public async Task<string> UploadFileFromBase64(string base64Data)

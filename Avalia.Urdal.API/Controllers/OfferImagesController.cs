@@ -32,6 +32,7 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferImagesController : ControllerBase
     {
         private readonly IDBRepository<OfferImage> _offerImageRepository;
+        private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -40,12 +41,14 @@ namespace Avalia.Urdal.API.Controllers
         public OfferImagesController(
                 IDBProcedureRepository dBProcedureRepository,
                 IDBRepository<OfferImage> offerImageRepository,
+                IDBRepository<AzureStorageSetting> azureStorageRepository,
                 IAuthServices authServices,
                 IConfiguration configuration,
                 ILoggerManager logger)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _offerImageRepository = offerImageRepository;
+            _azureStorageRepository = azureStorageRepository;
             _authServices = authServices;
             userId = _authServices.GetUserId();
             _configuration = configuration;
@@ -163,6 +166,12 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload_chunk")]
         public async Task<ActionResult<bool>> UploadAsChunks()
         {
+            var azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
+            if (azureSetting == null || string.IsNullOrEmpty(azureSetting.ConnectionString))
+            {
+                throw new Exception("Azure storage configuration is missing");
+            }
+
             try
             {
                 bool _result = false;

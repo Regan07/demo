@@ -49,7 +49,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 imageObj.IsUnderProcessing = true;
                                 imageObj = await _imageRepository.Update(imageObj);
 
-                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain);
+                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain, dbName);
 
                                 if (imageProperties != null)
                                 {
@@ -76,7 +76,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 imageObj.IsUnderProcessing = true;
                                 imageObj = await _imageRepository.Update(imageObj);
 
-                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain);
+                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain, dbName);
 
                                 if (imageProperties != null)
                                 {
@@ -103,7 +103,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 imageObj.IsUnderProcessing = true;
                                 imageObj = await _imageRepository.Update(imageObj);
 
-                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain);
+                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain, dbName);
 
                                 if (imageProperties != null)
                                 {
@@ -125,13 +125,13 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        public async Task<ModuleImageProperties> ProcessImage(string imagePath, string domain)
+        public async Task<ModuleImageProperties> ProcessImage(string imagePath, string domain, string dbName)
         {
             var props = ModuleImagesHelper.ReadPropertiesFromImage(imagePath);
 
             ModuleImagesHelper.CompressImage(imagePath);
 
-            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, domain);
+            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, domain, dbName);
 
             props.BlobUrl = await azureBlobServices.UploadFile(imagePath);
 

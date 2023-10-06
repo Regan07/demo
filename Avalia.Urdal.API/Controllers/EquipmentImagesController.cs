@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Microsoft.IdentityModel.Tokens;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -33,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
     public class EquipmentImagesController : ControllerBase
     {
         private readonly IDBRepository<EquipmentImage> _equipmentImageRepository;
+        private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -42,17 +44,20 @@ namespace Avalia.Urdal.API.Controllers
         public EquipmentImagesController(
                 IDBProcedureRepository dBProcedureRepository,
                 IDBRepository<EquipmentImage> equipmentImageRepository,
+                IDBRepository<AzureStorageSetting> azureStorageRepository,
                 IAuthServices authServices,
                 IConfiguration configuration,
                 ILoggerManager logger)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _equipmentImageRepository = equipmentImageRepository;
+            _azureStorageRepository = azureStorageRepository;
             _authServices = authServices;
             userId = _authServices.GetUserId();
             _configuration = configuration;
             _logger = logger;
         }
+
         [HttpGet]
         public async Task<IEnumerable<EquipmentImage>> Get()
         {
@@ -165,6 +170,12 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload_chunk")]
         public async Task<ActionResult<bool>> UploadAsChunks()
         {
+            var azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
+            if (azureSetting == null || string.IsNullOrEmpty(azureSetting.ConnectionString))
+            {
+                throw new Exception("Azure storage configuration is missing");
+            }
+
             try
             {
                 bool _result = false;
