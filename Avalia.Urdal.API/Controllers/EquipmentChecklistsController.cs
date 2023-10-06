@@ -370,7 +370,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
 
                             // Drain and fill!
-                            var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, false);
+                            var drainFillObjForQty = orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
                             decimal drainFillQty = drainFillObjForQty != null ? drainFillObjForQty.Qty : 0;
                             await orderOverviewServices.AddOrUpdateFromDrainFill(drainFillObj, drainFillQty, userObj.Initial, equipmentObj.Id, equipmentObj.Number, orderObj);
                         }
