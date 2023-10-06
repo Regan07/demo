@@ -824,6 +824,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            tripletexObj.url = project.Tripletex_Url;
             tripletexObj.name = project.Name;
             tripletexObj.number = project.Number.ToString();
             tripletexObj.description = project.Description;
@@ -2564,6 +2565,8 @@ namespace Avalia.Urdal.API.Services
 
             workTypeObj.Name = tripletexObj.name;
             workTypeObj.Number = tripletexObj.number;
+            workTypeObj.Active = !tripletexObj.isDisabled;
+            workTypeObj.IsBillable = tripletexObj.isChargeable;
 
             if (workTypeObj.Id == 0)
             {

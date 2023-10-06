@@ -300,6 +300,7 @@ namespace Avalia.Urdal.API.Models
         public string number { get; set; }
         public string activityType { get; set; }
         public bool isProjectActivity { get; set; }
+        public bool isDisabled { get; set; }
         public bool isGeneral { get; set; }
         public bool isChargeable { get; set; }
     }
