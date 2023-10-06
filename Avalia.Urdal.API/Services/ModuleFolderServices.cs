@@ -581,6 +581,24 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
+                case (int)ModuleIdConstants.LEAD: //Lead
+                    {
+                        DynamicParameters parameters = new DynamicParameters();
+                        var query = @"Select 
+                                        [Lead].*
+                                        from [Lead]
+                                        where [Lead].Id = @recordId";
+
+                        parameters.Add("@recordId", recordId);
+
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+
+                        if (recordObj != null)
+                        {
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                        }
+                    }
+                    break;
                 case (int)ModuleIdConstants.EQUIPMENT: //Equipment
                     {
                         DynamicParameters parameters = new DynamicParameters();

@@ -7,6 +7,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<bool> IsCustomerNameExists(int id, string name);
         Task<string> ExportLeads(List<int> leadIds);
-        Task<Dictionary<string, List<string>>> ImportLeads(string filePath);
+        Task<Dictionary<string, List<string>>> ImportLeads(string filePath, bool importOnlyNew);
     }
 }

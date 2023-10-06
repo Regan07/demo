@@ -7,6 +7,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO;
+using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -103,6 +104,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("bulk_add_history")]
+        public async Task<ActionResult<bool>> BulkAddHistory(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null)
+            {
+                await bulkAddHistoryWithCommnets(obj);
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
         [Route("bulksave_for_1881lookup")]
         public async Task<IEnumerable<Lead>> BulkSaveFor1881(
            [FromBody] List<Lead> leadData,
@@ -142,7 +155,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<Dictionary<string, List<string>>>> ImportExcel([FromServices] ILeadService leadService)
+        public async Task<ActionResult<Dictionary<string, List<string>>>> ImportExcel(bool importOnlyNew, [FromServices] ILeadService leadService)
         {
             Dictionary<string, List<string>> duplicates = new Dictionary<string, List<string>>();
             var files = Request.Form.Files;
@@ -166,7 +179,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        duplicates = await leadService.ImportLeads(fullPath);
+                        duplicates = await leadService.ImportLeads(fullPath, importOnlyNew);
                     }
                 }
             }
@@ -439,6 +452,40 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("send_sms_to_leads")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var objs = await _commonManipulations.GetMultipleWithProjection<DTO_LeadSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        if (!string.IsNullOrEmpty(obj.Phone))
+                        {
+                            var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? "+47" : obj.Phone_Dialcode;
+                            var smsModel = new SmsSendModel();
+                            smsModel.To = $"{dialCode}{obj.Phone}";
+                            smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });
+                            smsList.Add(smsModel);
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
+        }
+
         private async Task<bool> addHistoryAsync(Lead newObj, Lead obj)
         {
             if (isStatusChanged(newObj, obj))
@@ -467,6 +514,25 @@ namespace Avalia.Urdal.API.Controllers
             leadHistory.CreatedOn = DateTime.Now;
             leadHistory.CreatedBy = _authServices.GetUserId();
             await _leadHistoryRepo.Add(leadHistory);
+        }
+
+        private async Task bulkAddHistoryWithCommnets(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null && obj.RecordData != null)
+            {
+                foreach (var item in obj.RecordData)
+                {
+                    LeadHistory leadHistory = new LeadHistory();
+                    leadHistory.LeadId = item.Key; // LeadId
+                    leadHistory.Comments = obj.Comments;
+                    leadHistory.Content = obj.Content;
+                    leadHistory.Type = obj.Type;
+                    leadHistory.MailSentId = item.Value; // MailSentHistoryId
+                    leadHistory.CreatedOn = DateTime.Now;
+                    leadHistory.CreatedBy = _authServices.GetUserId();
+                    await _leadHistoryRepo.Add(leadHistory);
+                }
+            }
         }
 
         private bool isStatusChanged<T>(T model1, T model2)

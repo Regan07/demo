@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -26,6 +27,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OfferProduct> _offerProductsRepository;
         private readonly IDBRepository<OfferEarningAndDiscount> _offerEarningAndDiscountRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<CustomerSaleType> _customerSaleTypesRepository;
+
         public OfferOrderOverviewService(
             IConfiguration configuration,
             IDBRepository<Offer> offersRepository,
@@ -38,7 +41,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<EquipmentProduct> equipmentProductsRepository,
             IDBRepository<OfferProduct> offerProductsRepository,
             IDBRepository<OfferEarningAndDiscount> offerEarningAndDiscountRepository,
-            IDBRepository<Currency> currencyRepository)
+            IDBRepository<Currency> currencyRepository,
+            IDBRepository<CustomerSaleType> customerSaleTypesRepository)
         {
             _configuration = configuration;
             _offersRepository = offersRepository;
@@ -51,6 +55,7 @@ namespace Avalia.Urdal.API.Services
             _offerProductsRepository = offerProductsRepository;
             _offerEarningAndDiscountRepository = offerEarningAndDiscountRepository;
             _currencyRepository = currencyRepository;
+            _customerSaleTypesRepository = customerSaleTypesRepository;
         }
 
         public void AdddOrUpdateFromHour(List<Hour> hours)
@@ -74,6 +79,16 @@ namespace Avalia.Urdal.API.Services
             {
                 int offerId = orderProducts.FirstOrDefault().OrderId;
                 var offerObj = await _offersRepository.GetById(offerId);
+                CustomerSaleType customerSaleTypeObj = null;
+                if (offerObj != null && offerObj.Customer_Id != 0)
+                {
+                    var customerObj = await _customersRepository.GetById(offerObj.Customer_Id ?? 0);
+                    if (customerObj != null && customerObj.SaleTypeId != null && customerObj.SaleTypeId > 0)
+                    {
+                        customerSaleTypeObj = await _customerSaleTypesRepository.GetById(customerObj.SaleTypeId ?? 0);
+                    }
+                }
+
                 var item = await _orderOverviewRepository.GetMultiple(x => x.Offer_Id == offerId);
                 var orderOverviews = item.ToList();
                 bool isOfferUpdated = false;
@@ -163,6 +178,21 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
                     orderOverview.Discount = orderProduct.Discount ?? 0;
                     orderOverview.Earning_Percentage = orderProduct.Earning_Percentage ?? 0;
+
+                    //orderride the values by customer sale type
+                    if (customerSaleTypeObj != null)
+                    {
+                        if (customerSaleTypeObj.DefaultVatValue != null)
+                        {
+                            orderOverview.Vat = customerSaleTypeObj.DefaultVatValue;
+                            // orderOverview.VatCode = customerSaleTypeObj.VatCode;
+                        }
+                        if (customerSaleTypeObj.SetSalePriceFromCostPrice != null && (bool)customerSaleTypeObj.SetSalePriceFromCostPrice)
+                        {
+                            orderOverview.Base_Price = orderOverview.Net_Price;
+                        }
+                    }
+
                     //if it is not a rate then set discount #8869
                     //if (orderOverview.Is_Rate == null || !(bool)orderOverview.Is_Rate)
                     //{

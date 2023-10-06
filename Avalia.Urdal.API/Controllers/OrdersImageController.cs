@@ -221,7 +221,10 @@ namespace Avalia.Urdal.API.Controllers
 
                             var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(_authServices.GetDbName(), uploadImagePath, (int)ModuleIdConstants.ORDER, newObj.Id));
+                            var dbName = _authServices.GetDbName();
+                            var domain = _authServices.GetDomain();
+
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.ORDER, newObj.Id));
                         }
                     }
                 }
@@ -278,16 +281,7 @@ namespace Avalia.Urdal.API.Controllers
                 var rootDirectory = _configuration["FilesStorageLocation"];
                 var targetPath = Path.Join(rootDirectory, orderImage.File_Path);
 
-                string base64string = orderEditImage.base64content;
-                string base64 = base64string.Substring(base64string.IndexOf(',') + 1);
-                byte[] data = Convert.FromBase64String(base64);
-                Image image;
-
-                using (MemoryStream ms = new MemoryStream(data))
-                {
-                    image = Image.FromStream(ms);
-                    image.Save(targetPath);
-                }
+                ModuleImagesHelper.SaveImageFromBase64(orderEditImage.base64content, targetPath);
             }
             return _result;
         }

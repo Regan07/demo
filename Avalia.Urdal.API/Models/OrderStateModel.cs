@@ -14,6 +14,11 @@ namespace Avalia.Urdal.API.Models
         public bool CopyOrderLines { get; set; }
     }
 
+    public class CopyOfferModel : CopySubModuleRecordsSelect
+    {
+        public List<int> Ids { get; set; }
+    }
+
     public class CopySubModuleRecordsSelect
     {
         public bool copy_folder_and_documents { get; set; }

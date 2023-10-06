@@ -13,6 +13,7 @@ namespace Avalia.Urdal.API.Models
     {
         public string FileExtension { get; set; }
         public string TakenWith { get; set; }
+        public string BlobUrl { get; set; }
         public DateTime? TakenAt { get; set; }
     }
 }

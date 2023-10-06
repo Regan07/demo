@@ -141,6 +141,26 @@ namespace Avalia.Urdal.API.Helpers
             return result;
         }
 
+        public static string SaveImageFromBase64(string base64string, string targetPath = null)
+        {
+            if (string.IsNullOrEmpty(targetPath))
+            {
+                targetPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.png");
+            }
+
+            string base64 = base64string.Substring(base64string.IndexOf(',') + 1);
+            byte[] data = Convert.FromBase64String(base64);
+            Image image;
+
+            using (MemoryStream ms = new MemoryStream(data))
+            {
+                image = Image.FromStream(ms);
+                image.Save(targetPath);
+            }
+
+            return targetPath;
+        }
+
         private static ImageCodecInfo GetEncoderInfoFromExtension(string fileExtension)
         {
             // Map file extensions to ImageFormat types

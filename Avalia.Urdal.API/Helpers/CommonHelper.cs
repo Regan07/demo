@@ -1,6 +1,8 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
 using System.Dynamic;
@@ -1094,6 +1096,35 @@ namespace Avalia.Urdal.API.Helpers
                 }
             }
             return expando;
+        }
+
+        public static string GeneratePdf(IConfiguration configuration, string content, bool isLandscape = true, string fileName = null, string fileTitle = null, bool canDecode = true)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+
+            if (string.IsNullOrEmpty(fileName)) fileName = "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+
+            if (string.IsNullOrEmpty(fileTitle)) fileTitle = $"{configuration["SystemName"]} Rapport";
+
+            string filePath = Path.Combine(tempDir, fileName);
+            string htmlContent = canDecode ? CommonHelper.Base64Decode(content) : content;
+
+            var settings = new PdfConversionSettings
+            {
+                Title = fileTitle,
+                Content = htmlContent,
+                OutputPath = filePath,
+                PdfToolPath = configuration["WkHtmlExePath"]
+            };
+
+            if (isLandscape)
+            {
+                settings.Orientation = PdfPageOrientation.Landscape;
+            }
+
+            PdfConvert.Convert(settings);
+
+            return filePath;
         }
 
     }

@@ -489,12 +489,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("copy_offers")]
         public async Task<ActionResult<bool>> CopyOffers(
             [FromServices] IOfferServices offerServices,
-            [FromBody] List<int> offerIds)
+            [FromBody] CopyOfferModel model)
         {
-            var newOffers = await offerServices.CopyOffers(offerIds, await getNumber());
-            foreach (var item in newOffers)
+            if (model.Ids != null && model.Ids.Count > 0)
             {
-                await addHistory(item, "Created");
+                await offerServices.CopyOffers(model);
             }
             return true;
         }
