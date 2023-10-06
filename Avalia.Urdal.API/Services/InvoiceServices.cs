@@ -1885,6 +1885,9 @@ namespace Avalia.Urdal.API.Services
                 string downloadTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.common.download", lang, translations);
                 string emailTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
 
+                string invoiceTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.invoice", lang, translations);
+                string creditNoteTranslationText = TranslationHelper.GetTextByTranslationKey("message.invoice.creditNote", lang, translations);
+
                 row++;
                 var columnIndex = 0;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
@@ -1927,14 +1930,6 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
-                columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.description", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
-                columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.paid", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 foreach (var item in records)
                 {
                     row++;
@@ -1948,21 +1943,8 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderCustomerName;
 
                     string typeText = string.Empty;
-                    switch(item.Type)
-                    {
-                        case Constants.INVOICE_COMPLETION_TYPE_DRAFT:
-                            typeText = draftTypeTranslationText;
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD:
-                            typeText = downloadTypeTranslationText;
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF:
-                            typeText = "EHF";
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND:
-                            typeText = emailTypeTranslationText;
-                            break;
-                    }
+                    if (item.Type == 1) typeText = invoiceTranslationText;
+                    else if (item.Type == 2) typeText = creditNoteTranslationText;
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = typeText;
 
@@ -1998,13 +1980,23 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = string.Empty; // completion type
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Comments;
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PaidOn != null ? item.PaidOn.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    string statusText = string.Empty;
+                    switch (item.Completion_Type)
+                    {
+                        case Constants.INVOICE_COMPLETION_TYPE_DRAFT:
+                            statusText = draftTypeTranslationText;
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD:
+                            statusText = downloadTypeTranslationText;
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF:
+                            statusText = "EHF";
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND:
+                            statusText = emailTypeTranslationText;
+                            break;
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusText; // completion type
                 }
 
                 row++;
@@ -2015,8 +2007,8 @@ namespace Avalia.Urdal.API.Services
                 sumCell.Style.Font.Bold = true;
 
 
-                // worksheet.Cells[$"L{row}"].Value = records.Sum(x => x.Total ?? 0);
-                // worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"H{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
+                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
