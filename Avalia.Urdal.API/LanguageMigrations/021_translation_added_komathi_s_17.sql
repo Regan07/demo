@@ -206,3 +206,8 @@ END;
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'isDefaultInProtocol', N'Is default protocol', N'Is default protocol', N'Is default protocol', N'Is default protocol')
 END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'sendMail')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'sendMail', N'Send email', N'Send email', N'Send email', N'Send email')
+END;
