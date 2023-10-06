@@ -1033,19 +1033,25 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Qty = invoiceitem.Qty * -1;
                     orderOverview.To_Invoice = orderOverview.Qty;
 
+                    if (invoiceitem.Product_Id != null && invoiceitem.Product_Id > 0)
+                    {
+                        orderOverview.Number = invoiceitem.ProductNumber;
+                    }
+                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+
                     var oldInvoiceItemOverview = allOrderOverviews.FirstOrDefault(x => x.Invoice_Item_Id == invoiceitem.Id);
                     if (oldInvoiceItemOverview != null)
                     {
                         orderOverview.WarehouseId = oldInvoiceItemOverview.WarehouseId;
                         orderOverview.LocationId = oldInvoiceItemOverview.LocationId;
                         orderOverview.RelatedInvoice_OrderOverviewId = oldInvoiceItemOverview.Id;
+                        // this is needed for partial credit note creation!
+                        if (oldInvoiceItemOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
+                        {
+                            orderOverview.Entry_Id = oldInvoiceItemOverview.Entry_Id;
+                            orderOverview.Entry_Type = oldInvoiceItemOverview.Entry_Type;
+                        }
                     }
-
-                    if (invoiceitem.Product_Id != null && invoiceitem.Product_Id > 0)
-                    {
-                        orderOverview.Number = invoiceitem.ProductNumber;
-                    }
-                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
 
                     orderOverview = DoAllSummingForOrderOverview(orderOverview);
 
