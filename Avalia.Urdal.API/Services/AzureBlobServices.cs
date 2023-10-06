@@ -6,6 +6,8 @@ using Avalia.Urdal.DAL.Models;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+using Microsoft.Graph;
 using Microsoft.IdentityModel.Tokens;
 using System;
 using System.IO;
@@ -41,10 +43,10 @@ namespace Avalia.Urdal.API.Services
             _azureSetting = _azureStorageRepository.GetSingle(x => x.Id != 0).Result;
         }
 
-        public async Task<string> UploadFile(string filePath)
+        public async Task<string> UploadFile(string filePath) // fileName should be guid
         {
             string imageUrl = string.Empty;
-            if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && File.Exists(filePath))
+            if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && System.IO.File.Exists(filePath))
             {
                 BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
                 
@@ -63,7 +65,7 @@ namespace Avalia.Urdal.API.Services
                     }
                 };
                 using FileStream fs = System.IO.File.OpenRead(filePath);
-                BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, $"{Guid.NewGuid()}.{Path.GetExtension(filePath)}");
+                BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
                 await blobClient.UploadAsync(fs, options: options);
 
                 Uri blobUri = blobClient.Uri;
@@ -71,6 +73,25 @@ namespace Avalia.Urdal.API.Services
             }
 
             return imageUrl;
+        }
+
+        public async Task DeleteFile(string blobUrl)
+        {
+            if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && !string.IsNullOrEmpty(blobUrl))
+            {
+                BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
+
+                // Get a BlobContainerClient for your container
+                string containerName = GetAzureBlobContainerName();
+                BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+                await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
+
+                // Get a reference to the blob
+                BlobClient blobClient = containerClient.GetBlobClient(Path.GetFileName(blobUrl));
+
+                // Delete the blob
+                await blobClient.DeleteIfExistsAsync();
+            }
         }
 
         public string GetAzureBlobContainerName()

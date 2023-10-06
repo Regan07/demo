@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OfferImage> _offerImageRepository;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private readonly IAuthServices _authServices;
+        private readonly IAzureBlobServices _azureBlobServices;
         private readonly IConfiguration _configuration;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
@@ -43,6 +44,7 @@ namespace Avalia.Urdal.API.Controllers
                 IDBRepository<OfferImage> offerImageRepository,
                 IDBRepository<AzureStorageSetting> azureStorageRepository,
                 IAuthServices authServices,
+                IAzureBlobServices azureBlobServices,
                 IConfiguration configuration,
                 ILoggerManager logger)
         {
@@ -50,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             _offerImageRepository = offerImageRepository;
             _azureStorageRepository = azureStorageRepository;
             _authServices = authServices;
+            _azureBlobServices = azureBlobServices;
             userId = _authServices.GetUserId();
             _configuration = configuration;
             _logger = logger;
@@ -140,16 +143,23 @@ namespace Avalia.Urdal.API.Controllers
                 var obj = await _offerImageRepository.GetById(id);
                 if (obj != null)
                 {
-                    if (await _offerImageRepository.Delete(obj))
+                    await _offerImageRepository.Delete(obj);
+                    if (obj.File_Path.StartsWith("https://"))
+                    {
+                        await _azureBlobServices.DeleteFile(obj.File_Path);
+
+                    }
+                    else
                     {
                         var targetPath = Path.Join(_configuration["FilesStorageLocation"], obj.File_Path);
+
                         if (System.IO.File.Exists(targetPath))
                         {
                             System.IO.File.Delete(targetPath);
                         }
-                        return true;
                     }
-                    return false;
+
+                    return true;
                 }
                 else
                 {
@@ -207,7 +217,7 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
+                            string finalFileName = $"{Guid.NewGuid()}.png";
                             string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.OFFER, offerId, finalFileName);
                             CommonHelper.CopyFile(fullPath, uploadImagePath, true);
                             System.IO.File.Delete(fullPath);
@@ -242,7 +252,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost, DisableRequestSizeLimit]
+        /*[HttpPost, DisableRequestSizeLimit]
         [Route("rotateimage")]
         public async Task<ActionResult<bool>> RotateImage(BaseModel request)
         {
@@ -253,10 +263,11 @@ namespace Avalia.Urdal.API.Controllers
                 var rootDirectory = _configuration["FilesStorageLocation"];
                 var targetPath = Path.Join(rootDirectory, ordImage.File_Path);
                 _result = ModuleImagesHelper.RotateImage(targetPath);
+
             }
 
             return _result;
-        }
+        }*/
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("convertimagetobase64")]
@@ -266,11 +277,24 @@ namespace Avalia.Urdal.API.Controllers
             var offerImage = await _offerImageRepository.GetById(request.id);
             if (offerImage != null)
             {
-                var rootDirectory = _configuration["FilesStorageLocation"];
-                var targetPath = Path.Join(rootDirectory, offerImage.File_Path);
-                base64content = await CommonHelper.ConvertFileToBase64(targetPath);
-                var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(offerImage.File_Path));
-                base64content = $"data:{mimeType};base64,{base64content}";
+                var targetPath = string.Empty;
+
+                if (offerImage.File_Path.StartsWith("https://"))
+                {
+                    targetPath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                } else
+                {
+                    var rootDirectory = _configuration["FilesStorageLocation"];
+                    targetPath = Path.Join(rootDirectory, offerImage.File_Path);
+                }
+
+                if (System.IO.File.Exists(targetPath))
+                {
+                    base64content = await CommonHelper.ConvertFileToBase64(targetPath);
+                    var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(offerImage.File_Path));
+                    base64content = $"data:{mimeType};base64,{base64content}";
+                }
+
             }
             return base64content;
         }
@@ -283,10 +307,14 @@ namespace Avalia.Urdal.API.Controllers
             var offerImage = await _offerImageRepository.GetById(offerEditImage.id);
             if (offerImage != null)
             {
-                var rootDirectory = _configuration["FilesStorageLocation"];
-                var targetPath = Path.Join(rootDirectory, offerImage.File_Path);
+                // delete the existing file
+                await _azureBlobServices.DeleteFile(offerImage.File_Path);
 
-                ModuleImagesHelper.SaveImageFromBase64(offerEditImage.base64content, targetPath);
+                string imageUrl = await _azureBlobServices.UploadFileFromBase64(offerEditImage.base64content);
+
+                offerImage.File_Path = imageUrl;
+
+                await _offerImageRepository.Update(offerImage);
             }
             return _result;
         }
