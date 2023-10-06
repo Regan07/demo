@@ -1329,7 +1329,12 @@ namespace Avalia.Urdal.API.Services
                 var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
                 if (drainFillObj != null)
                 {
-                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, overviewDrainAndFill.Qty ?? 0, true, isPartialCreditNote);
+                    decimal qty = overviewDrainAndFill.Qty ?? 0;
+                    if (isPartialCreditNote)
+                    {
+                        qty = qty * -1;
+                    }
+                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, qty, true, isPartialCreditNote);
                     await _orderOverviewServices.DrainAndFillStockAdjustment(invoice.Order_Id, drainFillProducts.StockableProducts);
 
                     if (!isPartialCreditNote)
