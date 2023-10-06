@@ -1944,7 +1944,7 @@ namespace Avalia.Urdal.API.Services
                 {
                     row++;
                     columnIndex = 0;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number != null && item.Number > 0 ? item.Number.ToString() : $"({draftTypeTranslationText})";
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;

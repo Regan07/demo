@@ -323,7 +323,7 @@ namespace Avalia.Urdal.API.Controllers
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
 
             string body = string.Empty;
-            string subject = $"{_configuration["SystemName"]} Utleierapport";
+            string subject = $"{_configuration["SystemName"]} Faktura rapport";
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
@@ -352,13 +352,35 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
+
             parameters.Add("@status", paginationRequest.Status ?? string.Empty);
             parameters.Add("@orderId", paginationRequest.OrderId ?? 0);
 
+            var orderCustomerIds = string.Empty;
+            if (paginationRequest.OrderCustomerIds != null && paginationRequest.OrderCustomerIds.Count > 0)
+            {
+                orderCustomerIds = JsonConvert.SerializeObject(paginationRequest.OrderCustomerIds);
+            }
+            parameters.Add("@orderCustomerIds", orderCustomerIds);
+
+            var invoiceToIds = string.Empty;
+            if (paginationRequest.InvoiceToIds != null && paginationRequest.InvoiceToIds.Count > 0)
+            {
+                invoiceToIds = JsonConvert.SerializeObject(paginationRequest.InvoiceToIds);
+            }
+            parameters.Add("@invoiceToIds", invoiceToIds);
+
+            parameters.Add("@invoiceDateFrom", paginationRequest.InvoiceDateFrom);
+            parameters.Add("@invoiceDateTill", paginationRequest.InvoiceDateTill);
+
+            parameters.Add("@dueDateFrom", paginationRequest.DueDateFrom);
+            parameters.Add("@dueDateTill", paginationRequest.DueDateTill);
+
+            parameters.Add("@totalExVatFrom", paginationRequest.TotalExVatFrom ?? 0);
+            parameters.Add("@totalExVatTo", paginationRequest.TotalExVatTo ?? 0);
+
             return parameters;
         }
-
-
 
         [HttpPost]
         [Route("manually_sync_invoice_to_tripletex/{id}")]
