@@ -538,7 +538,8 @@ namespace Avalia.Urdal.API.Services
 
             if (item.Product_Id != null && item.Product_Id != 0)
             {
-                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                // Adding drain and fill inorder to perform the stock adjustment!
+                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
                     if (productObj != null)
@@ -1286,7 +1287,7 @@ namespace Avalia.Urdal.API.Services
                 var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
                 if (drainFillObj != null)
                 {
-                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, false);
+                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
                     await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
 
                     drainFillObj.IsInvoiced = true;
@@ -1319,8 +1320,7 @@ namespace Avalia.Urdal.API.Services
             var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
             if (isPartialCreditNote)
             {
-                var drainFillRecords = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-                var originalInvoicedRowIds = drainFillRecords.Select(x => x.RelatedInvoice_OrderOverviewId).ToList();
+                var originalInvoicedRowIds = records.Select(x => x.RelatedInvoice_OrderOverviewId).ToList();
                 var materials = await _orderOverviewRepository.GetMultiple(x => originalInvoicedRowIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
                 orderOverviewsTypeDrainAndFill = materials.ToList();
             } else
@@ -1337,10 +1337,13 @@ namespace Avalia.Urdal.API.Services
                 var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
                 if (drainFillObj != null)
                 {
-                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, true);
+                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, overviewDrainAndFill.Qty ?? 0, true, isPartialCreditNote);
                     await _orderOverviewServices.DrainAndFillStockAdjustment(invoice.Order_Id, drainFillProducts.StockableProducts);
 
-                    drainFillObj.IsInvoiced = false;
+                    if (!isPartialCreditNote)
+                    {
+                        drainFillObj.IsInvoiced = false;
+                    }
                     await _drainFillRepository.Update(drainFillObj);
                 }
             }
