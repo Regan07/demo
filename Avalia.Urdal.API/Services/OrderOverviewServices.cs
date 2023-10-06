@@ -1033,19 +1033,25 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Qty = invoiceitem.Qty * -1;
                     orderOverview.To_Invoice = orderOverview.Qty;
 
+                    if (invoiceitem.Product_Id != null && invoiceitem.Product_Id > 0)
+                    {
+                        orderOverview.Number = invoiceitem.ProductNumber;
+                    }
+                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
+
                     var oldInvoiceItemOverview = allOrderOverviews.FirstOrDefault(x => x.Invoice_Item_Id == invoiceitem.Id);
                     if (oldInvoiceItemOverview != null)
                     {
                         orderOverview.WarehouseId = oldInvoiceItemOverview.WarehouseId;
                         orderOverview.LocationId = oldInvoiceItemOverview.LocationId;
                         orderOverview.RelatedInvoice_OrderOverviewId = oldInvoiceItemOverview.Id;
+                        // this is needed for partial credit note creation!
+                        if (oldInvoiceItemOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
+                        {
+                            orderOverview.Entry_Id = oldInvoiceItemOverview.Entry_Id;
+                            orderOverview.Entry_Type = oldInvoiceItemOverview.Entry_Type;
+                        }
                     }
-
-                    if (invoiceitem.Product_Id != null && invoiceitem.Product_Id > 0)
-                    {
-                        orderOverview.Number = invoiceitem.ProductNumber;
-                    }
-                    orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT;
 
                     orderOverview = DoAllSummingForOrderOverview(orderOverview);
 
@@ -2802,8 +2808,10 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, bool isCredit)
+        public DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, decimal overviewQty, bool isCredit, bool isPartialCredit)
         {
+            // Overview qty is needed for partialcredit
+
             DrainAndFillStockView drainAndFillStockView = new DrainAndFillStockView();
             if (drainFillObj.DrainFillType == null || drainFillObj.DrainFillType == 0)
             {
@@ -2824,7 +2832,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (drainFillObj.FillWarehouseId != null && drainFillObj.FillWarehouseId > 0 && drainFillObj.FillLocationId != null && drainFillObj.FillLocationId > 0)
                 {
-                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = isPartialCredit ? overviewQty : drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
                 }
             }
             else if (isSameProduct && isReuseType)
@@ -2834,7 +2842,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (drainFillObj.FillWarehouseId != null && drainFillObj.FillWarehouseId > 0 && drainFillObj.FillLocationId != null && drainFillObj.FillLocationId > 0)
                 {
-                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = drainFillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = isPartialCredit ? overviewQty : drainFillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
                 }
             }
             else if (!isSameProduct && isReuseType)
@@ -2848,7 +2856,7 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (drainFillObj.FillWarehouseId != null && drainFillObj.FillWarehouseId > 0 && drainFillObj.FillLocationId != null && drainFillObj.FillLocationId > 0)
                 {
-                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
+                    listOfProducts.Add(new DrainAndFillStockWrapper() { IsTakeOut = !isCredit, ProductId = drainFillObj.FillProductId, Qty = isPartialCredit ? overviewQty : drainFillObj.FillQty, WarehouseId = drainFillObj.FillWarehouseId ?? 0, LocationId = drainFillObj.FillLocationId ?? 0 });
                 }
             }
             drainAndFillStockView.Qty = drainFillQty;

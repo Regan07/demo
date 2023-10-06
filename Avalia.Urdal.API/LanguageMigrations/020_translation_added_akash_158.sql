@@ -1879,3 +1879,23 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'updateOrderDateFromScheduledDates', N'Update order date from scheduled dates', N'Update order date from scheduled dates', N'Update order date from scheduled dates', N'Update order date from scheduled dates')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'trackerDashboard')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'trackerDashboard', N'Tracker Dashboard', N'Tracker Dashboard', N'Tracker Dashboard', N'Tracker Dashboard')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'trackingCloseSOS')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'trackingCloseSOS', N'Close SOS', N'Close SOS', N'Close SOS', N'Close SOS')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'trackingRefreshTrackers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'trackingRefreshTrackers', N'Refresh trackers', N'Refresh trackers', N'Refresh trackers', N'Refresh trackers')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'copyOffers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'copyOffers', N'Copy offer(s)', N'Copy offer(s)', N'Copy offer(s)', N'Copy offer(s)')
+END;
