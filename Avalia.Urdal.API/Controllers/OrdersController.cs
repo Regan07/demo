@@ -339,6 +339,24 @@ namespace Avalia.Urdal.API.Controllers
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@user_id", user_id);
+            parameters.Add("@search", string.Empty);
+            parameters.Add("@limit", int.MaxValue);
+            return await dBProcedureRepository.GetMyOrdersWithGlobalState(parameters);
+        }
+
+        [HttpGet]
+        [Route("get_user_active_orders_by_search/{user_id}")]
+        public async Task<IEnumerable<OrderPaginationModel>> LiveSearchUserActiveOrders(
+           [FromServices] IDBProcedureRepository dBProcedureRepository,
+           int user_id,
+           string search_term
+           )
+        {
+            if (search_term == null) search_term = string.Empty;
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@user_id", user_id);
+            parameters.Add("@search", search_term);
+            parameters.Add("@limit", 50); // limit set to only top 50
             return await dBProcedureRepository.GetMyOrdersWithGlobalState(parameters);
         }
 
