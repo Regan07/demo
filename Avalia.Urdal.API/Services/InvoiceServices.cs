@@ -1318,16 +1318,8 @@ namespace Avalia.Urdal.API.Services
             // Stock handling for Drain & Fill!
             // Just check if the material rows are created by Partial credit!
             var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
-            if (isPartialCreditNote)
-            {
-                var originalInvoicedRowIds = records.Select(x => x.RelatedInvoice_OrderOverviewId).ToList();
-                var materials = await _orderOverviewRepository.GetMultiple(x => originalInvoicedRowIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-                orderOverviewsTypeDrainAndFill = materials.ToList();
-            } else
-            {
-                var materials = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-                orderOverviewsTypeDrainAndFill = materials.ToList();
-            }
+            var materials = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+            orderOverviewsTypeDrainAndFill = materials.ToList();
 
             var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
             var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
