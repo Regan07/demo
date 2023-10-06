@@ -301,9 +301,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("saveeditedimage")]
-        public async Task<ActionResult<bool>> SaveEditedImage(EditImageModel orderEditImage)
+        public async Task<ActionResult<OrderImage>> SaveEditedImage(EditImageModel orderEditImage)
         {
-            bool _result = false;
             var orderImage = await _orderImage.GetById(orderEditImage.id);
             if (orderImage != null)
             {
@@ -315,9 +314,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 orderImage.File_Path = imageUrl;
 
-                await _orderImage.Update(orderImage);
+                orderImage = await _orderImage.Update(orderImage);
             }
-            return _result;
+            return orderImage;
         }
 
     }

@@ -304,13 +304,11 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("saveeditedimage")]
-        public async Task<ActionResult<bool>> SaveEditedImage(EditImageModel equipmentEditImage)
+        public async Task<ActionResult<EquipmentImage>> SaveEditedImage(EditImageModel equipmentEditImage)
         {
-            bool _result = false;
             var ordImage = await _equipmentImageRepository.GetById(equipmentEditImage.id);
             if (ordImage != null)
             {
-
                 // delete the existing file
                 await _azureBlobServices.DeleteFile(ordImage.File_Path);
 
@@ -318,9 +316,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 ordImage.File_Path = imageUrl;
 
-                await _equipmentImageRepository.Update(ordImage);
+                ordImage = await _equipmentImageRepository.Update(ordImage);
             }
-            return _result;
+            return ordImage;
         }
 
     }
