@@ -811,6 +811,7 @@ namespace Avalia.Urdal.API.Services
                         product.Tripletex_Supplier_Id = newTripletexProductId.Supplier.id.ToString();
                         product.Tripletex_Supplier_Url = newTripletexProductId.Supplier.url;
                     }
+                    product = await _productsRepository.Update(product);
                 }
             }
 
@@ -820,6 +821,7 @@ namespace Avalia.Urdal.API.Services
                 if (newProductId != null)
                 {
                     product.External_Id = newProductId.Id.ToString();
+                    product = await _productsRepository.Update(product);
                 }
             }
 
@@ -829,6 +831,7 @@ namespace Avalia.Urdal.API.Services
                 if (uniMicroProduct != null && uniMicroProduct.ID > 0)
                 {
                     product.UniMicro_Id = uniMicroProduct.ID;
+                    product = await _productsRepository.Update(product);
                 }
             }
 
@@ -838,6 +841,7 @@ namespace Avalia.Urdal.API.Services
                 if (!string.IsNullOrEmpty(productId))
                 {
                     product.Fiken_Id = productId;
+                    product = await _productsRepository.Update(product);
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.DUETT))
@@ -846,6 +850,7 @@ namespace Avalia.Urdal.API.Services
                 if (duettProduct != null && duettProduct.id > 0)
                 {
                     product.Duett_Id = duettProduct.id;
+                    product = await _productsRepository.Update(product);
                 }
             }
 
@@ -855,6 +860,7 @@ namespace Avalia.Urdal.API.Services
                 if (tsProduct != null)
                 {
                     product.TwentyFour7Id = tsProduct.Id;
+                    product = await _productsRepository.Update(product);
                 }
             }
 
@@ -867,6 +873,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         product.Shopbox_Id = shopboxProduct.uid;
                         if (shopboxProduct.tstamp != 0) product.LastModifiedFromSB = CommonHelper.UnixTimeStampToDateTime(shopboxProduct.tstamp);
+                        product = await _productsRepository.Update(product);
                     }
                 }
             }
@@ -880,6 +887,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         product.Opencart_Id = ocProduct.id;
                         if (ocProduct.date_modified != null) product.LastModifiedFromOC = (DateTime)ocProduct.date_modified;
+                        product = await _productsRepository.Update(product);
                     }
                 }
             }
@@ -905,7 +913,7 @@ namespace Avalia.Urdal.API.Services
                         product.Tripletex_Supplier_Id = tripletexProductObj.Supplier.id.ToString();
                         product.Tripletex_Supplier_Url = tripletexProductObj.Supplier.url;
                     }
-                    updateNeeded = true;
+                    product = await _productsRepository.Update(product);
                 }
             }
 
@@ -915,7 +923,7 @@ namespace Avalia.Urdal.API.Services
                 if (productObj != null && string.IsNullOrEmpty(product.External_Id))
                 {
                     product.External_Id = productObj.Id.ToString();
-                    updateNeeded = true;
+                    product = await _productsRepository.Update(product);
                 }
             }
 
@@ -925,7 +933,7 @@ namespace Avalia.Urdal.API.Services
                 if (uniMicroProduct != null)
                 {
                     product.UniMicro_Id = uniMicroProduct.ID;
-                    updateNeeded = true;
+                    product = await _productsRepository.Update(product);
                 }
             }
 
@@ -935,7 +943,7 @@ namespace Avalia.Urdal.API.Services
                 if (string.IsNullOrEmpty(product.Fiken_Id) && !string.IsNullOrEmpty(productId))
                 {
                     product.Fiken_Id = productId;
-                    updateNeeded = true;
+                    product = await _productsRepository.Update(product);
                 }
             }
             if (_enabledIntegrations.Contains(Integrations.DUETT))
@@ -950,7 +958,7 @@ namespace Avalia.Urdal.API.Services
                 if (tsProduct != null && (product.TwentyFour7Id == null || product.TwentyFour7Id == 0))
                 {
                     product.TwentyFour7Id = tsProduct.Id;
-                    updateNeeded = true;
+                    product = await _productsRepository.Update(product);
                 }
             }
 
@@ -963,7 +971,7 @@ namespace Avalia.Urdal.API.Services
                     {
                         product.Shopbox_Id = shopboxProduct.uid;
                         if (shopboxProduct.tstamp != 0) product.LastModifiedFromSB = CommonHelper.UnixTimeStampToDateTime(shopboxProduct.tstamp);
-                        updateNeeded = true;
+                        product = await _productsRepository.Update(product);
                     }
                 }
             }
@@ -977,14 +985,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         product.Opencart_Id = ocProduct.id;
                         if (ocProduct.date_modified != null) product.LastModifiedFromOC = (DateTime)ocProduct.date_modified;
-                        updateNeeded = true;
+                        product = await _productsRepository.Update(product);
                     }
                 }
-            }
-
-            if (updateNeeded)
-            {
-                product = await _productsRepository.Update(product);
             }
 
             return product;
