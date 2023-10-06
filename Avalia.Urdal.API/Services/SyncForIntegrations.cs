@@ -39,6 +39,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Project> _projectsRepository;
         private readonly IDBRepository<Invoice> _invoicesRepository;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Hour> _hoursRepository;
 
         public SyncForIntegrations(
             ITripletexServices tripletexServices,
@@ -64,7 +65,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Project> projectsRepository,
             IDBRepository<Invoice> invoicesRepository,
-            IDBRepository<ProductCategory> productCategoryRepository)
+            IDBRepository<ProductCategory> productCategoryRepository,
+            IDBRepository<Hour> hoursRepository)
         {
 
             _enabledIntegrationsRepository = enabledIntegrationsRepository;
@@ -92,6 +94,7 @@ namespace Avalia.Urdal.API.Services
             _invoicesRepository = invoicesRepository;
             _ordersRepository = ordersRepository;
             _productCategoryRepository = productCategoryRepository;
+            _hoursRepository = hoursRepository;
         }
 
         public async Task<List<string>> GetEnabledIntegrations()
@@ -1621,6 +1624,61 @@ namespace Avalia.Urdal.API.Services
 
 
         #region WorkType
+
+        public async Task<WorkType> AddUpdateWorkTypeForIntegrations(WorkType obj)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                if (string.IsNullOrEmpty(obj.Tripletex_Id))
+                {
+                    var workType = await _tripletexServices.SyncWorktypeToTripletexActivity(obj);
+                    if (workType != null)
+                    {
+                        obj.Tripletex_Id = workType.id.ToString();
+                        obj.Tripletex_Url = workType.url;
+                    }
+                }
+                else
+                {
+                    var workType = await _tripletexServices.SyncWorktypeToTripletexActivity(obj);
+                    if (workType != null && string.IsNullOrEmpty(obj.Tripletex_Id))
+                    {
+                        obj.Tripletex_Id = workType.id.ToString();
+                        obj.Tripletex_Url = workType.url;
+                        obj = await _workTypesRepository.Update(obj);
+                    }
+                }
+            }
+            return obj;
+        }
+
+        public async Task SyncTheApprovedHour(Hour hour)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
+                if (hoursResult != null && string.IsNullOrEmpty(hour.Tripletex_Id))
+                {
+                    hour.Tripletex_Id = hoursResult.id.ToString();
+                    hour.Tripletex_Url = hoursResult.url;
+                    await _hoursRepository.Update(hour);
+                }
+            }
+        }
+
+        public async Task RemoveTheHourEntry(Hour hour)
+        {
+            var _enabledIntegrations = await GetEnabledIntegrations();
+            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            {
+                await _tripletexServices.DeleteTimeEntryOnNotApproved(hour);
+                hour.Tripletex_Id = null;
+                hour.Tripletex_Url = null;
+                await _hoursRepository.Update(hour);
+            }
+        }
 
         public async Task<WorkType> AddUpdateWorkType_As_ProductInPO(WorkType obj)
         {
