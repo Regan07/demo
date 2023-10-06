@@ -479,7 +479,7 @@ namespace Avalia.Urdal.API.Services
                     invoiceItem.Sum_Ex_Vat != null ? new XElement(cbcXmlns + "LineExtensionAmount", new XAttribute("currencyID", currency), invoiceItem.Sum_Ex_Vat.Value.ToString("0.00", CultureInfo.InvariantCulture)) : null,
 
                     new XElement(cacXmlns + "Item", new XAttribute(XNamespace.Xmlns + "cac", cacXmlns.NamespaceName), new XAttribute(XNamespace.Xmlns + "cbc", cbcXmlns.NamespaceName),
-                        !string.IsNullOrEmpty(invoiceItem.Comments) ? new XElement(cbcXmlns + "Description", invoiceItem.Comments) : null,
+                        (!string.IsNullOrEmpty(invoiceItem.Comments) && !string.IsNullOrWhiteSpace(invoiceItem.Comments)) ? new XElement(cbcXmlns + "Description", invoiceItem.Comments) : null,
                         !string.IsNullOrEmpty(invoiceItem.ProductDescription) ? new XElement(cbcXmlns + "Name", invoiceItem.ProductDescription.Trim()) : null,
 
                         (!string.IsNullOrEmpty(invoiceItem.Number) && canShowProductNumberInEHF) ? new XElement(cacXmlns + "SellersItemIdentification",

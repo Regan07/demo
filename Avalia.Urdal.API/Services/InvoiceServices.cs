@@ -1481,6 +1481,10 @@ namespace Avalia.Urdal.API.Services
             var orderOverviews = orderOverviewsResult.OrderBy(x => x.Order_Index).ToList();
             if (orderOverviews != null && orderOverviews.Count > 0)
             {
+                if(orderOverviews.Any(x => x.To_Invoice == 0))
+                {
+                    throw new Exception("Row with 0 qty found!");
+                }
                 return true;
             }
 
