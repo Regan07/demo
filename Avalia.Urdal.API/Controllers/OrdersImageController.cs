@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (isLastChunk)
                         {
                             string finalFileName = $"{Guid.NewGuid()}.jpg";
-                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.ORDER, orderId, finalFileName);
+                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
                             CommonHelper.CopyFile(fullPath, uploadImagePath, true);
                             System.IO.File.Delete(fullPath);
                             OrderImage ordImage = new OrderImage()

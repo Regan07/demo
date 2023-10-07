@@ -18,11 +18,11 @@ namespace Avalia.Urdal.API.Helpers
     {
 
         // later we have have to move the order images into their domain folder
-        public static string GetModuleImageFolderPath(string domain, string webRootPath, int moduleId, int recordId, string fileName)
+        public static string GetModuleImageFolderPath(string domain, string webRootPath, string fileName)
         {
-            string mainPath = string.Empty;
+            string mainPath = Path.Combine(webRootPath, domain, "ModuleImages");
 
-            switch(moduleId)
+            /* switch(moduleId)
             {
                 case (int)ModuleIdConstants.ORDER:
                     mainPath = Path.Combine(webRootPath, Constants.ORDER_LOCATION, recordId.ToString());
@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Helpers
                 case (int)ModuleIdConstants.EQUIPMENT:
                     mainPath = Path.Combine(webRootPath, domain, Constants.EQUIPMENT_LOCATION, recordId.ToString());
                     break;
-            }
+            }*/
 
             if (!Directory.Exists(mainPath))
             {
