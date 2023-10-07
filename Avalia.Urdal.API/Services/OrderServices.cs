@@ -2090,6 +2090,50 @@ namespace Avalia.Urdal.API.Services
             return newObj;
         }
 
+        public async Task ManageParticipantStates(Order order)
+        {
+            var existingObjsEnumList = await _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
+            var existingObjs = existingObjsEnumList.ToList();
+            List<int> addedUserIds = new List<int>();
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                if (orderStates != null)
+                {
+                    foreach (var orderState in orderStates)
+                    {
+                        if (orderState.userid != 0)
+                        {
+                            addedUserIds.Add(orderState.userid);
+                            var existingObj = existingObjs.FirstOrDefault(x => x.UserId == orderState.userid && x.State == orderState.state);
+                            if (existingObj == null)
+                            {
+                                existingObj = new OrderParticipantStatu();
+                                existingObj.UserId = orderState.userid;
+                                existingObj.OrderId = order.Id;
+                                existingObj.State = orderState.state;
+                                existingObj = await _orderParticipantStatusRepository.Add(existingObj);
+                                existingObjs.Add(existingObj);
+                            }
+                            else
+                            {
+                                existingObj.State = orderState.state;
+                                await _orderParticipantStatusRepository.Update(existingObj);
+                            }
+                        }
+                    }
+                }
+
+            }
+
+            var deletableObjs = existingObjs.Where(x => !addedUserIds.Contains(x.UserId));
+            foreach (var item in deletableObjs)
+            {
+                await _orderParticipantStatusRepository.Delete(item);
+            }
+        }
+
+
         public async Task CopyOrder(CopyOrderModel model)
         {
             var allOrders = await _ordersRepository.GetMultiple(x => model.order_ids.Contains(x.Id));

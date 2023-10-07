@@ -1634,7 +1634,7 @@ namespace Avalia.Urdal.API.Controllers
                 updatedObj = await _syncForIntegrations.On_OrderUpdate(updatedObj);
 
                 //participant states in seperate table
-                await Task.Run(() => manageParticipantStates(newObj));
+                await Task.Run(() => _orderServices.ManageParticipantStates(newObj));
                 // 
                 if (isfromequipmentrental)
                 {
@@ -1876,7 +1876,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
                 //participant states in seperate table
-                await Task.Run(() => manageParticipantStates(newObj));
+                await Task.Run(() => _orderServices.ManageParticipantStates(newObj));
 
                 //add history
                 await _orderServices.AddHistory(newObj);
@@ -2086,53 +2086,6 @@ namespace Avalia.Urdal.API.Controllers
             await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(orderId, models);
         }
 
-
-        #region Private_Methods
-
-        private async Task manageParticipantStates(Order order)
-        {
-            var existingObjsEnumList = await _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
-            var existingObjs = existingObjsEnumList.ToList();
-            List<int> addedUserIds = new List<int>();
-            if (!string.IsNullOrEmpty(order.Participant_Status))
-            {
-                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                if (orderStates != null)
-                {
-                    foreach (var orderState in orderStates)
-                    {
-                        if (orderState.userid != 0)
-                        {
-                            addedUserIds.Add(orderState.userid);
-                            var existingObj = existingObjs.FirstOrDefault(x => x.UserId == orderState.userid && x.State == orderState.state);
-                            if (existingObj == null)
-                            {
-                                existingObj = new OrderParticipantStatu();
-                                existingObj.UserId = orderState.userid;
-                                existingObj.OrderId = order.Id;
-                                existingObj.State = orderState.state;
-                                existingObj = await _orderParticipantStatusRepository.Add(existingObj);
-                                existingObjs.Add(existingObj);
-                            }
-                            else
-                            {
-                                existingObj.State = orderState.state;
-                                await _orderParticipantStatusRepository.Update(existingObj);
-                            }
-                        }
-                    }
-                }
-
-            }
-
-            var deletableObjs = existingObjs.Where(x => !addedUserIds.Contains(x.UserId));
-            foreach (var item in deletableObjs)
-            {
-                await _orderParticipantStatusRepository.Delete(item);
-            }
-        }
-
-        #endregion
 
         [HttpPost]
         [Route("generate_report")]
