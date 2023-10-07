@@ -57,6 +57,10 @@ namespace Avalia.Urdal.API.Controllers
             userId = _authServices.GetUserId();
             _configuration = configuration;
             _logger = logger;
+
+            // delete 1 day older files
+            string imagesRootFolderPath = Path.Combine(_configuration["FilesStorageLocation"], _authServices.GetDomain(), "ModuleImages");
+            CommonHelper.DeleteTempFiles(imagesRootFolderPath, DateTime.Now.AddDays(-1), null);
         }
 
         [HttpGet]
