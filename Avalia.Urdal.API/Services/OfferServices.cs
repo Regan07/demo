@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IChecklistServices _checklistServices;
 
         private readonly IModuleFolderServices _moduleFolderServices;
+        private readonly IAzureBlobServices _azureBlobServices;
         private readonly IDocumentManagementServices _documentManagementServices;
         private readonly IMapper _mapper;
         private readonly IAuthServices _authServices;
@@ -92,6 +93,7 @@ namespace Avalia.Urdal.API.Services
             IConfiguration configuration,
             IDBRepository<CurrencyList> currencyListRepository,
             ICurrencyServices currencyServices,
+            IAzureBlobServices azureBlobServices,
             IWebHostEnvironment hostingEnvironment,
             IChecklistServices checklistServices)
         {
@@ -133,6 +135,7 @@ namespace Avalia.Urdal.API.Services
 
             _authServices = authServices;
             _configuration = configuration;
+            _azureBlobServices = azureBlobServices;
             _checklistServices = checklistServices;
 
             userId = _authServices.GetUserId();
@@ -274,16 +277,30 @@ namespace Avalia.Urdal.API.Services
                     var orderImage = _mapper.Map<OrderImage>(image);
                     orderImage.Id = 0;
                     orderImage.Order_Id = order.Id;
-                    string webRootPath = _configuration["FilesStorageLocation"];
-                    string filePath = webRootPath + orderImage.File_Path;
-                    if (File.Exists(filePath))
+
+                    string filePath = string.Empty;
+
+                    if (orderImage.File_Path.StartsWith("https://"))
                     {
-                        string fileName = Path.GetFileName(image.File_Path);
-                        string destImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), webRootPath, (int)ModuleIdConstants.OFFER, order.Id, fileName);
-                        File.Copy(filePath, destImagePath, true);
-                        orderImage.File_Path = destImagePath.Replace(webRootPath, string.Empty);
+                        filePath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
                     }
-                    await _orderImagesRepository.Add(orderImage);
+                    else
+                    {
+                        string webRootPath = _configuration["FilesStorageLocation"];
+                        filePath = webRootPath + orderImage.File_Path;
+                    }
+
+                    if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                    {
+                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                        CommonHelper.CopyFile(filePath, copiedImagePath, true);
+                        orderImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
+                    }
+
+                    if (!string.IsNullOrEmpty(orderImage.File_Path))
+                    {
+                        await _orderImagesRepository.Add(orderImage);
+                    }
                 }
             }
 
@@ -486,18 +503,30 @@ namespace Avalia.Urdal.API.Services
                     var offerImage = _mapper.Map<OfferImage>(image);
                     offerImage.Id = 0;
                     offerImage.Offer_Id = offer.Id;
-                    string webRootPath = _configuration["FilesStorageLocation"];
-                    string filePath = webRootPath + offerImage.File_Path;
-                    if (File.Exists(filePath))
-                    {
-                        string fileName = Path.GetFileName(image.File_Path);
-                        string destImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), webRootPath, (int)ModuleIdConstants.OFFER, offer.Id, fileName);
-                        File.Copy(filePath, destImagePath, true);
 
-                        offerImage.File_Path = destImagePath.Replace(webRootPath, "");
+                    string filePath = string.Empty;
+
+                    if (offerImage.File_Path.StartsWith("https://"))
+                    {
+                        filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                    }
+                    else
+                    {
+                        string webRootPath = _configuration["FilesStorageLocation"];
+                        filePath = webRootPath + offerImage.File_Path;
                     }
 
-                    await _offerImagesRepository.Add(offerImage);
+                    if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                    {
+                        var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                        CommonHelper.CopyFile(filePath, copiedImagePath, true);
+                        offerImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
+                    }
+
+                    if (!string.IsNullOrEmpty(offerImage.File_Path))
+                    {
+                        await _offerImagesRepository.Add(offerImage);
+                    }
                 }
             }
 
@@ -733,22 +762,35 @@ namespace Avalia.Urdal.API.Services
                     {
                         var offerImages = await _offerImagesRepository.GetMultiple(x => x.Offer_Id == currentOffer.Id);
                         var domain = _authServices.GetDomain();
-                        string webRootPath = _configuration["FilesStorageLocation"];
                         foreach (var image in offerImages)
                         {
                             var offerImage = CommonHelper.Clone(image);
                             offerImage.Id = 0;
                             offerImage.Offer_Id = newOffer.Id;
-                            string filePath = webRootPath + offerImage.File_Path;
-                            if (System.IO.File.Exists(filePath))
+
+                            string filePath = string.Empty;
+
+                            if (offerImage.File_Path.StartsWith("https://"))
                             {
-                                string fileName = Path.GetFileName(image.File_Path);
-                                string destImagePath = ModuleImagesHelper.GetModuleImageFolderPath(domain, webRootPath, (int)ModuleIdConstants.OFFER, newOffer.Id, fileName);
-                                CommonHelper.CopyFile(filePath, destImagePath, true);
-                                offerImage.File_Path = destImagePath.Replace(webRootPath, "");
+                                filePath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                            }
+                            else
+                            {
+                                string webRootPath = _configuration["FilesStorageLocation"];
+                                filePath = webRootPath + offerImage.File_Path;
                             }
 
-                            await _offerImagesRepository.Add(offerImage);
+                            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                            {
+                                var copiedImagePath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
+                                CommonHelper.CopyFile(filePath, copiedImagePath, true);
+                                offerImage.File_Path = await _azureBlobServices.UploadFile(copiedImagePath);
+                            }
+
+                            if (!string.IsNullOrEmpty(offerImage.File_Path))
+                            {
+                                await _offerImagesRepository.Add(offerImage);
+                            }
                         }
                     }
 
