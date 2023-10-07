@@ -422,6 +422,58 @@ namespace Avalia.Urdal.API.Controllers
             return productInStockModel;
         }
 
+
+        [HttpGet]
+        [Route("get_product_by_warehouse_for_ccsheet")]
+        public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForCCSheet(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            [FromServices] IDBRepository<CCSheet> ccSheetRepository,
+            int product_id, int warehouse_id, int ccsheet_id)
+        {
+            var ccSheetObj = await ccSheetRepository.GetById(ccsheet_id);
+            if (ccSheetObj == null)
+            {
+                throw new Exception("Respective CCSheet is not found!");
+            }
+
+            var getAllOrderMaterials = await dBProcedureRepository.GetOrderOverviewForStockListPage(product_id);
+            List<ProductInStockModel> productInStockModel = new List<ProductInStockModel>();
+            var stockObj = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id && x.ProductId == product_id);
+            //var getAllOrderMaterials = await _orderMaterialsManipulations.GetMultiple(x => x.Product_Id == product_id && x.Invoice_Id == null);
+            var getAllLocationsEnumList = await _warehouseLocationManipulations.GetAll();
+            var getAllLocations = getAllLocationsEnumList.OrderBy(x => x.Name).ToList();
+            if (stockObj != null)
+            {
+                foreach (var stock in stockObj)
+                {
+                    ProductInStockModel productInStock = new ProductInStockModel();
+                    productInStock.Id = product_id;
+                    productInStock.Warehouse_Id = warehouse_id;
+                    productInStock.LocationId = stock.LocationId;
+                    var getLocation = getAllLocations.Find(x => x.Id == stock.LocationId);
+                    if (getLocation != null) productInStock.Location_Name = getLocation.Name;
+                    else productInStock.Location_Name = "";
+
+                    var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.WarehouseId == warehouse_id && x.Product_Id == product_id);
+                    var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+
+                    //calculate the available always before the below code
+                    productInStock.Available = stock.OnStock - reservedQty;
+
+                    productInStock.On_Stock = stock.OnStock;
+
+                    if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts && productInStock.On_Stock != 0)
+                    {
+                        productInStock.On_Stock = productInStock.On_Stock - reservedQty;
+                    }
+
+                    productInStockModel.Add(productInStock);
+                }
+            }
+
+            return productInStockModel;
+        }
+
         [HttpGet]
         [Route("get_product_by_warehouse_and_location_ccsheet")]
         public async Task<ActionResult<List<ProductInStockModel>>> GetByWarehouseForCCSheet(
@@ -461,16 +513,19 @@ namespace Avalia.Urdal.API.Controllers
                         if (getLocation != null) productInStock.Location_Name = getLocation.Name;
                         else productInStock.Location_Name = "";
                         productInStock.BatchNumber = batchItem.Key;
-                        productInStock.On_Stock = batchItem.Sum(x => (x.ReceivedQty + x.AdjustedQty));
+                        decimal? onStock = batchItem.Sum(x => (x.ReceivedQty + x.AdjustedQty));
+                        productInStock.On_Stock = onStock;
 
                         var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == locationid && x.Product_Id == product_id);
                         var reservedQty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+
+                        //calculate the available always before the below code
+                        productInStock.Available = (onStock ?? 0) - reservedQty;
 
                         if (ccSheetObj.IncludeReservedProducts != null && (bool)ccSheetObj.IncludeReservedProducts && productInStock.On_Stock != 0)
                         {
                             productInStock.On_Stock = productInStock.On_Stock - reservedQty;
                         }
-                        productInStock.Available = (productInStock.On_Stock ?? 0) - reservedQty;
 
                         productInStockModel.Add(productInStock);
                     }
