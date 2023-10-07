@@ -65,6 +65,14 @@ namespace Avalia.Urdal.API.Models
         public ResourcePlanning ResourcePlanning { get; set; }
     }
 
+    public class OrderPlanBulkSaveModel : OrderPlan
+    {
+        public List<OrderPlanSaveModel> PlansList { get; set; }
+        public string AddedFrom { get; set; }
+        public string ResponsibleOrParticipantValue { get; set; }
+        public bool? UpdateOrderDateFromScheduler { get; set; }
+    }
+
     public class OrderPlanSaveModel : OrderPlan
     {
         public List<int> Employees { get; set; }
