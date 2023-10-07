@@ -40,6 +40,9 @@ namespace Avalia.Urdal.API.Helpers
                 Directory.CreateDirectory(mainPath);
             }
 
+            // delete 1 day older files
+            CommonHelper.DeleteTempFiles(mainPath, DateTime.Now.AddDays(-1), null);
+
             string path = Path.Combine(mainPath, fileName);
             return path;
         }
