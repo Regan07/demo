@@ -21,8 +21,7 @@ namespace Avalia.Urdal.API.Services
     {
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
-        private string _domain = "";
-        private AzureStorageSetting _azureSetting = null;
+        private string _domain = string.Empty;
         public AzureBlobServices(IConfiguration configuration, 
                                  IAuthServices authServices,
                                  IDBRepository<AzureStorageSetting> azureStorageRepository)
@@ -30,8 +29,6 @@ namespace Avalia.Urdal.API.Services
             _configuration = configuration;
             _azureStorageRepository = azureStorageRepository;
             _domain = authServices.GetDomain();
-
-            _azureSetting = _azureStorageRepository.GetSingle(x => x.Id != 0).Result;
         }
 
         public AzureBlobServices(IConfiguration configuration, string domain, string dbName)
@@ -39,13 +36,12 @@ namespace Avalia.Urdal.API.Services
             _domain = domain;
             _configuration = configuration;
             _azureStorageRepository = new DBRepository<AzureStorageSetting>(configuration, dbName);
-
-            _azureSetting = _azureStorageRepository.GetSingle(x => x.Id != 0).Result;
         }
 
         public async Task<string> UploadFile(string filePath) // fileName should be guid
         {
             string imageUrl = string.Empty;
+            var _azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
             if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && System.IO.File.Exists(filePath))
             {
                 BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
@@ -77,6 +73,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task DeleteFile(string blobUrl)
         {
+            var _azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
             if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && !string.IsNullOrEmpty(blobUrl))
             {
                 BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);

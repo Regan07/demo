@@ -678,7 +678,6 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-
         private async Task<AzureStorageSettingViewModel> getSetting()
         {
             var setting = await _azureSettingRepository.GetSingle(x => x.Id != 0);
