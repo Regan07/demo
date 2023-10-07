@@ -159,6 +159,9 @@ namespace Avalia.Urdal.API.Services
             var sheetObj = await _cCSheetManipulations.GetById(sheetId);
             if (sheetObj != null)
             {
+
+                var allStocksFromReceivedOrders = await _receivedOrdersManipulations.GetMultiple(x => x.WarehouseId == sheetObj.WarehouseId);
+
                 wrapper.Id = sheetObj.Id;
                 wrapper.Date = sheetObj.CreatedOn;
                 wrapper.EditCount = sheetObj.EditCount;
@@ -251,13 +254,18 @@ namespace Avalia.Urdal.API.Services
                     stock.OnStock = item.OnStock;
                     stock.Counted = item.Counted;
 
-                    if(sheetObj.IncludeReservedProducts == null || !(bool)sheetObj.IncludeReservedProducts)
-                        //if only the sheet was created without IncludeReservedProducts, do this calculation, because if it is IncludeReservedProducts, then stock would have been calcualted with reserved already
+                    //calculate Available
+                    decimal actualOnStockValue = 0;
+                    var stockItems = allStocksFromReceivedOrders.Where(x => x.ProductId == item.ProductId && x.LocationId == item.LocationId);
+                    foreach (var currentReceivedItem in stockItems)
                     {
-                        var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId);
-                        var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
-                        stock.Available = stock.OnStock - qty;
+                        decimal receivedQties = currentReceivedItem.ReceivedQty;
+                        decimal adjustedQties = currentReceivedItem.AdjustedQty ?? 0;
+                        actualOnStockValue = actualOnStockValue + ( receivedQties + adjustedQties);
                     }
+                    var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId && x.LocationId == item.LocationId);
+                    var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                    stock.Available = actualOnStockValue - qty;
 
                     stock.ProductId = item.ProductId;
                     stock.SalesPrice = item.CostPrice;
@@ -538,7 +546,7 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"A{row}"].Value = $"Kommentarer: {obj.Comments}";
                     worksheet.Cells[$"A{row}:E{row}"].Merge = true;
                     worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                    worksheet.Cells[$"F{row}"].Value = $"Fullført på: { Convert.ToDateTime(obj.Date).ToString("dd.MM.yyyy HH:mm:ss")}";
+                    worksheet.Cells[$"F{row}"].Value = $"Fullført på: {Convert.ToDateTime(obj.Date).ToString("dd.MM.yyyy HH:mm:ss")}";
                     worksheet.Cells[$"F{row}:J{row}"].Merge = true;
                     worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
 
@@ -599,14 +607,15 @@ namespace Avalia.Urdal.API.Services
 
                         worksheet.Cells[$"I{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.SalesPrice * ccsheetItem.Counted) ?? 0, 2, MidpointRounding.AwayFromZero));
 
-                        worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.OnStock - ccsheetItem.Counted) * ccsheetItem.SalesPrice?? 0, 2, MidpointRounding.AwayFromZero));
+                        worksheet.Cells[$"J{row}"].Value = CommonHelper.FormatNumberToNorwegianFormat(Math.Round((ccsheetItem.OnStock - ccsheetItem.Counted) * ccsheetItem.SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero));
                     }
                     worksheet.Cells.AutoFitColumns();
 
                     package.Save(); //Save the workbook.
                 }
                 return filePath;
-            } else { throw new Exception("Ccsheet contains no items!"); }
+            }
+            else { throw new Exception("Ccsheet contains no items!"); }
         }
 
         #region Private_Methods
@@ -672,7 +681,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    if(sheet.IncludeReservedProducts != null && (bool)sheet.IncludeReservedProducts && productStock != 0)
+                    if (sheet.IncludeReservedProducts != null && (bool)sheet.IncludeReservedProducts && productStock != 0)
                     {
                         var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.LocationId == item.Key.LocationId && x.Product_Id == getProductObj.Id);
                         var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
