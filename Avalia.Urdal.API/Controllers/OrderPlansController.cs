@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderServices orderServices,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<ResourcePlanning> resourcesRepository,
-            [FromBody] OrderPlanBulkSaveModel obj, bool UpdateOrderDateFromScheduler, string addedFrom, string responsibleOrParticipantValue)
+            [FromBody] OrderPlanBulkSaveModel obj)
         {
             List<OrderPlan> result = new List<OrderPlan>();
             if (obj != null && obj.PlansList != null && obj.PlansList.Any())
@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Controllers
                                 var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.ResponsibleOrParticipantValue);
                                 if (orderState.userid != 0)
                                 {
-                                    orderObj.Responsible_Status = JsonConvert.SerializeObject(obj.ResponsibleOrParticipantValue);
+                                    orderObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
                                     orderObj.Responsible_Id = orderState.userid;
                                 }
                             } else if (obj.AddedFrom == "participant")
@@ -159,7 +159,7 @@ namespace Avalia.Urdal.API.Controllers
                                     if (participants != null && participants.Any())
                                     {
                                         orderObj.Participant = JsonConvert.SerializeObject(participants);
-                                        orderObj.Participant_Status = JsonConvert.SerializeObject(obj.ResponsibleOrParticipantValue);
+                                        orderObj.Participant_Status = JsonConvert.SerializeObject(orderState);
                                     }
                                 }
                             }
