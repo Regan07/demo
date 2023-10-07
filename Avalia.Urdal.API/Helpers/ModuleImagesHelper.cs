@@ -145,7 +145,7 @@ namespace Avalia.Urdal.API.Helpers
         {
             if (string.IsNullOrEmpty(targetPath))
             {
-                targetPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.png");
+                targetPath = Path.Combine(CommonHelper.GetTempFolderPath(), $"{Guid.NewGuid()}.jpg");
             }
 
             string base64 = base64string.Substring(base64string.IndexOf(',') + 1);
