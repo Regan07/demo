@@ -135,10 +135,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             props.BlobUrl = await azureBlobServices.UploadFile(imagePath);
 
-            if (!string.IsNullOrEmpty(props.BlobUrl))
+           /* if (!string.IsNullOrEmpty(props.BlobUrl))
             {
                 File.Delete(imagePath);
-            }
+            }*/
 
             return props;
         }

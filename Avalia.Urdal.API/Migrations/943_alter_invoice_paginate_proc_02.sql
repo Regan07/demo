@@ -13,8 +13,8 @@ ALTER    PROCEDURE [dbo].[P_GetInvoicePaginationTotalCount]
 	@invoiceDateTill datetime,
 	@dueDateFrom datetime,
 	@dueDateTill datetime,
-	@totalExVatFrom int,
-	@totalExVatTo int
+	@totalExVatFrom decimal,
+	@totalExVatTo decimal
 
 AS
 BEGIN
@@ -54,9 +54,9 @@ BEGIN
 		AND (Invoice.Invoice_Date <= @invoiceDateTill OR @invoiceDateTill IS NULL)
 		AND (Invoice.Due_Date >= @dueDateFrom OR @dueDateFrom IS NULL)
 		AND (Invoice.Due_Date <= @dueDateTill OR @dueDateTill IS NULL)
-		AND ((@totalExVatFrom > 0 AND @totalExVatTo > 0 AND Invoice.Total_Sum >= @totalExVatFrom AND Invoice.Total_Sum <= @totalExVatFrom)
-				OR (@totalExVatFrom > 0 AND Invoice.Total_Sum >= @totalExVatFrom)
-				OR (@totalExVatTo > 0 AND Invoice.Total_Sum <= @totalExVatFrom)
+		AND ((@totalExVatFrom > 0 AND @totalExVatTo > 0 AND (Invoice.Total_Sum >= @totalExVatFrom AND Invoice.Total_Sum <= @totalExVatTo))
+				OR (@totalExVatFrom > 0 AND @totalExVatTo = 0 AND Invoice.Total_Sum >= @totalExVatFrom)
+				OR (@totalExVatTo > 0 AND @totalExVatFrom = 0 AND Invoice.Total_Sum <= @totalExVatTo)
 				OR (@totalExVatTo = 0 AND @totalExVatFrom = 0))
         AND ((Invoice.Number LIKE '%' + @search + '%')
 				OR (Invoice.CustomerName LIKE '%' + @search + '%')
@@ -69,7 +69,6 @@ BEGIN
 END
 
 GO
-
 ALTER    PROCEDURE [dbo].[P_PaginateInvoice]  
     -- Add the parameters for the stored procedure here  
     @offset int,  
@@ -85,8 +84,8 @@ ALTER    PROCEDURE [dbo].[P_PaginateInvoice]
 	@invoiceDateTill datetime,
 	@dueDateFrom datetime,
 	@dueDateTill datetime,
-	@totalExVatFrom int,
-	@totalExVatTo int
+	@totalExVatFrom decimal,
+	@totalExVatTo decimal
 
 AS  
 BEGIN  
@@ -112,9 +111,9 @@ BEGIN
 		AND (Invoice.Invoice_Date <= @invoiceDateTill OR @invoiceDateTill IS NULL)
 		AND (Invoice.Due_Date >= @dueDateFrom OR @dueDateFrom IS NULL)
 		AND (Invoice.Due_Date <= @dueDateTill OR @dueDateTill IS NULL)
-		AND ((@totalExVatFrom > 0 AND @totalExVatTo > 0 AND Invoice.Total_Sum >= @totalExVatFrom AND Invoice.Total_Sum <= @totalExVatFrom)
-				OR (@totalExVatFrom > 0 AND Invoice.Total_Sum >= @totalExVatFrom)
-				OR (@totalExVatTo > 0 AND Invoice.Total_Sum <= @totalExVatFrom)
+		AND ((@totalExVatFrom > 0 AND @totalExVatTo > 0 AND (Invoice.Total_Sum >= @totalExVatFrom AND Invoice.Total_Sum <= @totalExVatTo))
+				OR (@totalExVatFrom > 0 AND @totalExVatTo = 0 AND Invoice.Total_Sum >= @totalExVatFrom)
+				OR (@totalExVatTo > 0 AND @totalExVatFrom = 0 AND Invoice.Total_Sum <= @totalExVatTo)
 				OR (@totalExVatTo = 0 AND @totalExVatFrom = 0))
         AND ((Invoice.Number LIKE ''%'' + @search + ''%'')
 				OR (Invoice.CustomerName LIKE ''%'' + @search + ''%'')
@@ -146,7 +145,7 @@ BEGIN
 
     EXEC sp_executesql @SqlQuery, N'@offset INT, @limit INT, @search varchar(255), @SortColumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @status varchar(255), @orderId int,
 									@orderCustomerIds varchar(max), @invoiceToIds varchar(max), @invoiceDateFrom datetime, @invoiceDateTill datetime, @dueDateFrom datetime, @dueDateTill datetime,
-									@totalExVatFrom int, @totalExVatTo int',
+									@totalExVatFrom decimal, @totalExVatTo decimal',
                                     @offset, @limit, @search, @SortColumn, @sortOrder, @status, @orderId,
 									@orderCustomerIds, @invoiceToIds, @invoiceDateFrom, @invoiceDateTill, @dueDateFrom, @dueDateTill, @totalExVatFrom, @totalExVatTo
 

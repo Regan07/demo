@@ -187,8 +187,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? InvoiceDateTill { get; set; }
         public DateTime? DueDateFrom { get; set; }
         public DateTime? DueDateTill { get; set; }
-        public int? TotalExVatFrom { get; set; }
-        public int? TotalExVatTo { get; set; }
+        public decimal? TotalExVatFrom { get; set; }
+        public decimal? TotalExVatTo { get; set; }
     }
 
 
