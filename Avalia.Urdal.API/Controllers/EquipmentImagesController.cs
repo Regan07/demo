@@ -179,11 +179,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload_chunk")]
         public async Task<ActionResult<bool>> UploadAsChunks()
         {
-            var azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
+            /*var azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
             if (azureSetting == null || string.IsNullOrEmpty(azureSetting.ConnectionString))
             {
                 throw new Exception("Azure storage configuration is missing");
-            }
+            }*/
 
             try
             {
@@ -221,7 +221,7 @@ namespace Avalia.Urdal.API.Controllers
                         if (isLastChunk)
                         {
                             string finalFileName = $"{Guid.NewGuid()}.jpg";
-                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.EQUIPMENT, equipmentId, finalFileName);
+                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
                             CommonHelper.CopyFile(fullPath, uploadImagePath, true);
                             System.IO.File.Delete(fullPath);
 
