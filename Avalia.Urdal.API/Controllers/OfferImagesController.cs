@@ -176,11 +176,11 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload_chunk")]
         public async Task<ActionResult<bool>> UploadAsChunks()
         {
-            var azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
+            /*var azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
             if (azureSetting == null || string.IsNullOrEmpty(azureSetting.ConnectionString))
             {
                 throw new Exception("Azure storage configuration is missing");
-            }
+            }*/
 
             try
             {
