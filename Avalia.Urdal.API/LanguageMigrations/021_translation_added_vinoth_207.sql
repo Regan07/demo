@@ -1924,10 +1924,7 @@ BEGIN
     N'Include reserved products (from orders)')
 END;
 
-IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'notSet')
-BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'notSet', N'Not set', N'Not set', N'Not set', N'Not set')
-END;
+
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'viewMyOwn')
 BEGIN
@@ -1960,3 +1957,7 @@ BEGIN
     N'Azure storage configuration is missing!')
 END;
 
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'notSet')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'notSet', N'Not set', N'Not set', N'Not set', N'Not set')
+END;
