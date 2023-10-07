@@ -1948,3 +1948,15 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'manageOthers', N'Manage others', N'Manage others', N'Manage others', N'Manage others')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'azureStorageConfigurationIsMissing')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES
+    (N'common', N'azureStorageConfigurationIsMissing',
+    N'Azure storage configuration is missing!',
+    N'Azure storage configuration is missing!',
+    N'Azure storage configuration is missing!',
+    N'Azure storage configuration is missing!')
+END;
+
