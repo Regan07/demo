@@ -206,6 +206,25 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<UniMicroReportViewModel>("P_GetExternalReports", null, commandType: CommandType.StoredProcedure);
             }
         }
+        public async Task<IEnumerable<EventPaginationModel>> PaginateEvents(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var results = await _con.QueryAsync<EventPaginationModel>("P_PaginateEvents", parameters, commandType: CommandType.StoredProcedure);
+                return results.ToList();
+            }
+        }
+
+        public async Task<int> GetPaginateEventsCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetEventPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
 
         public async Task<IEnumerable<CustomerPaginationModel>> PaginateCustomers(DynamicParameters parameters)
         {
@@ -336,6 +355,15 @@ namespace Avalia.Urdal.DAL
             {
                 _con.Open();
                 return await _con.QueryAsync<DrainFillReportsResult>("P_GetDrainFillReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
+        public async Task<IEnumerable<OrderRentalEquipmentReportResult>> GetOrderRentalEquipmentReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<OrderRentalEquipmentReportResult>("P_GetOrderRentalEquipmentReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 
@@ -537,12 +565,14 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage()
+        public async Task<IEnumerable<DTO_OrderOverviewSimplifiedModelForStockListPage>> GetOrderOverviewForStockListPage(int productId = 0)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
-                return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", commandType: CommandType.StoredProcedure);
+                DynamicParameters parameters = new DynamicParameters();
+                parameters.Add("@productId", productId);
+                return await _con.QueryAsync<DTO_OrderOverviewSimplifiedModelForStockListPage>("P_GetOrderOverviewsForStockListPage", parameters, commandType: CommandType.StoredProcedure);
             }
         }
 

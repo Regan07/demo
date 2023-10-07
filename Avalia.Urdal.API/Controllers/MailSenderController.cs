@@ -25,51 +25,95 @@ namespace Avalia.Urdal.API.Controllers
     {
         [HttpPost]
         [Route("share")]
-        public async Task<ActionResult<int>> Share([FromServices] ISmtpConfiguration _smtpConfiguration,
-            [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo,
-            [FromServices] IAuthServices _authServices,
-            MailSentHistory share)
+        public async Task<ActionResult<int>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+                                                    [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo,
+                                                    [FromServices] IAuthServices _authServices,
+                                                    MailSentHistory share)
         {
             try
             {
-                string body = string.Empty;
-                string getBody = string.Empty;
-                if (!string.IsNullOrEmpty(share.Body))
-                {
-                    body = share.Body;
-                    getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
-                }
-
-                string fromAddress = share.FromAddress;
-                if (string.IsNullOrEmpty(fromAddress)) fromAddress = _smtpConfiguration.From;
-
-                List<string> toAddress = new List<string>();
-                List<string> ccAddress = new List<string>();
-                List<string> bccAddress = new List<string>();
-                if (!string.IsNullOrEmpty(share.To))
-                {
-                    toAddress = JsonConvert.DeserializeObject<List<string>>(share.To);
-                }
-                if (!string.IsNullOrEmpty(share.Cc))
-                {
-                    ccAddress = JsonConvert.DeserializeObject<List<string>>(share.Cc);
-                }
-                if (!string.IsNullOrEmpty(share.Bcc))
-                {
-                    bccAddress = JsonConvert.DeserializeObject<List<string>>(share.Bcc);
-                }
-
-                MailSender.SendMail(_smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, share.Subject, getBody, null);
-
+                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                int userId = _authServices.GetUserId();
+                SendMail(_smtpConfiguration, share, userId);
                 share.SentOn = DateTime.Now;
-                share.SentBy = _authServices.GetUserId();
-
+                share.SentBy = userId;
                 var newObj = await _mailSentHistoryRepo.Add(share);
                 return newObj.Id;
             }
             catch
             {
                 return 0;
+            }
+        }
+
+        private void SendMail(SmtpConfiguration smtpConfiguration, MailSentHistory share, int userId)
+        {
+            string body = string.Empty;
+            string getBody = string.Empty;
+            if (!string.IsNullOrEmpty(share.Body))
+            {
+                body = share.Body;
+                getBody = Regex.Replace(body, @"\r\n?|\n", "<br />");
+            }
+
+            string fromAddress = share.FromAddress;
+            if (string.IsNullOrEmpty(fromAddress)) fromAddress = smtpConfiguration.From;
+
+            List<string> toAddress = new List<string>();
+            List<string> ccAddress = new List<string>();
+            List<string> bccAddress = new List<string>();
+            if (!string.IsNullOrEmpty(share.To))
+            {
+                toAddress = JsonConvert.DeserializeObject<List<string>>(share.To);
+            }
+            if (!string.IsNullOrEmpty(share.Cc))
+            {
+                ccAddress = JsonConvert.DeserializeObject<List<string>>(share.Cc);
+            }
+            if (!string.IsNullOrEmpty(share.Bcc))
+            {
+                bccAddress = JsonConvert.DeserializeObject<List<string>>(share.Bcc);
+            }
+
+            MailSender.SendMailAsync(smtpConfiguration, fromAddress, toAddress, ccAddress, bccAddress, share.Subject, getBody, null);
+        }
+
+        [HttpPost]
+        [Route("bulk_share")]
+        public async Task<ActionResult<Dictionary<int, int>>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+                                                    [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo,
+                                                    [FromServices] IAuthServices _authServices,
+                                                    MailSentHistoryWrapper share)
+        {
+            try
+            {
+                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+                int userId = _authServices.GetUserId();
+
+                var mailSentHistoryValue = JsonConvert.SerializeObject(share);
+
+                var mapToMailSendObj = JsonConvert.DeserializeObject<MailSentHistory>(mailSentHistoryValue);
+
+                SendMail(_smtpConfiguration, mapToMailSendObj, userId);
+
+                share.SentOn = DateTime.Now;
+                share.SentBy = userId;
+
+                Dictionary<int, int> historyPairs = new Dictionary<int, int>();
+                if (share.RecordIds != null && share.RecordIds.Count > 0)
+                {
+                    foreach (var recordId in share.RecordIds)
+                    {
+                        share.RecordId = recordId;
+                        var newObj = await _mailSentHistoryRepo.Add(share);
+                        historyPairs.Add(recordId, newObj.Id);
+                    }
+                }
+                return historyPairs;
+            }
+            catch
+            {
+                return null;
             }
         }
 

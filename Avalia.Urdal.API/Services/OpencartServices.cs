@@ -27,17 +27,17 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Product> _productsRepository;
         private readonly IDBRepository<Stock> _stockRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         public OpencartServices(IDBRepository<ProductCategory> productCategoriesManipulations,
             IDBRepository<OpencartConfiguration> opencartConfigManipulations,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IConfiguration configuration,
-            ISmtpConfiguration smtpConfiguration,
+            ISmtpMailboxServices smtpMailboxServices,
             IDBRepository<Product> productsRepository,
             IDBRepository<Stock> stockRepository)
         {
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _opencartConfigManipulations = opencartConfigManipulations;
             _productCategoriesManipulations = productCategoriesManipulations;
             _customerAddressRepository = customerAddressRepository;
@@ -49,7 +49,7 @@ namespace Avalia.Urdal.API.Services
             ISmtpConfiguration smtpConfiguration, string dbName)
         {
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = new SmtpMailboxServices(smtpConfiguration, configuration, dbName);
             _opencartConfigManipulations = new DBRepository<OpencartConfiguration>(_configuration, dbName);
             _productCategoriesManipulations = new DBRepository<ProductCategory>(_configuration, dbName);
             _customerAddressRepository = new DBRepository<CustomerAddress>(_configuration, dbName);
@@ -258,7 +258,12 @@ namespace Avalia.Urdal.API.Services
             int productCategoryId = product.CategoryId ?? 0;
 
             model.minimum = 1;// product.Min_Qty ?? 0;
-            model.model = product.Name;
+            string productName = product.Name;
+            if (!string.IsNullOrEmpty(productName) && productName.Length > 64)
+            {
+                productName = product.Name.Substring(0, 64);
+            }
+            model.model= productName;
             model.price = product.SalesPrice ?? 0;
 
             model.product_category = new List<int>();
@@ -441,9 +446,10 @@ namespace Avalia.Urdal.API.Services
 
                 if (errorMsg.Count > 1)
                 {
+                    var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
                     var body = errorMsg.Aggregate((a, b) => a + " " + b);
                     var to = _configuration["Responsible_Persons"].Split(';').Select(mail => mail.Trim()).ToList();
-                    MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, new List<string>(), new List<string>(), "Important - Error occured while import product", body, null);
+                    MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, new List<string>(), new List<string>(), "Important - Error occured while import product", body, null);
                 }
             }
 

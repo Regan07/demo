@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Models.Production;
 using Avalia.Urdal.API.Services.HangfireJobs.Interfaces;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Hangfire;
@@ -20,6 +21,7 @@ using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -32,7 +34,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _configuration = configuration;
         }
 
-        public async Task ProcessModuleImages(string dbName, string imagePath, int moduleId, int moduleImageId)
+        public async Task ProcessModuleImages(string dbName, string domain, string imagePath, int moduleId, int moduleImageId)
         {
             if (File.Exists(imagePath))
             {
@@ -47,12 +49,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 imageObj.IsUnderProcessing = true;
                                 imageObj = await _imageRepository.Update(imageObj);
 
-                                ModuleImageProperties imageProperties = ProcessImage(imagePath);
+                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain, dbName);
 
                                 if (imageProperties != null)
                                 {
                                     imageObj.Taken_Date = imageProperties.TakenAt;
                                     imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
+
+                                    if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
+                                    {
+                                        imageObj.File_Path = imageProperties.BlobUrl;
+                                    }
                                 }
 
                                 imageObj.IsUnderProcessing = false;
@@ -69,14 +76,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 imageObj.IsUnderProcessing = true;
                                 imageObj = await _imageRepository.Update(imageObj);
 
-                                ModuleImageProperties imageProperties = ProcessImage(imagePath);
+                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain, dbName);
 
                                 if (imageProperties != null)
                                 {
                                     imageObj.Taken_Date = imageProperties.TakenAt;
                                     imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
-                                }
 
+                                    if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
+                                    {
+                                        imageObj.File_Path = imageProperties.BlobUrl;
+                                    }
+                                }
 
                                 imageObj.IsUnderProcessing = false;
                                 imageObj = await _imageRepository.Update(imageObj);
@@ -92,12 +103,17 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 imageObj.IsUnderProcessing = true;
                                 imageObj = await _imageRepository.Update(imageObj);
 
-                                ModuleImageProperties imageProperties = ProcessImage(imagePath);
+                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain, dbName);
 
                                 if (imageProperties != null)
                                 {
                                     imageObj.Taken_Date = imageProperties.TakenAt;
                                     imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
+
+                                    if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
+                                    {
+                                        imageObj.File_Path = imageProperties.BlobUrl;
+                                    }
                                 }
 
                                 imageObj.IsUnderProcessing = false;
@@ -109,11 +125,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
         }
 
-        public ModuleImageProperties ProcessImage(string imagePath)
+        public async Task<ModuleImageProperties> ProcessImage(string imagePath, string domain, string dbName)
         {
             var props = ModuleImagesHelper.ReadPropertiesFromImage(imagePath);
 
             ModuleImagesHelper.CompressImage(imagePath);
+
+            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, domain, dbName);
+
+            props.BlobUrl = await azureBlobServices.UploadFile(imagePath);
+
+           /* if (!string.IsNullOrEmpty(props.BlobUrl))
+            {
+                File.Delete(imagePath);
+            }*/
 
             return props;
         }

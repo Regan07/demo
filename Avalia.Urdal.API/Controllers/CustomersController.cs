@@ -145,6 +145,18 @@ namespace Avalia.Urdal.API.Controllers
             return false;
         }
 
+        [HttpPost]
+        [Route("bulk_add_history")]
+        public async Task<ActionResult<bool>> BulkAddHistory(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null)
+            {
+                await bulkAddHistoryWithCommnets(obj);
+                return true;
+            }
+            return false;
+        }
+
         [HttpGet("get_history/{id}")]
         public async Task<ActionResult<List<CustomerHistoryWrapper>>> GetHistoryForLead(int id,
             [FromServices] IDBRepository<User> _usersRepo)
@@ -436,7 +448,8 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<bool>> ImportExcel([FromServices] ICustomerService customerServices)
+        public async Task<ActionResult<bool>> ImportExcel(bool importOnlyNew,
+            [FromServices] ICustomerService customerServices)
         {
             var files = Request.Form.Files;
             if (files != null && files.Count > 0)
@@ -459,7 +472,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        await customerServices.ImportCustomers(fullPath);
+                        await customerServices.ImportCustomers(fullPath, importOnlyNew);
                     }
                 }
             }
@@ -491,6 +504,40 @@ namespace Avalia.Urdal.API.Controllers
                 return true;
             }
             return false;
+        }
+
+        [HttpPost]
+        [Route("send_sms_to_customers")]
+        public async Task<ActionResult<bool>> SendSmsToEquipmentCustomers(
+            [FromServices] ISmsServices smsServices,
+            [FromServices] IDefaultMailContentServices defaultMailContentServices,
+            EquipmentCustomerSendSmsModel model)
+        {
+            if (model.ids != null && model.ids.Count > 0)
+            {
+                var objs = await _dBRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
+                if (objs != null && objs.Count() > 0)
+                {
+                    var smsList = new List<SmsSendModel>();
+                    foreach (var obj in objs)
+                    {
+                        if (!string.IsNullOrEmpty(obj.Phone))
+                        {
+                            var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? "+47" : obj.Phone_Dialcode;
+                            var smsModel = new SmsSendModel();
+                            smsModel.To = $"{dialCode}{obj.Phone}";
+                            smsModel.SmsContent = model.Body;
+                            smsList.Add(smsModel);
+                        }
+                    }
+
+                    if (smsList.Count > 0)
+                    {
+                        await smsServices.SendMessage(smsList);
+                    }
+                }
+            }
+            return true;
         }
 
         private async Task<bool> canDeleteCustomer(Customer customer)
@@ -538,6 +585,25 @@ namespace Avalia.Urdal.API.Controllers
             cstomerHistory.CreatedOn = DateTime.Now;
             cstomerHistory.CreatedBy = _authServices.GetUserId();
             await _customerHistoryRepository.Add(cstomerHistory);
+        }
+
+        private async Task bulkAddHistoryWithCommnets(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null && obj.RecordData != null)
+            {
+                foreach (var item in obj.RecordData)
+                {
+                    CustomerHistory cstomerHistory = new CustomerHistory();
+                    cstomerHistory.CustomerId = item.Key; // customerid
+                    cstomerHistory.Comments = obj.Comments;
+                    cstomerHistory.Content = obj.Content;
+                    cstomerHistory.Type = obj.Type;
+                    cstomerHistory.MailSentId = item.Value; // mailsentid
+                    cstomerHistory.CreatedOn = DateTime.Now;
+                    cstomerHistory.CreatedBy = _authServices.GetUserId();
+                    await _customerHistoryRepository.Add(cstomerHistory);
+                }
+            }
         }
     }
 }

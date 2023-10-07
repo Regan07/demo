@@ -306,6 +306,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EquipmentId { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? HSECircleId { get; set; }
+        public virtual int? TypeId { get; set; }
+
     }
 
     /// <summary>
@@ -1038,6 +1040,20 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the InternalEquipmentApprovalHistory table.
+    /// </summary>
+    [Table("InternalEquipmentApprovalHistory", Schema = "dbo")]
+    public partial class InternalEquipmentApprovalHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int InternalEquipmentId { get; set; }
+        public virtual int ApprovedBy { get; set; }
+        public virtual DateTime? ApprovedOn { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the Project table.
     /// </summary>
     [Table("Project", Schema = "dbo")]
@@ -1130,6 +1146,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsQuickCount { get; set; }
         public virtual string LocationIds { get; set; }
         public virtual string GroupIds { get; set; }
+        public virtual bool? IncludeReservedProducts { get; set; }
     }
 
     /// <summary>
@@ -1294,6 +1311,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsOrderInvoicedOnce { get; set; }
         public virtual bool IsGenerateProjectNumber { get; set; }
         public virtual int? ProjectNumberStartsAt { get; set; }
+        public virtual bool? Equipment_As_TrackingDevice { get; set; }
+        public virtual int? Offer_Report_Pdf_Template_File_Id { get; set; }
     }
 
     /// <summary>
@@ -2013,6 +2032,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HtmlContent { get; set; }
         public virtual string TemplateRef { get; set; }
         public virtual bool? IsActive { get; set; }
+        public virtual bool? Can_Download_As_Order_Detail_Report { get; set; }
     }
 
     /// <summary>
@@ -3100,6 +3120,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Comments { get; set; }
         public virtual int? SalesAccountId { get; set; }
         public virtual int? VatId { get; set; }
+
+        public virtual decimal? UnitPrice { get; set; }
+        public virtual decimal? ExclVat { get; set; }
     }
 
     /// <summary>
@@ -3516,6 +3539,19 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? CreateDeviationForBattery { get; set; }
         public virtual int? Pnr { get; set; }
         public virtual string CustomerReferenceNumber { get; set; }
+        public virtual DateTime? CalculatedLastVisitDate { get; set; }
+        public virtual DateTime? CalculatedNextVisitDate { get; set; }
+
+        public virtual string TrackingDevice_Id { get; set; }
+        public virtual string TrackingDevice_Sos_Number_1 { get; set; }
+        public virtual string TrackingDevice_Sos_Number_2 { get; set; }
+        public virtual string TrackingDevice_Sos_Number_3 { get; set; }
+        public virtual decimal? TrackingDevice_Latitude { get; set; }
+        public virtual decimal? TrackingDevice_Longitude { get; set; }
+        public virtual int? TrackingDevice_Sos { get; set; }
+        public virtual int? TrackingDevice_TalkingClock { get; set; }
+        public virtual int? TrackingDevice_Type { get; set; }
+        public virtual DateTime? TrackingDevice_SosDate { get; set; }
     }
 
     /// <summary>
@@ -3545,6 +3581,20 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TaskType table.
+    /// </summary>
+    [Table("TaskType", Schema = "dbo")]
+    public partial class TaskType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual bool? IsActive { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>
@@ -3707,6 +3757,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
+        public virtual bool? IsDefaultInProtocol { get; set; }
     }
 
     /// <summary>
@@ -4057,6 +4108,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsActive { get; set; }
         public virtual bool? IsDefault { get; set; }
         public virtual bool WillCalculateNextVisit { get; set; }
+        public virtual bool? IsClosed { get; set; }
     }
 
     /// <summary>
@@ -4436,6 +4488,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Content { get; set; }
         public virtual DateTime? ModifiedOn { get; set; }
         public virtual string Subject { get; set; }
+        public virtual string DefaultRecepients { get; set; }
     }
 
     /// <summary>
@@ -5208,6 +5261,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? EarningGroupId { get; set; }
         public virtual string Tripletex_ElNumber { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual int? AdditionalTaxRateProductId { get; set; }
+        public virtual string StandardOfferText { get; set; }
     }
 
     /// <summary>

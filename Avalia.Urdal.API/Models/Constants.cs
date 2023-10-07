@@ -125,6 +125,7 @@ namespace Avalia.Urdal.API.Models
         public const int ORDER_OVERVIEW_ENTRY_TYPE_INVOICE = 3;
         public const int ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL = 4;
         public const int ORDER_OVERVIEW_ENTRY_TYPE_DEVIATON = 5;
+        public const int ORDER_OVERVIEW_ENTRY_TYPE_ADDITIONAL_TAX = 6;
 
         public const int DRAINFILL_TYPE_REUSE = 1;
         public const int DRAINFILL_TYPE_RETURN = 2;
@@ -178,13 +179,11 @@ namespace Avalia.Urdal.API.Models
                                                             "moses@processdrive.com",
                                                             "kent@avalia.no",
                                                             "ruban@avalia.no",
-                                                            "avalia@malermesterurdal.no",
                                                             "vitali@avalia.no",
                                                             "timothy@avalia.no",
-                                                            "sumaiya@processdrive.com",
-                                                            "rosy@processdrive.com",
                                                             "komathi@processdrive.com",
-                                                            "pavithra@processdrive.com"
+                                                            "pavithra@processdrive.com",
+                                                            "aevin.rabago@gmail.com"
                                                 };
 
         public static int INVALID_TOKEN_STATUS_CODE = 410;

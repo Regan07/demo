@@ -1,12 +1,14 @@
 ﻿using AutoMapper;
 using Avalia.Urdal.API.Filters;
 using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -82,14 +84,15 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulk_save")]
         public async Task<ActionResult<List<OrderPlan>>> BulkSave(
+            [FromServices] IOrderServices orderServices,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<ResourcePlanning> resourcesRepository,
-            [FromBody] List<OrderPlanSaveModel> models)
+            [FromBody] OrderPlanBulkSaveModel obj)
         {
             List<OrderPlan> result = new List<OrderPlan>();
-            if (models != null && models.Count > 0)
+            if (obj != null && obj.PlansList != null && obj.PlansList.Any())
             {
-                var orderId = models.FirstOrDefault().OrderId;
+                var orderId = obj.PlansList.FirstOrDefault().OrderId;
                 var allRecords = await _dBRepository.GetMultiple(x => x.OrderId == orderId);
 
                 if (allRecords == null || !allRecords.Any())
@@ -98,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
                     await resourcesRepository.DeleteMultiple(x => x.OrderId == orderId);
                 }
 
-                foreach (var model in models)
+                foreach (var model in obj.PlansList)
                 {
                     if (model.Employees != null && model.Employees.Any())
                     {
@@ -135,8 +138,48 @@ namespace Avalia.Urdal.API.Controllers
                     var orderObj = await orderRepository.GetById(orderId);
                     if (orderObj != null)
                     {
+                        if (!string.IsNullOrEmpty(obj.AddedFrom) && !string.IsNullOrEmpty(obj.ResponsibleOrParticipantValue))
+                        {
+                            // var userId = models.First().Employees.First();
+
+                            if (obj.AddedFrom == "responsible")
+                            {
+                                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.ResponsibleOrParticipantValue);
+                                if (orderState.userid != 0)
+                                {
+                                    orderObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                                    orderObj.Responsible_Id = orderState.userid;
+                                }
+                            } else if (obj.AddedFrom == "participant")
+                            {
+                                var orderState = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.ResponsibleOrParticipantValue);
+                                if (orderState != null && orderState.Any())
+                                {
+                                    var participants = orderState.Select(x => x.userid).Where(x => x != 0).ToList();
+                                    if (participants != null && participants.Any())
+                                    {
+                                        orderObj.Participant = JsonConvert.SerializeObject(participants);
+                                        orderObj.Participant_Status = JsonConvert.SerializeObject(orderState);
+                                    }
+                                }
+                            }
+                        }
+
+                        if (obj.UpdateOrderDateFromScheduler == true)
+                        {
+                            var allOrderPlans = await _dBRepository.GetMultiple(x => x.OrderId == orderId);
+                            if (allOrderPlans != null && allOrderPlans.Any())
+                            {
+                                orderObj.StartDate = allOrderPlans.Min(x => x.DateOn);
+                                orderObj.EndDate = allOrderPlans.Max(x => x.DateOn);
+                            }
+                        }
+
                         orderObj.OccurOnSpecificDays = true;
                         orderObj = await orderRepository.Update(orderObj);
+
+                        //participant states in seperate table
+                        await Task.Run(() => orderServices.ManageParticipantStates(orderObj));
                     }
                 }
             }

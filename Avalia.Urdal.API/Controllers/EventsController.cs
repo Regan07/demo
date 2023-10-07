@@ -6,7 +6,10 @@ using Avalia.Urdal.API.Services.Interface;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
+using Avalia.Urdal.DTO;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
@@ -19,6 +22,7 @@ using Shark.PdfConvert;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -105,6 +109,15 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         result.OfferNumber = offerObj.Number;
                         result.OfferName = offerObj.Name;
+                    }
+                }
+                if (result.ProjectId != null && result.ProjectId != 0)
+                {
+                    var orderObj = await _orderRepository.GetById((int)result.ProjectId);
+                    if (orderObj != null)
+                    {
+                        result.Order_Number = orderObj.Number;
+                        result.Order_Name = orderObj.Name;
                     }
                 }
 
@@ -230,7 +243,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 string body = model.Body;
                 string subject = $"{_configuration["SystemName"]} Event Rapport";
-                MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, subject, body, attachments);
             }
             return true;
         }
@@ -250,6 +263,120 @@ namespace Avalia.Urdal.API.Controllers
             });
 
             return filePath;
+        }
+
+
+        [HttpPost]
+        [Route("paginate_filter")]
+        public async Task<ActionResult<PaginationResponse<EventPaginationModel>>> PaginateAndFilter(
+         [FromServices] IDBProcedureRepository dBProcedureRepository,
+         EventPaginationRequest paginationRequest)
+        {
+            if (paginationRequest.rowsPerPage <= 0) paginationRequest.rowsPerPage = Int32.MaxValue - 1;
+
+            var parameters = constructPaginationParams(paginationRequest);
+
+            PaginationResponse<EventPaginationModel> paginationResult = new PaginationResponse<EventPaginationModel>();
+
+            paginationResult.items = await dBProcedureRepository.PaginateEvents(parameters);
+            paginationResult.total = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.FirstOrDefault().Total : 0;
+
+            var paginateItemsCount = paginationResult.items != null && paginationResult.items.Any() ? paginationResult.items.Count() : 0;
+            if (paginateItemsCount > 0 && paginateItemsCount > paginationRequest.rowsPerPage)
+            {
+                paginationResult.HasNextPage = true;
+
+                // to remove the last item from list
+                var list = paginationResult.items.ToList();
+                list.RemoveAt(list.Count - 1);
+                paginationResult.items = list.AsEnumerable();
+            }
+
+            return paginationResult;
+        }
+
+        [HttpPost]
+        [Route("get_paginate_filter_count")]
+        public async Task<ActionResult<int>> GetPaginateAndFilterCount(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            EventPaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParams(paginationRequest);
+
+            return await dBProcedureRepository.GetPaginateEventsCount(parameters);
+        }
+
+        private DynamicParameters constructPaginationParams(EventPaginationRequest paginationRequest)
+        {
+            string searchTerm = !string.IsNullOrEmpty(paginationRequest.search) ? paginationRequest.search : string.Empty;
+
+            string sortOrder = paginationRequest.descending ? "DESC" : "ASC";
+
+            int page = paginationRequest.page;
+            int rowsPerPage = paginationRequest.rowsPerPage;
+
+            if (rowsPerPage <= 0) rowsPerPage = Int32.MaxValue - 1;
+
+            int offset = (page * rowsPerPage) - rowsPerPage;
+            if (offset < 0) offset = 0;
+
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@offset", offset);
+            parameters.Add("@limit", rowsPerPage + 1);
+            parameters.Add("@search", searchTerm);
+
+            parameters.Add("@sortcolumn", paginationRequest.sortBy);
+            parameters.Add("@sortOrder", sortOrder);
+
+            parameters.Add("@type", paginationRequest.Type);
+            parameters.Add("@projectid", paginationRequest.Projectid);
+
+            var ids = string.Empty;
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            {
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
+            }
+            parameters.Add("@ids", ids);
+
+            var status = string.Empty;
+            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            {
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
+            }
+            parameters.Add("@statusIds", status);
+
+            var locationIds = string.Empty;
+            if (paginationRequest.LocationIds != null && paginationRequest.LocationIds.Count > 0)
+            {
+                locationIds = JsonConvert.SerializeObject(paginationRequest.LocationIds);
+            }
+            parameters.Add("@locationIds", locationIds);
+
+            var categoryIds = string.Empty;
+            if (paginationRequest.CategoryIds != null && paginationRequest.CategoryIds.Count > 0)
+            {
+                categoryIds = JsonConvert.SerializeObject(paginationRequest.CategoryIds);
+            }
+            parameters.Add("@categoryIds", categoryIds);
+
+            var severityIds = string.Empty;
+            if (paginationRequest.Severity != null && paginationRequest.Severity.Count > 0)
+            {
+                severityIds = JsonConvert.SerializeObject(paginationRequest.Severity);
+            }
+            parameters.Add("@severityIds", severityIds);
+
+            var responsibleIds = string.Empty;
+            if (paginationRequest.ResponsibleIds != null && paginationRequest.ResponsibleIds.Count > 0)
+            {
+                responsibleIds = JsonConvert.SerializeObject(paginationRequest.ResponsibleIds);
+            }
+            parameters.Add("@responsibleIds", responsibleIds);
+
+            parameters.Add("@buildingId", paginationRequest.BuildingId);
+
+            return parameters;
         }
 
         [HttpPost]
@@ -320,7 +447,7 @@ namespace Avalia.Urdal.API.Controllers
                 allEventsList.ForEach(x =>
                 {
                     EventViewModel eventView = JsonConvert.DeserializeObject<EventViewModel>(JsonConvert.SerializeObject(x));
-                    eventView.Order_Number = orders.FirstOrDefault(y => y.Id == x.ProjectId)?.Number.ToString();
+                    eventView.Order_Number = orders.FirstOrDefault(y => y.Id == x.ProjectId)?.Number;
                     eventView.Type_Name = x.Type != null && x.Type > 0 ? eventTypes.FirstOrDefault(y => y.Id == x.Type)?.Name : string.Empty;
                     eventView.Status_Name = x.Status != null && x.Status > 0 ? statusList.FirstOrDefault(y => y.Id == x.Status)?.Name : string.Empty;
                     eventView.Category_Name = x.CategoryId != null && x.CategoryId > 0 ? eventCategories.FirstOrDefault(y => y.Id == x.CategoryId)?.Name : string.Empty;
@@ -338,6 +465,7 @@ namespace Avalia.Urdal.API.Controllers
                                         [FromServices] IDBRepository<User> userRepository,
                                         [FromServices] IDBRepository<OrderBuilding> orderBuildingRepository,
                                         [FromServices] IModuleFolderServices sharePointFolderServices,
+                                        [FromServices] IWebHostEnvironment hostingEnvironment,
                                         Event obj)
         {
             //set auto-incre number
@@ -362,7 +490,67 @@ namespace Avalia.Urdal.API.Controllers
 
             //add deviation cost to orderoverview
             await _orderOverviewServices.AddOrUpdateFromDeviation(newObj);
+            
+            // Construct mail content
+            var mailBodyFilePath = Path.Combine(hostingEnvironment.WebRootPath, "MailTemplates", "eventReportingMailTemplate.html");
+            var bodyContent = System.IO.File.ReadAllText(mailBodyFilePath);
+            bodyContent = bodyContent.Replace("{{Number}}", newObj.AutoNumber != null ? newObj.AutoNumber.ToString() : string.Empty);
+            bodyContent = bodyContent.Replace("{{Title}}", newObj.Title);
+            bodyContent = bodyContent.Replace("{{Date}}", newObj.Date != null ? newObj.Date.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
+            bodyContent = bodyContent.Replace("{{Deadline}}", newObj.Deadline != null ? newObj.Deadline.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) : string.Empty);
 
+            // Location
+            var locationName = string.Empty;
+            if (newObj.LocationId != null)
+            {
+                var eventLocation = await _eventLocationRepository.GetSingle(x => x.Id == newObj.LocationId);
+                if (eventLocation != null) locationName = eventLocation.Name;
+            }
+            bodyContent = bodyContent.Replace("{{LocationName}}", locationName);
+
+            // Type
+            var typeName = string.Empty;
+            if (newObj.Type != null)
+            {
+                var eventType = await _eventTypeRepository.GetSingle(x => x.Id == newObj.Type);
+                if (eventType != null) typeName = eventType.Name;
+            }
+            bodyContent = bodyContent.Replace("{{TypeName}}", typeName);
+
+            // Severity
+            var severityName = string.Empty;
+            if (newObj.Severity != null)
+            {
+                switch (newObj.Severity)
+                {
+                    case 1:
+                        severityName = "Low";
+                        break;
+                    case 2:
+                        severityName = "Medium";
+                        break;
+                    case 3:
+                        severityName = "High";
+                        break;
+                }
+            }
+            bodyContent = bodyContent.Replace("{{SeverityName}}", severityName);
+
+            // ReportedBy
+            var reportedByName = string.Empty;
+            if (newObj.ReportedById != null)
+            {
+                var reportedByObj = await userRepository.GetById(newObj.ReportedById ?? 0);
+                if (reportedByObj != null) reportedByName = reportedByObj.Name;
+            }
+            bodyContent = bodyContent.Replace("{{ReportedByName}}", reportedByName);
+
+            // Replace redirect link
+            string webUrl = _configuration["WebUrl"];
+            string eventReportEditUrl = $"{webUrl}event_report/actions/{newObj.Id}";
+            bodyContent = bodyContent.Replace("{{redirect_link}}", eventReportEditUrl);
+
+            var subject = $"New Event Registered: {newObj.AutoNumber} - {newObj.Title}";
             var notificationObj = await _notificationSettingRepository.GetSingle(x => x.Id != 0);
             if (notificationObj != null)
             {
@@ -371,10 +559,10 @@ namespace Avalia.Urdal.API.Controllers
                     var userObj = await userRepository.GetById(newObj.Responsible ?? 0);
                     if (userObj != null && !string.IsNullOrEmpty(userObj.Email))
                     {
-                        var subject = "New Event Registered";
-                        var body = $"Hi {userObj.Name}, you have been assigned for event";
+                        /*var subject = "New Event Registered";
+                        var body = $"Hi {userObj.Name}, you have been assigned for event";*/
 
-                        MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, body, null);
+                        MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new List<string>() { userObj.Email }, null, null, subject, bodyContent, null);
                     }
                 }
 
@@ -386,10 +574,10 @@ namespace Avalia.Urdal.API.Controllers
                         var users = await userRepository.GetMultipleWithProjection<DTO_UserSimplifiedModel>(x => to.Contains(x.Email));
                         if (users != null && users.Count() > 0)
                         {
-                            var subject = "New Event Registered";
-                            var body = $"New Event is created";
+                            /*var subject = "New Event Registered";
+                            var body = $"New Event is created";*/
 
-                            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, body, null);
+                            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, subject, bodyContent, null);
                         }
                     }
                 }

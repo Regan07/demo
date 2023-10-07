@@ -12,16 +12,12 @@ namespace Avalia.Urdal.API.Services.CronJobs.Services
     {
         private readonly IReminderProcedureRepository _dBProcedureRepository;
         private readonly ISendNotificationsService _sendNotificationsService;
-        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
-        public ManageNotificationsService(
-            ISmtpConfiguration smtpConfiguration,
-            IConfiguration configuration, string dbName)
+        public ManageNotificationsService(ISmtpConfiguration smtpConfiguration, IConfiguration configuration, string dbName)
         {
             _configuration = configuration;
-            _smtpConfiguration = smtpConfiguration;
             _dBProcedureRepository = new ReminderProcedureRepository(_configuration, dbName);
-            _sendNotificationsService = new SendNotificationsService(_configuration, _smtpConfiguration, dbName);
+            _sendNotificationsService = new SendNotificationsService(_configuration, smtpConfiguration, dbName);
         }
         public async Task SendNotifications()
         {

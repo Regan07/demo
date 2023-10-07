@@ -10,6 +10,7 @@ namespace Avalia.Urdal.API.Models
         public int? Warehouse_Id { get; set; }
         public string Warehouse_Name { get; set; }
         public decimal? On_Stock { get; set; }
+        public decimal Available { get; set; }
         public string Location_Name { get; set; }
         public bool? IsDefault { get; set; }
         public string BatchNumber { get; set; }

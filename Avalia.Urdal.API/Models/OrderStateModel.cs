@@ -7,10 +7,26 @@ namespace Avalia.Urdal.API.Models
         public int userid { get; set; }
         public int state { get; set; }
     }
-    public class CopyOrderModel
+    public class CopyOrderModel : CopySubModuleRecordsSelect
     {
         public List<int> order_ids { get; set; }
         public bool copy_as_sub_order { get; set; }
         public bool CopyOrderLines { get; set; }
     }
+
+    public class CopyOfferModel : CopySubModuleRecordsSelect
+    {
+        public List<int> Ids { get; set; }
+    }
+
+    public class CopySubModuleRecordsSelect
+    {
+        public bool copy_folder_and_documents { get; set; }
+        public bool copy_products { get; set; }
+        public bool copy_images { get; set; }
+        public bool copy_equipments { get; set; }
+        public bool copy_buildings { get; set; }
+        public bool copy_checklists { get; set; }
+    }
+
 }

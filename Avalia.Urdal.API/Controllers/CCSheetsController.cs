@@ -119,6 +119,23 @@ namespace Avalia.Urdal.API.Controllers
             return await _dBProcedureManipulations.GetCCSheetAddNewSearchResult(parameters);
         }
 
+        [HttpGet]
+        [Route("is_all_rows_counted/{ccsheet_id}")]
+        public async Task<bool> IsAllRowsCounted(
+            [FromServices] IDBRepository<CCSheetItem> ccsheetItemsRepository,
+            int ccsheet_id)
+        {
+            var items = await ccsheetItemsRepository.GetMultiple(x => x.CCSheetId == ccsheet_id && (x.LocationId == 0 || x.Counted == null));
+            if (items != null && items.Count() > 0)//if any row exists without location or counted set, then not all rows are count yet, so return false
+            {
+                return false;
+            }
+            else
+            {
+                return true;
+            }
+        }
+
         [HttpPost]
         [Route("having_incomplete_sheet/{id}")]
         public async Task<ActionResult<bool>> HavingInCompleteSheet(int id, CheckHavingInCompleteCCSheetModel model)

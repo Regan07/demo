@@ -23,15 +23,15 @@ namespace Avalia.Urdal.API.Controllers
     public class UniMicroReportsController : ControllerBase
     {
         private readonly IUniMicroReportServices _unimicroReportServices;
-        private readonly ISmtpConfiguration _smtpConfiguration;
+        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IConfiguration _configuration;
 
         public UniMicroReportsController(IUniMicroReportServices unimicroReportServices,
-            ISmtpConfiguration smtpConfiguration,
+             ISmtpMailboxServices smtpMailboxServices,
             IConfiguration configuration)
         {
             _unimicroReportServices = unimicroReportServices;
-            _smtpConfiguration = smtpConfiguration;
+            _smtpMailboxServices = smtpMailboxServices;
             _configuration = configuration;
 
             //delete temp files
@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.Controllers
             if (integrationSetting != null) to.Add(integrationSetting.SystemEmailAddress);
 
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
 
             //update reportObj 
             var reportObj = await externalReports.GetById(id);
@@ -156,7 +156,7 @@ namespace Avalia.Urdal.API.Controllers
             attachments.Add(attachment);
 
             var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }
 

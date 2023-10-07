@@ -32,7 +32,9 @@ namespace Avalia.Urdal.API.Controllers
     public class OfferImagesController : ControllerBase
     {
         private readonly IDBRepository<OfferImage> _offerImageRepository;
+        private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private readonly IAuthServices _authServices;
+        private readonly IAzureBlobServices _azureBlobServices;
         private readonly IConfiguration _configuration;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
@@ -40,17 +42,22 @@ namespace Avalia.Urdal.API.Controllers
         public OfferImagesController(
                 IDBProcedureRepository dBProcedureRepository,
                 IDBRepository<OfferImage> offerImageRepository,
+                IDBRepository<AzureStorageSetting> azureStorageRepository,
                 IAuthServices authServices,
+                IAzureBlobServices azureBlobServices,
                 IConfiguration configuration,
                 ILoggerManager logger)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _offerImageRepository = offerImageRepository;
+            _azureStorageRepository = azureStorageRepository;
             _authServices = authServices;
+            _azureBlobServices = azureBlobServices;
             userId = _authServices.GetUserId();
             _configuration = configuration;
             _logger = logger;
         }
+
         [HttpGet]
         public async Task<IEnumerable<OfferImage>> Get()
         {
@@ -137,16 +144,23 @@ namespace Avalia.Urdal.API.Controllers
                 var obj = await _offerImageRepository.GetById(id);
                 if (obj != null)
                 {
-                    if (await _offerImageRepository.Delete(obj))
+                    await _offerImageRepository.Delete(obj);
+                    if (obj.File_Path.StartsWith("https://"))
+                    {
+                        await _azureBlobServices.DeleteFile(obj.File_Path);
+
+                    }
+                    else
                     {
                         var targetPath = Path.Join(_configuration["FilesStorageLocation"], obj.File_Path);
+
                         if (System.IO.File.Exists(targetPath))
                         {
                             System.IO.File.Delete(targetPath);
                         }
-                        return true;
                     }
-                    return false;
+
+                    return true;
                 }
                 else
                 {
@@ -163,6 +177,12 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload_chunk")]
         public async Task<ActionResult<bool>> UploadAsChunks()
         {
+            /*var azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
+            if (azureSetting == null || string.IsNullOrEmpty(azureSetting.ConnectionString))
+            {
+                throw new Exception("Azure storage configuration is missing");
+            }*/
+
             try
             {
                 bool _result = false;
@@ -198,8 +218,8 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
-                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.OFFER, offerId, finalFileName);
+                            string finalFileName = $"{Guid.NewGuid()}.jpg";
+                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
                             CommonHelper.CopyFile(fullPath, uploadImagePath, true);
                             System.IO.File.Delete(fullPath);
                             OfferImage ordImage = new OfferImage()
@@ -218,7 +238,10 @@ namespace Avalia.Urdal.API.Controllers
 
                             var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(_authServices.GetDbName(), uploadImagePath, (int)ModuleIdConstants.OFFER, newObj.Id));
+                            var dbName = _authServices.GetDbName();
+                            var domain = _authServices.GetDomain();
+
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.OFFER, newObj.Id));
                         }
                     }
                 }
@@ -230,7 +253,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost, DisableRequestSizeLimit]
+        /*[HttpPost, DisableRequestSizeLimit]
         [Route("rotateimage")]
         public async Task<ActionResult<bool>> RotateImage(BaseModel request)
         {
@@ -241,10 +264,11 @@ namespace Avalia.Urdal.API.Controllers
                 var rootDirectory = _configuration["FilesStorageLocation"];
                 var targetPath = Path.Join(rootDirectory, ordImage.File_Path);
                 _result = ModuleImagesHelper.RotateImage(targetPath);
+
             }
 
             return _result;
-        }
+        }*/
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("convertimagetobase64")]
@@ -254,38 +278,45 @@ namespace Avalia.Urdal.API.Controllers
             var offerImage = await _offerImageRepository.GetById(request.id);
             if (offerImage != null)
             {
-                var rootDirectory = _configuration["FilesStorageLocation"];
-                var targetPath = Path.Join(rootDirectory, offerImage.File_Path);
-                base64content = await CommonHelper.ConvertFileToBase64(targetPath);
-                var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(offerImage.File_Path));
-                base64content = $"data:{mimeType};base64,{base64content}";
+                var targetPath = string.Empty;
+
+                if (offerImage.File_Path.StartsWith("https://"))
+                {
+                    targetPath = await CommonHelper.SaveImageFromUrl(offerImage.File_Path);
+                } else
+                {
+                    var rootDirectory = _configuration["FilesStorageLocation"];
+                    targetPath = Path.Join(rootDirectory, offerImage.File_Path);
+                }
+
+                if (System.IO.File.Exists(targetPath))
+                {
+                    base64content = await CommonHelper.ConvertFileToBase64(targetPath);
+                    var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(offerImage.File_Path));
+                    base64content = $"data:{mimeType};base64,{base64content}";
+                }
+
             }
             return base64content;
         }
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("saveeditedimage")]
-        public async Task<ActionResult<bool>> SaveEditedImage(EditImageModel offerEditImage)
+        public async Task<ActionResult<OfferImage>> SaveEditedImage(EditImageModel offerEditImage)
         {
-            bool _result = false;
             var offerImage = await _offerImageRepository.GetById(offerEditImage.id);
             if (offerImage != null)
             {
-                var rootDirectory = _configuration["FilesStorageLocation"];
-                var targetPath = Path.Join(rootDirectory, offerImage.File_Path);
+                // delete the existing file
+                await _azureBlobServices.DeleteFile(offerImage.File_Path);
 
-                string base64string = offerEditImage.base64content;
-                string base64 = base64string.Substring(base64string.IndexOf(',') + 1);
-                byte[] data = Convert.FromBase64String(base64);
-                Image image;
+                string imageUrl = await _azureBlobServices.UploadFileFromBase64(offerEditImage.base64content);
 
-                using (MemoryStream ms = new MemoryStream(data))
-                {
-                    image = Image.FromStream(ms);
-                    image.Save(targetPath);
-                }
+                offerImage.File_Path = imageUrl;
+
+                offerImage = await _offerImageRepository.Update(offerImage);
             }
-            return _result;
+            return offerImage;
         }
 
     }

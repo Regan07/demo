@@ -37,26 +37,16 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<DrainFill> _dBRepository;
-        private readonly IDBRepository<Product> _productRepository;
         private readonly IDBRepository<DrainFillHistory> _drainFillHistoryRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly IDBRepository<CommonSetting> _commonSettingRepository;
-        private readonly IDBRepository<OrderChecklist> _orderChecklistRepository;
-        private readonly IDBRepository<EquipmentChecklist> _equipmentChecklistRepository;
-        private readonly IDBRepository<Equipment> _equipmentRepository;
-        private readonly IDBRepository<Order> _orderRepository;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         public DrainFillsController(
             IDBRepository<User> userRepository,
             IDBRepository<DrainFill> dBRepository,
-            IDBRepository<Product> productRepository,
             IDBRepository<DrainFillHistory> drainFillHistoryRepository,
             IDBRepository<Translation> translationRepository,
             IDBRepository<CommonSetting> commonSettingRepository,
-            IDBRepository<OrderChecklist> orderChecklistRepository,
-            IDBRepository<EquipmentChecklist> equipmentChecklistRepository,
-            IDBRepository<Equipment> equipmentRepository,
-            IDBRepository<Order> orderRepository,
             IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
@@ -65,14 +55,9 @@ namespace Avalia.Urdal.API.Controllers
             _dBRepository = dBRepository;
             _userRepository = userRepository;
             _userRepository = userRepository;
-            _productRepository = productRepository;
             _translationRepository = translationRepository;
             _commonSettingRepository = commonSettingRepository;
             _drainFillHistoryRepository = drainFillHistoryRepository;
-            _orderChecklistRepository = orderChecklistRepository;
-            _equipmentChecklistRepository = equipmentChecklistRepository;
-            _equipmentRepository = equipmentRepository;
-            _orderRepository = orderRepository;
             _dBProcedureRepository = dBProcedureRepository;
             _mapper = mapper;
             _authServices = authServices;
@@ -112,6 +97,8 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Refrigerant> refrigerantsRepository,
             [FromServices] IDBRepository<Building> buildingsRepository,
             [FromServices] IDBRepository<Customer> customersRepository,
+            [FromServices] IDBRepository<Expertise> expertisesRepository,
+            [FromServices] IDBRepository<ExpertiseType> expertiseTypesRepository,
             int equipment_id)
         {
             DrainFillReportResult result = new DrainFillReportResult();
@@ -155,6 +142,14 @@ namespace Avalia.Urdal.API.Controllers
             result.DrainFills = new List<DrainFillViewModel>();
             var users = await _userRepository.GetAllWithProjection<DTO_UserSimplifiedModel>();
 
+            List<DTO_ExpertiseSimplifiedModelWithCertNumber> expertises = new List<DTO_ExpertiseSimplifiedModelWithCertNumber>();
+            var expertiseTypesForProtocol = await expertiseTypesRepository.GetSingle(x => x.IsDefaultInProtocol != null && (bool)x.IsDefaultInProtocol);
+            if(expertiseTypesForProtocol != null)
+            {
+                var expertisesEnum = await expertisesRepository.GetMultipleWithProjection<DTO_ExpertiseSimplifiedModelWithCertNumber>(x => x.ExpertiseType != null && x.ExpertiseType == expertiseTypesForProtocol.Id);
+                expertises = expertisesEnum.ToList();
+            }
+
             var checklists = await equipmentChecklistsRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             var checklistIds = checklists.Select(x => x.Id).ToList();
             if (checklistIds != null)
@@ -169,6 +164,12 @@ namespace Avalia.Urdal.API.Controllers
                         if (userObj != null)
                         {
                             viewModel.UserInitial = userObj.Initial;
+
+                            var expertiseObj = expertises.FirstOrDefault(x => x.UserId == userObj.Id);
+                            if(expertiseObj != null)
+                            {
+                                viewModel.ExpertiseCertNumber = expertiseObj.CertificateNumber;
+                            }
                         }
                         result.DrainFills.Add(viewModel);
                     }
@@ -354,7 +355,7 @@ namespace Avalia.Urdal.API.Controllers
 
             string body = string.Empty;
             string subject = $"{_configuration["SystemName"]} DrainFill rapport";
-            MailSender.SendMail(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
             return true;
         }
 

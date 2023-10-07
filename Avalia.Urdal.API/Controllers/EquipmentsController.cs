@@ -124,9 +124,6 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_with_building/{id}")]
         public async Task<ActionResult<EquipmentViewWithBuilding>> GetWithBuilding(
             [FromServices] IDBRepository<Building> _buildingRepository,
-            [FromServices] IDBRepository<Order> orderRepository,
-            [FromServices] IDBRepository<OrderType> orderTypeRepository,
-            [FromServices] IDBRepository<OrderEquipment> orderEquipmentRepository,
             [FromServices] IDBRepository<User> userRepository,
             [FromServices] IModuleFolderServices sharePointFolderServices,
             int id)
@@ -134,65 +131,14 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if(string.IsNullOrEmpty(obj.SharePoint_Id))
-                {
-                    obj = await sharePointFolderServices.SyncEquipmentFolder(obj);
-                }
-
-                var validOrdersForLastVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-                var validOrdersForNextVisit = new List<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>();
-                DateTime? Last_Visit = null;
-                DateTime? Next_Visit = null;
-                var allOrderEquipments = await orderEquipmentRepository.GetMultiple(x => x.Equipment_Id == id);
-                if (allOrderEquipments != null && allOrderEquipments.Count() > 0)
-                {
-                    var allOrderEquipmentOrderIds = allOrderEquipments.Select(x => x.Order_Id).ToList();
-                    var serviceBasedOrderTypes = await orderTypeRepository.GetMultiple(x => x.IsServiceType == true && x.HasNextServiceCalculation == true);
-                    var allOrders = await orderRepository.GetMultipleWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndTypeIdAndStartDate>(x => allOrderEquipmentOrderIds.Contains(x.Id) && x.StartDate != null);
-                    foreach (var order in allOrders)
-                    {
-                        var currentOrderType = serviceBasedOrderTypes.FirstOrDefault(x => x.Id == order.Type_Id);
-                        if (currentOrderType != null)
-                        {
-                            if (order.Status == 3 || order.Status == 4 || order.Status == 5)
-                            {
-                                validOrdersForLastVisit.Add(order);
-                            }
-
-                            if (order.Status != 3 && order.Status != 4 && order.Status != 5)
-                            {
-                                validOrdersForNextVisit.Add(order);
-                            }
-                        }
-                    }
-                }
-
-                if (validOrdersForLastVisit.Count > 0)
-                {
-                    validOrdersForLastVisit = validOrdersForLastVisit.OrderByDescending(x => x.StartDate).ToList();
-                    Last_Visit = validOrdersForLastVisit.First().StartDate;
-                }
-
-                if (validOrdersForNextVisit.Count > 0)
-                {
-                    validOrdersForNextVisit = validOrdersForNextVisit.OrderBy(x => x.StartDate).ToList();
-                    Next_Visit = validOrdersForNextVisit.First().StartDate;
-                }
-
-                EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
-                model = _mapper.Map<EquipmentViewWithBuilding>(obj);
+                var model = _mapper.Map<EquipmentViewWithBuilding>(obj);
                 var building = await _buildingRepository.GetById(model.Building_Id ?? 0);
                 model.Building = building;
 
-
-                model.Last_Visit = Last_Visit == null ? model.LastService : Last_Visit;
-                if (Next_Visit == null)
+                model.CalculatedLastVisitDate = model.CalculatedLastVisitDate == null ? model.LastService : model.CalculatedLastVisitDate;
+                if (model.CalculatedNextVisitDate == null && model.CalculatedLastVisitDate != null)
                 {
-                    model.Next_Visit = Last_Visit == null ? Next_Visit : Last_Visit.Value.AddMonths(model.ServiceInterval ?? 0);
-                }
-                else
-                {
-                    model.Next_Visit = Next_Visit;
+                    model.CalculatedNextVisitDate = model.CalculatedLastVisitDate.Value.AddMonths(model.ServiceInterval ?? 0);
                 }
 
                 if (model.UpdatedBy != null && model.UpdatedBy > 0)
@@ -620,13 +566,19 @@ namespace Avalia.Urdal.API.Controllers
         {
             obj.UpdatedBy = _authServices.GetUserId();
 
-            if (obj.Pnr != null && obj.Pnr > 0)
+            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+            bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+
+            if (equipmenntAsMachine)
             {
-                var samePnrEquipment = await _dBRepository.GetSingle(x => x.Pnr == obj.Pnr);
-                if (samePnrEquipment != null)
+                if (obj.Pnr != null && obj.Pnr > 0)
                 {
-                    // don't change this message, web has conditions with message content
-                    throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                    var samePnrEquipment = await _dBRepository.GetSingle(x => x.Pnr == obj.Pnr);
+                    if (samePnrEquipment != null)
+                    {
+                        // don't change this message, web has conditions with message content
+                        throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                    }
                 }
             }
 
@@ -1043,17 +995,95 @@ namespace Avalia.Urdal.API.Controllers
             var obj = await _dBRepository.GetById(id);
             if (obj != null)
             {
-                if (parameters.Pnr != null && parameters.Pnr > 0)
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+
+                if (equipmenntAsMachine)
                 {
-                    var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == parameters.Pnr);
-                    if (samePnrEquipment != null)
+                    if (parameters.Pnr != null && parameters.Pnr > 0)
                     {
-                        // don't change this message, web has conditions with message content
-                        throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                        var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == parameters.Pnr);
+                        if (samePnrEquipment != null)
+                        {
+                            // don't change this message, web has conditions with message content
+                            throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                        }
                     }
                 }
 
                 var newObj = await _dBRepository.Update(parameters);
+                //check for customer building existense
+                if (newObj.Building_Id != null && newObj.Customer_Id != null)
+                {
+                    var customerBuilding = await customerBuildingRepository.GetSingle(x => x.Customer_Id == newObj.Customer_Id
+                                    && x.Building_Id == newObj.Building_Id);
+                    if (customerBuilding == null)
+                    {
+                        customerBuilding = new CustomerBuilding();
+                        customerBuilding.Building_Id = (int)newObj.Building_Id;
+                        customerBuilding.Customer_Id = (int)newObj.Customer_Id;
+                        await customerBuildingRepository.Add(customerBuilding);
+                    }
+                }
+
+                newObj.UpdatedBy = _authServices.GetUserId();
+                //sync to sharepoint
+                newObj = await sharePointFolderServices.SyncEquipmentFolder(newObj);
+                newObj = await _dBRepository.Update(newObj);
+
+                //add history
+                await addHistory(newObj);
+
+                EquipmentViewWithBuilding model = new EquipmentViewWithBuilding();
+                model = _mapper.Map<EquipmentViewWithBuilding>(newObj);
+
+                if (model.UpdatedBy != null && model.UpdatedBy > 0)
+                {
+                    model.UpdatedByUser = await userRepository.GetById(model.UpdatedBy ?? 0);
+                }
+
+                return model;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPut]
+        [Route("update_specific_properties/{id}")]
+        public async Task<ActionResult<EquipmentViewWithBuilding>> UpdateSpecific(
+            [FromServices] IModuleFolderServices sharePointFolderServices,
+            [FromServices] IDBRepository<User> userRepository,
+            [FromServices] IDBRepository<CustomerBuilding> customerBuildingRepository,
+            int id, Dictionary<string, object> parameters)
+        {
+            var obj = await _dBRepository.GetById(id);
+            if (obj != null)
+            {
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                bool equipmenntAsMachine = systemConfig != null && systemConfig.Equipment_As_Machine == true ? true : false;
+
+                if (equipmenntAsMachine)
+                {
+                    if (parameters.ContainsKey(nameof(Equipment.Pnr).ToLower()))
+                    {
+                        var pnrValue = CommonHelper.ParseStringToInt(parameters[nameof(Equipment.Pnr).ToLower()].ToString());
+                        if(pnrValue != 0)
+                        {
+                            var samePnrEquipment = await _dBRepository.GetSingle(x => x.Id != id && x.Pnr == pnrValue);
+                            if (samePnrEquipment != null)
+                            {
+                                // don't change this message, web has conditions with message content
+                                throw new Exception("Pnr Exists with another equipment. Please generate new one");
+                            }
+                        }
+                    }
+
+                }
+
+
+                var newObj = await _dBRepository.Update(obj, parameters);
                 //check for customer building existense
                 if (newObj.Building_Id != null && newObj.Customer_Id != null)
                 {
@@ -1345,7 +1375,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@sortcolumn", paginationRequest.sortBy);
             parameters.Add("@sortOrder", sortOrder);
 
-            parameters.Add("@buildingid", paginationRequest.Building_Id != null ? (int)paginationRequest.Building_Id : 0);
+            parameters.Add("@buildingid", paginationRequest.Building_Id ?? 0);
             parameters.Add("@plannedfilter", paginationRequest.PlannedFilter ?? 0);
 
             parameters.Add("@fromdate", paginationRequest.From_Date != null ? CommonHelper.GetSQLDateTime((DateTime)paginationRequest.From_Date) : "1950-01-01 00:00:00");//take last 20 years if date is null

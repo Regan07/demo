@@ -91,12 +91,11 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         public async Task<ActionResult<Appointment>> Post(Appointment obj, [FromServices] IAuthServices authServices,
             [FromServices] ICalendarServices calendarServices,
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
             string domain,
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             [FromServices] IBackgroundJobClient backgroundJobClient,
-            [FromServices] IConfiguration configuration,
-            [FromServices] ILoggerManager logger,
-            [FromServices] ISmtpConfiguration smtpConfiguration)
+            [FromServices] IConfiguration configuration)
         {
             if (obj != null)
             {
@@ -123,8 +122,9 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     if (tenantObj != null)
                     {
+                        var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                         IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(backgroundJobClient,
-                            configuration, smtpConfiguration);
+                            configuration, _smtpConfiguration);
                         var noticationView = await calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_REMINDER, haveOutlookEventSync);
                         if (noticationView != null)
                         {
@@ -236,12 +236,12 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPut("{id}")]
         public async Task<ActionResult<Appointment>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] IAuthServices authServices,
             [FromServices] ICalendarServices calendarServices,
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
             string domain,
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             [FromServices] IBackgroundJobClient backgroundJobClient,
-            [FromServices] IConfiguration configuration,
-            [FromServices] ISmtpConfiguration smtpConfiguration)
+            [FromServices] IConfiguration configuration)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
@@ -292,8 +292,10 @@ namespace Avalia.Urdal.API.Controllers
                         {
                             if (tenantObj != null)
                             {
+                                var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
                                 IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(backgroundJobClient,
-                                    configuration, smtpConfiguration);
+                                    configuration, _smtpConfiguration);
                                 var noticationView = await calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER, haveOutlookEventSync);
                                 if (noticationView != null)
                                 {

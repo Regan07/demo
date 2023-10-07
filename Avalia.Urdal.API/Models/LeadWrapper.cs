@@ -22,6 +22,7 @@ namespace Avalia.Urdal.API.Models
         public string Content { get; set; }
         public int? MailSentId { get; set; }
     }
+
     public class LeadImport : Lead
     {
         public string ContactFirstName { get; set; }
