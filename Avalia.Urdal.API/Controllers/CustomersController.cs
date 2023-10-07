@@ -526,7 +526,7 @@ namespace Avalia.Urdal.API.Controllers
                             var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? "+47" : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{obj.Phone}";
-                            smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_customer", Module = (int)ModuleIdConstants.CUSTOMER, RecordId = obj.Id });
+                            smsModel.SmsContent = model.Body;
                             smsList.Add(smsModel);
                         }
                     }
