@@ -147,7 +147,7 @@ namespace Avalia.Urdal.API.Controllers
                                 var orderState = JsonConvert.DeserializeObject<OrderStateModel>(responsibleOrParticipantValue);
                                 if (orderState.userid != 0)
                                 {
-                                    orderObj.Responsible_Status = responsibleOrParticipantValue;
+                                    orderObj.Responsible_Status = JsonConvert.SerializeObject(responsibleOrParticipantValue);
                                     orderObj.Responsible_Id = orderState.userid;
                                 }
                             } else if (addedFrom == "participant")
@@ -159,7 +159,7 @@ namespace Avalia.Urdal.API.Controllers
                                     if (participants != null && participants.Any())
                                     {
                                         orderObj.Participant = JsonConvert.SerializeObject(participants);
-                                        orderObj.Participant_Status = responsibleOrParticipantValue;
+                                        orderObj.Participant_Status = JsonConvert.SerializeObject(responsibleOrParticipantValue);
                                     }
                                 }
                             }
