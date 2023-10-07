@@ -251,9 +251,13 @@ namespace Avalia.Urdal.API.Services
                     stock.OnStock = item.OnStock;
                     stock.Counted = item.Counted;
 
-                    var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId);
-                    var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
-                    stock.Available = stock.OnStock - qty;
+                    if(sheetObj.IncludeReservedProducts == null || !(bool)sheetObj.IncludeReservedProducts)
+                        //if only the sheet was created without IncludeReservedProducts, do this calculation, because if it is IncludeReservedProducts, then stock would have been calcualted with reserved already
+                    {
+                        var getCustomerOrderMaterials = getAllOrderMaterials.Where(x => x.Product_Id == item.ProductId);
+                        var qty = getCustomerOrderMaterials.Sum(x => x.Qty ?? 0);
+                        stock.Available = stock.OnStock - qty;
+                    }
 
                     stock.ProductId = item.ProductId;
                     stock.SalesPrice = item.CostPrice;
