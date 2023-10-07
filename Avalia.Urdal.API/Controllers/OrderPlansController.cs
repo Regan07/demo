@@ -87,12 +87,12 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IOrderServices orderServices,
             [FromServices] IDBRepository<Order> orderRepository,
             [FromServices] IDBRepository<ResourcePlanning> resourcesRepository,
-            [FromBody] List<OrderPlanSaveModel> models, bool UpdateOrderDateFromScheduler, string addedFrom, string responsibleOrParticipantValue)
+            [FromBody] OrderPlanBulkSaveModel obj)
         {
             List<OrderPlan> result = new List<OrderPlan>();
-            if (models != null && models.Count > 0)
+            if (obj != null && obj.PlansList != null && obj.PlansList.Any())
             {
-                var orderId = models.FirstOrDefault().OrderId;
+                var orderId = obj.PlansList.FirstOrDefault().OrderId;
                 var allRecords = await _dBRepository.GetMultiple(x => x.OrderId == orderId);
 
                 if (allRecords == null || !allRecords.Any())
@@ -101,7 +101,7 @@ namespace Avalia.Urdal.API.Controllers
                     await resourcesRepository.DeleteMultiple(x => x.OrderId == orderId);
                 }
 
-                foreach (var model in models)
+                foreach (var model in obj.PlansList)
                 {
                     if (model.Employees != null && model.Employees.Any())
                     {
@@ -138,34 +138,34 @@ namespace Avalia.Urdal.API.Controllers
                     var orderObj = await orderRepository.GetById(orderId);
                     if (orderObj != null)
                     {
-                        if (!string.IsNullOrEmpty(addedFrom) && !string.IsNullOrEmpty(responsibleOrParticipantValue))
+                        if (!string.IsNullOrEmpty(obj.AddedFrom) && !string.IsNullOrEmpty(obj.ResponsibleOrParticipantValue))
                         {
                             // var userId = models.First().Employees.First();
 
-                            if (addedFrom == "responsible")
+                            if (obj.AddedFrom == "responsible")
                             {
-                                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(responsibleOrParticipantValue);
+                                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.ResponsibleOrParticipantValue);
                                 if (orderState.userid != 0)
                                 {
-                                    orderObj.Responsible_Status = responsibleOrParticipantValue;
+                                    orderObj.Responsible_Status = JsonConvert.SerializeObject(orderState);
                                     orderObj.Responsible_Id = orderState.userid;
                                 }
-                            } else if (addedFrom == "participant")
+                            } else if (obj.AddedFrom == "participant")
                             {
-                                var orderState = JsonConvert.DeserializeObject<List<OrderStateModel>>(responsibleOrParticipantValue);
+                                var orderState = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.ResponsibleOrParticipantValue);
                                 if (orderState != null && orderState.Any())
                                 {
                                     var participants = orderState.Select(x => x.userid).Where(x => x != 0).ToList();
                                     if (participants != null && participants.Any())
                                     {
                                         orderObj.Participant = JsonConvert.SerializeObject(participants);
-                                        orderObj.Participant_Status = responsibleOrParticipantValue;
+                                        orderObj.Participant_Status = JsonConvert.SerializeObject(orderState);
                                     }
                                 }
                             }
                         }
 
-                        if (UpdateOrderDateFromScheduler)
+                        if (obj.UpdateOrderDateFromScheduler == true)
                         {
                             var allOrderPlans = await _dBRepository.GetMultiple(x => x.OrderId == orderId);
                             if (allOrderPlans != null && allOrderPlans.Any())

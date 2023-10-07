@@ -35,7 +35,6 @@ namespace Avalia.Urdal.API.Controllers
     public class EquipmentImagesController : ControllerBase
     {
         private readonly IDBRepository<EquipmentImage> _equipmentImageRepository;
-        private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private readonly IAuthServices _authServices;
         private readonly IAzureBlobServices _azureBlobServices;
         private readonly IConfiguration _configuration;
@@ -46,7 +45,6 @@ namespace Avalia.Urdal.API.Controllers
         public EquipmentImagesController(
                 IDBProcedureRepository dBProcedureRepository,
                 IDBRepository<EquipmentImage> equipmentImageRepository,
-                IDBRepository<AzureStorageSetting> azureStorageRepository,
                 IAuthServices authServices,
                 IAzureBlobServices azureBlobServices,
                 IConfiguration configuration,
@@ -54,7 +52,6 @@ namespace Avalia.Urdal.API.Controllers
         {
             _dBProcedureRepository = dBProcedureRepository;
             _equipmentImageRepository = equipmentImageRepository;
-            _azureStorageRepository = azureStorageRepository;
             _authServices = authServices;
             _azureBlobServices = azureBlobServices;
             userId = _authServices.GetUserId();
