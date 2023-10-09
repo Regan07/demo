@@ -95,7 +95,7 @@ namespace Avalia.Urdal.API.Services
         {
             string dbNamePrefix = _configuration["DBNamePrefix"];
             string customerDomain = _domain;
-            if (customerDomain == "https---www-mklima-no")//had to do this to fix for multikima tenant
+            if (customerDomain == "https___www_mklima_no_")//had to do this to fix for multikima tenant
             {
                 customerDomain = "mklima-no";
             }
