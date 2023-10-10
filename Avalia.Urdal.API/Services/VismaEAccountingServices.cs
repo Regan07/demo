@@ -125,6 +125,21 @@ namespace Avalia.Urdal.API.Services
             return result.Data;
         }
 
+        public async Task<List<VismaEAccountingArticleUnit>> ReadArticleUnits()
+        {
+            var response = await MakeAPIRequest("GET", "units");
+            var result = JsonConvert.DeserializeObject<VismaEAccountingPaginationResult<VismaEAccountingArticleUnit>>(response);
+            return result.Data;
+        }
+
+        public async Task<List<VismaEAccountingArticleAccountCoding>> ReadArticleAccountCodings()
+        {
+            var response = await MakeAPIRequest("GET", "articleaccountcodings");
+            var result = JsonConvert.DeserializeObject<VismaEAccountingPaginationResult<VismaEAccountingArticleAccountCoding>>(response);
+            return result.Data;
+        }
+
+        #region Customer
         public async Task<VismaEAccountingCustomer> SyncCustomer(Customer customer)
         {
 
@@ -205,6 +220,105 @@ namespace Avalia.Urdal.API.Services
 
             return vismaCustomer;
         }
+
+        #endregion Customer
+
+
+        #region Articles
+        public async Task<VismaEAccountingArticle> SyncProduct(Product product)
+        {
+
+            string url = "articles";
+            string response = string.Empty;
+            var postModel = new VismaEAccountingArticle();
+            if (string.IsNullOrEmpty(product.VismaBusiness_Id))
+            {
+                var customerObj = CommonHelper.Clone(product);
+                postModel = await mapProductToVismaProduct(new VismaEAccountingArticle(), product);
+                response = await MakeAPIRequest("POST", url, postModel);
+            }
+            else
+            {
+                url = $"{url}/{product.VismaBusiness_Id}";
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", url, null);
+                postModel = JsonConvert.DeserializeObject<VismaEAccountingArticle>(existUniMicroCustomerStr);
+                // if customer not exists, reset the value
+                if (postModel == null || string.IsNullOrEmpty(postModel.Id)) return new VismaEAccountingArticle();
+
+                postModel = await mapProductToVismaProduct(postModel, product);
+                response = await MakeAPIRequest("PUT", url, postModel);
+            }
+
+            if (!string.IsNullOrEmpty(response))
+            {
+                postModel = JsonConvert.DeserializeObject<VismaEAccountingArticle>(response);
+            }
+
+            return postModel;
+        }
+
+        public async Task DeleteProduct(Product product)
+        {
+            if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
+            {
+                await MakeAPIRequest("DELETE", $"articles/{product.VismaBusiness_Id}", null);
+            }
+        }
+
+        private async Task<VismaEAccountingArticle> mapProductToVismaProduct(VismaEAccountingArticle vismaProduct, Product product)
+        {
+            var config = await getConfiguration();
+
+            if (string.IsNullOrEmpty(product.VismaBusiness_Id))
+            {
+                product.VismaBusiness_Id = Guid.Empty.ToString();
+            }
+            vismaProduct.Id = product.VismaBusiness_Id;
+            vismaProduct.Number = product.Number != null ? product.Number : string.Empty;
+            vismaProduct.Name = product.Name;
+            vismaProduct.IsActive = true;
+            vismaProduct.NetPrice = product.CostPrice;
+            vismaProduct.NetPriceWithDiscount = 0;
+            vismaProduct.GrossPrice = 0;
+            vismaProduct.GrossPrice = 0;
+            vismaProduct.StockBalance = 0;
+            vismaProduct.StockBalanceReserved = 0;
+            vismaProduct.CreatedUtc = product.CreatedAt != null ? product.CreatedAt.Value : DateTime.Now;
+            vismaProduct.ChangedUtc = DateTime.Now;
+            vismaProduct.PurchasePrice = product.CostPrice ?? 0;
+            vismaProduct.IsStock = product.StockItem == true;
+            vismaProduct.ShowStockInformation = true;
+            vismaProduct.IsServiceArticle = false;
+            vismaProduct.FreightCosts = 0;
+            vismaProduct.StockValue = 0;
+            vismaProduct.DiscountPercentage = 0;
+
+            if (string.IsNullOrEmpty(vismaProduct.CodingId))
+            {
+                // change the logic read payment terms and set the default here
+                if (string.IsNullOrEmpty(config.DefaultArticleAccountCodingId))
+                {
+                    throw new Exception("Please configure default article account code in visma e-accounting settings");
+                }
+
+                vismaProduct.CodingId = config.DefaultArticleAccountCodingId; // Net 10 days
+            }
+
+            if (string.IsNullOrEmpty(vismaProduct.UnitId))
+            {
+                // change the logic read payment terms and set the default here
+                if (string.IsNullOrEmpty(config.DefaultArticleUnitId))
+                {
+                    throw new Exception("Please configure default article unit in visma e-accounting settings");
+                }
+
+                vismaProduct.UnitId = config.DefaultArticleUnitId; // Net 10 days
+            }
+
+            return vismaProduct;
+        }
+
+        #endregion Customer
 
         private async Task<VismaEAccountingConfiguration> updateTokenValues(VismaEAccountingConfiguration model, BoligmappaAuthTokenResponse tokenObj)
         {

@@ -938,6 +938,16 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                var vismaProduct = await _vismaEAccountingServices.SyncProduct(product);
+                if (vismaProduct != null && !string.IsNullOrEmpty(vismaProduct.Id) && Guid.Empty.ToString() != vismaProduct.Id)
+                {
+                    product.VismaBusiness_Id = vismaProduct.Id;
+                    product = await _productsRepository.Update(product);
+                }
+            }
+
             return product;
         }
 
@@ -1036,6 +1046,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                var vismaProduct = await _vismaEAccountingServices.SyncProduct(product);
+                if (vismaProduct != null && !string.IsNullOrEmpty(vismaProduct.Id) && Guid.Empty.ToString() != vismaProduct.Id)
+                {
+                    product.VismaBusiness_Id = vismaProduct.Id;
+                    product = await _productsRepository.Update(product);
+                }
+            }
+
+
             return product;
         }
 
@@ -1072,6 +1093,15 @@ namespace Avalia.Urdal.API.Services
                     await _opencartServices.DeleteProduct((int)product.Opencart_Id);
                 }
             }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
+                {
+                    await _vismaEAccountingServices.DeleteProduct(product);
+                }
+            }
+
 
             return product;
         }
@@ -1118,6 +1148,17 @@ namespace Avalia.Urdal.API.Services
                     if (product.Opencart_Id != null && product.Opencart_Id != 0 && product.SyncToOpencart != null && (bool)product.SyncToOpencart)
                     {
                         await _opencartServices.DeleteProduct((int)product.Opencart_Id);
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                foreach (var product in products)
+                {
+                    if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
+                    {
+                        await _vismaEAccountingServices.DeleteProduct(product);
                     }
                 }
             }

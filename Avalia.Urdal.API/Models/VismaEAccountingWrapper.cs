@@ -30,6 +30,15 @@ namespace Avalia.Urdal.API.Models
         public List<T> Data { get; set; }
     }
 
+    public class VismaEAccountingArticleUnit
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Code { get; set; }
+        public string Abbreviation { get; set; }
+        public string AbbreviationEnglish { get; set; }
+    }
+
     public class VismaEAccountingTermsOfPayment
     {
         public string Id { get; set; }
@@ -40,6 +49,27 @@ namespace Avalia.Urdal.API.Models
         public string TermsOfPaymentTypeText { get; set; }
         public bool? AvailableForSales { get; set; }
         public bool? AvailableForPurchase { get; set; }
+    }
+
+    public class VismaEAccountingArticleAccountCoding
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string NameEnglish { get; set; }
+        public string Type { get; set; }
+        public string VatRate { get; set; }
+        public bool? IsActive { get; set; }
+        public decimal? VatRatePercent { get; set; }
+        public int? DomesticSalesSubjectToReversedConstructionVatAccountNumber { get; set; }
+        public int? DomesticSalesSubjectToVatAccountNumber { get; set; }
+        public int? DomesticSalesVatExemptAccountNumber { get; set; }
+        public int? ForeignSalesSubjectToMossAccountNumber { get; set; }
+        public int? ForeignSalesSubjectToThirdPartySalesAccountNumber { get; set; }
+        public int? ForeignSalesSubjectToVatWithinEuAccountNumber { get; set; }
+        public int? ForeignSalesVatExemptOutsideEuAccountNumber { get; set; }
+        public int? ForeignSalesVatExemptWithinEuAccountNumber { get; set; }
+        public int? DomesticSalesVatCodeExemptAccountNumber { get; set; }
+        public DateTime? ChangedUtc { get; set; }
     }
 
     public class VismaEAccountingApprovalSettings
@@ -264,14 +294,14 @@ namespace Avalia.Urdal.API.Models
         public decimal? StockBalance { get; set; }
         public DateTime? StockBalanceManuallyChangedUtc { get; set; }
         public decimal? StockBalanceReserved { get; set; }
-        public decimal? StockBalanceAvailable { get; set; }
+        // public decimal? StockBalanceAvailable { get; set; }
         public DateTime? CreatedUtc { get; set; }
         public DateTime? ChangedUtc { get; set; }
         public decimal? HouseWorkType { get; set; }
         public decimal? PurchasePrice { get; set; }
         public DateTime? PurchasePriceManuallyChangedUtc { get; set; }
-        public bool? SendToWebshop { get; set; }
-        public bool? UsesMoss { get; set; }
+        // public bool? SendToWebshop { get; set; }
+        // public bool? UsesMoss { get; set; }
         public List<VismaEAccountingArticleLabel> ArticleLabels { get; set; }
         public List<string> MessageThreads { get; set; }
         public List<string> Notes { get; set; }
@@ -281,7 +311,7 @@ namespace Avalia.Urdal.API.Models
         public string StockLocationReference { get; set; }
         public decimal? FreightCosts { get; set; }
         public DateTime? FreightCostsManuallyChangedUtc { get; set; }
-        public bool? UpdateStockPrices { get; set; }
+        // public bool? UpdateStockPrices { get; set; }
         public List<VismaEAccountingBarcode> Barcodes { get; set; }
         public decimal? StockValue { get; set; }
         public decimal? GreenTechnologyType { get; set; }

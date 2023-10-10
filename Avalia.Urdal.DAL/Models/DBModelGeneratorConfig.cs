@@ -4725,6 +4725,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string AccessToken { get; set; }
         public virtual string RefreshToken { get; set; }
         public virtual DateTime? ExpiresIn { get; set; }
+        public virtual string DefaultArticleAccountCodingId { get; set; }
+        public virtual string DefaultArticleUnitId { get; set; }
     }
 
     /// <summary>

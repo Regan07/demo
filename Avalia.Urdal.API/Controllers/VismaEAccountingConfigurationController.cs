@@ -75,6 +75,20 @@ namespace Avalia.Urdal.API.Controllers
             return await _vismaEAccountingServices.ReadTermsOfPayments();
         }
 
+        [HttpGet]
+        [Route("read_articleaccountcodings")]
+        public async Task<ActionResult<List<VismaEAccountingArticleAccountCoding>>> ReadArticleAccountCodings()
+        {
+            return await _vismaEAccountingServices.ReadArticleAccountCodings();
+        }
+
+        [HttpGet]
+        [Route("read_articleunits")]
+        public async Task<ActionResult<List<VismaEAccountingArticleUnit>>> ReadArticleUnits()
+        {
+            return await _vismaEAccountingServices.ReadArticleUnits();
+        }
+
         [HttpPost]
         public async Task<ActionResult<VismaEAccountingConfiguration>> Post(VismaEAccountingConfiguration obj, string code)
         {
@@ -89,6 +103,8 @@ namespace Avalia.Urdal.API.Controllers
             else
             {
                 existingObj.DefaultCustomerPaytmentTermId = obj.DefaultCustomerPaytmentTermId;
+                existingObj.DefaultArticleAccountCodingId = obj.DefaultArticleAccountCodingId;
+                existingObj.DefaultArticleUnitId = obj.DefaultArticleUnitId;
 
                 existingObj = await _commonManipulations.Update(existingObj);
             }
