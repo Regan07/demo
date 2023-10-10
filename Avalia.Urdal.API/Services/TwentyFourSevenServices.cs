@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
 {
     public class TwentyFourSevenServices : ITwentyFourSevenServices
     {
+        private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<TwentyFourSevenConfiguration> _twenty4SevenConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
@@ -51,7 +52,9 @@ namespace Avalia.Urdal.API.Services
          }
         */
 
-        public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
+        public TwentyFourSevenServices(
+            ILoggerManager loggerManager,
+            IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Hour> hoursRepository,
@@ -61,6 +64,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<CustomerSaleType> customerSaleTypeRepository)
         {
+            _loggerManager = loggerManager;
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
             _twenty4SevenConfigRepository = twenty4SevenConfigRepository;
@@ -826,13 +830,13 @@ namespace Avalia.Urdal.API.Services
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
 
+            InvoiceOrder invoiceOrder = new InvoiceOrder();
             try
             {
                 string sessionId = await getTwenty4SevenSessionId();
                 var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
                 invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
 
-                InvoiceOrder invoiceOrder = new InvoiceOrder();
                 invoiceOrder.ReferenceNumber = invoice.Number.Value.ToString();
 
                 var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
@@ -1012,6 +1016,8 @@ namespace Avalia.Urdal.API.Services
                 invoice.Number = null;
                 invoice.Status = Constants.INVOICE_STATUS_DRAFT;
                 await _invoicesRepository.Update(invoice);
+
+                _loggerManager.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(invoiceOrder)}");
 
                 throw;
             }
