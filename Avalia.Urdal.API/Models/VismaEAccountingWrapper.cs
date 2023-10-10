@@ -233,18 +233,6 @@ namespace Avalia.Urdal.API.Models
         // public decimal? UnpaidInvoicesAmount { get; set; }
     }
 
-    public class VismaEAccountingTermsOfPayment
-    {
-        public string Id { get; set; }
-        public string Name { get; set; }
-        public string NameEnglish { get; set; }
-        public int? NumberOfDays { get; set; }
-        public int? TermsOfPaymentTypeId { get; set; }
-        public string TermsOfPaymentTypeText { get; set; }
-        public bool? AvailableForSales { get; set; }
-        public bool? AvailableForPurchase { get; set; }
-    }
-
     public class VismaEAccountingArticleLabel
     {
         public string Id { get; set; }
