@@ -1,0 +1,265 @@
+﻿using Avalia.Urdal.API.Helpers;
+using Avalia.Urdal.API.Models;
+using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.Interfaces;
+using Avalia.Urdal.DAL.Models;
+using Microsoft.IdentityModel.Tokens;
+using Newtonsoft.Json;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace Avalia.Urdal.API.Services
+{
+    public class VismaEAccountingServices : IVismaEAccountingServices
+    {
+        private readonly IVismaEAccountingAPIConfiguration _vismaEAccountingAPIConfiguration;
+        private readonly IDBRepository<VismaEAccountingConfiguration> _configRepository;
+        private readonly int _fetchRecordsCount = 10000;
+        public VismaEAccountingServices(
+            IVismaEAccountingAPIConfiguration vismaEAccountingAPIConfiguration,
+            IDBRepository<VismaEAccountingConfiguration> configRepository)
+        {
+            _vismaEAccountingAPIConfiguration = vismaEAccountingAPIConfiguration;
+            _configRepository = configRepository;
+        }
+
+        // test environment link
+        // https://eaccounting-sandbox.test.vismaonline.com/
+
+        // Documentation link
+        // https://developer.vismaonline.com/docs/getting-started
+
+        private async Task<VismaEAccountingConfiguration> getConfiguration()
+        {
+            var config = await _configRepository.GetSingle(x => x.Id != 0);
+
+            if (config == null)
+            {
+                throw new Exception("VismaEAccounting Configuration not found");
+            }
+            if (config.ExpiresIn <= DateTime.Now)
+            {
+                config = await GetAccessTokenFromRefreshToken(config);
+            }
+            return config;
+        }
+
+        public async Task<VismaEAccountingConfiguration> GetAccessTokenFromCode(VismaEAccountingConfiguration model, string code)
+        {
+
+            var client = new HttpClient();
+            var requestUri = new Uri($"{_vismaEAccountingAPIConfiguration.AuthUrl}token");
+
+            var urlencoded = new Dictionary<string, string>();
+            urlencoded.Add("grant_type", "authorization_code");
+            urlencoded.Add("code", code);
+            urlencoded.Add("redirect_uri", _vismaEAccountingAPIConfiguration.RedirectUrl);
+
+            var headerString = $"{_vismaEAccountingAPIConfiguration.ClientId}:{_vismaEAccountingAPIConfiguration.ClientSecret}";
+            var base64AuthHeader = CommonHelper.Base64Encode(headerString);
+
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64AuthHeader);
+
+            var content = new FormUrlEncodedContent(urlencoded);
+            content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+            var response = await client.PostAsync(requestUri, content);
+            var result = await response.Content.ReadAsStringAsync();
+            if (response.IsSuccessStatusCode)
+            {
+                var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+                model = await updateTokenValues(model, tokenResponse);
+            }
+            else
+            {
+                throw new Exception("VismaEAccounting Login failed...");
+            }
+
+            return model;
+        }
+
+        public async Task<VismaEAccountingConfiguration> GetAccessTokenFromRefreshToken(VismaEAccountingConfiguration model)
+        {
+            if (model.ExpiresIn < DateTime.Now)
+            {
+                var client = new HttpClient();
+                var requestUri = new Uri($"{_vismaEAccountingAPIConfiguration.AuthUrl}token");
+
+                var headerString = $"{_vismaEAccountingAPIConfiguration.ClientId}:{_vismaEAccountingAPIConfiguration.ClientSecret}";
+                var base64AuthHeader = CommonHelper.Base64Encode(headerString);
+
+                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", base64AuthHeader);
+
+                var urlencoded = new Dictionary<string, string>();
+                urlencoded.Add("grant_type", "refresh_token");
+                urlencoded.Add("refresh_token", $"{model.RefreshToken}");
+                var content = new FormUrlEncodedContent(urlencoded);
+                content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
+
+                var response = await client.PostAsync(requestUri, content);
+                var result = await response.Content.ReadAsStringAsync();
+                var tokenResponse = JsonConvert.DeserializeObject<BoligmappaAuthTokenResponse>(result);
+                model = await updateTokenValues(model, tokenResponse);
+            }
+            
+            return model;
+        }
+
+        public async Task<VismaEAccountingCompanySettings> GetCompanySettings ()
+        {
+            var response = await MakeAPIRequest("GET", "companysettings");
+            var companySettings = JsonConvert.DeserializeObject<VismaEAccountingCompanySettings>(response);
+            return companySettings;
+        }
+
+        public async Task<List<VismaEAccountingTermsOfPayment>> ReadTermsOfPayments()
+        {
+            var response = await MakeAPIRequest("GET", "termsofpayments");
+            var result = JsonConvert.DeserializeObject<VismaEAccountingPaginationResult<VismaEAccountingTermsOfPayment>>(response);
+            return result.Data;
+        }
+
+        public async Task<VismaEAccountingCustomer> SyncCustomer(Customer customer)
+        {
+
+            string url = "customers";
+            string response = string.Empty;
+            var postModel = new VismaEAccountingCustomer();
+            if (customer.UniMicro_Id == 0)
+            {
+                var customerObj = CommonHelper.Clone(customer);
+                postModel = mapCustomerToVismaCustomer(new VismaEAccountingCustomer(), customer);
+                response = await MakeAPIRequest("POST", url, postModel);
+            }
+            else
+            {
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}/{customer.UniMicro_Id}", null);
+                postModel = JsonConvert.DeserializeObject<VismaEAccountingCustomer>(existUniMicroCustomerStr);
+                // if customer not exists, reset the value
+                if (postModel == null || !string.IsNullOrEmpty(postModel.Id)) return new VismaEAccountingCustomer();
+
+                postModel = mapCustomerToVismaCustomer(postModel, customer);
+                response = await MakeAPIRequest("PUT", url, postModel);
+            }
+
+            if (!string.IsNullOrEmpty(response))
+            {
+                postModel = JsonConvert.DeserializeObject<VismaEAccountingCustomer>(response);
+            }
+
+            return postModel;
+        }
+
+        private VismaEAccountingCustomer mapCustomerToVismaCustomer(VismaEAccountingCustomer vismaCustomer, Customer customer)
+        {
+            if (string.IsNullOrEmpty(customer.VismaBusiness_Id))
+            {
+                customer.VismaBusiness_Id = Guid.NewGuid().ToString();
+            }
+            vismaCustomer.Id = customer.VismaBusiness_Id;
+            vismaCustomer.CustomerNumber = customer.Custom_Number != null && customer.Custom_Number > 0 ? customer.Custom_Number.ToString() : string.Empty;
+            vismaCustomer.Name = customer.Name;
+            vismaCustomer.DeliveryAddress1 = customer.Address;
+            vismaCustomer.DeliveryPostalCode = customer.PostCode;
+            vismaCustomer.EmailAddress = customer.Email;
+            vismaCustomer.MobilePhone = customer.Phone;
+            vismaCustomer.IsActive = true;
+            vismaCustomer.IsPrivatePerson = customer.IsPrivateCustomer;
+            vismaCustomer.InvoicePostalCode = string.Empty;
+
+            vismaCustomer.InvoiceAddress1 = customer.Address;
+            vismaCustomer.InvoiceCity = customer.City;
+            vismaCustomer.InvoicePostalCode = customer.PostCode;
+
+            // 
+            vismaCustomer.ReverseChargeOnConstructionServices = false;
+            vismaCustomer.DiscountPercentage = 0;
+            
+            if (string.IsNullOrEmpty(vismaCustomer.TermsOfPaymentId))
+            {
+                // change the logic read payment terms and set the default here
+                vismaCustomer.TermsOfPaymentId = "0da96121-1c69-4779-a692-0290ccb34316"; // Net 10 days
+            }
+
+            return vismaCustomer;
+        }
+
+        private async Task<VismaEAccountingConfiguration> updateTokenValues(VismaEAccountingConfiguration model, BoligmappaAuthTokenResponse tokenObj)
+        {
+            model.AccessToken = tokenObj.access_token;
+            model.RefreshToken = tokenObj.refresh_token;
+            // model.RefreshToken_ExpiresIn = DateTime.Now.AddSeconds(tokenObj.refresh_expires_in).AddMinutes(-10); // for safety
+            model.ExpiresIn = DateTime.Now.AddSeconds(tokenObj.expires_in).AddMinutes(-10); // for safety
+            return await _configRepository.Update(model);
+        }
+
+        private async Task<string> MakeAPIRequest(string method, string url, object formData = null)
+        {
+            try
+            {
+                var config = await getConfiguration();
+                if (string.IsNullOrEmpty(config.AccessToken))
+                {
+                    throw new Exception("VismaEAccounting access token is missing...");
+                }
+
+                HttpClient httpClient = new HttpClient();
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{config.AccessToken}");
+                string baseUrl = _vismaEAccountingAPIConfiguration.ApiUrl;
+
+                HttpResponseMessage response = new HttpResponseMessage();
+                var uri = new Uri(baseUrl + url);
+
+                StringContent content = null;
+
+                if (formData != null)
+                {
+                    var jsonData = JsonConvert.SerializeObject(formData);
+                    content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+                }
+
+                switch (method)
+                {
+                    case "GET":
+                        response = await httpClient.GetAsync(uri);
+                        break;
+                    case "POST":
+                        response = await httpClient.PostAsync(uri, content);
+                        break;
+                    case "PUT":
+                        response = await httpClient.PutAsync(uri, content);
+                        break;
+                    case "PATCH":
+                        response = await httpClient.PatchAsync(uri, content);
+                        break;
+                    case "DELETE":
+                        await httpClient.DeleteAsync(uri);
+                        break;
+                }
+
+                var responseText = await response.Content.ReadAsStringAsync();
+                if (response.IsSuccessStatusCode)
+                { 
+                    return responseText;
+                } else
+                {
+                    var error = JsonConvert.DeserializeObject<VismaEAccountingErrorResponse>(responseText);
+                    throw new Exception(error.DeveloperErrorMessage);
+                }
+
+            }
+            catch (WebException ex)
+            {
+                throw new Exception("Fiken error: " + ex.ToString() + "  Error Message: " + ex.Message);
+            }
+
+        }
+
+    }
+}

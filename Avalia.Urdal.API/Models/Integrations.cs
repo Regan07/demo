@@ -11,11 +11,12 @@
         public const string VISMA = "visma";
         public const string VISMA_BUSINESS = "visma_business";
         public const string VISMA_SIGN = "visma_sign";
+        public const string VISMA_LAKKS = "visma_lakks";
+        public const string VISMA_EACCOUNTING = "visma_eaccounting";
         public const string DUETT = "duett";
         public const string TWENTY_FOUR_SEVEN = "twentyfourseven";
         public const string SHOPBOX = "shopbox";
         public const string OPENCART = "opencart";
         public const string CORDEL = "cordel";
-        public const string VISMA_LAKKS = "visma_lakks";
     }
 }

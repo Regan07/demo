@@ -626,7 +626,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CreatedFrom { get; set; }
         public virtual int? Cordel_Id { get; set; }
         public virtual string RentalInvoicePeriod { get; set; }
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
         public virtual int? IntervalVisit { get; set; }
         public virtual int? VismaBusiness_Associate_Id { get; set; }
         public virtual int? NoOfEmployees { get; set; }
@@ -772,7 +772,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? VisibleForResourcePlanner { get; set; }
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
         public string Phone_Dialcode { get; set; }
     }
 
@@ -2213,7 +2213,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Type { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual int? LeadId { get; set; }
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
         public virtual int? DeliveryAddress { get; set; }
     }
 
@@ -2272,7 +2272,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Cordel_Id { get; set; }
         public virtual bool? GetInvoiceCopy { get; set; }
         public string Phone_Dialcode { get; set; }
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -3662,7 +3662,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Exported_For_Visma { get; set; }
         public virtual long? Duett_Voucher_Id { get; set; }
         public virtual long? TwentyFour7Id { get; set; }
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
         public virtual int? InvoiceCurrencyId { get; set; }
         public virtual DateTime? PaidOn { get; set; }
         public virtual int? PaidBy { get; set; }
@@ -4675,7 +4675,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Boligmappa_Number { get; set; }
         public virtual string Boligmappa_PropertyName { get; set; }
         public virtual string AdminComments { get; set; }
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 
     /// <summary>
@@ -4707,6 +4707,23 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string SerialNumber { get; set; }
         public virtual int? Year { get; set; }
         public virtual int? Model_Id { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the VismaEAccountingConfiguration table.
+    /// </summary>
+    [Table("VismaEAccountingConfiguration", Schema = "dbo")]
+    public partial class VismaEAccountingConfiguration
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual string ClientId { get; set; }
+        public virtual string ClientSecret { get; set; }
+        public virtual string DefaultCustomerPaytmentTermId { get; set; }
+        public virtual string AccessToken { get; set; }
+        public virtual string RefreshToken { get; set; }
+        public virtual DateTime? ExpiresIn { get; set; }
     }
 
     /// <summary>

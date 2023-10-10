@@ -24,9 +24,6 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IAdminDBRepository<DAL.AdminModels.OutlookEventReference>, AdminDBRepository<DAL.AdminModels.OutlookEventReference>>();
             services.AddScoped<IAdminDBRepository<MailSentReference>, AdminDBRepository<MailSentReference>>();
 
-            //EF Entities
-            //   services.AddScoped<IEFDBRepository<Customer>, EFDBRepository<Customer>>();
-
             //Tenant DB entities
             services.AddScoped<IDBProcedureRepository, DBProcedureRepository>();
 
@@ -35,6 +32,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
 
             services.AddScoped<IDBRepository<SharePointSetting>, DBRepository<SharePointSetting>>();
             services.AddScoped<IPDOData<SharePointSetting>, PDOData<SharePointSetting>>();
+
+            services.AddScoped<IDBRepository<VismaEAccountingConfiguration>, DBRepository<VismaEAccountingConfiguration>>();
+            services.AddScoped<IPDOData<VismaEAccountingConfiguration>, PDOData<VismaEAccountingConfiguration>>();
 
             services.AddScoped<IDBRepository<HSEProcessDiagram>, DBRepository<HSEProcessDiagram>>();
             services.AddScoped<IPDOData<HSEProcessDiagram>, PDOData<HSEProcessDiagram>>();

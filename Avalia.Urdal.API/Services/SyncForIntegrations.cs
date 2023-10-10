@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -27,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IVismaBusinessServices _vismaBusinessServices;
         private readonly ICordelServices _cordelServices;
         private readonly IVismaLakksServices _vismaLakksServices;
+        private readonly IVismaEAccountingServices _vismaEAccountingServices;
 
         private readonly IDBRepository<EnabledIntegration> _enabledIntegrationsRepository;
         private readonly IDBRepository<Customer> _customersRepository;
@@ -53,6 +55,7 @@ namespace Avalia.Urdal.API.Services
             IVismaBusinessServices vismaBusinessServices,
             ICordelServices cordelServices,
             IVismaLakksServices vismaLakksServices,
+            IVismaEAccountingServices vismaEAccountingServices,
 
             IDBRepository<EnabledIntegration> enabledIntegrationsRepository,
             IDBRepository<Customer> customersRepository,
@@ -81,6 +84,7 @@ namespace Avalia.Urdal.API.Services
             _vismaBusinessServices = vismaBusinessServices;
             _cordelServices = cordelServices;
             _vismaLakksServices = vismaLakksServices;
+            _vismaEAccountingServices = vismaEAccountingServices;
 
             _customersRepository = customersRepository;
             _productsRepository = productsRepository;
@@ -210,6 +214,16 @@ namespace Avalia.Urdal.API.Services
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
                 }
 
+                if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+                {
+                    var vismaCustomer = await _vismaEAccountingServices.SyncCustomer(customer);
+                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id))
+                    {
+                        customer.VismaBusiness_Id = vismaCustomer.Id;
+                        customer.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
+                    }
+                }
+
                 if (_enabledIntegrations.Contains(Integrations.CORDEL))
                 {
                     var cordelCustomer = await _cordelServices.SyncCustomer(customer);
@@ -316,6 +330,18 @@ namespace Avalia.Urdal.API.Services
                     customer = await _vismaBusinessServices.SyncCustomer(customer);
                     updateNeeded = true;
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+                {
+                    var vismaCustomer = await _vismaEAccountingServices.SyncCustomer(customer);
+                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id))
+                    {
+                        customer.VismaBusiness_Id = vismaCustomer.Id;
+                        customer.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
+                        updateNeeded = true;
+                    }
+                }
+
                 if (_enabledIntegrations.Contains(Integrations.CORDEL))
                 {
                     var cordelCustomer = await _cordelServices.SyncCustomer(customer);
@@ -1487,11 +1513,11 @@ namespace Avalia.Urdal.API.Services
 
                 if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
                 {
-                    if (invoice.VismaBusiness_Id != null && invoice.VismaBusiness_Id != 0)
+                    if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
                     {
                         throw new Exception("The invoice is already synced to ERP");
                     }
-                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && x.VismaBusiness_Id == 0);
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(invoice.VismaBusiness_Id));
                     if (invoicesCount > 0)
                     {
                         throw new Exception("Action not allowed! Invoices found that are not in sync with Uni. They need to be synced first.");
@@ -1501,7 +1527,7 @@ namespace Avalia.Urdal.API.Services
                     if (invoice.CustomerData != null)
                     {
                         var orderCustomerObj = JsonConvert.DeserializeObject<Customer>(invoice.CustomerData);
-                        if (orderCustomerObj != null && (orderCustomerObj.VismaBusiness_Id == null || orderCustomerObj.VismaBusiness_Id == 0))
+                        if (orderCustomerObj != null && string.IsNullOrEmpty(orderCustomerObj.VismaBusiness_Id))
                         {
                             // Sync the customer first! since we use customernumber as voucher Debit account number.
                             orderCustomerObj = await _vismaBusinessServices.SyncCustomer(orderCustomerObj);
