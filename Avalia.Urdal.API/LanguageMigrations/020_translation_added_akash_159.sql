@@ -1899,3 +1899,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'copyOffers', N'Copy offer(s)', N'Copy offer(s)', N'Copy offer(s)', N'Copy offer(s)')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equipment' AND [Key] = 'trackingNearbyEmployees')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'trackingNearbyEmployees', N'Nearby employees', N'Nearby employees', N'Nearby employees', N'Nearby employees')
+END;
