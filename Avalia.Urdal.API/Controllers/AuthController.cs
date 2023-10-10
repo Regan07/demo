@@ -260,7 +260,7 @@ namespace Avalia.Urdal.API.Controllers
                     await _tenantsRepository.Update(tenant);
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 responseContent = $"Process failed with following error: {ex.ToString()}";
             }
