@@ -217,7 +217,7 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
                 {
                     var vismaCustomer = await _vismaEAccountingServices.SyncCustomer(customer);
-                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id))
+                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id) && Guid.Empty.ToString() != vismaCustomer.Id)
                     {
                         customer.VismaBusiness_Id = vismaCustomer.Id;
                         customer.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
                 {
                     var vismaCustomer = await _vismaEAccountingServices.SyncCustomer(customer);
-                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id))
+                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id) && Guid.Empty.ToString() != vismaCustomer.Id)
                     {
                         customer.VismaBusiness_Id = vismaCustomer.Id;
                         customer.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
@@ -499,6 +499,15 @@ namespace Avalia.Urdal.API.Services
             {
                 //
             }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                if (!string.IsNullOrEmpty(customer.VismaBusiness_Id) && Guid.Empty.ToString() != customer.VismaBusiness_Id)
+                {
+                    await _vismaEAccountingServices.DeleteCustomer(customer);
+                }
+            }
+
             return customer;
         }
 
@@ -562,6 +571,17 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
             {
                 //
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                foreach (var customer in customers)
+                {
+                    if (!string.IsNullOrEmpty(customer.VismaBusiness_Id) && Guid.Empty.ToString() != customer.VismaBusiness_Id)
+                    {
+                        await _vismaEAccountingServices.DeleteCustomer(customer);
+                    }
+                }
             }
 
             return customers;

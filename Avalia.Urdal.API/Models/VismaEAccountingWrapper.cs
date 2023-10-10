@@ -209,7 +209,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? LastInvoiceDate { get; set; }
         public bool? IsPrivatePerson { get; set; }
         public bool? IsNorthernIreland { get; set; }
-        public int? DiscountPercentage { get; set; }
+        public decimal? DiscountPercentage { get; set; }
         public DateTime? ChangedUtc { get; set; }
         public bool? IsActive { get; set; }
         // public bool? ForceBookkeepVat { get; set; }

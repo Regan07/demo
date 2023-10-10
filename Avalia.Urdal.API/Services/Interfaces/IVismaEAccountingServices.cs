@@ -12,5 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<VismaEAccountingCompanySettings> GetCompanySettings();
         Task<List<VismaEAccountingTermsOfPayment>> ReadTermsOfPayments();
         Task<VismaEAccountingCustomer> SyncCustomer(Customer customer);
+        Task DeleteCustomer(Customer customer);
     }
 }

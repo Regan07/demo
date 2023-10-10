@@ -79,7 +79,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<VismaEAccountingConfiguration>> Post(VismaEAccountingConfiguration obj, string code)
         {
 
-            // code = "3aa727393dd1ca481bbc6d7f212427d4";
+            // code = "67d2271b2ee50d4252b2ee5ff8b6c659";
 
             var existingObj = await _commonManipulations.GetSingle(x => x.Id != 0);
             if (existingObj == null)
@@ -88,6 +88,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             else
             {
+                existingObj.DefaultCustomerPaytmentTermId = obj.DefaultCustomerPaytmentTermId;
+
                 existingObj = await _commonManipulations.Update(existingObj);
             }
             if (!string.IsNullOrEmpty(code))

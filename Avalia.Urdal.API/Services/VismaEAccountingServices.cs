@@ -131,20 +131,21 @@ namespace Avalia.Urdal.API.Services
             string url = "customers";
             string response = string.Empty;
             var postModel = new VismaEAccountingCustomer();
-            if (customer.UniMicro_Id == 0)
+            if (string.IsNullOrEmpty(customer.VismaBusiness_Id))
             {
                 var customerObj = CommonHelper.Clone(customer);
-                postModel = mapCustomerToVismaCustomer(new VismaEAccountingCustomer(), customer);
+                postModel = await mapCustomerToVismaCustomer(new VismaEAccountingCustomer(), customer);
                 response = await MakeAPIRequest("POST", url, postModel);
             }
             else
             {
-                var existUniMicroCustomerStr = await MakeAPIRequest("GET", $"{url}/{customer.UniMicro_Id}", null);
+                url = $"{url}/{customer.VismaBusiness_Id}";
+                var existUniMicroCustomerStr = await MakeAPIRequest("GET", url, null);
                 postModel = JsonConvert.DeserializeObject<VismaEAccountingCustomer>(existUniMicroCustomerStr);
                 // if customer not exists, reset the value
-                if (postModel == null || !string.IsNullOrEmpty(postModel.Id)) return new VismaEAccountingCustomer();
+                if (postModel == null || string.IsNullOrEmpty(postModel.Id)) return new VismaEAccountingCustomer();
 
-                postModel = mapCustomerToVismaCustomer(postModel, customer);
+                postModel = await mapCustomerToVismaCustomer(postModel, customer);
                 response = await MakeAPIRequest("PUT", url, postModel);
             }
 
@@ -156,21 +157,31 @@ namespace Avalia.Urdal.API.Services
             return postModel;
         }
 
-        private VismaEAccountingCustomer mapCustomerToVismaCustomer(VismaEAccountingCustomer vismaCustomer, Customer customer)
+        public async Task DeleteCustomer(Customer customer)
         {
+            if (!string.IsNullOrEmpty(customer.VismaBusiness_Id) && Guid.Empty.ToString() != customer.VismaBusiness_Id)
+            {
+                await MakeAPIRequest("DELETE", $"customers/{customer.VismaBusiness_Id}", null);
+            }
+        }
+
+        private async Task<VismaEAccountingCustomer> mapCustomerToVismaCustomer(VismaEAccountingCustomer vismaCustomer, Customer customer)
+        {
+            var config = await getConfiguration();
+
             if (string.IsNullOrEmpty(customer.VismaBusiness_Id))
             {
-                customer.VismaBusiness_Id = Guid.NewGuid().ToString();
+                customer.VismaBusiness_Id = Guid.Empty.ToString();
             }
             vismaCustomer.Id = customer.VismaBusiness_Id;
-            vismaCustomer.CustomerNumber = customer.Custom_Number != null && customer.Custom_Number > 0 ? customer.Custom_Number.ToString() : string.Empty;
+            // vismaCustomer.CustomerNumber = customer.Custom_Number != null && customer.Custom_Number > 0 ? customer.Custom_Number.ToString() : string.Empty;
             vismaCustomer.Name = customer.Name;
             vismaCustomer.DeliveryAddress1 = customer.Address;
             vismaCustomer.DeliveryPostalCode = customer.PostCode;
             vismaCustomer.EmailAddress = customer.Email;
             vismaCustomer.MobilePhone = customer.Phone;
             vismaCustomer.IsActive = true;
-            vismaCustomer.IsPrivatePerson = customer.IsPrivateCustomer;
+            vismaCustomer.IsPrivatePerson = customer.IsPrivateCustomer == true;
             vismaCustomer.InvoicePostalCode = string.Empty;
 
             vismaCustomer.InvoiceAddress1 = customer.Address;
@@ -184,7 +195,12 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(vismaCustomer.TermsOfPaymentId))
             {
                 // change the logic read payment terms and set the default here
-                vismaCustomer.TermsOfPaymentId = "0da96121-1c69-4779-a692-0290ccb34316"; // Net 10 days
+                if (string.IsNullOrEmpty(config.DefaultCustomerPaytmentTermId))
+                {
+                    throw new Exception("Please configure default payment term in visma e-accounting settings");
+                } 
+
+                vismaCustomer.TermsOfPaymentId = config.DefaultCustomerPaytmentTermId; // Net 10 days
             }
 
             return vismaCustomer;
