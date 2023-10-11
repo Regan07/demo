@@ -13,6 +13,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -23,15 +24,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IAdminDBRepository<Tenant> _adminDBRepository;
         private readonly IConfiguration _configuration;
-        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly ISmtpConfiguration _smtpConfiguration;
         public OfferOpenController(
             IAdminDBRepository<Tenant> adminDBRepository,
             IConfiguration configuration,
-            ISmtpMailboxServices smtpMailboxServices)
+            ISmtpConfiguration smtpConfiguration)
         {
             _configuration = configuration;
             _adminDBRepository = adminDBRepository;
-            _smtpMailboxServices = smtpMailboxServices;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         [HttpPost]
@@ -128,9 +129,11 @@ namespace Avalia.Urdal.API.Controllers
                 string body = $"Hei {userObj.Name}, <br><br> tilbudsnr <a href='{offerUrl}'>{offer.Number}</a> er blitt {status.ToLower()}.";
                 body = MailTemplatesHelper.GetInfoShareMailTemplate(body);
 
-                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                var smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, tenant.DbName);
 
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
+                var smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                MailSender.SendMailAsync(_smtpConfiguration, smtpConfiguration.From, new System.Collections.Generic.List<string> { userObj.Email }, null, null, offerNumber, body, null);
             }
         }
 
