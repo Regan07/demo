@@ -7,23 +7,24 @@ using Microsoft.Extensions.Configuration;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 
 namespace Avalia.Urdal.API.Services
 {
     public class PasswordResetServices : IPasswordResetServices
     {
-        private readonly ISmtpMailboxServices _smtpMailboxServices;
         private readonly IConfiguration _configuration;
+        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         //NO DB Reference should be called here
         public PasswordResetServices(
-            ISmtpMailboxServices smtpMailboxServices,
             IWebHostEnvironment hostingEnvironment,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            ISmtpConfiguration smtpConfiguration)
         {
-            _smtpMailboxServices = smtpMailboxServices;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
+            _smtpConfiguration = smtpConfiguration;
         }
 
         public async Task SendPasswordSetLink(SystemUser user, bool fromPwa)
@@ -50,9 +51,10 @@ namespace Avalia.Urdal.API.Services
                 body = body.Replace("{{link}}", link);
 
                 List<string> to = new List<string> { user.Email };
-                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
+                var _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, null);
+                var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
-                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{systemName} set password", body, null);
+                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, null, null, $"{systemName} set password", body, null);
 
             }
 

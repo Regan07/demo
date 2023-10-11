@@ -246,21 +246,21 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
             string responsible = string.Empty;
-            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
+            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Any())
             {
                 responsible = string.Join(",", paginationRequest.ResponsibleId);
             }
 
 
             string type = string.Empty;
-            if (paginationRequest.TypeId != null && paginationRequest.TypeId.Count > 0)
+            if (paginationRequest.TypeId != null && paginationRequest.TypeId.Any())
             {
                 type = JsonConvert.SerializeObject(paginationRequest.TypeId);
             }
             parameters.Add("@typeIds", type);
 
             string projectIds = string.Empty;
-            if (paginationRequest.ProjectIds != null && paginationRequest.ProjectIds.Count > 0)
+            if (paginationRequest.ProjectIds != null && paginationRequest.ProjectIds.Any())
             {
                 projectIds = JsonConvert.SerializeObject(paginationRequest.ProjectIds);
             }
@@ -273,7 +273,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             string status = string.Empty;
-            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
             {
                 status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
             }
@@ -293,9 +293,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
             string ids = string.Empty;
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Any())
             {
-                ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
             }
             parameters.Add("@ids", ids);
 
