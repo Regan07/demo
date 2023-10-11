@@ -12,16 +12,16 @@ namespace Avalia.Urdal.API.Services
 {
     public class PasswordResetServices : IPasswordResetServices
     {
-        private readonly ISmtpMailboxServices _smtpMailboxServices;
+        private readonly ISmtpConfiguration _smtpConfiguration;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _hostingEnvironment;
         //NO DB Reference should be called here
         public PasswordResetServices(
-            ISmtpMailboxServices smtpMailboxServices,
+            ISmtpConfiguration smtpConfiguration,
             IWebHostEnvironment hostingEnvironment,
             IConfiguration configuration)
         {
-            _smtpMailboxServices = smtpMailboxServices;
+            _smtpConfiguration = smtpConfiguration;
             _configuration = configuration;
             _hostingEnvironment = hostingEnvironment;
         }
@@ -50,7 +50,6 @@ namespace Avalia.Urdal.API.Services
                 body = body.Replace("{{link}}", link);
 
                 List<string> to = new List<string> { user.Email };
-                var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
 
                 MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{systemName} set password", body, null);
 

@@ -958,8 +958,12 @@ namespace Avalia.Urdal.API.Services
 
                     if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
                     {
-                        invoiceRow.Cost = invoiceRow.Cost * -1;
-                        invoiceRow.DiscountRate = invoiceRow.DiscountRate * -1;
+                        if(invoice.Invoice_Ref != null && invoice.Invoice_Ref != 0)
+                        {
+                            //do this only for full credit
+                            invoiceRow.Cost = invoiceRow.Cost * -1;
+                            invoiceRow.DiscountRate = invoiceRow.DiscountRate * -1;
+                        }
                     }
 
                     invoiceRows.Add(invoiceRow);
