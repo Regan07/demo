@@ -102,6 +102,21 @@ namespace Avalia.Urdal.API.Controllers
                 customerId = paginationRequest.CustomerId;
             }
             parameters.Add("@customerid", customerId);
+
+            int employeeId = 0;
+            if (paginationRequest.EmployeeId > 0)
+            {
+                employeeId = paginationRequest.EmployeeId;
+            }
+            parameters.Add("@employeeId", employeeId);
+
+            int appointmentId = 0;
+            if (paginationRequest.AppointmentId > 0)
+            {
+                appointmentId = paginationRequest.AppointmentId;
+            }
+            parameters.Add("@appointmentId", appointmentId);
+
             parameters.Add("@search", searchTerm);
 
             int orderId = 0;
