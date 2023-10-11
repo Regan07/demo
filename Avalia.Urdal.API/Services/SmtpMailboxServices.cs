@@ -24,17 +24,29 @@ namespace Avalia.Urdal.API.Services
         public SmtpMailboxServices(ISmtpConfiguration smtpConfiguration, IConfiguration configuration, string dbName)
         {
             _smtpConfiguration = smtpConfiguration;
-            _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
+
+            if (!string.IsNullOrEmpty(dbName))
+            {
+                _systemConfigurationRepository = new DBRepository<SystemConfiguration>(configuration, dbName);
+            }
+            else
+            {
+                _systemConfigurationRepository = null;
+            }
         }
 
         public async Task<SmtpConfiguration> GetSmtpConfiguration()
         {
             var serialized = JsonConvert.SerializeObject(_smtpConfiguration);
             SmtpConfiguration smtpConfiguration = JsonConvert.DeserializeObject<SmtpConfiguration>(serialized);
-            var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
-            if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
+
+            if (_systemConfigurationRepository != null)
             {
-                smtpConfiguration.From = systemConfig.FromEmailAddress;
+                var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);
+                if (systemConfig != null && !string.IsNullOrEmpty(systemConfig.FromEmailAddress))
+                {
+                    smtpConfiguration.From = systemConfig.FromEmailAddress;
+                }
             }
             return smtpConfiguration;
         }
