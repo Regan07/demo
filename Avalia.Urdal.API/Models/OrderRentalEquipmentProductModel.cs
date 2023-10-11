@@ -40,6 +40,7 @@ namespace Avalia.Urdal.API.Models
         public int? OrderStatus { get; set; }
         public string OrderCustomerEmail { get; set; }
         public int? OrderPaymentMethod { get; set; }
+        public int? OrderPaymentTerm { get; set; }
         public string InvoiceReference { get; set; }
         public int CustomerId { get; set; }
         public string CustomerName { get; set; }

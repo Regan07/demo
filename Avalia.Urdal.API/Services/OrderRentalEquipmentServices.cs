@@ -330,6 +330,7 @@ namespace Avalia.Urdal.API.Services
                                     equipment.OrderStatus = orderObj.Status;
                                     equipment.OrderCustomerEmail = orderObj.CustomerEmail;
                                     equipment.OrderPaymentMethod = orderObj.PaymentMethod;
+                                    equipment.OrderPaymentTerm = orderObj.Payment_Term;
                                     equipment.InvoiceReference = orderObj.InvoiceReference;
 
                                     var orderPaymentTerm = orderObj.Payment_Term ?? 0;
