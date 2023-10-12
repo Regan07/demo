@@ -1380,14 +1380,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<TripletexProduct> mapProductToTripletexProduct(Product product)
         {
             TripletexProduct tripletexProduct = new TripletexProduct();
-            if (!string.IsNullOrEmpty(product.Tripletex_Id))
-            {
-                int id = 0;
-                if (CommonHelper.ParseInt(product.Tripletex_Id, out id))
-                {
-                    tripletexProduct.id = id;
-                }
-            }
+            tripletexProduct.id = CommonHelper.ParseStringToInt(product.Tripletex_Id);
             tripletexProduct.costExcludingVatCurrency = product.CostPrice ?? 0;
             tripletexProduct.description = product.Description;
             tripletexProduct.name = product.Name;
