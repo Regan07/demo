@@ -1639,6 +1639,27 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                 }
+
+                if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+                {
+                    if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
+                    {
+                        throw new Exception("The invoice is already synced to ERP");
+                    }
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
+                    if (invoicesCount > 0)
+                    {
+                        throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
+                    }
+
+                    var invoiceObj = await _vismaEAccountingServices.SyncInvoice(invoice, invoiceItems);
+                    if (invoiceObj != null)
+                    {
+                        invoice.VismaBusiness_Id = invoiceObj.Id;
+                        invoice.Number = invoiceObj.InvoiceNumber;
+                        await _invoicesRepository.Update(invoice);
+                    }
+                }
             }
 
             return invoice;

@@ -317,4 +317,128 @@ namespace Avalia.Urdal.API.Models
         public decimal? GreenTechnologyType { get; set; }
         public decimal? DiscountPercentage { get; set; }
     }
+
+    public class VismaEAccountingCustomerInvoice
+    {
+        public string Id { get; set; }
+        public bool? EuThirdParty { get; set; }
+        public bool? IsCreditInvoice { get; set; }
+        public string CurrencyCode { get; set; }
+        public decimal? CurrencyRate { get; set; }
+        public string CreatedByUserId { get; set; }
+        public decimal? TotalAmount { get; set; }
+        public decimal? TotalVatAmount { get; set; }
+        public decimal? TotalRoundings { get; set; }
+        public decimal? TotalAmountInvoiceCurrency { get; set; }
+        public decimal? TotalVatAmountInvoiceCurrency { get; set; }
+        public decimal? SetOffAmountInvoiceCurrency { get; set; }
+        public string CustomerId { get; set; }
+        public List<VismaEAccountingCustomerInvoiceRow> Rows { get; set; }
+        public List<VismaEAccountingVatSpecification> VatSpecification { get; set; }
+        public DateTime? InvoiceDate { get; set; }
+        public DateTime? DueDate { get; set; }
+        public DateTime? DeliveryDate { get; set; }
+        public int RotReducedInvoicingType { get; set; }
+        // public int RotReducedInvoicingAmount { get; set; }
+        // public int RotReducedInvoicingPercent { get; set; }
+        // public string RotReducedInvoicingPropertyName { get; set; }
+        // public string RotReducedInvoicingOrgNumber { get; set; }
+        // public List<Person> Persons { get; set; }
+        // public bool RotReducedInvoicingAutomaticDistribution { get; set; }
+        // public string ElectronicReference { get; set; }
+        // public string ElectronicAddress { get; set; }
+        // public string EdiServiceDelivererId { get; set; }
+        public string OurReference { get; set; }
+        public string YourReference { get; set; }
+        public string BuyersOrderReference { get; set; }
+        public string InvoiceCustomerName { get; set; }
+        public string InvoiceAddress1 { get; set; }
+        public string InvoiceAddress2 { get; set; }
+        public string InvoicePostalCode { get; set; }
+        public string InvoiceCity { get; set; }
+        public string InvoiceCountryCode { get; set; }
+        public string DeliveryCustomerName { get; set; }
+        public string DeliveryAddress1 { get; set; }
+        public string DeliveryAddress2 { get; set; }
+        public string DeliveryPostalCode { get; set; }
+        public string DeliveryCity { get; set; }
+        public string DeliveryCountryCode { get; set; }
+        public string DeliveryMethodName { get; set; }
+        public string DeliveryTermName { get; set; }
+        public string DeliveryMethodCode { get; set; }
+        public string DeliveryTermCode { get; set; }
+        public bool? CustomerIsPrivatePerson { get; set; }
+        public string TermsOfPaymentId { get; set; }
+        public string CustomerEmail { get; set; }
+        public int? InvoiceNumber { get; set; }
+        public string CustomerNumber { get; set; }
+        public string CustomerName { get; set; }
+        public string PaymentReferenceNumber { get; set; }
+        // public int RotPropertyType { get; set; }
+        public List<string> SalesDocumentAttachments { get; set; }
+        public List<string> MessageThreads { get; set; }
+        public List<string> Notes { get; set; }
+        public bool HasAutoInvoiceError { get; set; }
+        public bool IsNotDelivered { get; set; }
+        // public bool? ReverseChargeOnConstructionServices { get; set; }
+        public decimal? WorkHouseOtherCosts { get; set; }
+        // public decimal? RemainingAmount { get; set; }
+        // public decimal? RemainingAmountInvoiceCurrency { get; set; }
+        public string ReferringInvoiceId { get; set; }
+        public string CreatedFromOrderId { get; set; }
+        public string CreatedFromDraftId { get; set; }
+        public string VoucherNumber { get; set; }
+        // public string VoucherId { get; set; }
+        public DateTime? CreatedUtc { get; set; }
+        public DateTime? ModifiedUtc { get; set; }
+        // public bool? ReversedConstructionVatInvoicing { get; set; }
+        public bool? IncludesVat { get; set; }
+        public int SendType { get; set; }
+        // public bool? PaymentReminderIssued { get; set; }
+        // public bool? UsesGreenTechnology { get; set; }
+        // public bool? IsSold { get; set; }
+        // public int FactoringInvoiceStatus { get; set; }
+        public DateTime? PaymentDate { get; set; }
+        public int PaymentStatus { get; set; }
+        // public List<CreditedBy> CreditedBy { get; set; }
+        // public ContributionMargin ContributionMargin { get; set; }
+        // public bool IsDirectDebit { get; set; }
+    }
+
+    public class VismaEAccountingCustomerInvoiceRow
+    {
+        public string Id { get; set; }
+        public string ArticleNumber { get; set; }
+        public string ArticleId { get; set; }
+        public bool? IsServiceArticle { get; set; }
+        public decimal? AmountNoVat { get; set; }
+        public decimal? PercentVat { get; set; }
+        public int? LineNumber { get; set; }
+        public bool IsTextRow { get; set; }
+        public string Text { get; set; }
+        public decimal? UnitPrice { get; set; }
+        public string UnitAbbreviation { get; set; }
+        public string UnitAbbreviationEnglish { get; set; }
+        public decimal? DiscountPercentage { get; set; }
+        public decimal? Quantity { get; set; }
+        public bool IsWorkCost { get; set; }
+        public bool IsVatFree { get; set; }
+        public string UnitId { get; set; }
+        // public string CostCenterItemId1 { get; set; }
+        // public string CostCenterItemId2 { get; set; }
+        // public string CostCenterItemId3 { get; set; }
+        // public string ProjectId { get; set; }
+        // public decimal? WorkCostType { get; set; }
+        // public decimal? WorkHours { get; set; }
+        // public decimal? MaterialCosts { get; set; }
+        // public decimal? GreenTechnologyType { get; set; }
+        // public ContributionMargin ContributionMargin { get; set; }
+    }
+
+    public class VismaEAccountingVatSpecification
+    {
+        public int AmountInvoiceCurrency { get; set; }
+        public int VatAmountInvoiceCurrency { get; set; }
+        public int VatPercent { get; set; }
+    }
 }
