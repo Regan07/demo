@@ -1980,15 +1980,6 @@ namespace Avalia.Urdal.API.Services
             line.unitCostCurrency = orderProduct.Net_Price ?? 0;
             line.unitPriceExcludingVatCurrency = orderProduct.Base_Price ?? 0;
 
-            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-            {
-                //if the invoice type is creditnote, then make discount to positive
-                if (line.discount < 0)
-                {
-                    line.discount = line.discount * -1;
-                }
-            }
-
             return line;
         }
 

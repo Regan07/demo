@@ -51,11 +51,7 @@ namespace Avalia.Urdal.API.Services
                 body = body.Replace("{{link}}", link);
 
                 List<string> to = new List<string> { user.Email };
-                var _smtpMailboxServices = new SmtpMailboxServices(_smtpConfiguration, _configuration, null);
-                var smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
-
-                MailSender.SendMailAsync(smtpConfiguration, smtpConfiguration.From, to, null, null, $"{systemName} set password", body, null);
-
+                MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{systemName} set password", body, null);
             }
 
         }
