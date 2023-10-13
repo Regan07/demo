@@ -141,7 +141,7 @@ namespace Avalia.Urdal.API.Services
             return orderOverviewsAsync.OrderBy(x => x.Order_Index);
         }
 
-        public async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts)
+        public async Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, bool fromVismaLakksSync = false)
         {
             List<OrderOverview> results = new List<OrderOverview>();
             if (orderProducts != null && orderProducts.Count > 0)
@@ -271,6 +271,11 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview.Vat = orderProduct.Vat ?? 25;
                         }
+                    }
+
+                    if (fromVismaLakksSync == true)
+                    {
+                        orderOverview.Vat = orderProduct.Vat ?? 0;
                     }
 
                     orderOverview.Comments = orderProduct.Comments;

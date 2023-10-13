@@ -73,7 +73,7 @@ namespace Avalia.Urdal.API.Services
             throw new NotImplementedException();
         }
 
-        public async Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts)
+        public async Task AddOrUpdateFromProduct(List<OfferProduct> orderProducts, bool fromVismaLakksSync = false)
         {
             if (orderProducts != null && orderProducts.Count > 0)
             {
@@ -168,6 +168,11 @@ namespace Avalia.Urdal.API.Services
                         var productUnitId = _configuration.GetValue<int>("Stk_Unit_Id");
                         orderOverview.Unit_Id = productUnitId;
                         orderOverview.Vat = 25;
+                    }
+
+                    if (fromVismaLakksSync == true)
+                    {
+                        orderOverview.Vat = orderProduct.Vat ?? 0;
                     }
 
                     orderOverview.Comments = orderProduct.Comments;
