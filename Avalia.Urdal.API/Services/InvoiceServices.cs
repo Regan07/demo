@@ -961,6 +961,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj)
         {
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                if (obj.Invoice_Ref != null && obj.Invoice_Ref > 0)
+                {
+                    var parentInoviceObj = await _invoiceRepository.GetById(obj.Invoice_Ref ?? 0);
+                    if (parentInoviceObj != null && parentInoviceObj.Has_CreditNote == true)
+                    {
+                        throw new Exception("Credit note already created for this inovice");
+                    }
+                }
+            }
+
             var userId = _authServices.GetUserId();
             var userObj = await _usersRepository.GetById(userId);
             if (userObj != null)
