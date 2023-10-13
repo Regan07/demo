@@ -172,11 +172,15 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> CreateReport([FromServices] IEventServices deviationServices, EventsExportModel model)
         {
             var events = await filterEvents(model);
+
+            var fileName = "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileTitle = $"{_configuration["SystemName"]} Rapport"; 
             if (events != null && events.Count() > 0)
             {
                 if (model.FileType == "pdf")
                 {
-                    return Path.GetFileName(GeneratePdfReport(model.PdfContent.Content));
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
+                    return Path.GetFileName(firstFilePath);
                 }
                 if (model.FileType == "excel")
                 {
@@ -186,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
                 if (model.FileType == "pdf_with_attachment")
                 {
-                    string firstFilePath = GeneratePdfReport(model.PdfContent.Content);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
                     var outputPath = await deviationServices.CreateReport(events.FirstOrDefault(), firstFilePath);
                     return Path.GetFileName(outputPath);
                 }
@@ -204,11 +208,13 @@ namespace Avalia.Urdal.API.Controllers
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
             var events = await filterEvents(model);
+            var fileName = "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            var fileTitle = $"{_configuration["SystemName"]} Rapport";
             if (events != null && events.Count() > 0)
             {
                 if (model.FileSendType == 1)//pdf only
                 {
-                    string firstFilePath = GeneratePdfReport(model.PdfContent.Content);
+                    string firstFilePath = CommonHelper.GeneratePdf(_configuration, model.PdfContent.Content, false, fileName, fileTitle);
                     var outputPath = await deviationServices.CreateReport(events.FirstOrDefault(), firstFilePath);
                     //
                     AttachmentModel attachment = new AttachmentModel();
@@ -247,24 +253,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
-
-        private string GeneratePdfReport(string content)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string filePath = tempDir + "Event_Rapport" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
-
-            string htmlContent = CommonHelper.Base64Decode(content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            });
-
-            return filePath;
-        }
-
 
         [HttpPost]
         [Route("paginate_filter")]
