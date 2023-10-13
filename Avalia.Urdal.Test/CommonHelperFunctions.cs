@@ -8,16 +8,14 @@ namespace Avalia.Urdal.Test
         [Fact]
         public void TestParseIntTrue()
         {
-            int value = 0;
-            CommonHelper.ParseInt("3432323", out value);
+            int value = CommonHelper.ParseStringToInt("3432323");
             Assert.True(value != 0);
         }
 
         [Fact]
         public void TestParseIntFalse()
         {
-            int value = 0;
-            CommonHelper.ParseInt("3432323Withtext", out value);
+            int value = CommonHelper.ParseStringToInt("3432323Withtext");
             Assert.True(value == 0);
         }
 
