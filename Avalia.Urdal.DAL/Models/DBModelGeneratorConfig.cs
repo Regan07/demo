@@ -4355,12 +4355,12 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Qty { get; set; }
         public virtual decimal? Base_Price { get; set; }
         public virtual decimal? Price { get; set; }
-        public virtual decimal? Discount { get; set; }
+      //  public virtual decimal? Discount { get; set; }
         public virtual decimal? Vat { get; set; }
         public virtual decimal? Sum_Ex_Vat { get; set; }
         public virtual string Comments { get; set; }
         public virtual int? Parent_Row { get; set; }
-        public virtual decimal? Cost { get; set; }
+       // public virtual decimal? Cost { get; set; }
         public virtual decimal? DB { get; set; }
         public virtual bool? Is_Parent_Row { get; set; }
         public virtual int? Hour_Ref_Id { get; set; }
