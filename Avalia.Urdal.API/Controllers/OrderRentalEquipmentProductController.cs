@@ -126,7 +126,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                        
                         string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
-                        orderProduct.Comments = $"{equipmentInfo} \n Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {DateTime.Now.Date.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
+                        DateTime actualStartDate = rentalApproval.StartDate.Value.Date;
+                        DateTime actualEndDate = rentalApproval.EndDate.Value.Date;
 
                         if (newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
                         { 
@@ -186,6 +187,8 @@ namespace Avalia.Urdal.API.Controllers
                                 }
 
                                 currentProductTotalDays = (((currentEndDate - currentStartDate).Days + 1) - pausedDays);
+                                actualStartDate = currentStartDate;
+                                actualEndDate = currentEndDate;
                             }
 
                             //first calculate price with actual qty
@@ -216,7 +219,11 @@ namespace Avalia.Urdal.API.Controllers
 
                             //then set values from days qty
                             orderProduct.Qty = totalMonths;
+
+                            actualStartDate = rentalApproval.StartDate.Value.Date;
+                            actualEndDate = rentalApproval.EndDate.Value.Date;
                         }
+                        orderProduct.Comments = $"{equipmentInfo} \n Periode: {actualStartDate.ToString("dd.MM.yyyy")} - {actualEndDate.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
                     }
                     else
                     {
