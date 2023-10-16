@@ -241,3 +241,9 @@ END;
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'enablePhoneCallInfoTracking', N'Enable phone call tracking', N'Enable phone call tracking', N'Enable phone call tracking', N'Enable phone call tracking')
 END;
+
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'callsToday')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'callsToday', N'Calls today', N'Calls today', N'Calls today', N'Calls today')
+END;

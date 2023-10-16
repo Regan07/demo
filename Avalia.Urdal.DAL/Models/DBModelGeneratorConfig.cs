@@ -2417,6 +2417,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasOpenDeviation { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
+        public virtual bool? ParentOrderChecklistDocumentsCopied { get; set; }
     }
 
     /// <summary>
@@ -4840,6 +4841,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeviationId { get; set; }
         public virtual bool? ShowWarningForOverview { get; set; }
         public virtual string OrderOverviewProducts { get; set; }
+        public virtual bool? ParentOfferChecklistDocumentsCopied { get; set; }
     }
 
     /// <summary>
