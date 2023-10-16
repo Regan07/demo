@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.ViewModels;
+﻿using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 
@@ -151,6 +152,19 @@ namespace Avalia.Urdal.API.Models
         public int? ProjectId { get; set; }
         public int? OrderId { get; set; }
     }
+
+    public class ToDoSearchPaginationRequest : PaginationRequest
+    {
+        public int assignedTo { get; set; }
+        public List<string> taskStatus { get; set; }
+        public string dueDate { get; set; }
+        public int? ProjectId { get; set; }
+        public int? CustomerId { get; set; }
+        public int? EquipmentId { get; set; }
+        public int? InternalEquipment_Id { get; set; }
+        public List<int> HSECircleIds { get; set; }
+    }
+
 
     public class CustomerPaginationRequest : PaginationRequest
     {
