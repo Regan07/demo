@@ -1273,3 +1273,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'equip
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'equipment', N'trackingNearbyEmployees', N'Nearby employees', N'Nearby employees', N'Nearby employees', N'Nearby employees')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'completeOrderStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'completeOrderStatus', N'Complete order when responsible completes', N'Complete order when responsible completes', N'Complete order when responsible completes', N'Complete order when responsible completes')
+END;
