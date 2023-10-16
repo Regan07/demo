@@ -464,23 +464,5 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
-
-        private string GeneratePdfReport(HtmlContentModel contentModel)
-        {
-            string tempDir = CommonHelper.GetTempFolderPath();
-            string fileNameWrapper = string.IsNullOrEmpty(contentModel.VisibleFileName) ? "Rapport_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") : contentModel.VisibleFileName;
-            string filePath = tempDir + fileNameWrapper + ".pdf";
-
-            string htmlContent = CommonHelper.Base64Decode(contentModel.Content);
-            PdfConvert.Convert(new PdfConversionSettings
-            {
-                Title = $"{_configuration["SystemName"]} Rapport",
-                Content = htmlContent,
-                OutputPath = filePath,
-                PdfToolPath = _configuration["WkHtmlExePath"]
-            });
-
-            return filePath;
-        }
     }
 }

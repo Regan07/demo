@@ -20,6 +20,6 @@ namespace Avalia.Urdal.DTO.Projections
 
     public class DTO_ContactSimplifiedModelWithVismaBusniess : DTO_ContactSimplifiedModel
     {
-        public virtual int? VismaBusiness_Id { get; set; }
+        public virtual string VismaBusiness_Id { get; set; }
     }
 }

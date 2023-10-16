@@ -172,8 +172,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulk_save/{id}")]
         public async Task<ActionResult<bool>> BulkUpdate(
-            [FromServices] IOfferOrderOverviewService orderOverviewServices,
-            int id, [FromBody] List<OfferProduct> list)
+            [FromServices] IOfferOrderOverviewService offerOverviewServices,
+            int id, [FromBody] List<OfferProduct> list, bool fromVismaLakksSync)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Offer_Product_Attachments");
             string tempStoragePath = CommonHelper.GetTempFolderPath();
@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Controllers
                         list[i] = await _dBRepository.Add(list[i]);
                     }
                 }
-                await orderOverviewServices.AddOrUpdateFromProduct(list);
+                await offerOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
 
                 //Sync Documents from Co Builder 
 

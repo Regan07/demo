@@ -553,12 +553,12 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //only for uni integration enabled tenants
-            if(enabledIntegrations !=  null && enabledIntegrations.Contains(Integrations.UNIMICRO))
+            //only for uni, visma eaccounting integration enabled tenants
+            if(enabledIntegrations !=  null && (enabledIntegrations.Contains(Integrations.UNIMICRO) || enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING)))
             {
                 if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && (item.Product_Id == null || item.Product_Id == 0))
                 {
-                    throw new Exception($"UNI wont allow freetext invoice lines! Remove or fix line: {item.Description}");
+                    throw new Exception($"Integration system wont allow freetext invoice lines! Remove or fix line: {item.Description}");
                 }
             }
 
@@ -961,6 +961,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj)
         {
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                if (obj.Invoice_Ref != null && obj.Invoice_Ref > 0)
+                {
+                    var parentInoviceObj = await _invoiceRepository.GetById(obj.Invoice_Ref ?? 0);
+                    if (parentInoviceObj != null && parentInoviceObj.Has_CreditNote == true)
+                    {
+                        throw new Exception("Credit note already created for this inovice");
+                    }
+                }
+            }
+
             var userId = _authServices.GetUserId();
             var userObj = await _usersRepository.GetById(userId);
             if (userObj != null)

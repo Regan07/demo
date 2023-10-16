@@ -217,7 +217,7 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
                 {
                     var vismaCustomer = await _vismaEAccountingServices.SyncCustomer(customer);
-                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id))
+                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id) && Guid.Empty.ToString() != vismaCustomer.Id)
                     {
                         customer.VismaBusiness_Id = vismaCustomer.Id;
                         customer.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
@@ -334,7 +334,7 @@ namespace Avalia.Urdal.API.Services
                 if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
                 {
                     var vismaCustomer = await _vismaEAccountingServices.SyncCustomer(customer);
-                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id))
+                    if (vismaCustomer != null && !string.IsNullOrEmpty(vismaCustomer.Id) && Guid.Empty.ToString() != vismaCustomer.Id)
                     {
                         customer.VismaBusiness_Id = vismaCustomer.Id;
                         customer.Custom_Number = CommonHelper.ParseStringToInt(vismaCustomer.CustomerNumber);
@@ -499,6 +499,15 @@ namespace Avalia.Urdal.API.Services
             {
                 //
             }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                if (!string.IsNullOrEmpty(customer.VismaBusiness_Id) && Guid.Empty.ToString() != customer.VismaBusiness_Id)
+                {
+                    await _vismaEAccountingServices.DeleteCustomer(customer);
+                }
+            }
+
             return customer;
         }
 
@@ -562,6 +571,17 @@ namespace Avalia.Urdal.API.Services
             if (_enabledIntegrations.Contains(Integrations.VISMA_BUSINESS))
             {
                 //
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                foreach (var customer in customers)
+                {
+                    if (!string.IsNullOrEmpty(customer.VismaBusiness_Id) && Guid.Empty.ToString() != customer.VismaBusiness_Id)
+                    {
+                        await _vismaEAccountingServices.DeleteCustomer(customer);
+                    }
+                }
             }
 
             return customers;
@@ -918,6 +938,16 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                var vismaProduct = await _vismaEAccountingServices.SyncProduct(product);
+                if (vismaProduct != null && !string.IsNullOrEmpty(vismaProduct.Id) && Guid.Empty.ToString() != vismaProduct.Id)
+                {
+                    product.VismaBusiness_Id = vismaProduct.Id;
+                    product = await _productsRepository.Update(product);
+                }
+            }
+
             return product;
         }
 
@@ -1016,6 +1046,17 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                var vismaProduct = await _vismaEAccountingServices.SyncProduct(product);
+                if (vismaProduct != null && !string.IsNullOrEmpty(vismaProduct.Id) && Guid.Empty.ToString() != vismaProduct.Id)
+                {
+                    product.VismaBusiness_Id = vismaProduct.Id;
+                    product = await _productsRepository.Update(product);
+                }
+            }
+
+
             return product;
         }
 
@@ -1052,6 +1093,15 @@ namespace Avalia.Urdal.API.Services
                     await _opencartServices.DeleteProduct((int)product.Opencart_Id);
                 }
             }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
+                {
+                    await _vismaEAccountingServices.DeleteProduct(product);
+                }
+            }
+
 
             return product;
         }
@@ -1098,6 +1148,17 @@ namespace Avalia.Urdal.API.Services
                     if (product.Opencart_Id != null && product.Opencart_Id != 0 && product.SyncToOpencart != null && (bool)product.SyncToOpencart)
                     {
                         await _opencartServices.DeleteProduct((int)product.Opencart_Id);
+                    }
+                }
+            }
+
+            if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+            {
+                foreach (var product in products)
+                {
+                    if (!string.IsNullOrEmpty(product.VismaBusiness_Id) && Guid.Empty.ToString() != product.VismaBusiness_Id)
+                    {
+                        await _vismaEAccountingServices.DeleteProduct(product);
                     }
                 }
             }
@@ -1576,6 +1637,27 @@ namespace Avalia.Urdal.API.Services
                             invoice.Duett_Voucher_Id = validVoucherListItem.id;
                             await _invoicesRepository.Update(invoice);
                         }
+                    }
+                }
+
+                if (_enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING))
+                {
+                    if (!string.IsNullOrEmpty(invoice.VismaBusiness_Id))
+                    {
+                        throw new Exception("The invoice is already synced to ERP");
+                    }
+                    var invoicesCount = await _invoicesRepository.GetTotalCount(x => x.Id != invoice.Id && x.Number != null && x.Number > 0 && x.Number < invoice.Number && string.IsNullOrEmpty(x.VismaBusiness_Id));
+                    if (invoicesCount > 0)
+                    {
+                        throw new Exception("Action not allowed! Invoices found that are not in sync with PowerOffice. They need to be synced first.");
+                    }
+
+                    var invoiceObj = await _vismaEAccountingServices.SyncInvoice(invoice, invoiceItems);
+                    if (invoiceObj != null)
+                    {
+                        invoice.VismaBusiness_Id = invoiceObj.Id;
+                        invoice.Number = invoiceObj.InvoiceNumber;
+                        await _invoicesRepository.Update(invoice);
                     }
                 }
             }

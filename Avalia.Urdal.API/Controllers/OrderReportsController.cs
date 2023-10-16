@@ -460,6 +460,15 @@ namespace Avalia.Urdal.API.Controllers
                 firstPageTemplate.HtmlContent = await moduleFolderServices.ReplacePlaceholdersByCustomScript(firstPageTemplate.TemplateRef, (int)ModuleIdConstants.ORDER, id, firstPageTemplate.HtmlContent);
                 if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
                 {
+
+                    firstPageTemplate.HtmlContent = @"<html>
+                                          <head>
+                                            <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
+                                          </head>
+                                        <body>" + firstPageTemplate.HtmlContent +
+                                        @"</body>
+                                        </html>";
+
                     PdfConvert.Convert(new PdfConversionSettings
                     {
                         Title = reportFileName,

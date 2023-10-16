@@ -66,7 +66,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("send/{id}")]
         public async Task<ActionResult<bool>> SendReport(
-            [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IDBRepository<UniMicroSetting> integrationSettings,
             [FromServices] IDBRepository<UniMicroReport> externalReports,
             [FromServices] IAuthServices authServices,
@@ -86,7 +85,7 @@ namespace Avalia.Urdal.API.Controllers
             List<string> to = new List<string>();
             if (integrationSetting != null) to.Add(integrationSetting.SystemEmailAddress);
 
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, to, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
 
             //update reportObj 
@@ -144,7 +143,6 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("share/{id}")]
         public async Task<bool> ShareReport(
-            [FromServices] ISmtpMailboxServices smtpMailboxServices,
             int id, IntegrationReportShareModel model)
         {
             List<AttachmentModel> attachments = new List<AttachmentModel>();
@@ -155,7 +153,7 @@ namespace Avalia.Urdal.API.Controllers
             attachment.PhysicalPath = filePath;
             attachments.Add(attachment);
 
-            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+            var _smtpConfiguration = await _smtpMailboxServices.GetSmtpConfiguration();
             MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, model.To, null, null, $"{_configuration["SystemName"]} Timerrapport", string.Empty, attachments);
             return true;
         }

@@ -198,7 +198,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<WarehouseOrder> warehouseOrderRepository,
             [FromServices] IWarehouseServices warehouseServices,
             [FromServices] IDBRepository<ExpenseHistory> expenseHistoryRepo,
-            int id, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice)
+            int id, [FromBody] List<OrderProduct> list, bool adjustStockFromSupplierInvoice, bool fromVismaLakksSync)
         {
             string storagePath = Path.Combine(_configuration["FilesStorageLocation"], "Product_Attachments");
             string tempStoragePath = CommonHelper.GetTempFolderPath();
@@ -324,7 +324,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                await orderOverviewServices.AddOrUpdateFromProduct(list);
+                await orderOverviewServices.AddOrUpdateFromProduct(list, fromVismaLakksSync);
 
 
                 if (list.Count > 0)
