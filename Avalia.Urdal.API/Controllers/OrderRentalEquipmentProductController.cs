@@ -378,14 +378,13 @@ namespace Avalia.Urdal.API.Controllers
                 equipmentInfos = equipmentInfos.Where(x => !string.IsNullOrEmpty(x)).ToList();
                 if (equipmentInfos.Count > 0)
                 {
-                    
                     if (tenantDomain == "dfbergen_no")//20.6.23 - as asked by Vitali on this task #19127 for this tenant specifically
                     {
-                        equipmentInfo = $", ID: {String.Join(" - ", equipmentInfos.ToArray())}";
+                        equipmentInfo = $"ID: {String.Join(" \n ", equipmentInfos.ToArray())}";
                     }
                     else
                     {
-                        equipmentInfo = $", Maskin: {String.Join(" - ", equipmentInfos.ToArray())}";
+                        equipmentInfo = $"Maskin: {String.Join(" \n ", equipmentInfos.ToArray())}";
                     }
                 }
             }
