@@ -1380,6 +1380,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
             [FromServices] IDBRepository<ToDo> tasksRepository,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
             int id, Order order, bool isfromequipmentrental,
             bool updateSettingIfCustomerChanged)
         {
@@ -1510,19 +1511,25 @@ namespace Avalia.Urdal.API.Controllers
                                 }
                             }
                         }
-                        if (!string.IsNullOrEmpty(newObj.Participant_Status))
+
+                        // when OrderCompleteOnResponsibleCompletion is enabled and if the responsible status is completed, just complete the order
+                        var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+                        if (systemObj != null && !systemObj.OrderCompleteOnResponsibleCompletion)
                         {
-                            var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
-                            if (orderStates != null)
+                            if (!string.IsNullOrEmpty(newObj.Participant_Status))
                             {
-                                List<OrderStateModel> validStates = new List<OrderStateModel>();
-                                foreach (var orderState in orderStates)
+                                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
+                                if (orderStates != null)
                                 {
-                                    if (orderState.userid != 0)
+                                    List<OrderStateModel> validStates = new List<OrderStateModel>();
+                                    foreach (var orderState in orderStates)
                                     {
-                                        if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                        if (orderState.userid != 0)
                                         {
-                                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                            if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                            {
+                                                newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                            }
                                         }
                                     }
                                 }

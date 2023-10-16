@@ -21,6 +21,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool TypeIsRental { get; set; }
         public decimal? TypeDefaultHours { get; set; }
         public string TypeAvailableOrderTabs { get; set; }
+        public string TypeAvailableOrderPanels { get; set; }
         
         public string StatusName { get; set; }
         public string StandardName { get; set; }

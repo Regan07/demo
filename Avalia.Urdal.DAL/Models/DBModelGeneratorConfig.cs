@@ -1314,6 +1314,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? Equipment_As_TrackingDevice { get; set; }
         public virtual int? Offer_Report_Pdf_Template_File_Id { get; set; }
         public virtual bool? TrackNumberOfPhoneCall { get; set; }
+        public virtual bool OrderCompleteOnResponsibleCompletion { get; set; }
     }
 
     /// <summary>
@@ -5160,6 +5161,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string UserRolesAccess { get; set; }
         public virtual bool? IsRental { get; set; }
         public virtual string AvailableOrderTabs { get; set; }
+        public virtual string AvailableOrderPanels { get; set; }
         public virtual bool? HasNextServiceCalculation { get; set; }
         public virtual bool? SetCurrentUserAsResponsible { get; set; }
         public virtual bool? SyncToOutlookCalendar { get; set; }
