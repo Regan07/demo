@@ -1328,6 +1328,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CustomerId { get; set; }
         public virtual int UserId { get; set; }
         public virtual DateTime Date { get; set; }
+        public virtual int? StatusBefore { get; set; }
+        public virtual int? StatusAfter { get; set; }
+        public virtual int? LeadId { get; set; }
+        public virtual int? NoteId { get; set; }
     }
 
     /// <summary>
@@ -5636,6 +5640,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual int? UpdatedBy { get; set; }
+        public virtual int? CallTrackingId { get; set; }
+
     }
 
     /// <summary>
