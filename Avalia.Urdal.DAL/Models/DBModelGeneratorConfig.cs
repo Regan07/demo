@@ -1313,6 +1313,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProjectNumberStartsAt { get; set; }
         public virtual bool? Equipment_As_TrackingDevice { get; set; }
         public virtual int? Offer_Report_Pdf_Template_File_Id { get; set; }
+        public virtual bool? TrackNumberOfPhoneCall { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerCallHistory table.
+    /// </summary>
+    [Table("CustomerCallHistory", Schema = "dbo")]
+    public partial class CustomerCallHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual DateTime Date { get; set; }
     }
 
     /// <summary>

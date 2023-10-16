@@ -33,4 +33,13 @@ namespace Avalia.Urdal.DAL.ViewModels
         public decimal? Total { get; set; }
 
     }
+    public class CustomerCallHistoryReportResult : CustomerCallHistory
+    {
+        public string Customer_Name { get; set; }
+        public string Lead_Name { get; set; }
+        public string User_Name { get; set; }
+        public string Lead_Status_Before_Name { get; set; }
+        public string Lead_Status_After_Name { get; set; }
+
+    }
 }
