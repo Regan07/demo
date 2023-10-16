@@ -401,14 +401,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] ICallHistoryService callHistoryService)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 var oldObj = CommonHelper.Clone(obj);
                 var newObj = await _commonManipulations.Update(obj, parameters);
-
+                if (oldObj.Status != newObj.Status)
+                {
+                    await callHistoryService.UpdateLeadStatusAfter(newObj.Id, (int)newObj.Status);
+                }
                 var updateDataModel = CommonHelper.Clone(newObj);
                 updateDataModel.UpdatedOn = DateTime.Now;
                 updateDataModel.UpdatedBy = _authServices.GetUserId();

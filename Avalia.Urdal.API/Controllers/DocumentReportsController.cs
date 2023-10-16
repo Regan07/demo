@@ -206,6 +206,13 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (firstPageTemplate != null && !string.IsNullOrEmpty(firstPageTemplate.HtmlContent))
                 {
+                    firstPageTemplate.HtmlContent = @"<html>
+                                                        <head>
+                                                            <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
+                                                        </head>
+                                                        <body>" + firstPageTemplate.HtmlContent +
+                                                    @"</body>
+                                                    </html>";
                     pdfPath = generatePdfReport(pdfPath, firstPageTemplate.HtmlContent, false);
                 }
             }

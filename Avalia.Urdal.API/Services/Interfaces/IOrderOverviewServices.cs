@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<IEnumerable<OrderOverview>> GetOverView(int order_id);
         //List<ProductViewModel> GetView(int order_id);
-        Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts);
+        Task<List<OrderOverview>> AddOrUpdateFromProduct(List<OrderProduct> orderProducts, bool fromVismaLakksSync = false);
         Task<bool> UpdateOverViewItems(int orderId, int equipmentId, bool isFromEquipmentRental);
         Task AddOrUpdateFromDrainFill(DrainFill orderProduct, decimal filledQty, string userInitial, int sysNr, string equipmentNumber, Order orderObj);
         Task AdddOrUpdateFromHour(List<Hour> hours);

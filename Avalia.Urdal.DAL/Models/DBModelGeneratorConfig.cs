@@ -1313,6 +1313,25 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? ProjectNumberStartsAt { get; set; }
         public virtual bool? Equipment_As_TrackingDevice { get; set; }
         public virtual int? Offer_Report_Pdf_Template_File_Id { get; set; }
+        public virtual bool? TrackNumberOfPhoneCall { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the CustomerCallHistory table.
+    /// </summary>
+    [Table("CustomerCallHistory", Schema = "dbo")]
+    public partial class CustomerCallHistory
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int CustomerId { get; set; }
+        public virtual int UserId { get; set; }
+        public virtual DateTime Date { get; set; }
+        public virtual int? StatusBefore { get; set; }
+        public virtual int? StatusAfter { get; set; }
+        public virtual int? LeadId { get; set; }
+        public virtual int? NoteId { get; set; }
     }
 
     /// <summary>
@@ -2397,6 +2416,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? HasOpenDeviation { get; set; }
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
+        public virtual bool? ParentOrderChecklistDocumentsCopied { get; set; }
     }
 
     /// <summary>
@@ -2594,6 +2614,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? Discount { get; set; }
         public virtual decimal? Earning_Percentage { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual decimal? Vat { get; set; }
     }
 
     /// <summary>
@@ -4819,6 +4840,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? DeviationId { get; set; }
         public virtual bool? ShowWarningForOverview { get; set; }
         public virtual string OrderOverviewProducts { get; set; }
+        public virtual bool? ParentOfferChecklistDocumentsCopied { get; set; }
     }
 
     /// <summary>
@@ -5620,6 +5642,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? CreatedBy { get; set; }
         public virtual int? UpdatedBy { get; set; }
+        public virtual int? CallTrackingId { get; set; }
+
     }
 
     /// <summary>
