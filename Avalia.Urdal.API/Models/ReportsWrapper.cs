@@ -39,7 +39,14 @@ namespace Avalia.Urdal.API.Models
         public int? CustomerId { get; set; }
         public int? DrainFillType { get; set; }
     }
-
+    public class CallsHistoryReportsRequest
+    {
+        public DateTime? FromDate { get; set; }
+        public DateTime? TillDate { get; set; }
+        public List<int> UserIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+        public List<int> LeadIds { get; set; }
+    }
     public class OrderRentalEquipmentReportsShareModel : OrderRentalEquipmentReportFilter
     {
         public List<string> To { get; set; }
@@ -64,4 +71,11 @@ namespace Avalia.Urdal.API.Models
         public bool IsLandscape { get; set; }
     }
 
+    public class CallsHistoryReportsShareModel : CallsHistoryReportsRequest
+    {
+        public List<string> To { get; set; }
+        public int FileSendType { get; set; }//1=only pdf, 2=only xlsx , 3=both
+        public string Content { get; set; }
+        public bool IsLandscape { get; set; }
+    }
 }
