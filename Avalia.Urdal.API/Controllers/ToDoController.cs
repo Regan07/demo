@@ -92,7 +92,17 @@ namespace Avalia.Urdal.API.Controllers
         [Route("paginate_filter")]
         public async Task<ActionResult<PaginationResponse<ToDoPaginationModel>>> PaginateAndFilter(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
-            ToDoSearchRequest paginationRequest)
+            ToDoSearchPaginationRequest paginationRequest)
+        {
+            var parameters = constructPaginationParameters(paginationRequest);
+
+            PaginationResponse<ToDoPaginationModel> todoPaginationResult = new PaginationResponse<ToDoPaginationModel>();
+            todoPaginationResult.items = await dBProcedureRepository.PaginateTasks(parameters);
+            todoPaginationResult.total = todoPaginationResult.items != null && todoPaginationResult.items.Count() > 0 ? (int)todoPaginationResult.items.FirstOrDefault().Total : 0;
+            return todoPaginationResult;
+        }
+
+        private DynamicParameters constructPaginationParameters (ToDoSearchPaginationRequest paginationRequest)
         {
             int start = paginationRequest.page;
             int length = paginationRequest.rowsPerPage;
@@ -135,13 +145,12 @@ namespace Avalia.Urdal.API.Controllers
                 parameters.Add("@dueDate", paginationRequest.dueDate);
             }
 
-            parameters.Add("@projectId", paginationRequest.ProjectId != null && paginationRequest.ProjectId > 0 ? paginationRequest.ProjectId : 0);
-            parameters.Add("@customerId", paginationRequest.CustomerId != null && paginationRequest.CustomerId > 0 ? paginationRequest.CustomerId : 0);
-            parameters.Add("@equipmentId", paginationRequest.EquipmentId != null && paginationRequest.EquipmentId > 0 ? paginationRequest.EquipmentId : 0);
-            PaginationResponse<ToDoPaginationModel> todoPaginationResult = new PaginationResponse<ToDoPaginationModel>();
-            todoPaginationResult.items = await dBProcedureRepository.PaginateTasks(parameters);
-            todoPaginationResult.total = todoPaginationResult.items != null && todoPaginationResult.items.Count() > 0 ? (int)todoPaginationResult.items.FirstOrDefault().Total : 0;
-            return todoPaginationResult;
+            parameters.Add("@projectId", paginationRequest.ProjectId ?? 0);
+            parameters.Add("@customerId", paginationRequest.CustomerId ?? 0);
+            parameters.Add("@equipmentId", paginationRequest.EquipmentId ?? 0);
+            parameters.Add("@internalequipmentId", paginationRequest.InternalEquipment_Id ?? 0);
+
+            return parameters;
         }
 
         [HttpPost]
