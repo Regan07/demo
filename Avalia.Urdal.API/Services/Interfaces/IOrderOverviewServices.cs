@@ -43,6 +43,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems);
         Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> products);
         DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, decimal overviewQty, bool isCredit, bool isPartialCredit);
-        Task<string> ExportAsXlsx(IEnumerable<OrderOverviewViewModel> items);
+        Task<string> ExportAsXlsx(Order orderObj, IEnumerable<OrderOverviewViewModel> items);
     }
 }
