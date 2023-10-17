@@ -242,7 +242,7 @@ namespace Avalia.Urdal.API.Controllers
                             var dbName = _authServices.GetDbName();
                             var domain = _authServices.GetDomain();
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.EQUIPMENT, newObj.Id));
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.EQUIPMENT, newObj.Id, true));
                         }
                     }
                 }
@@ -309,11 +309,19 @@ namespace Avalia.Urdal.API.Controllers
                 // delete the existing file
                 await _azureBlobServices.DeleteFile(ordImage.File_Path);
 
-                string imageUrl = await _azureBlobServices.UploadFileFromBase64(equipmentEditImage.base64content);
+                var filePath = ModuleImagesHelper.SaveImageFromBase64(equipmentEditImage.base64content);
 
-                ordImage.File_Path = imageUrl;
-
+                var rootDirectory = _configuration["FilesStorageLocation"];
+                string finalFileName = $"{Guid.NewGuid()}.jpg";
+                string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+                CommonHelper.CopyFile(filePath, uploadImagePath, true);
+                ordImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
                 ordImage = await _equipmentImageRepository.Update(ordImage);
+
+                var dbName = _authServices.GetDbName();
+                var domain = _authServices.GetDomain();
+                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
+                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.EQUIPMENT, ordImage.Id, false));
             }
             return ordImage;
         }

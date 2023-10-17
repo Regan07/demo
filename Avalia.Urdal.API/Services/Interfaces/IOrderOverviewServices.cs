@@ -1,5 +1,6 @@
 ﻿using Avalia.Urdal.API.Models;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -42,5 +43,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> CreateOrderOverviewsFromInvoiceItems(Order order, IEnumerable<InvoiceItem> invoiceItems);
         Task DrainAndFillStockAdjustment(int orderId, List<DrainAndFillStockWrapper> products);
         DrainAndFillStockView ConstructProductsForDrainAndFill(DrainFill drainFillObj, decimal overviewQty, bool isCredit, bool isPartialCredit);
+        Task<string> ExportAsXlsx(Order orderObj, IEnumerable<OrderOverviewViewModel> items);
     }
 }

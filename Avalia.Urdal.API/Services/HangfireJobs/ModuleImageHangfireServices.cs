@@ -34,7 +34,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _configuration = configuration;
         }
 
-        public async Task ProcessModuleImages(string dbName, string domain, string imagePath, int moduleId, int moduleImageId)
+        public async Task ProcessModuleImages(string dbName, string domain, string imagePath, int moduleId, int moduleImageId, bool readProps = true)
         {
             if (File.Exists(imagePath))
             {
@@ -53,8 +53,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                 if (imageProperties != null)
                                 {
-                                    imageObj.Taken_Date = imageProperties.TakenAt;
-                                    imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
+                                    if (readProps)
+                                    {
+                                        imageObj.Taken_Date = imageProperties.TakenAt;
+                                        imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
+                                    }
 
                                     if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
                                     {
@@ -80,8 +83,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                 if (imageProperties != null)
                                 {
-                                    imageObj.Taken_Date = imageProperties.TakenAt;
-                                    imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
+                                    if (readProps)
+                                    {
+                                        imageObj.Taken_Date = imageProperties.TakenAt;
+                                        imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
+                                    }
 
                                     if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
                                     {
@@ -107,8 +113,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                 if (imageProperties != null)
                                 {
-                                    imageObj.Taken_Date = imageProperties.TakenAt;
-                                    imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
+                                    if (readProps)
+                                    {
+                                        imageObj.Taken_Date = imageProperties.TakenAt;
+                                        imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
+                                    }
 
                                     if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
                                     {

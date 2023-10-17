@@ -241,7 +241,7 @@ namespace Avalia.Urdal.API.Controllers
                             var dbName = _authServices.GetDbName();
                             var domain = _authServices.GetDomain();
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.OFFER, newObj.Id));
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.OFFER, newObj.Id, true));
                         }
                     }
                 }
@@ -310,11 +310,21 @@ namespace Avalia.Urdal.API.Controllers
                 // delete the existing file
                 await _azureBlobServices.DeleteFile(offerImage.File_Path);
 
-                string imageUrl = await _azureBlobServices.UploadFileFromBase64(offerEditImage.base64content);
 
-                offerImage.File_Path = imageUrl;
+                var filePath = ModuleImagesHelper.SaveImageFromBase64(offerEditImage.base64content);
 
+                var rootDirectory = _configuration["FilesStorageLocation"];
+                string finalFileName = $"{Guid.NewGuid()}.jpg";
+                string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+                CommonHelper.CopyFile(filePath, uploadImagePath, true);
+
+                offerImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
                 offerImage = await _offerImageRepository.Update(offerImage);
+                
+                var dbName = _authServices.GetDbName();
+                var domain = _authServices.GetDomain();
+                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
+                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.OFFER, offerImage.Id, false));
             }
             return offerImage;
         }
