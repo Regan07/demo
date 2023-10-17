@@ -80,9 +80,11 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int order_id, OrderOverviewGetViewFilter filter)
         {
+            var orderObj = await _ordersRepository.GetById(order_id);
+
             var parameters = constructFilterParams(order_id, filter);
             var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
-            var resultFileName = Path.GetFileName(await _orderOverviewServices.ExportAsXlsx(list));
+            var resultFileName = Path.GetFileName(await _orderOverviewServices.ExportAsXlsx(orderObj, list));
             return resultFileName;
         }
 
