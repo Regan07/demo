@@ -67,6 +67,27 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             int order_id, OrderOverviewGetViewFilter filter)
         {
+            var parameters = constructFilterParams(order_id, filter);
+
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
+
+            return list;
+        }
+
+        [HttpPost]
+        [Route("generate_xlsx/{order_id}")]
+        public async Task<ActionResult<string>> GenerateXlsxReport(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            int order_id, OrderOverviewGetViewFilter filter)
+        {
+            var parameters = constructFilterParams(order_id, filter);
+            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
+            var resultFileName = Path.GetFileName(await _orderOverviewServices.ExportAsXlsx(list));
+            return resultFileName;
+        }
+
+        private DynamicParameters constructFilterParams (int order_id, OrderOverviewGetViewFilter filter)
+        {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@order_id", order_id);
             parameters.Add("@entry_type", filter.ProductHourFilter);
@@ -77,7 +98,7 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@invoicedate_from", filter.InvoiceDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.InvoiceDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
             parameters.Add("@invoicedate_till", filter.InvoiceDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.InvoiceDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
-            parameters.Add("@hourfilleddate_applied", (filter.HourFilledDate_From != null || filter.HourFilledDate_Till != null) ? 1: 0);
+            parameters.Add("@hourfilleddate_applied", (filter.HourFilledDate_From != null || filter.HourFilledDate_Till != null) ? 1 : 0);
             parameters.Add("@hourfilleddate_from", filter.HourFilledDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.HourFilledDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
             parameters.Add("@hourfilleddate_till", filter.HourFilledDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.HourFilledDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
@@ -88,9 +109,7 @@ namespace Avalia.Urdal.API.Controllers
             }
             parameters.Add("@productgroup_ids", productGroupIds);
 
-            var list = await dBProcedureRepository.GetOrderOverviewView(parameters);
-
-            return list;
+            return parameters;
         }
 
         [HttpPost]
