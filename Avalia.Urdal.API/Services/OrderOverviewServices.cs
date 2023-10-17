@@ -1056,11 +1056,12 @@ namespace Avalia.Urdal.API.Services
                         orderOverview.LocationId = oldInvoiceItemOverview.LocationId;
                         orderOverview.RelatedInvoice_OrderOverviewId = oldInvoiceItemOverview.Id;
                         // this is needed for partial credit note creation!
-                        if (oldInvoiceItemOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
-                        {
+                        //if (oldInvoiceItemOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL || oldInvoiceItemOverview.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_HOUR)
+                       // {
+                       //17.10.2023 - commented out the above lines, since in all the partial credit lines we need the entry reference so that they will be handled correctly in the integrations
                             orderOverview.Entry_Id = oldInvoiceItemOverview.Entry_Id;
                             orderOverview.Entry_Type = oldInvoiceItemOverview.Entry_Type;
-                        }
+                       // }
                     }
 
                     orderOverview = DoAllSummingForOrderOverview(orderOverview);
