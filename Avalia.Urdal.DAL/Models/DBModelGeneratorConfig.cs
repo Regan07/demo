@@ -831,6 +831,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalType { get; set; }
         public virtual bool? IsRecurring { get; set; }
         public virtual string PricePeriod { get; set; }
+        public virtual bool IsRentalProduct { get; set; }
     }
 
     /// <summary>
