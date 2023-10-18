@@ -1359,6 +1359,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.ParentOfferId = null;
                         item.ChildOfferId = null;
                         item.Id = 0;
+                        item.AzureSharePath = null;
 
                         var newOrder = await _orderServices.CreateOrder(item, 0, 0, null, false, true);
 

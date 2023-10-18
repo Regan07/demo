@@ -1750,6 +1750,10 @@ namespace Avalia.Urdal.API.Services
             // remove tripletex reference from new orders
             obj.Tripletex_Id = null;
             obj.Tripletex_Url = null;
+            obj.PowerOfficeId = null;
+            obj.AzureSharePath = null;
+            obj.SharePoint_Id = null;
+            obj.SharePoint_Link = null;
             obj = validateResponsibleStatus(obj);
 
             if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
