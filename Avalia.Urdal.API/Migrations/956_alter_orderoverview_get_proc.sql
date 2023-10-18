@@ -1,7 +1,7 @@
 ALTER PROCEDURE [dbo].[P_GetOrderOverview]
-    -- Add the parameters for the stored procedure here
-    @order_id int,
-    @enabledColumns varchar(max),
+Â Â Â  -- Add the parameters for the stored procedure here
+Â Â Â  @order_id int,
+Â Â Â  @enabledColumns varchar(max),
 	@exceludedfrominvoice int,
 	@invoicedate_from varchar(50),
 	@invoicedate_till varchar(50),
@@ -13,149 +13,149 @@ ALTER PROCEDURE [dbo].[P_GetOrderOverview]
 	@hourfilleddate_till varchar(50)
 AS
 BEGIN
-    -- SET NOCOUNT ON added to prevent extra result sets from
-    -- interfering with SELECT statements.
-    SET NOCOUNT ON;
+Â Â Â  -- SET NOCOUNT ON added to prevent extra result sets from
+Â Â Â  -- interfering with SELECT statements.
+Â Â Â  SET NOCOUNT ON;
 
- 
+Â 
 
-    -- Insert statements for procedure here
-    SELECT 
-    OrderOverview.Id,
-    OrderOverview.Order_Id,
-    OrderOverview.Entry_Type,
-    OrderOverview.Entry_Id,
-    OrderOverview.Number,
-    OrderOverview.Description,
-    OrderOverview.Qty,
-    OrderOverview.To_Invoice,
-    OrderOverview.Net_Price,
-    OrderOverview.Base_Price,
-    OrderOverview.Unit_Id,
-    OrderOverview.Discount,
-    OrderOverview.Vat,
-    OrderOverview.Sum_Ex_Vat,
-    OrderOverview.Price,
-    OrderOverview.Cost,
-    OrderOverview.DB,
-    OrderOverview.DG,
-    OrderOverview.Invoice_Id,
-    OrderOverview.Is_Excluded,
-    OrderOverview.Order_Index,
-    OrderOverview.Comments,
-    OrderOverview.Is_Parent_Row,
-    OrderOverview.Parent_Row,
-    OrderOverview.Is_Akonto,
-    OrderOverview.Entered_Qty,
-    OrderOverview.Is_Hour_Or_UsedProduct,
-    OrderOverview.Color,
-    OrderOverview.Created_On,
-    OrderOverview.Created_By,
-    OrderOverview.Modified_On,
-    OrderOverview.Modified_By,
-    OrderOverview.Invoice_Item_Id,
-    OrderOverview.Product_Id,
-    OrderOverview.Is_Rate,
-    OrderOverview.IsTaxRow,
-    OrderOverview.RelatedTaxProductRowId,
-    OrderOverview.Tripletex_Id,
-    OrderOverview.Tripletex_Url,
-    OrderOverview.Supplier_InvoiceId,
-    OrderOverview.Supplier_InvoiceNumber,
-    OrderOverview.Earning_Percentage,
-    OrderOverview.Is_Excluded_From_Invoice,
-    OrderOverview.StockAdjusted,
-    OrderOverview.IsFreight,
-    OrderOverview.WarehouseId,
-    OrderOverview.LocationId,
-    OrderOverview.BatchNumber,
-    OrderOverview.SupplierId,
-    OrderOverview.IsPackage,
-    OrderOverview.QtyAdjusted,
-    OrderOverview.OriginalQty,
-    OrderOverview.SupplierOrderId,
-    OrderOverview.SupplierOrderItemId,
-    OrderOverview.IsPacked,
-    OrderOverview.SupplierOrderItemIdRef,
-    OrderOverview.CopiedToOrderId,
-    OrderOverview.CopiedFromOrderOverviewId,
-    OrderOverview.ProductGroupId,
-    OrderOverview.InternalComments,
-    OrderOverview.IsSentForPriceRequest,
-    OrderOverview.ExpenseId as ExpenseId,
-    OrderOverview.PcKasse_Id,
-    OrderOverview.CheckListRowId,
-    OrderOverview.CheckListFormId,
-    OrderOverview.Cordel_Id,
-    OrderOverview.EquipmentRentalId,
-    OrderOverview.EquipmentRentalProductId,
-    OrderOverview.ExpenseItemId,
-    OrderOverview.SaleAccountId,
-    OrderOverview.VatCode,
-    OrderOverview.WIN_Number,--last field in orderoverview,
+Â Â Â  -- Insert statements for procedure here
+Â Â Â  SELECTÂ 
+Â Â Â  OrderOverview.Id,
+Â Â Â  OrderOverview.Order_Id,
+Â Â Â  OrderOverview.Entry_Type,
+Â Â Â  OrderOverview.Entry_Id,
+Â Â Â  OrderOverview.Number,
+Â Â Â  OrderOverview.Description,
+Â Â Â  OrderOverview.Qty,
+Â Â Â  OrderOverview.To_Invoice,
+Â Â Â  OrderOverview.Net_Price,
+Â Â Â  OrderOverview.Base_Price,
+Â Â Â  OrderOverview.Unit_Id,
+Â Â Â  OrderOverview.Discount,
+Â Â Â  OrderOverview.Vat,
+Â Â Â  OrderOverview.Sum_Ex_Vat,
+Â Â Â  OrderOverview.Price,
+Â Â Â  OrderOverview.Cost,
+Â Â Â  OrderOverview.DB,
+Â Â Â  OrderOverview.DG,
+Â Â Â  OrderOverview.Invoice_Id,
+Â Â Â  OrderOverview.Is_Excluded,
+Â Â Â  OrderOverview.Order_Index,
+Â Â Â  OrderOverview.Comments,
+Â Â Â  OrderOverview.Is_Parent_Row,
+Â Â Â  OrderOverview.Parent_Row,
+Â Â Â  OrderOverview.Is_Akonto,
+Â Â Â  OrderOverview.Entered_Qty,
+Â Â Â  OrderOverview.Is_Hour_Or_UsedProduct,
+Â Â Â  OrderOverview.Color,
+Â Â Â  OrderOverview.Created_On,
+Â Â Â  OrderOverview.Created_By,
+Â Â Â  OrderOverview.Modified_On,
+Â Â Â  OrderOverview.Modified_By,
+Â Â Â  OrderOverview.Invoice_Item_Id,
+Â Â Â  OrderOverview.Product_Id,
+Â Â Â  OrderOverview.Is_Rate,
+Â Â Â  OrderOverview.IsTaxRow,
+Â Â Â  OrderOverview.RelatedTaxProductRowId,
+Â Â Â  OrderOverview.Tripletex_Id,
+Â Â Â  OrderOverview.Tripletex_Url,
+Â Â Â  OrderOverview.Supplier_InvoiceId,
+Â Â Â  OrderOverview.Supplier_InvoiceNumber,
+Â Â Â  OrderOverview.Earning_Percentage,
+Â Â Â  OrderOverview.Is_Excluded_From_Invoice,
+Â Â Â  OrderOverview.StockAdjusted,
+Â Â Â  OrderOverview.IsFreight,
+Â Â Â  OrderOverview.WarehouseId,
+Â Â Â  OrderOverview.LocationId,
+Â Â Â  OrderOverview.BatchNumber,
+Â Â Â  OrderOverview.SupplierId,
+Â Â Â  OrderOverview.IsPackage,
+Â Â Â  OrderOverview.QtyAdjusted,
+Â Â Â  OrderOverview.OriginalQty,
+Â Â Â  OrderOverview.SupplierOrderId,
+Â Â Â  OrderOverview.SupplierOrderItemId,
+Â Â Â  OrderOverview.IsPacked,
+Â Â Â  OrderOverview.SupplierOrderItemIdRef,
+Â Â Â  OrderOverview.CopiedToOrderId,
+Â Â Â  OrderOverview.CopiedFromOrderOverviewId,
+Â Â Â  OrderOverview.ProductGroupId,
+Â Â Â  OrderOverview.InternalComments,
+Â Â Â  OrderOverview.IsSentForPriceRequest,
+Â Â Â  OrderOverview.ExpenseId as ExpenseId,
+Â Â Â  OrderOverview.PcKasse_Id,
+Â Â Â  OrderOverview.CheckListRowId,
+Â Â Â  OrderOverview.CheckListFormId,
+Â Â Â  OrderOverview.Cordel_Id,
+Â Â Â  OrderOverview.EquipmentRentalId,
+Â Â Â  OrderOverview.EquipmentRentalProductId,
+Â Â Â  OrderOverview.ExpenseItemId,
+Â Â Â  OrderOverview.SaleAccountId,
+Â Â Â  OrderOverview.VatCode,
+Â Â Â  OrderOverview.WIN_Number,--last field in orderoverview,
 	OrderOverview.ProductionProductId,
 	OrderOverview.ProductionOrderId,
 	OrderOverview.RelatedInvoice_OrderOverviewId,
 	OrderOverview.Is_Locked,
-    Invoice.Number AS Invoiced,
-    Invoice.Invoice_Date AS InvoiceDate,
-    CreatedUser.Initial AS CreatedByInitial,
-    CreatedUser.Name AS CreatedByName,
-    ModifiedUser.Initial AS ModifiedByInitial,
-    ModifiedUser.Name AS ModifiedByName,
-    ProductUnit.Name UnitName,
-    IIF(TripletexSupplierInvoice.InvoiceDate is null, null, CAST(TripletexSupplierInvoice.InvoiceDate as Date)) as SupplierInvoiceDate,
-    ProductGroup.Name as ProductGroupName,
-    Customer.Name AS SupplierName,
-    Warehouse.Name AS WarehouseName,
-    WarehouseLocation.Name AS WarehouseLocationName,
-    Product.BatchRequired,
+Â Â Â  Invoice.Number AS Invoiced,
+Â Â Â  Invoice.Invoice_Date AS InvoiceDate,
+Â Â Â  CreatedUser.Initial AS CreatedByInitial,
+Â Â Â  CreatedUser.Name AS CreatedByName,
+Â Â Â  ModifiedUser.Initial AS ModifiedByInitial,
+Â Â Â  ModifiedUser.Name AS ModifiedByName,
+Â Â Â  ProductUnit.Name UnitName,
+Â Â Â  IIF(TripletexSupplierInvoice.InvoiceDate is null, null, CAST(TripletexSupplierInvoice.InvoiceDate as Date)) as SupplierInvoiceDate,
+Â Â Â  ProductGroup.Name as ProductGroupName,
+Â Â Â  Customer.Name AS SupplierName,
+Â Â Â  Warehouse.Name AS WarehouseName,
+Â Â Â  WarehouseLocation.Name AS WarehouseLocationName,
+Â Â Â  Product.BatchRequired,
 	CASE
         WHEN sc.HasProductionModule = 1 THEN ProductWorkFlow.Is_Generate_WIN
         ELSE 0
     END AS IsGenerateWIN,
-    PackingListItem.PackingListId,
-    PackingList.DateOn as PackedOn,
-    CopiedOrder.Number as CopiedToOrderNumber,
-    Expense.Title as ExpenseTitle,
-    Expense.Sharepoint_Id as ExpenseSharePointId,
-    ProductSupplier.ArticleNumber as SupplierArticleNumber,
-    Product.Available as Product_OnStock,
+Â Â Â  PackingListItem.PackingListId,
+Â Â Â  PackingList.DateOn as PackedOn,
+Â Â Â  CopiedOrder.Number as CopiedToOrderNumber,
+Â Â Â  Expense.Title as ExpenseTitle,
+Â Â Â  Expense.Sharepoint_Id as ExpenseSharePointId,
+Â Â Â  ProductSupplier.ArticleNumber as SupplierArticleNumber,
+Â Â Â  Product.Available as Product_OnStock,
 	Product.AkontoValue as Product_Akonto,
-    SalesAccount.AccountNumber as SaleAccountNumber,
-    Product.StockItem as StockItem,
-    IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)), 
-                    (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview Where 
-                                ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0) 
-                                    OR (SubQueryOrderOverview.Invoice_Id is not null AND SubQueryOrderOverview.Invoice_Id IN (SELECT [Id] FROM Invoice where Invoice.Type = 1 and Invoice.Status = 'draft')))
-                                AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0) AS Product_Reserved
+Â Â Â  SalesAccount.AccountNumber as SaleAccountNumber,
+Â Â Â  Product.StockItem as StockItem,
+Â Â Â  IIF('product_available' IN (SELECT value FROM OPENJSON(@enabledColumns)),Â 
+Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â  (SELECT SUM(Qty) FROM OrderOverview AS SubQueryOrderOverview WhereÂ 
+Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â  ((SubQueryOrderOverview.Invoice_Id is null OR SubQueryOrderOverview.Invoice_Id = 0)Â 
+Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â  OR (SubQueryOrderOverview.Invoice_Id is not null AND SubQueryOrderOverview.Invoice_Id IN (SELECT [Id] FROM Invoice where Invoice.Type = 1 and Invoice.Status = 'draft')))
+Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â  AND SubQueryOrderOverview.Product_Id = OrderOverview.Product_Id), 0) AS Product_Reserved
 
- 
+Â 
 
-    --IIF((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON('["product_onstock", "product_available"]') 
-    --                            INTERSECT 
-    --                            SELECT value FROM OPENJSON(@enabledColumns)) AS common_values) > 0, 
-    --            (Select SUM(Stock.OnStock) From Stock where Stock.ProductId = Product.Id), 0) as Product_OnStock
-    FROM OrderOverview 
-    LEFT JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id
-    LEFT JOIN [User] CreatedUser ON CreatedUser.Id = OrderOverview.Created_By
-    LEFT JOIN [User] ModifiedUser ON ModifiedUser.Id = OrderOverview.Modified_By
-    LEFT JOIN ProductUnit ON OrderOverview.Unit_Id = ProductUnit.Id
-    LEFT JOIN Customer ON Customer.Id = OrderOverview.SupplierId
-    LEFT JOIN Product ON Product.Id = OrderOverview.Product_Id
-    LEFT JOIN Warehouse ON Warehouse.Id = OrderOverview.WarehouseId
-    LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = OrderOverview.LocationId
-    LEFT JOIN PackingListItem ON PackingListItem.OrderOverviewId = OrderOverview.Id
-    LEFT JOIN PackingList ON PackingList.Id = PackingListItem.PackingListId
-    LEFT JOIN [Order] CopiedOrder ON CopiedOrder.Id = OrderOverview.CopiedToOrderId
-    LEFT JOIN ProductGroup ON ProductGroup.Id  = OrderOverview.ProductGroupId AND ProductGroup.IsActive = 1
-    LEFT JOIN TripletexSupplierInvoice ON TripletexSupplierInvoice.SupplierInvoiceId = OrderOverview.Supplier_InvoiceId
-    LEFT JOIN Expense ON Expense.Id  = OrderOverview.ExpenseId
-    LEFT JOIN ProductSupplier ON ProductSupplier.ProductId  = OrderOverview.Product_Id AND ProductSupplier.SupplierId  = OrderOverview.SupplierId
-    LEFT JOIN SalesAccount ON SalesAccount.Id = OrderOverview.SaleAccountId
+Â Â Â  --IIF((SELECT COUNT(*) FROM (SELECT value FROM OPENJSON('["product_onstock", "product_available"]')Â 
+Â Â Â  --Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â  INTERSECTÂ 
+Â Â Â  --Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â Â  SELECT value FROM OPENJSON(@enabledColumns)) AS common_values) > 0,Â 
+Â Â Â  --Â Â Â Â Â Â Â Â Â Â Â  (Select SUM(Stock.OnStock) From Stock where Stock.ProductId = Product.Id), 0) as Product_OnStock
+Â Â Â  FROM OrderOverviewÂ 
+Â Â Â  LEFT JOIN Invoice ON OrderOverview.Invoice_Id = Invoice.Id
+Â Â Â  LEFT JOIN [User] CreatedUser ON CreatedUser.Id = OrderOverview.Created_By
+Â Â Â  LEFT JOIN [User] ModifiedUser ON ModifiedUser.Id = OrderOverview.Modified_By
+Â Â Â  LEFT JOIN ProductUnit ON OrderOverview.Unit_Id = ProductUnit.Id
+Â Â Â  LEFT JOIN Customer ON Customer.Id = OrderOverview.SupplierId
+Â Â Â  LEFT JOIN Product ON Product.Id = OrderOverview.Product_Id
+Â Â Â  LEFT JOIN Warehouse ON Warehouse.Id = OrderOverview.WarehouseId
+Â Â Â  LEFT JOIN WarehouseLocation ON WarehouseLocation.Id = OrderOverview.LocationId
+Â Â Â  LEFT JOIN PackingListItem ON PackingListItem.OrderOverviewId = OrderOverview.Id
+Â Â Â  LEFT JOIN PackingList ON PackingList.Id = PackingListItem.PackingListId
+Â Â Â  LEFT JOIN [Order] CopiedOrder ON CopiedOrder.Id = OrderOverview.CopiedToOrderId
+Â Â Â  LEFT JOIN ProductGroup ON ProductGroup.IdÂ  = OrderOverview.ProductGroupId AND ProductGroup.IsActive = 1
+Â Â Â  LEFT JOIN TripletexSupplierInvoice ON TripletexSupplierInvoice.SupplierInvoiceId = OrderOverview.Supplier_InvoiceId
+Â Â Â  LEFT JOIN Expense ON Expense.IdÂ  = OrderOverview.ExpenseId
+Â Â Â  LEFT JOIN ProductSupplier ON ProductSupplier.ProductIdÂ  = OrderOverview.Product_Id AND ProductSupplier.SupplierIdÂ  = OrderOverview.SupplierId
+Â Â Â  LEFT JOIN SalesAccount ON SalesAccount.Id = OrderOverview.SaleAccountId
     LEFT JOIN ProductWorkFlow ON ProductWorkFlow.Id = Product.Workflow_Id
     LEFT JOIN SystemConfiguration AS sc ON 1 = 1
-    WHERE 
+Â Â Â  WHERE 
 	OrderOverview.Order_Id = @order_id
 	AND (@invoicedstatus = 0 OR (@invoicedstatus = 1 AND Invoice.Number is not null) or ((@invoicedstatus = 2 AND Invoice.Number is null))) -- invoiced only, not inoviced only
 	AND (@exceludedfrominvoice = 0 OR (@exceludedfrominvoice = 1 AND OrderOverview.Is_Excluded_From_Invoice = 1) or (@exceludedfrominvoice = 2 AND (OrderOverview.Is_Excluded_From_Invoice is null OR OrderOverview.Is_Excluded_From_Invoice = 0))) -- invoiced only, not inoviced only
