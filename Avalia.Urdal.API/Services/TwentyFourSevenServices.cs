@@ -973,6 +973,7 @@ namespace Avalia.Urdal.API.Services
 
                 InvoiceOrder[] invoiceOrders = new InvoiceOrder[1];
                 invoiceOrders[0] = invoiceOrder;
+                _loggerManager.LogInfo("24_7 model:" + JsonConvert.SerializeObject(invoiceOrders));
                 var invoices = await invoiceClient.SaveInvoicesAsync(invoiceOrders);
 
                 //invoiceClient.GetInvoicesAsync(new InvoiceSearchParameters().ChangedAfter, )
