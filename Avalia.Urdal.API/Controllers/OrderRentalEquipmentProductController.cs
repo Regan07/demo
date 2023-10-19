@@ -300,7 +300,12 @@ namespace Avalia.Urdal.API.Controllers
                             price = newObj.Qty * newObj.PriceExVat;
 
                             string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
-                            comments = $"{equipmentInfo} \n Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {DateTime.Now.Date.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
+                            DateTime endDate = DateTime.Now;
+                            if(rentalApproval.EndDate != null)
+                            {
+                                endDate = rentalApproval.EndDate.Value;
+                            }
+                            comments = $"{equipmentInfo} \n Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {endDate.Date.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
                         }
                         else
                         {

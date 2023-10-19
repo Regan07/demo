@@ -271,6 +271,11 @@ namespace Avalia.Urdal.API.Services
                                 hourObj.Invoice_Id = invoice.Id;
                                 await _hoursRepository.Update(hourObj);
                             }
+                            else
+                            {
+                                //this is needed for partial credit
+                                invoiceItem.Hour_Ref_Id = item.Entry_Id;
+                            }
                         }
 
                         if (item.Parent_Row != null && item.Parent_Row != 0)

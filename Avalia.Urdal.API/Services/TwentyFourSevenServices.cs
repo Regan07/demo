@@ -584,7 +584,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in addresses)
                 {
                     _24SevenIntegration.CompanyReference.Address address = new _24SevenIntegration.CompanyReference.Address();
-                    if (!string.IsNullOrEmpty(item.Country))
+                    if (!string.IsNullOrEmpty(item.Country) && item.Country.Length >= 2)
                     {
                         address.Country = item.Country.Substring(0, 2);
                     }
