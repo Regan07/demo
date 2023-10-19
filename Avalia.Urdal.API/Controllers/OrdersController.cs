@@ -276,6 +276,7 @@ namespace Avalia.Urdal.API.Controllers
             if (paginationRequest.Status != null && paginationRequest.Status.Any())
             {
                 status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+                // status = JsonConvert.SerializeObject(paginationRequest.Status);
             }
             parameters.Add("@status", status);
 
