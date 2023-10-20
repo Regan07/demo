@@ -1,10 +1,14 @@
-﻿using System.Collections.Generic;
+﻿using Avalia.Urdal.API.Configurations;
+using Newtonsoft.Json;
+using System.Collections.Generic;
 
 namespace Avalia.Urdal.API.Models
 {
     public class OrderStateModel
     {
+        [JsonConverter(typeof(NonNullableIntConverter))]
         public int userid { get; set; }
+        [JsonConverter(typeof(NonNullableIntConverter))]
         public int state { get; set; }
     }
     public class CopyOrderModel : CopySubModuleRecordsSelect

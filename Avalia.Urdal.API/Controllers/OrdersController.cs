@@ -587,21 +587,57 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private Order validateResponsibleStatus(Order obj)
+        private Order validateOrderParticipantAndResponsible(Order order)
         {
-            if (!string.IsNullOrEmpty(obj.Responsible_Status))
+            if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
             {
-                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.Responsible_Status);
+                order.Participant = null;
+            }
+
+            List<OrderStateModel> participants_status = new List<OrderStateModel>();
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                if (orderStates != null && orderStates.Any())
+                {
+                    orderStates = orderStates.Where(x => x.userid != 0).ToList();
+                    foreach (var orderState in orderStates)
+                    {
+                        participants_status.Add(new OrderStateModel()
+                        {
+                            userid = orderState.userid,
+                            state = (orderState.state == 0 ? 2 : orderState.state)
+                        });
+                    }
+                }
+            }
+
+            if (participants_status.Any())
+            {
+                order.Participant_Status = JsonConvert.SerializeObject(participants_status);
+                order.Participant = JsonConvert.SerializeObject(participants_status.Select(x => x.userid));
+            }
+            else
+            {
+                order.Participant_Status = null;
+                order.Participant = null;
+            }
+
+            if (!string.IsNullOrEmpty(order.Responsible_Status))
+            {
+                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
                 if (orderState.userid != 0)
                 {
-                    obj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                    if (orderState.state == 0) orderState.state = 2;
+                    order.Responsible_Status = JsonConvert.SerializeObject(orderState);
                 }
                 else
                 {
-                    obj.Responsible_Status = null;
+                    order.Responsible_Status = null;
                 }
             }
-            return obj;
+
+            return order;
         }
 
         [HttpPost]
@@ -778,36 +814,7 @@ namespace Avalia.Urdal.API.Controllers
                         obj.Standard_Id = defaultOrderStandard.Id;
                     }
 
-                    obj = validateResponsibleStatus(obj);
-
-                    if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
-                    {
-                        obj.Participant = null;
-                    }
-                    List<int> participants = new List<int>();
-                    if (!string.IsNullOrEmpty(obj.Participant_Status))
-                    {
-                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
-                        if (orderStates != null)
-                        {
-                            foreach (var orderState in orderStates)
-                            {
-                                if (orderState.userid != 0)
-                                {
-                                    participants.Add(orderState.userid);
-                                }
-                            }
-                        }
-                    }
-
-                    if (participants.Count > 0)
-                    {
-                        obj.Participant = JsonConvert.SerializeObject(participants);
-                    }
-                    else
-                    {
-                        obj.Participant = null;
-                    }
+                    obj = validateOrderParticipantAndResponsible(obj);
 
                     obj.Updated_By = userId;
                     obj.Updated_On = DateTime.Now;
@@ -1150,36 +1157,7 @@ namespace Avalia.Urdal.API.Controllers
                         obj.Category_Id = defaultCategory.Id;
                     }
 
-                    obj = validateResponsibleStatus(obj);
-
-                    if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
-                    {
-                        obj.Participant = null;
-                    }
-                    List<int> participants = new List<int>();
-                    if (!string.IsNullOrEmpty(obj.Participant_Status))
-                    {
-                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
-                        if (orderStates != null)
-                        {
-                            foreach (var orderState in orderStates)
-                            {
-                                if (orderState.userid != 0)
-                                {
-                                    participants.Add(orderState.userid);
-                                }
-                            }
-                        }
-                    }
-
-                    if (participants.Count > 0)
-                    {
-                        obj.Participant = JsonConvert.SerializeObject(participants);
-                    }
-                    else
-                    {
-                        obj.Participant = null;
-                    }
+                    obj = validateOrderParticipantAndResponsible(obj);
 
                     obj.Updated_By = userId;
                     obj.Updated_On = DateTime.Now;
@@ -1395,43 +1373,8 @@ namespace Avalia.Urdal.API.Controllers
                 bool eventOccuresOnSpecificDay = obj.OccurOnSpecificDays ?? false;
 
                 order.Number = obj.Number;
-                order = validateResponsibleStatus(order);
+                order = validateOrderParticipantAndResponsible(order);
 
-                if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
-                {
-                    order.Participant = null;
-                }
-                List<int> participants = new List<int>();
-                if (!string.IsNullOrEmpty(order.Participant_Status))
-                {
-                    try
-                    {
-                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                        if (orderStates != null)
-                        {
-                            foreach (var orderState in orderStates)
-                            {
-                                if (orderState.userid != 0)
-                                {
-                                    participants.Add(orderState.userid);
-                                }
-                            }
-                        }
-                    }
-                    catch(Exception ex)
-                    {
-
-                    }
-                }
-
-                if (participants.Count > 0)
-                {
-                    order.Participant = JsonConvert.SerializeObject(participants);
-                }
-                else
-                {
-                    order.Participant = null;
-                }
                 order.Id = obj.Id;
                 order.Created_On = obj.Created_On;
                 order.Created_By = obj.Created_By;
@@ -1754,34 +1697,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 order.Status = status;
 
-                if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
-                {
-                    order.Participant = null;
-                }
-                List<int> participants = new List<int>();
-                if (!string.IsNullOrEmpty(order.Participant_Status))
-                {
-                    var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                    if (orderStates != null)
-                    {
-                        foreach (var orderState in orderStates)
-                        {
-                            if (orderState.userid != 0)
-                            {
-                                participants.Add(orderState.userid);
-                            }
-                        }
-                    }
-                }
-
-                if (participants.Count > 0)
-                {
-                    order.Participant = JsonConvert.SerializeObject(participants);
-                }
-                else
-                {
-                    order.Participant = null;
-                }
+                order = validateOrderParticipantAndResponsible(order);
 
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
