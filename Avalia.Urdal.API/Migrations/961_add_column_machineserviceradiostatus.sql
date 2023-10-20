@@ -1,19 +1,19 @@
 Alter table [OrderChecklist]
 Add
-	MachineServiceRadioStatus int
+	MachineServiceRadioStatus VARCHAR(25)
 Go
 
 Alter table [OfferChecklist]
 Add
-	MachineServiceRadioStatus int
+	MachineServiceRadioStatus VARCHAR(25)
 Go
 
 Alter table [EquipmentChecklist]
 Add
-	MachineServiceRadioStatus int
+	MachineServiceRadioStatus VARCHAR(25)
 Go
 
 Alter table [HseChecklist]
 Add
-	MachineServiceRadioStatus int
+	MachineServiceRadioStatus VARCHAR(25)
 Go
