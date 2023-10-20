@@ -398,8 +398,8 @@ namespace Avalia.Urdal.API.Controllers
                     Appointment savedModel = (Appointment)(object)model1;
 
                     // check if the startdate/startat changed, if yes set IsReminderSent to false!
-                    string savedDate = savedModel.StartDate.Value.Date.ToString("dd-MM-yyyy");
-                    string toBeSavedDate = savedModel.StartDate.Value.Date.ToString("dd-MM-yyyy");
+                    string savedDate = savedModel.StartDate != null ? savedModel.StartDate.Value.Date.ToString("dd-MM-yyyy") : string.Empty;
+                    string toBeSavedDate = toBeUpdated.StartDate != null ? toBeUpdated.StartDate.Value.Date.ToString("dd-MM-yyyy") : string.Empty;
 
                     string savedTime = savedModel.StartAt;
                     string toBeSavedTime = toBeUpdated.StartAt;
