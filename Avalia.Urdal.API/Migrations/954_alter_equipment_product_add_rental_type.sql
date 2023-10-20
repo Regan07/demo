@@ -6,3 +6,8 @@ GO
 UPDATE EquipmentProduct set IsRentalProduct = 1;
 
 GO
+
+ALTER TABLE Customer
+	 Add IntegrationErrorMessage varchar(MAX);
+
+GO
