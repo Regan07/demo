@@ -268,14 +268,15 @@ namespace Avalia.Urdal.API.Services
                     customerObj = await SyncCustomerFolder(customerObj);
                     string name = ModuleFolderNamingHelper.GetOrderFolderName(obj);
 
-                    var orderFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
-                    var moduleFolderId = orderFolder.Id;
-
-                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                    if (sPFolder != null)
+                    var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OrderFolder);//create order folder inside of customer folder and create current order folder
+                    if (orderRootFolder != null)
                     {
-                        obj.SharePoint_Link = sPFolder.WebUrl;
-                        obj.SharePoint_Id = sPFolder.Id;
+                        var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
+                        if (sPFolder != null)
+                        {
+                            obj.SharePoint_Link = sPFolder.WebUrl;
+                            obj.SharePoint_Id = sPFolder.Id;
+                        }
                     }
                 }
 
@@ -311,17 +312,18 @@ namespace Avalia.Urdal.API.Services
                 {
                     customerObj = await SyncCustomerFolder(customerObj);
 
-                    var orderFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
-                    var moduleFolderId = orderFolder.Id;
-                    string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
-                    var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                    if (sPFolder != null)
+                    var orderRootFolder = await _sharePointGraphServices.FindOrCreateFolder(customerObj.SharePoint_Id, _sharePointFolderNames.OfferFolder);//create order folder inside of customer folder and create current order folder
+                    if (orderRootFolder != null)
                     {
-                        obj.SharePoint_Link = sPFolder.WebUrl;
-                        obj.SharePoint_Id = sPFolder.Id;
+                        string name = ModuleFolderNamingHelper.GetOfferFolderName(obj);
+                        var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(orderRootFolder.Id, name);
+                        if (sPFolder != null)
+                        {
+                            obj.SharePoint_Link = sPFolder.WebUrl;
+                            obj.SharePoint_Id = sPFolder.Id;
+                        }
                     }
                 }
-
             }
 
             return obj;

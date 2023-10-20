@@ -2198,7 +2198,7 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(parentId))
                     {
                         string invoiceFolderPath = await _documentManagementServices.FindOrCreateFolder(orderObj.SharePoint_Id, orderObj.AzureSharePath, Constants.ORDER_INVOICE_FOLDER);
-                        if (invoiceFolderPath != null)
+                        if (!string.IsNullOrEmpty(invoiceFolderPath))
                         {
                             string respectiveInvoicePath = await _documentManagementServices.FindOrCreateFolder(invoiceFolderPath, invoiceFolderPath, invoice.Number.Value.ToString());
                             if (!string.IsNullOrEmpty(respectiveInvoicePath))
