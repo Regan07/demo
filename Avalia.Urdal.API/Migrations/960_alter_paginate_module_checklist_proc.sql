@@ -218,7 +218,7 @@ BEGIN
 					HseChecklist.Assigned_To,
 					HseChecklist.Deadline_Date
 					FROM HseChecklist
-					where (@module = 0 OR @module = 11)
+					where (@module = 11)
 				)
 
 			As Results
