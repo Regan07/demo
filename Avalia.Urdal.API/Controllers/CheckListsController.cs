@@ -259,6 +259,14 @@ namespace Avalia.Urdal.API.Controllers
             // Module Record Id 
             parameters.Add("@module_record_id", paginationRequest.Module_Record_Id);
 
+            // Checklist template based checklist filter
+            var checklistTemplateIds = string.Empty;
+            if (paginationRequest.ChecklistTemplateIds != null && paginationRequest.ChecklistTemplateIds.Count > 0)
+            {
+                checklistTemplateIds = JsonConvert.SerializeObject(paginationRequest.ChecklistTemplateIds);
+            }
+            parameters.Add("@checklistTemplateIds", checklistTemplateIds);
+
             PaginationResponse<AllModuleChecklistPagiantionModel> paginationResult = new PaginationResponse<AllModuleChecklistPagiantionModel>();
             paginationResult.items = await dBProcedureRepository.PaginateModuleChecklists(parameters);
             paginationResult.total = paginationResult.items == null || paginationResult.items.Count() == 0 ? 0 : paginationResult.items.FirstOrDefault().Total;

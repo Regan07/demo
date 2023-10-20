@@ -2419,6 +2419,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual bool? ParentOrderChecklistDocumentsCopied { get; set; }
+        public virtual int? MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -3723,6 +3724,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual int? Offer_Id { get; set; }
+        public virtual int? MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -4115,6 +4117,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Period_Id { get; set; }
         public virtual int? Assigned_To { get; set; }
         public virtual DateTime? Deadline_Date { get; set; }
+        public virtual int? MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -4843,6 +4846,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowWarningForOverview { get; set; }
         public virtual string OrderOverviewProducts { get; set; }
         public virtual bool? ParentOfferChecklistDocumentsCopied { get; set; }
+        public virtual int? MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>

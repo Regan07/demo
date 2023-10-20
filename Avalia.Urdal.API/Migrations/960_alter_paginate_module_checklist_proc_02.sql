@@ -23,7 +23,8 @@
 	@deadline_from datetime,
 	@deadline_till datetime,
 	-- checklist by module
-	@module_record_id int -- order_id, inspection_id, equipment_id
+	@module_record_id int,
+	@checklistTemplateIds NVARCHAR(max)
 AS
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from
@@ -59,6 +60,7 @@ BEGIN
 		Results.Period_Id,
 		Results.Assigned_To,
 		Results.Deadline_Date,
+		Results.MachineServiceRadioStatus,
 		Deviation.AutoNumber as DeviationNumber,
 		Deviation.Title as DeviationTitle,
 		CreatedByUser.Name as Created_By_Name,
@@ -125,7 +127,8 @@ BEGIN
 					0 as Category_Id,
 					0 as Period_Id,
 					0 as Assigned_To,
-					NULL as Deadline_Date
+					NULL as Deadline_Date,
+					OrderChecklist.MachineServiceRadioStatus
 					FROM OrderChecklist
 					where (@module = 0 OR @module = 1 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = OrderChecklist.Order_Id))
 
@@ -155,7 +158,8 @@ BEGIN
 					0 as Category_Id,
 					0 as Period_Id,
 					0 as Assigned_To,
-					NULL as Deadline_Date
+					NULL as Deadline_Date,
+					OfferChecklist.MachineServiceRadioStatus
 					FROM OfferChecklist
 					where (@module = 0 OR @module = 4 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = OfferChecklist.Offer_Id))
 
@@ -186,7 +190,8 @@ BEGIN
 					0 as Category_Id,
 					0 as Period_Id,
 					0 as Assigned_To,
-					NULL as Deadline_Date
+					NULL as Deadline_Date,
+					EquipmentChecklist.MachineServiceRadioStatus
 					FROM EquipmentChecklist
 					where (@module = 0 OR @module = 3 AND ((@module_record_id is null OR @module_record_id = 0) OR @module_record_id = EquipmentChecklist.Equipment_Id))
 
@@ -216,7 +221,8 @@ BEGIN
 					HseChecklist.Category_Id,
 					HseChecklist.Period_Id,
 					HseChecklist.Assigned_To,
-					HseChecklist.Deadline_Date
+					HseChecklist.Deadline_Date,
+					HseChecklist.MachineServiceRadioStatus
 					FROM HseChecklist
 					where (@module = 11)
 				)
@@ -249,14 +255,15 @@ BEGIN
 				AND ((@created_from = CAST(''1753-01-01 00:00:00.000'' AS DATETIME) AND @created_till = CAST(''9999-12-31 23:59:59'' AS DATETIME)) OR (Results.Created_On >= @created_from AND Results.Created_On <= @created_till))
 				AND ((@updated_from = CAST(''1753-01-01 00:00:00.000'' AS DATETIME) AND @updated_till = CAST(''9999-12-31 23:59:59'' AS DATETIME)) OR (Results.Updated_On >= @updated_from AND Results.Updated_On <= @updated_till))
 				AND (((@deadline_from = CAST(''1753-01-01 00:00:00.000'' AS DATETIME) AND @deadline_till = CAST(''9999-12-31 23:59:59'' AS DATETIME)) OR (Results.Deadline_Date >= @deadline_from AND Results.Deadline_Date <= @deadline_till)) OR @module != 11)
+				AND (@checklistTemplateIds = '''' OR (Results.Checklist_Template_Id IN (SELECT value FROM OPENJSON(@checklistTemplateIds)))) -- checklist_template_id filter
 			)
 			ORDER BY ' + QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N'
 			OFFSET @offset ROWS  
 			FETCH NEXT @limit ROWS ONLY'
 
 	EXEC sp_executesql @SqlQuery, 
-    N'@offset int, @limit int, @search NVARCHAR(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @module int, @categoryIds NVARCHAR(max), @periodIds NVARCHAR(max), @status	int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), @created_from datetime, @created_till datetime, @updated_from datetime, @updated_till datetime, @deadline_from datetime, @deadline_till datetime, @module_record_id int',
-    @offset, @limit, @search, @sortcolumn, @sortOrder, @user_id, @module, @categoryIds, @periodIds, @status, @createdByIds, @updatedByIds, @assignedToIds, @created_from, @created_till, @updated_from, @updated_till, @deadline_from, @deadline_till, @module_record_id;
+    N'@offset int, @limit int, @search NVARCHAR(255), @sortcolumn NVARCHAR(MAX), @sortOrder NVARCHAR(MAX), @user_id int, @module int, @categoryIds NVARCHAR(max), @periodIds NVARCHAR(max), @status	int, @createdByIds NVARCHAR(max), @updatedByIds NVARCHAR(max), @assignedToIds NVARCHAR(max), @created_from datetime, @created_till datetime, @updated_from datetime, @updated_till datetime, @deadline_from datetime, @deadline_till datetime, @module_record_id int, @checklistTemplateIds NVARCHAR(max)',
+    @offset, @limit, @search, @sortcolumn, @sortOrder, @user_id, @module, @categoryIds, @periodIds, @status, @createdByIds, @updatedByIds, @assignedToIds, @created_from, @created_till, @updated_from, @updated_till, @deadline_from, @deadline_till, @module_record_id, @checklistTemplateIds;
 
 	EXEC sp_recompile P_PaginateModuleChecklists
 
