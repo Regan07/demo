@@ -941,19 +941,13 @@ namespace Avalia.Urdal.API.Services
                 parent_id = init._baseFolderId;
             }
 
-            //this part is not needed
+            if (!string.IsNullOrEmpty(name))
+            {
+                var response = await CreateFolder(parent_id, name);
+                return response;
+            }
 
-            //var items = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[parent_id].Children.Request().GetAsync().Result;
-            //if (items != null)
-            //{
-            //    var foundFolder = items.FirstOrDefault(x => x.Name == name);
-            //    if (foundFolder != null)
-            //    {
-            //        return mapFolderToModel(foundFolder);
-            //    }
-            //}
-
-            return await CreateFolder(parent_id, name);
+            return null;
         }
 
         public async Task FindOrCreateFolders(string parent_id, List<string> names)

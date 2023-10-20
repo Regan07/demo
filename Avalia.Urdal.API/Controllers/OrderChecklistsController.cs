@@ -637,12 +637,15 @@ namespace Avalia.Urdal.API.Controllers
 
                             string subFolderName = "Checklists";
                             var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(orderObj.SharePoint_Id, orderObj.AzureSharePath, subFolderName);
-                            var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                            if (uploadedFile != null)
+                            if (!string.IsNullOrEmpty(checklistFolderPath))
                             {
-                                newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                newObj.AzureSharePath = uploadedFile.AzurePath;
-                                await _dBRepository.Update(newObj);
+                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                if (uploadedFile != null)
+                                {
+                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                    newObj.AzureSharePath = uploadedFile.AzurePath;
+                                    await _dBRepository.Update(newObj);
+                                }
                             }
                         }
                         else
