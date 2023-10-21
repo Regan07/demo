@@ -1929,3 +1929,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'task'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'task', N'forInternalEquipment', N'Task for internal equipment', N'Task for internal equipment', N'Task for internal equipment', N'Task for internal equipment')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'selectN_NoOfProducts')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'checklist', N'selectN_NoOfProducts', N'You can select upto {number} products!', N'You can select upto {number} products!', N'You can select upto {number} products!', N'You can select upto {number} products!')
+END;
