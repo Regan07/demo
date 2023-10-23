@@ -1277,4 +1277,9 @@ END;
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'completeOrderStatus')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'completeOrderStatus', N'Complete order when responsible completes', N'Complete order when responsible completes', N'Complete order when responsible completes', N'Complete order when responsible completes')
-END;s
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'myCustomers')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'myCustomers', N'My customers', N'My customers', N'My customers', N'My customers')
+END;
