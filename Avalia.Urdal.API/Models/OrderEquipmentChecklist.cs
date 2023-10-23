@@ -56,6 +56,7 @@ namespace Avalia.Urdal.API.Models
         public bool IsBlikraComponent { get; set; }
         public bool? HasOpenDeviation { get; set; }
         public decimal? ChecklistProgressPercentage { get; set; }
+        public string MachineServiceRadioStatus { get; set; }
 
         public int? DeviationId { get; set; }
         public long? DeviationNumber { get; set; }

@@ -224,6 +224,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Deadline_Date = checklistObj.Deadline_Date;
                     obj.Category_Id = checklistObj.Category_Id;
                     obj.Period_Id = checklistObj.Period_Id;
+                    obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
