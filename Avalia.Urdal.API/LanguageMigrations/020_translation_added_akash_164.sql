@@ -1949,3 +1949,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead'
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'lead', N'havingWithPastIncompleteAppointment', N'Show with only past appointments', N'Vis kun tidligere avtaler', N'Show with only past appointments', N'Show with only past appointments')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'typeSomethingToSearch')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'typeSomethingToSearch', N'Type something to search', N'Skriv noe for å søke', N'Type something to search', N'Type something to search')
+END;
