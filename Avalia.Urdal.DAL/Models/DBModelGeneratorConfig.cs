@@ -5172,6 +5172,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetCurrentUserAsResponsible { get; set; }
         public virtual bool? SyncToOutlookCalendar { get; set; }
         public virtual decimal? DefaultHours { get; set; }
+        public virtual int? ChecklistDefaultId { get; set; }
     }
 
     /// <summary>
