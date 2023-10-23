@@ -356,6 +356,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
 
+            parameters.Add("@meetingstatusid", paginationRequest.MeetingStatusId ?? 0);
+            parameters.Add("@meetingtypeid", paginationRequest.MeetingTypeId ?? 0);
+            parameters.Add("@havingWithPastIncompleteAppointment", paginationRequest.HavingWithPastIncompleteAppointment == true ? 1 : 0);
+
             parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
             parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 

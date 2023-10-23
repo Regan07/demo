@@ -1934,3 +1934,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'check
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'checklist', N'selectN_NoOfProducts', N'You can select upto {number} products!', N'You can select upto {number} products!', N'You can select upto {number} products!', N'You can select upto {number} products!')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'meetingType')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'lead', N'meetingType', N'Meeting type', N'Meeting type', N'Meeting type', N'Meeting type')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'meetingStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'lead', N'meetingStatus', N'Meeting status', N'Meeting status', N'Meeting status', N'Meeting status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'havingWithPastIncompleteAppointment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'lead', N'havingWithPastIncompleteAppointment', N'Having with past incomplete appointments', N'Having with past incomplete appointments', N'Having with past incomplete appointments', N'Having with past incomplete appointments')
+END;
