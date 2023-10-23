@@ -71,6 +71,7 @@ namespace Avalia.Urdal.API.Models
     public class ChecklistPaginationRequest : PaginationRequest
     {
         public int Module { get; set; }
+        public int Module_Record_Id { get; set; }
         public List<int> CategoryIds { get; set; }
         public List<int> PeriodIds { get; set; }
         public List<int> Created_By { get; set; }
@@ -85,6 +86,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Updated_Till { get; set; }
         public DateTime? Deadline_From { get; set; }
         public DateTime? Deadline_Till { get; set; }
+        public List<int> ChecklistTemplateIds { get; set; }
     }
 
     public class InternalEquipmentPaginationRequest : PaginationRequest
