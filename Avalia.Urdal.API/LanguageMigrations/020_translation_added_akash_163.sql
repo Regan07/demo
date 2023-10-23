@@ -1947,5 +1947,5 @@ END;
 
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'havingWithPastIncompleteAppointment')
 BEGIN
-    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'lead', N'havingWithPastIncompleteAppointment', N'Having with past incomplete appointments', N'Having with past incomplete appointments', N'Having with past incomplete appointments', N'Having with past incomplete appointments')
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'lead', N'havingWithPastIncompleteAppointment', N'Show with only past appointments', N'Vis kun tidligere avtaler', N'Show with only past appointments', N'Show with only past appointments')
 END;
