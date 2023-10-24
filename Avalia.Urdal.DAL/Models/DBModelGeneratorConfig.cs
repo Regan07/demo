@@ -631,6 +631,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? IntervalVisit { get; set; }
         public virtual int? VismaBusiness_Associate_Id { get; set; }
         public virtual int? NoOfEmployees { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -831,6 +832,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalType { get; set; }
         public virtual bool? IsRecurring { get; set; }
         public virtual string PricePeriod { get; set; }
+        public virtual bool IsRentalProduct { get; set; }
     }
 
     /// <summary>
