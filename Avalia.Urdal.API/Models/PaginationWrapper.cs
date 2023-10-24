@@ -176,6 +176,9 @@ namespace Avalia.Urdal.API.Models
         public int CustomerPriority { get; set; }
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }
+        public int? MeetingTypeId { get; set; }
+        public int? MeetingStatusId { get; set; }
+        public bool? HavingWithPastIncompleteAppointment { get; set; }
     }
 
     public class EventPaginationRequest : PaginationRequest

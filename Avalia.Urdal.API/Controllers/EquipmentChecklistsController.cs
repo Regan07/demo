@@ -343,6 +343,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                     if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
+                    obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();

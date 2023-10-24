@@ -102,6 +102,7 @@ namespace Avalia.Urdal.API.Controllers
                 checklist.NameEdited = item.NameEdited;
                 checklist.HasOpenDeviation = item.HasOpenDeviation;
                 checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+                checklist.MachineServiceRadioStatus = item.MachineServiceRadioStatus;
                 checklist.Updated_On = item.Updated_On;
                 checklist.Updated_By = item.Updated_By ?? 0;
                 var userobj = users.FirstOrDefault(x => x.Id == item.Updated_By);
@@ -174,6 +175,7 @@ namespace Avalia.Urdal.API.Controllers
                         checklist.IncludeFillAndDrain = item.IncludeFillAndDrain;
                         checklist.HasOpenDeviation = item.HasOpenDeviation;
                         checklist.ChecklistProgressPercentage = item.ChecklistProgressPercentage;
+                        checklist.MachineServiceRadioStatus = item.MachineServiceRadioStatus;
                         var modelObj = models.FirstOrDefault(x => x.Id == equipment.Model_Id);
                         if (modelObj != null)
                         {
@@ -395,6 +397,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.HasOpenDeviation = checklistObj.HasOpenDeviation;
                     if (checklistObj.DeviationId != null) obj.DeviationId = checklistObj.DeviationId;
                     obj.ChecklistProgressPercentage = checklistObj.ChecklistProgressPercentage;
+                    obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
