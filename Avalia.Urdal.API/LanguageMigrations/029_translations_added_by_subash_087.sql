@@ -1278,3 +1278,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'completeOrderStatus', N'Complete order when responsible completes', N'Complete order when responsible completes', N'Complete order when responsible completes', N'Complete order when responsible completes')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'product' AND [Key] = 'initialStock')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'product', N'initialStock', N'Initial stock', N'Initial stock', N'Initial stock', N'Initial stock')
+END;

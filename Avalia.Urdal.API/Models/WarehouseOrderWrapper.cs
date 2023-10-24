@@ -92,6 +92,13 @@ namespace Avalia.Urdal.API.Models
         public decimal? AvailableStockQty { get; set; }
         public decimal StockQtyPerBatchNumber { get; set; }
     }
+    public class InitialStockWrapper
+    {
+        public int ProductId { get; set; }
+        public int WarehouseId { get; set; }
+        public int LocationId { get; set; }
+        public decimal Qty { get; set; }
+    }
 
     public class WarehouseOrderItemSaveModel : WarehouseOrderItem
     {
