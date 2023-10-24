@@ -130,6 +130,8 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                     checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                     // checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false; - confirm this
+                    checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                    checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
                 }
 
                 if (item.DeviationId != null && item.DeviationId != 0)
@@ -243,6 +245,8 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                             checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
                             // checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false; --
+                            checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                            checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
                         }
 
                         checklists.Add(checklist);

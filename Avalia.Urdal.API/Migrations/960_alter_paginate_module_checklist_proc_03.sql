@@ -77,6 +77,8 @@ BEGIN
 		[CheckList].IsBlikraComponent as IsBlikraComponent,
 		[CheckList].UpdateOrderOverview as UpdateOrderOverview,
 		[CheckList].IsManualSave as IsManualSave,
+		[CheckList].AllowCustomizedChecklistDownloadName,
+		[CheckList].CustomizedChecklistDownloadName,
 		[Equipment].Machine as Equipment_Name,
 		[Equipment].Number as Equipment_Number,
 		[Equipment].Serial_Number as Equipment_Serial_Number,
