@@ -813,6 +813,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AppointmentFor { get; set; }
         public virtual bool AddAsAttendee { get; set; }
         public virtual string MeetingLocation { get; set; }
+        public virtual string OutlookEventId { get; set; }
     }
 
     /// <summary>

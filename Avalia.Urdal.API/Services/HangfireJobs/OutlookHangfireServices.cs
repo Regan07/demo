@@ -166,7 +166,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 var sharePointCredential = await _sharePointTokenServices.MakeSureUserTokens(userName);
                 if (sharePointCredential != null)
                 {
-                    var eventObj = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, notification.resourceData.id);
+                    string outlookEventId = notification.resourceData.id;
+                    var eventObj = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, outlookEventId);
                     if (eventObj != null && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address)
                         && eventObj.Organizer.EmailAddress.Address.ToLower() == userName.ToLower())//if only the event's organizer is same as the owner of the webhook the sync it, this is to avoid duplications
                     {
@@ -182,7 +183,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
 
                         IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
-                        var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(notification.resourceData.id, 0, 0);
+                        var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(outlookEventId, 0, 0);
                         var refObj = await outlookObjReferecenRepository.GetById(refObjId);
                         bool isNew = false;
                         if (refObj.ModuleId == 0)
@@ -215,11 +216,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //it is a new appointment created directly on outlook add it as a new appointment
-                            Appointment appointment = new Appointment();
+                            var newAppointmentId = await dBProcedureRepository.UpsertAppointment(outlookEventId, DateTime.Now, 0, DateTime.Now, 0, false, false);
+                            Appointment appointment = await appointmentRepository.GetById(newAppointmentId);
                             appointment.CreatedOn = DateTime.Now;
                             appointment.UpdatedOn = DateTime.Now;
                             appointment = mapEventToAppointment(appointment, eventObj, systemConfig, userName, users);
-                            appointment = await appointmentRepository.Add(appointment);
+                            appointment = await appointmentRepository.Update(appointment);
 
                             //Update outlook references
                             DAL.AdminModels.OutlookEventReference adminOutlookRef = new DAL.AdminModels.OutlookEventReference();
