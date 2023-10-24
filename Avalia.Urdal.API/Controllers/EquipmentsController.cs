@@ -840,7 +840,7 @@ namespace Avalia.Urdal.API.Controllers
             foreach (var equipment in rentalEquipments)
             {
                 var equipmentForRentalObj = JsonConvert.DeserializeObject<EquipmentViewForRental>(JsonConvert.SerializeObject(equipment));
-                var equipmentProductObj = allEquipmentProducts.FirstOrDefault(x => x.Equipment_Id == equipment.Id);
+                var equipmentProductObj = allEquipmentProducts.FirstOrDefault(x => x.Equipment_Id == equipment.Id && x.IsRentalProduct);
                 if (equipmentProductObj != null)
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == equipmentProductObj.ProductId);
