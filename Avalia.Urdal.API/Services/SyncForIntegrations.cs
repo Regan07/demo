@@ -685,45 +685,117 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<CustomerAddress> On_CustomerAddressUpdate(Customer customer, CustomerAddress customerAddress)
         {
+            Dictionary<string, string> integrationErrors = new Dictionary<string, string>();
+            if (!string.IsNullOrEmpty(customer.IntegrationErrorMessage))
+            {
+                integrationErrors = JsonConvert.DeserializeObject<Dictionary<string, string>>(customer.IntegrationErrorMessage);
+            }
+
             var _enabledIntegrations = await GetEnabledIntegrations();
+
+            bool updateNeeded = false;
+
             if (_enabledIntegrations != null && _enabledIntegrations.Count > 0)
             {
                 if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
                 {
-                    //sync to tripletex
-                    var customerObj = await _tripletexServices.SyncCustomer(customer);
-                    if (customerObj != null)
+                    try
                     {
-                        if (string.IsNullOrEmpty(customer.Tripletex_Id))
+                        //sync to tripletex
+                        updateNeeded = true;
+                        var customerObj = await _tripletexServices.SyncCustomer(customer);
+                        if (customerObj != null)
                         {
-                            customer.Tripletex_Id = customerObj.id.ToString();
-                            customer.Tripletex_Url = customerObj.url;
-                            customer = await _customersRepository.Update(customer);
-                        }
+                            if (string.IsNullOrEmpty(customer.Tripletex_Id))
+                            {
+                                customer.Tripletex_Id = customerObj.id.ToString();
+                                customer.Tripletex_Url = customerObj.url;
+                                customer = await _customersRepository.Update(customer);
+                            }
 
-                        if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_VISITING_ADDRESS && customerObj.physicalAddress != null)
-                        {
-                            customerAddress.Tripletex_Id = customerObj.physicalAddress.id.ToString();
-                            customerAddress.Tripletex_Url = customerObj.physicalAddress.url;
-                            await _customerAddressRepository.Update(customerAddress);
-                        }
+                            if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_VISITING_ADDRESS && customerObj.physicalAddress != null)
+                            {
+                                customerAddress.Tripletex_Id = customerObj.physicalAddress.id.ToString();
+                                customerAddress.Tripletex_Url = customerObj.physicalAddress.url;
+                                await _customerAddressRepository.Update(customerAddress);
+                            }
 
-                        if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_POSTAL_ADDRESS && customerObj.postalAddress != null)
-                        {
-                            customerAddress.Tripletex_Id = customerObj.postalAddress.id.ToString();
-                            customerAddress.Tripletex_Url = customerObj.postalAddress.url;
-                            await _customerAddressRepository.Update(customerAddress);
+                            if (string.IsNullOrEmpty(customerAddress.Tripletex_Id) && customerAddress.Type == Constants.CUSTOMER_POSTAL_ADDRESS && customerObj.postalAddress != null)
+                            {
+                                customerAddress.Tripletex_Id = customerObj.postalAddress.id.ToString();
+                                customerAddress.Tripletex_Url = customerObj.postalAddress.url;
+                                await _customerAddressRepository.Update(customerAddress);
+                            }
+
+                            if (customerObj.id > 0)
+                            {
+                                if (integrationErrors.ContainsKey(Integrations.TRIPLETEX)) integrationErrors.Remove(Integrations.TRIPLETEX);
+                            }
                         }
+                    } 
+                    catch (Exception ex)
+                    {
+                        if (integrationErrors.ContainsKey(Integrations.TRIPLETEX))
+                        {
+                            integrationErrors[Integrations.TRIPLETEX] = ex.Message;
+                        }
+                        else
+                        {
+                            integrationErrors.Add(Integrations.TRIPLETEX, ex.Message);
+                        }
+                        _logger.LogError(ex.ToString());
                     }
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
                 {
-                    await _powerOfficeServices.UpdateCustomer(customer);
+                    try
+                    {
+                        var customerObj = await _powerOfficeServices.UpdateCustomer(customer);
+                        if (customer.Id > 0)
+                        {
+                            updateNeeded = true;
+                            if (integrationErrors.ContainsKey(Integrations.POWEROFFICE)) integrationErrors.Remove(Integrations.POWEROFFICE);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        updateNeeded = true;
+                        if (integrationErrors.ContainsKey(Integrations.POWEROFFICE))
+                        {
+                            integrationErrors[Integrations.POWEROFFICE] = ex.Message;
+                        }
+                        else
+                        {
+                            integrationErrors.Add(Integrations.POWEROFFICE, ex.Message);
+                        }
+                        _logger.LogError(ex.ToString());
+                    }
                 }
                 if (_enabledIntegrations.Contains(Integrations.UNIMICRO))
                 {
-                    var newCustomerObj = await _uniMicroServices.SyncCustomer(customer);
+                    try
+                    {
+                        var newCustomerObj = await _uniMicroServices.SyncCustomer(customer);
+                        if (newCustomerObj.ID > 0)
+                        {
+                            updateNeeded = true;
+                            if (integrationErrors.ContainsKey(Integrations.UNIMICRO)) integrationErrors.Remove(Integrations.UNIMICRO);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        updateNeeded = true;
+                        if (integrationErrors.ContainsKey(Integrations.UNIMICRO))
+                        {
+                            integrationErrors[Integrations.UNIMICRO] = ex.Message;
+                        }
+                        else
+                        {
+                            integrationErrors.Add(Integrations.UNIMICRO, ex.Message);
+                        }
+                        _logger.LogError(ex.ToString());
+                    }
                 }
 
                 if (_enabledIntegrations.Contains(Integrations.FIKEN))
@@ -732,8 +804,34 @@ namespace Avalia.Urdal.API.Services
                 }
                 if (_enabledIntegrations.Contains(Integrations.TWENTY_FOUR_SEVEN))
                 {
-                    await _twentyFourSevenServices.SyncCustomer(customer);
+                    try
+                    {
+                        var customerObj = await _twentyFourSevenServices.SyncCustomer(customer);
+                        if (customerObj.Id > 0)
+                        {
+                            updateNeeded = true;
+                            if (integrationErrors.ContainsKey(Integrations.TWENTY_FOUR_SEVEN)) integrationErrors.Remove(Integrations.TWENTY_FOUR_SEVEN);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        updateNeeded = true;
+                        if (integrationErrors.ContainsKey(Integrations.TWENTY_FOUR_SEVEN))
+                        {
+                            integrationErrors[Integrations.TWENTY_FOUR_SEVEN] = ex.Message;
+                        }
+                        else
+                        {
+                            integrationErrors.Add(Integrations.TWENTY_FOUR_SEVEN, ex.Message);
+                        }
+                        _logger.LogError(ex.ToString());
+                    }
                 }
+            }
+            if (updateNeeded)
+            {
+                customer.IntegrationErrorMessage = JsonConvert.SerializeObject(integrationErrors);
+                await _customersRepository.Update(customer);
             }
 
             return customerAddress;
