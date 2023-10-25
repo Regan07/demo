@@ -60,7 +60,19 @@ namespace Avalia.Urdal.API.Services
             var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => x.Username == username);
             if (currentUserTokenObj != null)
             {
-                currentUserTokenObj = await makeSureTokens(currentUserTokenObj, false);
+                bool fromPwa = false;
+                //in the scenarios where user was never logged on to web but only pwa, we need to check if the access token exists, if not take from pwa access token
+                if(string.IsNullOrEmpty(currentUserTokenObj.AccessToken) && !string.IsNullOrEmpty(currentUserTokenObj.PWAAccessToken))
+                {
+                    fromPwa = true;
+                }
+                currentUserTokenObj = await makeSureTokens(currentUserTokenObj, fromPwa);
+
+                //in the scenarios where user was never logged on to web but only pwa, we need to check if the access token exists, if not take from pwa access token
+                if (string.IsNullOrEmpty(currentUserTokenObj.AccessToken) && !string.IsNullOrEmpty(currentUserTokenObj.PWAAccessToken))
+                {
+                    currentUserTokenObj.AccessToken = currentUserTokenObj.PWAAccessToken;
+                }
             }
 
             return currentUserTokenObj;

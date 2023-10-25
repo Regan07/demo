@@ -77,6 +77,16 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
         }
+
+        [HttpGet]
+        [Route("get_my_total_todo")]
+        public async Task<ActionResult<int>> GetMyTotalTodo()
+        {
+            int userId = _authServices.GetUserId();
+            var count = await _toDoList.GetTotalCount(x => x.AssignedTo != null && x.AssignedTo == userId);
+            return count;
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query(

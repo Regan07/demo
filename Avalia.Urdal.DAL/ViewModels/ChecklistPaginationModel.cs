@@ -54,6 +54,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public bool? HasOpenDeviation { get; set; }
         public decimal? ChecklistProgressPercentage { get; set; }
         public string MachineServiceRadioStatus { get; set; }
+        public bool? AllowCustomizedChecklistDownloadName { get; set; }
+        public string CustomizedChecklistDownloadName { get; set; }
 
         public int? DeviationId { get; set; }
         public long? DeviationNumber { get; set; }
