@@ -120,7 +120,7 @@ namespace Avalia.Urdal.API.Services
                 var newObj = await _rentalEquipmentsRepository.Add(obj);
 
                 // Get products!
-                var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == obj.EquipmentId);
+                var equipmentProducts = await _equipmentProductsRepository.GetMultiple(x => x.Equipment_Id == obj.EquipmentId && x.IsRentalProduct);
                 if (equipmentProducts != null)
                 {
                     var productIds = equipmentProducts.Select(x => x.ProductId).ToList();

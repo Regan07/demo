@@ -631,6 +631,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? IntervalVisit { get; set; }
         public virtual int? VismaBusiness_Associate_Id { get; set; }
         public virtual int? NoOfEmployees { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -832,6 +833,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalType { get; set; }
         public virtual bool? IsRecurring { get; set; }
         public virtual string PricePeriod { get; set; }
+        public virtual bool IsRentalProduct { get; set; }
     }
 
     /// <summary>
@@ -2420,6 +2422,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual bool? ParentOrderChecklistDocumentsCopied { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -3724,6 +3727,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual int? Offer_Id { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -4116,6 +4120,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Period_Id { get; set; }
         public virtual int? Assigned_To { get; set; }
         public virtual DateTime? Deadline_Date { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -4844,6 +4849,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowWarningForOverview { get; set; }
         public virtual string OrderOverviewProducts { get; set; }
         public virtual bool? ParentOfferChecklistDocumentsCopied { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -5169,6 +5175,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetCurrentUserAsResponsible { get; set; }
         public virtual bool? SyncToOutlookCalendar { get; set; }
         public virtual decimal? DefaultHours { get; set; }
+        public virtual int? ChecklistDefaultId { get; set; }
     }
 
     /// <summary>
