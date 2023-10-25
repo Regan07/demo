@@ -951,6 +951,10 @@ namespace Avalia.Urdal.API.Services
                             string webUrl = _configuration["WebUrl"];
                             moduleFieldValues["TaskUrl"] = $"{webUrl}tasks/actions/{obj.Id}";
 
+                            // Task mobile url
+                            string mobileUrl = _configuration["PwaUrl"];
+                            moduleFieldValues["TaskMobileUrl"] = $"{mobileUrl}tasks/actions/{obj.Id}";
+
                             //Created by
                             string createdByName = string.Empty;
                             if (obj.CreatedBy != null && obj.CreatedBy > 0)
