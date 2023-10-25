@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Protocols.WsTrust;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -618,15 +619,68 @@ namespace Avalia.Urdal.API.Services
                     outlookEvent.ReminderMinutesBeforeStart = appointment.ReminderInMins; // since all the options from web are set in mins!
                     outlookEvent.IsReminderOn = true;
                 }
+                if (appointment.IsRecurrent)
+                {
+                    if (!string.IsNullOrEmpty(appointment.RecurrentType))
+                    {
+                        PatternedRecurrence patternedRecurrence = new PatternedRecurrence();
+                        var listOfDays = new List<Microsoft.Graph.DayOfWeek>();
+                        int interval = 0;
+                        if (appointment.RecurrentInterval != null && appointment.RecurrentInterval > 0)
+                        {
+                            int index = appointment.RecurrentInterval ?? 0;
+                            index--;
+                            interval = index;
+                        }
+
+                        if (!string.IsNullOrEmpty(appointment.RecurrentPeriod))
+                        {
+                            var daysOfWeek = JsonConvert.DeserializeObject<List<int>>(appointment.RecurrentPeriod);
+                            listOfDays = daysOfWeek.Select(MapToDayOfWeek).ToList();
+                            
+                        }
+                        switch (appointment.RecurrentType)
+                        {
+                            case Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
+                                {
+                                    patternedRecurrence.Pattern = new RecurrencePattern() { Type = RecurrencePatternType.Daily, Interval = appointment.RecurrentInterval };
+                                    break;
+                                }
+                            case Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
+                                {
+                                    patternedRecurrence.Pattern = new RecurrencePattern() { Type = RecurrencePatternType.Weekly, Interval = appointment.RecurrentInterval, DaysOfWeek = listOfDays, Index = (WeekIndex)interval };
+                                    break;
+                                }
+                            case Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
+                                {
+                                    int dayOfMonth = appointment.StartDate.Value.Day;
+                                    patternedRecurrence.Pattern = new RecurrencePattern() { Type = RecurrencePatternType.AbsoluteMonthly, Interval = appointment.RecurrentInterval, DayOfMonth = dayOfMonth, Index = (WeekIndex)interval };
+                                    break;
+                                }
+                        }
+
+                        var startDate = appointment.StartDate.Value;
+                        var untilDate = appointment.RecurrentUntil.Value;
+                        patternedRecurrence.Range = new RecurrenceRange() { Type = RecurrenceRangeType.EndDate, StartDate = new Date(startDate.Year, startDate.Month, startDate.Day), EndDate = new Date(untilDate.Year, untilDate.Month, untilDate.Day) };
+                        outlookEvent.Recurrence = patternedRecurrence;
+                    }
+                }
                 return outlookEvent;
             }
             return null;
         }
         #endregion
 
+        static Microsoft.Graph.DayOfWeek MapToDayOfWeek(int value)
+        {
+            return (Microsoft.Graph.DayOfWeek)value;
+        }
+
         private async Task<Microsoft.Graph.Event> CreateEventOnOutlook(Microsoft.Graph.Event obj, string username)
         {
             var _graphClient = await initialize(username);
+
+            var test = JsonConvert.SerializeObject(obj);
 
             if (_graphClient != null)
             {
