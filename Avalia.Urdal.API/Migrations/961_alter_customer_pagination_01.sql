@@ -74,7 +74,10 @@ BEGIN
 	SELECT count(*) FROM (
 							SELECT  Customer.*,
 							U.Name as ResponsibleName,
-							DATEADD(MONTH, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date])) as NextVisitDate
+							IIF(((DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] IS NULL, NULL, lad.[Date]))) >  CAST(GETDATE() AS Date)),
+								 (DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] IS NULL, NULL, lad.[Date]))),
+								NULL) as NextVisitDate
+							-- DATEADD(MONTH, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date])) as NextVisitDate
 							FROM [dbo].[Customer] AS Customer
 							LEFT JOIN #NextAppointments as lad ON lad.CustomerId = Customer.Id
 							LEFT JOIN [dbo].[User] AS U ON Customer.ResponsibleId = U.Id
@@ -104,9 +107,7 @@ BEGIN
 	EXEC sp_recompile P_GetCustomerPaginationTotalCount
 
 END
-
 GO
-
 ALTER  PROCEDURE [dbo].[P_PaginateCustomers]  
     -- Add the parameters for the stored procedure here  
     @offset int,  
@@ -133,8 +134,8 @@ BEGIN
 	CREATE TABLE #NextAppointments (CustomerId INT, [Date] DATE);
 	INSERT INTO #NextAppointments (CustomerId, [Date])
 		SELECT
-			Customer.Id,
-			MIN(Appointment.StartDate) AS [Date]
+			Customer.Id as CustomerId,
+			MAX(Appointment.StartDate) AS [Date]
 		FROM
 			Customer
 		LEFT JOIN 
@@ -142,8 +143,9 @@ BEGIN
 		LEFT JOIN 
 			CalendarMeetingState AS AppointmentStatus ON AppointmentStatus.Id = Appointment.Status
 		WHERE 
-			Appointment.StartDate >= CAST(GETDATE() AS Date)
+			Appointment.StartDate IS NOT NULL
 			AND AppointmentStatus.WillCalculateNextVisit = 1
+			AND AppointmentStatus.IsClosed = 1
 		GROUP BY
 			Customer.Id;
 
@@ -222,7 +224,11 @@ BEGIN
         FROM  (SELECT *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum FROM (
         SELECT  Customer.*,
         U.Name as ResponsibleName,
-		DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date])) as NextVisitDate,
+		IIF(((DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date]))) >  CAST(GETDATE() AS Date)),
+			 (DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date]))),
+			NULL) as NextVisitDate,
+
+		-- DATEADD(WEEK, Customer.IntervalVisit, IIF(lad.[Date] is null, NULL, lad.[Date])) as NextVisitDate,
 		UpcomingAppointment.Id as NextAppointmentId,
 		UpcomingAppointment.Name as NextAppointmentName,
 		UpcomingAppointment.[Status] as NextAppointmentStatus,
@@ -257,3 +263,5 @@ BEGIN
 
     EXEC sp_recompile P_PaginateCustomers
 END
+
+GO
