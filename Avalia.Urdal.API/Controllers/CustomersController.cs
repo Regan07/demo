@@ -107,6 +107,52 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+
+        [HttpGet]
+        [Route("get_customers_with_address")]
+        public async Task<IEnumerable<object>> GetCustomersWithAddress(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            string searchTerm, int id)
+        {
+
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"SELECT TOP (50) 
+                                c.Id, 
+                                c.Name, 
+                                c.Custom_Number,
+                                c.Address,
+                                IIF(ca.MainAddress IS NOT NULL AND ca.MainAddress != '', ca.MainAddress, ca.FirstCreatedAddress) AS CustomerAddress_Address1
+                            FROM [dbo].Customer c
+                            LEFT JOIN (
+                                -- Subquery for CustomerAddress
+                                SELECT 
+                                    ra.Customer_Id,
+                                    MAX(CASE WHEN ra.IsDefault = 1 THEN ra.Address1 ELSE NULL END) AS MainAddress,
+                                    MIN(CASE WHEN ra.AddressRank = 1 THEN ra.Address1 ELSE NULL END) AS FirstCreatedAddress
+                                FROM (
+                                    -- Subquery for ranking addresses
+                                    SELECT 
+                                        Customer_Id,
+                                        Address1,
+                                        ROW_NUMBER() OVER (PARTITION BY Customer_Id ORDER BY Id) AS AddressRank,
+                                        IsDefault
+                                    FROM [dbo].CustomerAddress
+                                ) ra
+                                GROUP BY ra.Customer_Id
+                            ) ca ON c.Id = ca.Customer_Id
+                            WHERE 
+                            (@id = 0 AND c.Name LIKE '%'+@term+'%')
+                            OR (@id != 0 AND @id = c.Id)
+                            ORDER BY c.Name";
+
+            parameters.Add("@id", id);
+            parameters.Add("@term", searchTerm);
+
+            var recordObj = await dBProcedureRepository.ExecuteCustomScript(query, parameters);
+
+            return recordObj;
+        }
+
         [HttpGet]
         [Route("bulk_insert_dummy_data/{count}")]
         public async Task<ActionResult<bool>> BulkInsertDummyData(int count = 50)

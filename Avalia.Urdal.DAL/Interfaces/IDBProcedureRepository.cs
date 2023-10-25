@@ -139,6 +139,6 @@ namespace Avalia.Urdal.DAL.Interfaces
 
         #endregion
 
-        Task<object> ExecuteCustomScript(string _query, DynamicParameters parameters);
+        Task<IEnumerable<object>> ExecuteCustomScript(string _query, DynamicParameters parameters);
     }
 }

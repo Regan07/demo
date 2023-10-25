@@ -59,5 +59,8 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> AddSharingPermission(SharepointAddPermissionModel model);
         Task<bool> UpdateSharingPermission(SharepointUpdatePermissionModel model);
         Task<bool> DeleteSharingPermission(SharepointDeletePermissionModel model);
+
+        // 
+        Task SynchronizeFolders(string sourceFolderId, string targetFolderId);
     }
 }
