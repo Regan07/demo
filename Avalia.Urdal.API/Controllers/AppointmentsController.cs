@@ -242,14 +242,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Appointment>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] IAuthServices authServices,
-            [FromServices] ICalendarServices calendarServices,
-            [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
-            string domain,
-            [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            [FromServices] IBackgroundJobClient backgroundJobClient,
-            [FromServices] IConfiguration configuration)
+        public async Task<ActionResult<Appointment>> Put([FromServices] IAuthServices authServices,
+                                                        [FromServices] ICalendarServices calendarServices,
+                                                        [FromServices] ISmtpMailboxServices smtpMailboxServices,
+                                                        [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
+                                                        [FromServices] IAdminDBRepository<Tenant> adminRepository,
+                                                        [FromServices] IBackgroundJobClient backgroundJobClient,
+                                                        [FromServices] IConfiguration configuration,
+                                                        [FromBody] Dictionary<string, object> parameters,
+                                                        string domain, int id)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
