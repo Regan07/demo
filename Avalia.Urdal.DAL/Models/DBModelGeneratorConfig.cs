@@ -1318,6 +1318,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Offer_Report_Pdf_Template_File_Id { get; set; }
         public virtual bool? TrackNumberOfPhoneCall { get; set; }
         public virtual bool OrderCompleteOnResponsibleCompletion { get; set; }
+        public virtual string CustomerFormTemplate { get; set; }
     }
 
     /// <summary>
