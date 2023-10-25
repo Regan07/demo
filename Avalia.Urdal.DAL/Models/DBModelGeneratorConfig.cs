@@ -2006,7 +2006,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? UpdateOrderOverview { get; set; }
         public virtual bool? MustCompleteToCloseOrderAndEnterHours { get; set; }
         public virtual bool? IsManualSave { get; set; }
-    }
+        public virtual bool? AllowCustomizedChecklistDownloadName { get; set; }
+        public virtual string CustomizedChecklistDownloadName { get; set; }
+
+}
 
     /// <summary>
     /// A class which represents the WarehouseLocation table.
