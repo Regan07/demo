@@ -2,6 +2,7 @@
 {"title":"Navn","name":"Title"},
 {"title":"Tildelt til","name":"AssignedTo"},
 {"title":"Task link","name":"TaskUrl"},
+{"title":"Task mobile link","name":"TaskMobileUrl"},
 {"title":"Created by","name":"CreatedBy"},
 {"title":"Updated by","name":"UpdatedBy"},
 {"title":"Status","name":"TaskStatus"},

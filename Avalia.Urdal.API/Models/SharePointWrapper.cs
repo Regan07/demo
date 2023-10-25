@@ -134,6 +134,8 @@ namespace Avalia.Urdal.API.Models
         public List<SharePointProperty> Properties { get; set; }
 
         public bool Is_Document { get; set; }
+        public DateTime? LastModifiedDateTime { get; set; }
+        public string ParentFolderId { get; set; }
     }
 
     public class SharePointDocumentVersion

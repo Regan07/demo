@@ -207,6 +207,12 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (allAppointments != null)
                 {
+                    if (filter.Employees != null && filter.Employees.Any())
+                    {
+                        allUsersClone = allUsersClone.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                        allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                    }
+
                     var customerIds = allAppointments.Select(x => x.CustomerId);
                     var leadIds = allAppointments.Select(x => x.LeadId);
                     var leads = await leadRepository.GetMultiple(x => leadIds.Contains(x.Id));

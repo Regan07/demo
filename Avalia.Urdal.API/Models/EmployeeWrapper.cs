@@ -14,6 +14,8 @@ namespace Avalia.Urdal.API.Models
         public int Period { get; set; }//1- Current, 2- All , 3- This year, 4- last year
         public DateTime? Start { get; set; }
         public DateTime? End { get; set; }
+
+        public bool ShowOrdersCount { get; set; }
     }
 
     public class EmployeeViewModel : User
