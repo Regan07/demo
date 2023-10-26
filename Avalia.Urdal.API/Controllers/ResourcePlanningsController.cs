@@ -300,34 +300,36 @@ namespace Avalia.Urdal.API.Controllers
 
                             if (appointmentView.IsRecurrent)
                             {
+
                                 DateTime? recurringEventStart = null;
                                 DateTime? recurringEventEnd = null;
                                 string typeVal = string.Empty;
-                                string inputString = appointment.StartDate.Value.ToString();
+                                string inputString = appointment.StartDate.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
                                 string startDate = string.Empty;
-                                if (DateTime.TryParseExact(inputString, "dd-MM-yyyy hh:mm:ss tt", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime))
+
+                                if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime))
                                 {
-                                    startDate = parsedDateTime.ToString("dd-MM-yyyy");
-                                    string withTime = $"{startDate} {appointment.StartAt}";
-                                    if (DateTime.TryParseExact(withTime, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+                                    startDate = inputString + "T" + parsedTime.ToString("HHmmss", CultureInfo.InvariantCulture);
+                                    if (DateTime.TryParseExact(startDate, "yyyyMMddTHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
                                     {
-                                        startDate = parsedDateTime2.ToString("yyyyMMddTHHmmss");
                                         recurringEventStart = parsedDateTime2;
                                     }
                                 }
-                                appointmentView.Duration = GetDurationForPeriod(appointment.StartAt, appointment.EndAt);
+
                                 string recurrentUntil = string.Empty;
-                                string inputString1 = appointment.RecurrentUntil.Value.ToString();
-                                if (DateTime.TryParseExact(inputString1, "dd-MM-yyyy hh:mm:ss tt", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime1))
+                                string inputString1 = appointment.RecurrentUntil.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+
+                                if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
                                 {
-                                    recurrentUntil = parsedDateTime1.ToString("dd-MM-yyyy");
-                                    string withTime = $"{recurrentUntil} {appointment.EndAt}";
-                                    if (DateTime.TryParseExact(withTime, "dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+                                    recurrentUntil = inputString1 + "T" + parsedTime1.ToString("HHmmss", CultureInfo.InvariantCulture);
+                                    if (DateTime.TryParseExact(recurrentUntil, "yyyyMMddTHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
                                     {
-                                        recurrentUntil = parsedDateTime2.ToString("yyyyMMddTHHmmss");
                                         recurringEventEnd = parsedDateTime2;
                                     }
                                 }
+
+                                appointmentView.Duration = GetDurationForPeriod(appointment.StartAt, appointment.EndAt);
+
                                 switch (appointment.RecurrentType)
                                 {
                                     case Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
