@@ -263,10 +263,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulksave_for_1881lookup")]
         public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] ICustomerService customerServices,
             [FromServices] ISyncForIntegrations syncForIntegrations,
-            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             [FromBody] List<CustomerWithAddress> contactWithAddresses,
             [FromServices] ILeadService leadService
             )
@@ -286,12 +284,12 @@ namespace Avalia.Urdal.API.Controllers
                         Customer = customerObj,
                         CustomerAddresses = new List<CustomerAddress>()
                     };
-                    if (item.CustomerAddresses != null && item.CustomerAddresses.Count > 0)
+                    if (item.CustomerAddresses != null && item.CustomerAddresses.Any())
                     {
                         foreach (var address in item.CustomerAddresses)
                         {
                             address.Customer_Id = customerObj.Id;
-                            var newAddress = await customerAddressRepository.Add(address);
+                            var newAddress = await _customerAddressRepository.Add(address);
                             // sync customer address to integrations
                             await syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
                             contactWithAddress.CustomerAddresses.Add(newAddress);
@@ -319,21 +317,13 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
                 }
 
-                // sync customer address to customer's default address
-                var custoemrAddressObj = await _customerAddressRepository.GetSingle(x => x.Customer_Id == newObj.Id && x.IsDefault == true);
-                if (custoemrAddressObj != null)
-                {
-                    custoemrAddressObj.Address1 = newObj.Address;
-                    custoemrAddressObj.PostCode = newObj.PostCode;
-                    custoemrAddressObj.City = newObj.City;
-                    custoemrAddressObj.Country = newObj.Country;
-                }
-
                 //sync to integrations
                 newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
 
                 //sync to sharepoint
                 newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
+
+                await findCustomerAddressAndMakeItAsDefault(newObj);
 
                 return newObj;
             }
@@ -669,6 +659,29 @@ namespace Avalia.Urdal.API.Controllers
                     cstomerHistory.CreatedOn = DateTime.Now;
                     cstomerHistory.CreatedBy = _authServices.GetUserId();
                     await _customerHistoryRepository.Add(cstomerHistory);
+                }
+            }
+        }
+
+        private async Task findCustomerAddressAndMakeItAsDefault(Customer customer)
+        {
+            if (!string.IsNullOrEmpty(customer.Address))
+            {
+                // sync customer address to customer's default address
+                var custoemrAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+
+                if (custoemrAddresses != null && custoemrAddresses.Any())
+                {
+                    var matchingCustomerAddress = custoemrAddresses.FirstOrDefault(x => !string.IsNullOrEmpty(x.Address1) && x.Address1.ToLower().Trim() == customer.Address.ToLower().Trim());
+                    if (matchingCustomerAddress != null)
+                    {
+                        foreach (var address in custoemrAddresses)
+                        {
+                            address.IsDefault = address.Id == matchingCustomerAddress.Id;
+
+                            await _customerAddressRepository.Update(address);
+                        }
+                    }
                 }
             }
         }
