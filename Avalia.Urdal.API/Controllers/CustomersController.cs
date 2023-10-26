@@ -116,34 +116,42 @@ namespace Avalia.Urdal.API.Controllers
         {
 
             DynamicParameters parameters = new DynamicParameters();
-            var query = @"SELECT TOP (50) 
-                                c.Id, 
-                                c.Name, 
-                                c.Custom_Number,
-                                c.Address,
-                                IIF(ca.MainAddress IS NOT NULL AND ca.MainAddress != '', ca.MainAddress, ca.FirstCreatedAddress) AS CustomerAddress_Address1
-                            FROM [dbo].Customer c
-                            LEFT JOIN (
-                                -- Subquery for CustomerAddress
-                                SELECT 
-                                    ra.Customer_Id,
-                                    MAX(CASE WHEN ra.IsDefault = 1 THEN ra.Address1 ELSE NULL END) AS MainAddress,
-                                    MIN(CASE WHEN ra.AddressRank = 1 THEN ra.Address1 ELSE NULL END) AS FirstCreatedAddress
-                                FROM (
-                                    -- Subquery for ranking addresses
-                                    SELECT 
-                                        Customer_Id,
-                                        Address1,
-                                        ROW_NUMBER() OVER (PARTITION BY Customer_Id ORDER BY Id) AS AddressRank,
-                                        IsDefault
-                                    FROM [dbo].CustomerAddress
-                                ) ra
-                                GROUP BY ra.Customer_Id
-                            ) ca ON c.Id = ca.Customer_Id
-                            WHERE 
-                            (@id = 0 AND c.Name LIKE '%'+@term+'%')
-                            OR (@id != 0 AND @id = c.Id)
-                            ORDER BY c.Name";
+            var query = @"Select 
+	                            Id,
+	                            Name,
+	                            Custom_Number,
+	                            Address,
+	                            IIF(ca.MainAddress IS NOT NULL AND ca.MainAddress != '', ca.MainAddress, ca.FirstCreatedAddress) AS CustomerAddress_Address1
+                                
+                                from (
+	                                SELECT TOP (50) 
+			                                Customer.Id, 
+			                                Customer.Name, 
+			                                Customer.Custom_Number,
+			                                Customer.Address
+		                                FROM [dbo].Customer
+		                                WHERE 
+		                                (@id = 0 AND Customer.Name LIKE '%'+@term+'%')
+		                                OR (@id != 0 AND @id = Customer.Id)
+		                                ORDER BY Customer.Name
+                                    ) As Customers
+                                    LEFT JOIN ( 
+	                                    -- Subquery for CustomerAddress
+	                                    SELECT 
+		                                    ra.Customer_Id,
+		                                    MAX(CASE WHEN ra.IsDefault = 1 THEN ra.Address1 ELSE NULL END) AS MainAddress,
+		                                    MIN(CASE WHEN ra.AddressRank = 1 THEN ra.Address1 ELSE NULL END) AS FirstCreatedAddress
+	                                    FROM (
+		                                    -- Subquery for ranking addresses
+		                                    SELECT 
+			                                    Customer_Id,
+			                                    Address1,
+			                                    ROW_NUMBER() OVER (PARTITION BY Customer_Id ORDER BY Id) AS AddressRank,
+			                                    IsDefault
+		                                    FROM [dbo].CustomerAddress
+	                                    ) ra
+	                                    GROUP BY ra.Customer_Id
+                                    ) ca ON Customers.Id = ca.Customer_Id";
 
             parameters.Add("@id", id);
             parameters.Add("@term", searchTerm);
