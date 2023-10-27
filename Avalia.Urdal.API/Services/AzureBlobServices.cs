@@ -20,18 +20,21 @@ namespace Avalia.Urdal.API.Services
     public class AzureBlobServices : IAzureBlobServices
     {
         private readonly IConfiguration _configuration;
+        private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private string _domain = string.Empty;
         public AzureBlobServices(IConfiguration configuration, 
                                  IAuthServices authServices,
+                                 ILoggerManager loggerManager,
                                  IDBRepository<AzureStorageSetting> azureStorageRepository)
         {
             _configuration = configuration;
+            _loggerManager = loggerManager;
             _azureStorageRepository = azureStorageRepository;
             _domain = authServices.GetDomain();
         }
 
-        public AzureBlobServices(IConfiguration configuration, string domain, string dbName)
+        public AzureBlobServices(IConfiguration configuration, ILoggerManager loggerManager, string domain, string dbName)
         {
             _domain = domain;
             _configuration = configuration;
@@ -44,28 +47,35 @@ namespace Avalia.Urdal.API.Services
             var _azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
             if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && System.IO.File.Exists(filePath))
             {
-                BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
-                
-                // Get a BlobContainerClient for your container
-                string containerName = GetAzureBlobContainerName();
-                BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
-                await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
-
-                BlobUploadOptions options = new BlobUploadOptions
+                try
                 {
+                    BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
+                
+                    // Get a BlobContainerClient for your container
+                    string containerName = GetAzureBlobContainerName();
+                    BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+                    await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
 
-                    HttpHeaders = new BlobHttpHeaders
+                    BlobUploadOptions options = new BlobUploadOptions
                     {
-                        ContentType = "image/png", // Set the appropriate content type for your image
-                        ContentDisposition = "inline" // Set to "inline" for browser display
-                    }
-                };
-                using FileStream fs = System.IO.File.OpenRead(filePath);
-                BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
-                await blobClient.UploadAsync(fs, options: options);
 
-                Uri blobUri = blobClient.Uri;
-                imageUrl = blobUri.ToString();
+                        HttpHeaders = new BlobHttpHeaders
+                        {
+                            ContentType = "image/png", // Set the appropriate content type for your image
+                            ContentDisposition = "inline" // Set to "inline" for browser display
+                        }
+                    };
+                    using FileStream fs = System.IO.File.OpenRead(filePath);
+                    BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
+                    await blobClient.UploadAsync(fs, options: options);
+
+                    Uri blobUri = blobClient.Uri;
+                    imageUrl = blobUri.ToString();
+
+                } catch (Exception ex)
+                {
+                    _loggerManager.LogError($"Azure blob upload failed --> FilePath: {filePath}; Message: {ex.Message}; Exception: {ex.ToString()}");
+                }
             }
 
             return imageUrl;
