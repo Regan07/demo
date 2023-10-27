@@ -48,6 +48,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<SystemConfiguration> _systemConfigurationRepository;
         private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
+        private readonly IDBRepository<WorkType> _worktypeRepository;
         // private readonly IAdminDBRepository<Tenant> _adminTenantRepository;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -80,6 +81,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SystemConfiguration> systemConfigurationRepository,
             IDBRepository<UnitMatrix> unitMatrixRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
+            IDBRepository<WorkType> worktypeRepository,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger)
         {
@@ -101,6 +103,7 @@ namespace Avalia.Urdal.API.Services
             _systemConfigurationRepository = systemConfigurationRepository;
             _unitMatrixRepository = unitMatrixRepository;
             _productSupplierRepository = productSupplierRepository;
+            _worktypeRepository = worktypeRepository;
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
@@ -821,6 +824,7 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+            tripletexObj.url = project.Tripletex_Url;
             tripletexObj.name = project.Name;
             tripletexObj.number = project.Number.ToString();
             tripletexObj.description = project.Description;
@@ -1153,6 +1157,163 @@ namespace Avalia.Urdal.API.Services
         }
 
         #endregion CustomerContact
+
+        #region HourEntry
+        public async Task<TripletexWorktype> SyncWorktypeToTripletexActivity(WorkType workType)
+        {
+            if (workType != null && workType.IsBillable == true)
+            {
+                var tripletexConfiguration = await getTripletexConfiguration();
+                string _sessionToken = await returnSessionToken();
+
+                TripletexWorktype tripletexWorktype = new TripletexWorktype();
+                tripletexWorktype.name = workType.Name;
+
+                int activityTripletexId = CommonHelper.ParseStringToInt(workType.Tripletex_Id);
+                tripletexWorktype.id = activityTripletexId;
+
+                tripletexWorktype.number = workType.Number;
+                tripletexWorktype.isChargeable = true;
+                tripletexWorktype.isProjectActivity = true;
+                tripletexWorktype.activityType = "PROJECT_GENERAL_ACTIVITY";
+
+                string response = string.Empty;
+
+                string url = tripletexConfiguration.Api_Url + "/activity";
+
+                response = MakePOSTORPUTRequest(url, _sessionToken, tripletexWorktype);
+
+                if (tripletexWorktype.id == 0)
+                {
+                    //response = MakePOSTORPUTRequest(url, _sessionToken, tripletexWorktype);
+                }
+                else
+                {
+                    url = url + $"/{tripletexWorktype.id}";
+                    response = MakePOSTORPUTRequest(url, _sessionToken, tripletexWorktype, true);
+                }
+                var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexWorktype>>(response);
+                if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+                {
+                    return tripleTexResponseObj.value;
+                }
+                else
+                {
+                    throw new Exception("Something went wrong during tripletex syncing on timeentry!");
+                }
+            }
+            return null;
+        }
+
+        public async Task SyncAllProjectWorkTypesFromTripletex()
+        {
+            var tripletexConfiguration = await getTripletexConfiguration();
+            string url = tripletexConfiguration.Api_Url + "/activity?isProjectActivity=true";
+            var values = await GetTripletexEntities<TripletexWorktype>(url);
+            if (values != null)
+            {
+                foreach (var item in values)
+                {
+                    await syncAllProjectActivitiesFromTripletex(item);
+                }
+            }
+        }
+
+        public async Task DeleteTimeEntryOnNotApproved(Hour hour)
+        {
+            if (!string.IsNullOrEmpty(hour.Tripletex_Id))
+            {
+                var tripletexConfiguration = await getTripletexConfiguration();
+                int id = 0;
+                if (int.TryParse(hour.Tripletex_Id, out id))
+                {
+                    string url = tripletexConfiguration.Api_Url + "/timesheet/entry/" + id;
+                    MakeDELETERequest(url, await returnSessionToken());
+                }
+            }
+            else
+            {
+                throw new Exception("No timeentry found!");
+            }
+        }
+
+        public async Task<TripletexTimeEntry> SyncTimeEntry(Hour hour)
+        {
+            var tripletexConfiguration = await getTripletexConfiguration();
+            string _sessionToken = await returnSessionToken();
+            var tripletexTimeEntry = await mapHourToTripletexTimeEntry(hour);
+            string response = string.Empty;
+
+            string url = tripletexConfiguration.Api_Url + "/timesheet/entry";
+
+            response = MakePOSTORPUTRequest(url, _sessionToken, tripletexTimeEntry);
+
+            var tripleTexResponseObj = JsonConvert.DeserializeObject<TripletexResponse<TripletexTimeEntry>>(response);
+            if (tripleTexResponseObj != null && tripleTexResponseObj.value != null)
+            {
+                return tripleTexResponseObj.value;
+            }
+            else
+            {
+                throw new Exception("Something went wrong during tripletex syncing on timeentry!");
+            }
+        }
+
+        private async Task<TripletexTimeEntry> mapHourToTripletexTimeEntry(Hour hour)
+        {
+            TripletexTimeEntry tripletexTimeEntry = new TripletexTimeEntry();
+            if (hour.Work_Id != null && string.IsNullOrEmpty(hour.Tripletex_Id)) // so no existing hours will get synced!
+            {
+                if (!string.IsNullOrEmpty(hour.Tripletex_Id))
+                {
+                    int id = 0;
+                    if (CommonHelper.ParseInt(hour.Tripletex_Id, out id))
+                    {
+                        tripletexTimeEntry.id = id;
+                    }
+                }
+                tripletexTimeEntry.date = hour.Start_Date.Value.ToString(_tripletexDateFormat);
+                tripletexTimeEntry.hours = hour.Amount;
+
+                // setting up project!
+                var orderObj = await _orderRepository.GetById(hour.Order_Id ?? 0);
+                if (orderObj != null && orderObj.Project_Id != null)
+                {
+                    var projectObj = await _projectsRepository.GetById(orderObj.Project_Id ?? 0);
+                    if (projectObj != null)
+                    {
+                        int projectTripletexId = CommonHelper.ParseStringToInt(projectObj.Tripletex_Id);
+                        tripletexTimeEntry.project = new TripletexEntity() { id = projectTripletexId, url = projectObj.Tripletex_Url };
+                    }
+                }
+                // setting up activity!
+                var worktypeObj = await _worktypeRepository.GetById(hour.Work_Id ?? 0);
+                if (worktypeObj != null)
+                {
+                    int activityTripletexId = CommonHelper.ParseStringToInt(worktypeObj.Tripletex_Id);
+                    tripletexTimeEntry.activity = new TripletexEntity() { id = activityTripletexId, url = worktypeObj.Tripletex_Url };
+                }
+                // setting up employee!
+                var userObj = await _usersRepository.GetById(hour.User_Id ?? 0);
+                if (userObj != null)
+                {
+                    int employeeTripletexId = CommonHelper.ParseStringToInt(userObj.Tripletex_Id);
+                    tripletexTimeEntry.employee = new TripletexEntity() { id = employeeTripletexId, url = userObj.Tripletex_Url };
+                }
+
+                if (tripletexTimeEntry.activity.id > 0 && tripletexTimeEntry.employee.id > 0)
+                {
+                    return tripletexTimeEntry;
+                }
+                else
+                {
+                    throw new Exception("Tripletex reference is missing either on worktype/employee!");
+                }
+            }
+
+            return null;
+        }
+        #endregion
 
         #region Product
 
@@ -2374,6 +2535,33 @@ namespace Avalia.Urdal.API.Services
 
 
         #endregion
+
+        private async Task syncAllProjectActivitiesFromTripletex(TripletexWorktype tripletexObj)
+        {
+            WorkType workTypeObj = await _worktypeRepository.GetSingle(x => x.Tripletex_Id == tripletexObj.id.ToString()
+                                                                        || (!string.IsNullOrEmpty(x.Name) && x.Name.ToLower() == tripletexObj.name.ToLower()));
+            if (workTypeObj == null)
+            {
+                workTypeObj = new WorkType();
+            }
+            workTypeObj.Tripletex_Id = tripletexObj.id.ToString();
+            workTypeObj.Tripletex_Url = tripletexObj.url;
+
+            workTypeObj.Name = tripletexObj.name;
+            workTypeObj.Number = tripletexObj.number;
+            workTypeObj.Active = !tripletexObj.isDisabled;
+            workTypeObj.IsBillable = tripletexObj.isChargeable;
+
+            if (workTypeObj.Id == 0)
+            {
+                workTypeObj = await _worktypeRepository.Add(workTypeObj);
+            }
+            else
+            {
+                workTypeObj = await _worktypeRepository.Update(workTypeObj);
+            }
+        }
+
         public async Task SyncAllEmployees()
         {
             var tripletexConfiguration = await getTripletexConfiguration();
