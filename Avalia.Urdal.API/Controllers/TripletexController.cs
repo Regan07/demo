@@ -180,6 +180,15 @@ namespace Avalia.Urdal.API.Controllers
             return true;
         }
 
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
+        [Route("sync_all_project_worktypes")]
+        public ActionResult<bool> Sync_All_Worktypes([FromServices] ITripletexServices _tripletexServices)
+        {
+            Task.Run(() => _tripletexServices.SyncAllProjectWorkTypesFromTripletex());
+            return true;
+        }
+
 
         [HttpPost]
         [Route("project")]
