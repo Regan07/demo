@@ -819,6 +819,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RecurrentType { get; set; }
         public virtual string RecurrentPeriod { get; set; }
         public virtual DateTime? RecurrentUntil { get; set; }
+        public virtual string OutlookEventId { get; set; }
     }
 
     /// <summary>

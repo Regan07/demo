@@ -8,6 +8,7 @@ using Avalia.Urdal.DTO.Project;
 using Avalia.Urdal.DTO.Projections;
 using Avalia.Urdal.DTO.ToDo;
 using Dapper;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -83,6 +84,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId);
 
         Task<int> UpsertOutlookEventReference(string outlookEventId, int moduleId, int recordId);
+
+        Task<int> UpsertAppointment(string outlookEventId, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee);
 
         Task<int> GetLastEquipmentNumber();
         Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters);
