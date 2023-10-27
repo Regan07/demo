@@ -242,7 +242,7 @@ namespace Avalia.Urdal.API.Controllers
                             var dbName = _authServices.GetDbName();
                             var domain = _authServices.GetDomain();
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.OFFER, newObj.Id, true));
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, newObj.Id, true));
                         }
                     }
                 }
@@ -325,7 +325,7 @@ namespace Avalia.Urdal.API.Controllers
                 var dbName = _authServices.GetDbName();
                 var domain = _authServices.GetDomain();
                 var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _logger);
-                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.OFFER, offerImage.Id, false));
+                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, offerImage.Id, false));
             }
             return offerImage;
         }

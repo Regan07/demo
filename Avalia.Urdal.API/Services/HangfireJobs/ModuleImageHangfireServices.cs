@@ -37,7 +37,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _loggerManager = loggerManager;
         }
 
-        public async Task ProcessModuleImages(string dbName, string domain, string imagePath, int moduleId, int moduleImageId, bool readProps = true)
+        public async Task ProcessModuleImages(string dbName, string domain, int moduleId, int moduleImageId, bool readProps = true)
         {
             var rootDirectory = _configuration["FilesStorageLocation"];
             switch (moduleId)
@@ -162,11 +162,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _loggerManager, domain, dbName);
 
             props.BlobUrl = await azureBlobServices.UploadFile(imagePath);
-
-           /* if (!string.IsNullOrEmpty(props.BlobUrl))
-            {
-                File.Delete(imagePath);
-            }*/
 
             return props;
         }
