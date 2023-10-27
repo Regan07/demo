@@ -1266,10 +1266,10 @@ namespace Avalia.Urdal.API.Services
             {
                 if (!string.IsNullOrEmpty(hour.Tripletex_Id))
                 {
-                    int id = 0;
-                    if (CommonHelper.ParseInt(hour.Tripletex_Id, out id))
+                    int tripletexId = CommonHelper.ParseStringToInt(hour.Tripletex_Id);
+                    if (tripletexId > 0)
                     {
-                        tripletexTimeEntry.id = id;
+                        tripletexTimeEntry.id = tripletexId;
                     }
                 }
                 tripletexTimeEntry.date = hour.Start_Date.Value.ToString(_tripletexDateFormat);
