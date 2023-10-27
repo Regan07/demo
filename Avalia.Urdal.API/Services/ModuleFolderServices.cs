@@ -1132,7 +1132,7 @@ namespace Avalia.Urdal.API.Services
 
                         if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
