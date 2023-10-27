@@ -224,6 +224,7 @@ namespace Avalia.Urdal.API.Controllers
                     obj.Deadline_Date = checklistObj.Deadline_Date;
                     obj.Category_Id = checklistObj.Category_Id;
                     obj.Period_Id = checklistObj.Period_Id;
+                    obj.MachineServiceRadioStatus = checklistObj.MachineServiceRadioStatus;
                 }
                 obj.Updated_On = DateTime.Now;
                 var userId = authServices.GetUserId();
@@ -264,12 +265,15 @@ namespace Avalia.Urdal.API.Controllers
                             {
                                 string subFolderName = "Checklists";
                                 var checklistFolderPath = await documentManagementServices.FindOrCreateFolder(sharepointIdOrAzurePath, sharepointIdOrAzurePath, subFolderName);
-                                var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
-                                if (uploadedFile != null)
+                                if (!string.IsNullOrEmpty(checklistFolderPath))
                                 {
-                                    newObj.SharePoint_Id = uploadedFile.SharePointId;
-                                    newObj.AzureSharePath = uploadedFile.AzurePath;
-                                    await _dBRepository.Update(newObj);
+                                    var uploadedFile = await documentManagementServices.UploadFile(checklistFolderPath, pdfFile, new Dictionary<string, object>());
+                                    if (uploadedFile != null)
+                                    {
+                                        newObj.SharePoint_Id = uploadedFile.SharePointId;
+                                        newObj.AzureSharePath = uploadedFile.AzurePath;
+                                        await _dBRepository.Update(newObj);
+                                    }
                                 }
                             }
 

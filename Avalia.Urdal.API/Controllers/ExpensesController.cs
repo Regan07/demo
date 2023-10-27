@@ -464,11 +464,11 @@ namespace Avalia.Urdal.API.Controllers
 
                 if (request.StartDate != null)
                 {
-                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn >= request.StartDate);
+                    getAllExpenses = getAllExpenses.Where(x => x.Date != null && x.Date >= request.StartDate);
                 }
                 if (request.EndDate != null)
                 {
-                    getAllExpenses = getAllExpenses.Where(x => x.CreatedOn != null && x.CreatedOn <= request.EndDate);
+                    getAllExpenses = getAllExpenses.Where(x => x.Date != null && x.Date <= request.EndDate);
                 }
 
                 if (request.Employees != null && request.Employees.Count > 0)
@@ -520,7 +520,7 @@ namespace Avalia.Urdal.API.Controllers
                     reportItem.Order_Id = expense.Order_Id;
                     if (expense.Order_Id > 0)
                     {
-                        var orderObj = allOrders.First(x => x.Id == expense.Order_Id);
+                        var orderObj = allOrders.FirstOrDefault(x => x.Id == expense.Order_Id);
                         if (orderObj != null)
                         {
                             string orderName = !string.IsNullOrEmpty(orderObj.Name) ? " - " + orderObj.Name : string.Empty;
@@ -576,6 +576,9 @@ namespace Avalia.Urdal.API.Controllers
 
                 }
             }
+
+            results = results.OrderBy(x => x.Date).ToList();
+
             return results;
         }
 

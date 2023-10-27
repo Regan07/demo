@@ -104,6 +104,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("bulk_add_history")]
+        public async Task<ActionResult<bool>> BulkAddHistory(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null)
+            {
+                await bulkAddHistoryWithCommnets(obj);
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
         [Route("bulksave_for_1881lookup")]
         public async Task<IEnumerable<Lead>> BulkSaveFor1881(
            [FromBody] List<Lead> leadData,
@@ -389,14 +401,17 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters)
+        public async Task<ActionResult<Lead>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] ICallHistoryService callHistoryService)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
                 var oldObj = CommonHelper.Clone(obj);
                 var newObj = await _commonManipulations.Update(obj, parameters);
-
+                if (oldObj.Status != newObj.Status)
+                {
+                    await callHistoryService.UpdateLeadStatusAfter(newObj.Id, (int)newObj.Status);
+                }
                 var updateDataModel = CommonHelper.Clone(newObj);
                 updateDataModel.UpdatedOn = DateTime.Now;
                 updateDataModel.UpdatedBy = _authServices.GetUserId();
@@ -460,7 +475,7 @@ namespace Avalia.Urdal.API.Controllers
                             var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? "+47" : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{obj.Phone}";
-                            smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });
+                            smsModel.SmsContent = model.Body; // await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_lead", Module = (int)ModuleIdConstants.LEAD, RecordId = obj.Id });
                             smsList.Add(smsModel);
                         }
                     }
@@ -502,6 +517,25 @@ namespace Avalia.Urdal.API.Controllers
             leadHistory.CreatedOn = DateTime.Now;
             leadHistory.CreatedBy = _authServices.GetUserId();
             await _leadHistoryRepo.Add(leadHistory);
+        }
+
+        private async Task bulkAddHistoryWithCommnets(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null && obj.RecordData != null)
+            {
+                foreach (var item in obj.RecordData)
+                {
+                    LeadHistory leadHistory = new LeadHistory();
+                    leadHistory.LeadId = item.Key; // LeadId
+                    leadHistory.Comments = obj.Comments;
+                    leadHistory.Content = obj.Content;
+                    leadHistory.Type = obj.Type;
+                    leadHistory.MailSentId = item.Value; // MailSentHistoryId
+                    leadHistory.CreatedOn = DateTime.Now;
+                    leadHistory.CreatedBy = _authServices.GetUserId();
+                    await _leadHistoryRepo.Add(leadHistory);
+                }
+            }
         }
 
         private bool isStatusChanged<T>(T model1, T model2)

@@ -107,6 +107,60 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+
+        [HttpGet]
+        [Route("get_customers_with_address")]
+        public async Task<IEnumerable<object>> GetCustomersWithAddress(
+            [FromServices] IDBProcedureRepository dBProcedureRepository,
+            string searchTerm, int id)
+        {
+
+            DynamicParameters parameters = new DynamicParameters();
+            var query = @"Select 
+	                            Id,
+	                            Name,
+	                            Custom_Number,
+	                            Address,
+	                            IIF(ca.MainAddress IS NOT NULL AND ca.MainAddress != '', ca.MainAddress, ca.FirstCreatedAddress) AS CustomerAddress_Address1
+                                
+                                from (
+	                                SELECT TOP (50) 
+			                                Customer.Id, 
+			                                Customer.Name, 
+			                                Customer.Custom_Number,
+			                                Customer.Address
+		                                FROM [dbo].Customer
+		                                WHERE 
+		                                (@id = 0 AND Customer.Name LIKE '%'+@term+'%')
+		                                OR (@id != 0 AND @id = Customer.Id)
+		                                ORDER BY Customer.Name
+                                    ) As Customers
+                                    LEFT JOIN ( 
+	                                    -- Subquery for CustomerAddress
+	                                    SELECT 
+		                                    ra.Customer_Id,
+		                                    MAX(CASE WHEN ra.IsDefault = 1 THEN ra.Address1 ELSE NULL END) AS MainAddress,
+		                                    MIN(CASE WHEN ra.AddressRank = 1 THEN ra.Address1 ELSE NULL END) AS FirstCreatedAddress
+	                                    FROM (
+		                                    -- Subquery for ranking addresses
+		                                    SELECT 
+			                                    Customer_Id,
+			                                    Address1,
+			                                    ROW_NUMBER() OVER (PARTITION BY Customer_Id ORDER BY Id) AS AddressRank,
+			                                    IsDefault
+		                                    FROM [dbo].CustomerAddress
+	                                    ) ra
+	                                    GROUP BY ra.Customer_Id
+                                    ) ca ON Customers.Id = ca.Customer_Id";
+
+            parameters.Add("@id", id);
+            parameters.Add("@term", searchTerm);
+
+            var recordObj = await dBProcedureRepository.ExecuteCustomScript(query, parameters);
+
+            return recordObj;
+        }
+
         [HttpGet]
         [Route("bulk_insert_dummy_data/{count}")]
         public async Task<ActionResult<bool>> BulkInsertDummyData(int count = 50)
@@ -140,6 +194,18 @@ namespace Avalia.Urdal.API.Controllers
             if (obj != null)
             {
                 await addHistoryWithCommnets(obj);
+                return true;
+            }
+            return false;
+        }
+
+        [HttpPost]
+        [Route("bulk_add_history")]
+        public async Task<ActionResult<bool>> BulkAddHistory(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null)
+            {
+                await bulkAddHistoryWithCommnets(obj);
                 return true;
             }
             return false;
@@ -197,10 +263,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpPost]
         [Route("bulksave_for_1881lookup")]
         public async Task<IEnumerable<CustomerWithAddress>> BulkSaveFor1881(
-            [FromServices] IModuleFolderServices sharePointFolderServices,
             [FromServices] ICustomerService customerServices,
             [FromServices] ISyncForIntegrations syncForIntegrations,
-            [FromServices] IDBRepository<CustomerAddress> customerAddressRepository,
             [FromBody] List<CustomerWithAddress> contactWithAddresses,
             [FromServices] ILeadService leadService
             )
@@ -220,12 +284,12 @@ namespace Avalia.Urdal.API.Controllers
                         Customer = customerObj,
                         CustomerAddresses = new List<CustomerAddress>()
                     };
-                    if (item.CustomerAddresses != null && item.CustomerAddresses.Count > 0)
+                    if (item.CustomerAddresses != null && item.CustomerAddresses.Any())
                     {
                         foreach (var address in item.CustomerAddresses)
                         {
                             address.Customer_Id = customerObj.Id;
-                            var newAddress = await customerAddressRepository.Add(address);
+                            var newAddress = await _customerAddressRepository.Add(address);
                             // sync customer address to integrations
                             await syncForIntegrations.On_CustomerAddressUpdate(item.Customer, newAddress);
                             contactWithAddress.CustomerAddresses.Add(newAddress);
@@ -253,21 +317,13 @@ namespace Avalia.Urdal.API.Controllers
                     newObj.Custom_Number = await _customerServiceRepository.GetNextCustomerNumber();
                 }
 
-                // sync customer address to customer's default address
-                var custoemrAddressObj = await _customerAddressRepository.GetSingle(x => x.Customer_Id == newObj.Id && x.IsDefault == true);
-                if (custoemrAddressObj != null)
-                {
-                    custoemrAddressObj.Address1 = newObj.Address;
-                    custoemrAddressObj.PostCode = newObj.PostCode;
-                    custoemrAddressObj.City = newObj.City;
-                    custoemrAddressObj.Country = newObj.Country;
-                }
-
                 //sync to integrations
                 newObj = await _syncForIntegrations.On_CustomerUpdate(newObj);
 
                 //sync to sharepoint
                 newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
+
+                await findCustomerAddressAndMakeItAsDefault(newObj);
 
                 return newObj;
             }
@@ -344,6 +400,10 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@customerpriority", paginationRequest.CustomerPriority);
             parameters.Add("@status", paginationRequest.Status);
 
+            parameters.Add("@meetingstatusid", paginationRequest.MeetingStatusId ?? 0);
+            parameters.Add("@meetingtypeid", paginationRequest.MeetingTypeId ?? 0);
+            parameters.Add("@havingWithPastIncompleteAppointment", paginationRequest.HavingWithPastIncompleteAppointment == true ? 1 : 0);
+
             parameters.Add("@nextVisitFrom", paginationRequest.NextVisitFrom);
             parameters.Add("@nextVisitTill", paginationRequest.NextVisitTill);
 
@@ -417,7 +477,16 @@ namespace Avalia.Urdal.API.Controllers
                     }
                     await _dBRepository.Delete(obj);
                 }
-                await _syncForIntegrations.On_CustomerDelete(customers.ToList());
+
+                try
+                {
+                    await _syncForIntegrations.On_CustomerDelete(customers.ToList());
+                }
+                catch
+                {
+                    //
+                }
+
                 return true;
             }
             else
@@ -514,7 +583,7 @@ namespace Avalia.Urdal.API.Controllers
                             var dialCode = string.IsNullOrEmpty(obj.Phone_Dialcode) ? "+47" : obj.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{obj.Phone}";
-                            smsModel.SmsContent = await defaultMailContentServices.GetSmsBodyContent(new MailContentGetModel() { Action = "sms_to_customer", Module = (int)ModuleIdConstants.CUSTOMER, RecordId = obj.Id });
+                            smsModel.SmsContent = model.Body;
                             smsList.Add(smsModel);
                         }
                     }
@@ -573,6 +642,48 @@ namespace Avalia.Urdal.API.Controllers
             cstomerHistory.CreatedOn = DateTime.Now;
             cstomerHistory.CreatedBy = _authServices.GetUserId();
             await _customerHistoryRepository.Add(cstomerHistory);
+        }
+
+        private async Task bulkAddHistoryWithCommnets(BulkAddHistoryForLeadOrCustomer obj)
+        {
+            if (obj != null && obj.RecordData != null)
+            {
+                foreach (var item in obj.RecordData)
+                {
+                    CustomerHistory cstomerHistory = new CustomerHistory();
+                    cstomerHistory.CustomerId = item.Key; // customerid
+                    cstomerHistory.Comments = obj.Comments;
+                    cstomerHistory.Content = obj.Content;
+                    cstomerHistory.Type = obj.Type;
+                    cstomerHistory.MailSentId = item.Value; // mailsentid
+                    cstomerHistory.CreatedOn = DateTime.Now;
+                    cstomerHistory.CreatedBy = _authServices.GetUserId();
+                    await _customerHistoryRepository.Add(cstomerHistory);
+                }
+            }
+        }
+
+        private async Task findCustomerAddressAndMakeItAsDefault(Customer customer)
+        {
+            if (!string.IsNullOrEmpty(customer.Address))
+            {
+                // sync customer address to customer's default address
+                var custoemrAddresses = await _customerAddressRepository.GetMultiple(x => x.Customer_Id == customer.Id);
+
+                if (custoemrAddresses != null && custoemrAddresses.Any())
+                {
+                    var matchingCustomerAddress = custoemrAddresses.FirstOrDefault(x => !string.IsNullOrEmpty(x.Address1) && x.Address1.ToLower().Trim() == customer.Address.ToLower().Trim());
+                    if (matchingCustomerAddress != null)
+                    {
+                        foreach (var address in custoemrAddresses)
+                        {
+                            address.IsDefault = address.Id == matchingCustomerAddress.Id;
+
+                            await _customerAddressRepository.Update(address);
+                        }
+                    }
+                }
+            }
         }
     }
 }

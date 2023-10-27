@@ -16,9 +16,13 @@ namespace Avalia.Urdal.DAL.ViewModels
 
         public string InvoiceToName { get; set; }
         public string CategoryName { get; set; }
+        
         public string TypeName { get; set; }
         public bool TypeIsRental { get; set; }
         public decimal? TypeDefaultHours { get; set; }
+        public string TypeAvailableOrderTabs { get; set; }
+        public string TypeAvailableOrderPanels { get; set; }
+        
         public string StatusName { get; set; }
         public string StandardName { get; set; }
         public string ChecklistDefaultName { get; set; }

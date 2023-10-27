@@ -84,6 +84,7 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICordelServices, CordelServices>();
             services.AddScoped<IVismaServices, VismaServices>();
             services.AddScoped<IVismaSignServices, VismaSignServices>();
+            services.AddScoped<IVismaEAccountingServices, VismaEAccountingServices>();
             services.AddScoped<IProcessDiagramApiServices, ProcessDiagramApiServices>();
 
 
@@ -142,6 +143,8 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<ICalendarServices, CalendarServices>();
 
             services.AddScoped<ILeadService, LeadService>();
+            services.AddScoped<ICallHistoryService, CallHistoryService>();
+
             services.AddScoped<IVismaLakksServices, VismaLakksServices>();
 
             services.AddScoped<ISmtp2GoServices, Smtp2GoServices>();

@@ -271,6 +271,11 @@ namespace Avalia.Urdal.API.Services
                                 hourObj.Invoice_Id = invoice.Id;
                                 await _hoursRepository.Update(hourObj);
                             }
+                            else
+                            {
+                                //this is needed for partial credit
+                                invoiceItem.Hour_Ref_Id = item.Entry_Id;
+                            }
                         }
 
                         if (item.Parent_Row != null && item.Parent_Row != 0)
@@ -538,7 +543,8 @@ namespace Avalia.Urdal.API.Services
 
             if (item.Product_Id != null && item.Product_Id != 0)
             {
-                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT)
+                // Adding drain and fill inorder to perform the stock adjustment!
+                if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT || item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL)
                 {
                     var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
                     if (productObj != null)
@@ -552,12 +558,12 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
-            //only for uni integration enabled tenants
-            if(enabledIntegrations !=  null && enabledIntegrations.Contains(Integrations.UNIMICRO))
+            //only for uni, visma eaccounting integration enabled tenants
+            if(enabledIntegrations !=  null && (enabledIntegrations.Contains(Integrations.UNIMICRO) || enabledIntegrations.Contains(Integrations.VISMA_EACCOUNTING)))
             {
                 if (item.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_PRODUCT && (item.Product_Id == null || item.Product_Id == 0))
                 {
-                    throw new Exception($"UNI wont allow freetext invoice lines! Remove or fix line: {item.Description}");
+                    throw new Exception($"Integration system wont allow freetext invoice lines! Remove or fix line: {item.Description}");
                 }
             }
 
@@ -960,6 +966,18 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<Invoice> PerformInvoicePOSTMethod(Invoice obj)
         {
+            if (obj.Type == Constants.INVOICE_TYPE_CREDITNOTE)
+            {
+                if (obj.Invoice_Ref != null && obj.Invoice_Ref > 0)
+                {
+                    var parentInoviceObj = await _invoiceRepository.GetById(obj.Invoice_Ref ?? 0);
+                    if (parentInoviceObj != null && parentInoviceObj.Has_CreditNote == true)
+                    {
+                        throw new Exception("Credit note already created for this inovice");
+                    }
+                }
+            }
+
             var userId = _authServices.GetUserId();
             var userObj = await _usersRepository.GetById(userId);
             if (userObj != null)
@@ -1286,7 +1304,7 @@ namespace Avalia.Urdal.API.Services
                 var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
                 if (drainFillObj != null)
                 {
-                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, false);
+                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, 0, false, false);
                     await _orderOverviewServices.DrainAndFillStockAdjustment(overviewDrainAndFill.Order_Id, drainFillProducts.StockableProducts);
 
                     drainFillObj.IsInvoiced = true;
@@ -1317,17 +1335,8 @@ namespace Avalia.Urdal.API.Services
             // Stock handling for Drain & Fill!
             // Just check if the material rows are created by Partial credit!
             var orderOverviewsTypeDrainAndFill = new List<OrderOverview>();
-            if (isPartialCreditNote)
-            {
-                var drainFillRecords = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-                var originalInvoicedRowIds = drainFillRecords.Select(x => x.RelatedInvoice_OrderOverviewId).ToList();
-                var materials = await _orderOverviewRepository.GetMultiple(x => originalInvoicedRowIds.Contains(x.Id) && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-                orderOverviewsTypeDrainAndFill = materials.ToList();
-            } else
-            {
-                var materials = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
-                orderOverviewsTypeDrainAndFill = materials.ToList();
-            }
+            var materials = await _orderOverviewRepository.GetMultiple(x => x.Invoice_Id == invoiceId && x.Product_Id != null && x.Product_Id != 0 && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_DRAINFILL);
+            orderOverviewsTypeDrainAndFill = materials.ToList();
 
             var typeDrainFillIds = orderOverviewsTypeDrainAndFill.Select(x => x.Entry_Id).ToList();
             var allDrainAndFillInvolved = await _drainFillRepository.GetMultiple(x => typeDrainFillIds.Contains(x.Id));
@@ -1337,10 +1346,18 @@ namespace Avalia.Urdal.API.Services
                 var drainFillObj = allDrainAndFillInvolved.FirstOrDefault(x => x.Id == overviewDrainAndFill.Entry_Id);
                 if (drainFillObj != null)
                 {
-                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, true);
+                    decimal qty = overviewDrainAndFill.Qty ?? 0;
+                    if (isPartialCreditNote)
+                    {
+                        qty = qty * -1;
+                    }
+                    var drainFillProducts = _orderOverviewServices.ConstructProductsForDrainAndFill(drainFillObj, qty, true, isPartialCreditNote);
                     await _orderOverviewServices.DrainAndFillStockAdjustment(invoice.Order_Id, drainFillProducts.StockableProducts);
 
-                    drainFillObj.IsInvoiced = false;
+                    if (!isPartialCreditNote)
+                    {
+                        drainFillObj.IsInvoiced = false;
+                    }
                     await _drainFillRepository.Update(drainFillObj);
                 }
             }
@@ -1485,6 +1502,10 @@ namespace Avalia.Urdal.API.Services
             var orderOverviews = orderOverviewsResult.OrderBy(x => x.Order_Index).ToList();
             if (orderOverviews != null && orderOverviews.Count > 0)
             {
+                if(orderOverviews.Any(x => x.To_Invoice == 0))
+                {
+                    throw new Exception("Row with 0 qty found!");
+                }
                 return true;
             }
 
@@ -1890,6 +1911,9 @@ namespace Avalia.Urdal.API.Services
                 string downloadTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.common.download", lang, translations);
                 string emailTypeTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.email", lang, translations);
 
+                string invoiceTranslationText = TranslationHelper.GetTextByTranslationKey("message.customer.invoice", lang, translations);
+                string creditNoteTranslationText = TranslationHelper.GetTextByTranslationKey("message.invoice.creditNote", lang, translations);
+
                 row++;
                 var columnIndex = 0;
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.number", lang, translations);
@@ -1932,19 +1956,11 @@ namespace Avalia.Urdal.API.Services
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.status", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
-                columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.description", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
-                columnIndex = columnIndex + 1;
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.invoice.paid", lang, translations);
-                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
-
                 foreach (var item in records)
                 {
                     row++;
                     columnIndex = 0;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Number != null && item.Number > 0 ? item.Number.ToString() : $"({draftTypeTranslationText})";
 
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.CustomerName;
@@ -1953,21 +1969,8 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.OrderCustomerName;
 
                     string typeText = string.Empty;
-                    switch(item.Type)
-                    {
-                        case Constants.INVOICE_COMPLETION_TYPE_DRAFT:
-                            typeText = draftTypeTranslationText;
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD:
-                            typeText = downloadTypeTranslationText;
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF:
-                            typeText = "EHF";
-                            break;
-                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND:
-                            typeText = emailTypeTranslationText;
-                            break;
-                    }
+                    if (item.Type == 1) typeText = invoiceTranslationText;
+                    else if (item.Type == 2) typeText = creditNoteTranslationText;
                     columnIndex += 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = typeText;
 
@@ -2003,13 +2006,23 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = string.Empty; // completion type
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.Comments;
-
-                    columnIndex += 1;
-                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.PaidOn != null ? item.PaidOn.Value.ToString("dd.MM.yyyy") : string.Empty;
+                    string statusText = string.Empty;
+                    switch (item.Completion_Type)
+                    {
+                        case Constants.INVOICE_COMPLETION_TYPE_DRAFT:
+                            statusText = draftTypeTranslationText;
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_DOWNLOAD:
+                            statusText = downloadTypeTranslationText;
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_EHF:
+                            statusText = "EHF";
+                            break;
+                        case Constants.INVOICE_COMPLETION_TYPE_SAVE_AND_SEND:
+                            statusText = emailTypeTranslationText;
+                            break;
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = statusText; // completion type
                 }
 
                 row++;
@@ -2020,8 +2033,8 @@ namespace Avalia.Urdal.API.Services
                 sumCell.Style.Font.Bold = true;
 
 
-                // worksheet.Cells[$"L{row}"].Value = records.Sum(x => x.Total ?? 0);
-                // worksheet.Cells[$"L{row}"].Style.Numberformat.Format = "# ###.00";
+                worksheet.Cells[$"H{row}"].Value = records.Sum(x => x.Total_Sum ?? 0);
+                worksheet.Cells[$"H{row}"].Style.Numberformat.Format = "# ###.00";
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
@@ -2185,7 +2198,7 @@ namespace Avalia.Urdal.API.Services
                     if (!string.IsNullOrEmpty(parentId))
                     {
                         string invoiceFolderPath = await _documentManagementServices.FindOrCreateFolder(orderObj.SharePoint_Id, orderObj.AzureSharePath, Constants.ORDER_INVOICE_FOLDER);
-                        if (invoiceFolderPath != null)
+                        if (!string.IsNullOrEmpty(invoiceFolderPath))
                         {
                             string respectiveInvoicePath = await _documentManagementServices.FindOrCreateFolder(invoiceFolderPath, invoiceFolderPath, invoice.Number.Value.ToString());
                             if (!string.IsNullOrEmpty(respectiveInvoicePath))

@@ -246,21 +246,21 @@ namespace Avalia.Urdal.API.Controllers
 
             DynamicParameters parameters = new DynamicParameters();
             string responsible = string.Empty;
-            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Count > 0)
+            if (paginationRequest.ResponsibleId != null && paginationRequest.ResponsibleId.Any())
             {
                 responsible = string.Join(",", paginationRequest.ResponsibleId);
             }
 
 
             string type = string.Empty;
-            if (paginationRequest.TypeId != null && paginationRequest.TypeId.Count > 0)
+            if (paginationRequest.TypeId != null && paginationRequest.TypeId.Any())
             {
                 type = JsonConvert.SerializeObject(paginationRequest.TypeId);
             }
             parameters.Add("@typeIds", type);
 
             string projectIds = string.Empty;
-            if (paginationRequest.ProjectIds != null && paginationRequest.ProjectIds.Count > 0)
+            if (paginationRequest.ProjectIds != null && paginationRequest.ProjectIds.Any())
             {
                 projectIds = JsonConvert.SerializeObject(paginationRequest.ProjectIds);
             }
@@ -273,9 +273,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@search", searchTerm);
 
             string status = string.Empty;
-            if (paginationRequest.Status != null && paginationRequest.Status.Count > 0)
+            if (paginationRequest.Status != null && paginationRequest.Status.Any())
             {
-                status = string.Join(",", paginationRequest.Status.Select(x => x.ToString()));
+                status = JsonConvert.SerializeObject(paginationRequest.Status);
             }
             parameters.Add("@status", status);
 
@@ -293,9 +293,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@zipto", paginationRequest.ZipTo != null && paginationRequest.ZipTo > 0 ? paginationRequest.ZipTo : 0);
 
             string ids = string.Empty;
-            if (paginationRequest.Ids != null && paginationRequest.Ids.Count > 0)
+            if (paginationRequest.Ids != null && paginationRequest.Ids.Any())
             {
-                ids = string.Join(",", paginationRequest.Ids.Select(x => x.ToString()));
+                ids = JsonConvert.SerializeObject(paginationRequest.Ids);
             }
             parameters.Add("@ids", ids);
 
@@ -339,6 +339,24 @@ namespace Avalia.Urdal.API.Controllers
         {
             DynamicParameters parameters = new DynamicParameters();
             parameters.Add("@user_id", user_id);
+            parameters.Add("@search", string.Empty);
+            parameters.Add("@limit", int.MaxValue);
+            return await dBProcedureRepository.GetMyOrdersWithGlobalState(parameters);
+        }
+
+        [HttpGet]
+        [Route("get_user_active_orders_by_search/{user_id}")]
+        public async Task<IEnumerable<OrderPaginationModel>> LiveSearchUserActiveOrders(
+           [FromServices] IDBProcedureRepository dBProcedureRepository,
+           int user_id,
+           string search_term
+           )
+        {
+            if (search_term == null) search_term = string.Empty;
+            DynamicParameters parameters = new DynamicParameters();
+            parameters.Add("@user_id", user_id);
+            parameters.Add("@search", search_term);
+            parameters.Add("@limit", 50); // limit set to only top 50
             return await dBProcedureRepository.GetMyOrdersWithGlobalState(parameters);
         }
 
@@ -569,21 +587,57 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
-        private Order validateResponsibleStatus(Order obj)
+        private Order validateOrderParticipantAndResponsible(Order order)
         {
-            if (!string.IsNullOrEmpty(obj.Responsible_Status))
+            if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
             {
-                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(obj.Responsible_Status);
+                order.Participant = null;
+            }
+
+            List<OrderStateModel> participants_status = new List<OrderStateModel>();
+            if (!string.IsNullOrEmpty(order.Participant_Status))
+            {
+                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
+                if (orderStates != null && orderStates.Any())
+                {
+                    orderStates = orderStates.Where(x => x.userid != 0).ToList();
+                    foreach (var orderState in orderStates)
+                    {
+                        participants_status.Add(new OrderStateModel()
+                        {
+                            userid = orderState.userid,
+                            state = (orderState.state == 0 ? 2 : orderState.state)
+                        });
+                    }
+                }
+            }
+
+            if (participants_status.Any())
+            {
+                order.Participant_Status = JsonConvert.SerializeObject(participants_status);
+                order.Participant = JsonConvert.SerializeObject(participants_status.Select(x => x.userid));
+            }
+            else
+            {
+                order.Participant_Status = null;
+                order.Participant = null;
+            }
+
+            if (!string.IsNullOrEmpty(order.Responsible_Status))
+            {
+                var orderState = JsonConvert.DeserializeObject<OrderStateModel>(order.Responsible_Status);
                 if (orderState.userid != 0)
                 {
-                    obj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                    if (orderState.state == 0) orderState.state = 2;
+                    order.Responsible_Status = JsonConvert.SerializeObject(orderState);
                 }
                 else
                 {
-                    obj.Responsible_Status = null;
+                    order.Responsible_Status = null;
                 }
             }
-            return obj;
+
+            return order;
         }
 
         [HttpPost]
@@ -760,36 +814,7 @@ namespace Avalia.Urdal.API.Controllers
                         obj.Standard_Id = defaultOrderStandard.Id;
                     }
 
-                    obj = validateResponsibleStatus(obj);
-
-                    if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
-                    {
-                        obj.Participant = null;
-                    }
-                    List<int> participants = new List<int>();
-                    if (!string.IsNullOrEmpty(obj.Participant_Status))
-                    {
-                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
-                        if (orderStates != null)
-                        {
-                            foreach (var orderState in orderStates)
-                            {
-                                if (orderState.userid != 0)
-                                {
-                                    participants.Add(orderState.userid);
-                                }
-                            }
-                        }
-                    }
-
-                    if (participants.Count > 0)
-                    {
-                        obj.Participant = JsonConvert.SerializeObject(participants);
-                    }
-                    else
-                    {
-                        obj.Participant = null;
-                    }
+                    obj = validateOrderParticipantAndResponsible(obj);
 
                     obj.Updated_By = userId;
                     obj.Updated_On = DateTime.Now;
@@ -1132,36 +1157,7 @@ namespace Avalia.Urdal.API.Controllers
                         obj.Category_Id = defaultCategory.Id;
                     }
 
-                    obj = validateResponsibleStatus(obj);
-
-                    if (obj.Participant == "[]" || string.IsNullOrEmpty(obj.Participant))
-                    {
-                        obj.Participant = null;
-                    }
-                    List<int> participants = new List<int>();
-                    if (!string.IsNullOrEmpty(obj.Participant_Status))
-                    {
-                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(obj.Participant_Status);
-                        if (orderStates != null)
-                        {
-                            foreach (var orderState in orderStates)
-                            {
-                                if (orderState.userid != 0)
-                                {
-                                    participants.Add(orderState.userid);
-                                }
-                            }
-                        }
-                    }
-
-                    if (participants.Count > 0)
-                    {
-                        obj.Participant = JsonConvert.SerializeObject(participants);
-                    }
-                    else
-                    {
-                        obj.Participant = null;
-                    }
+                    obj = validateOrderParticipantAndResponsible(obj);
 
                     obj.Updated_By = userId;
                     obj.Updated_On = DateTime.Now;
@@ -1341,6 +1337,7 @@ namespace Avalia.Urdal.API.Controllers
                         item.ParentOfferId = null;
                         item.ChildOfferId = null;
                         item.Id = 0;
+                        item.AzureSharePath = null;
 
                         var newOrder = await _orderServices.CreateOrder(item, 0, 0, null, false, true);
 
@@ -1362,6 +1359,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<Order>> Put(
             [FromServices] IDBRepository<ResourcePlanning> resourcePlanningRepository,
             [FromServices] IDBRepository<ToDo> tasksRepository,
+            [FromServices] IDBRepository<SystemConfiguration> systemConfigRepository,
             int id, Order order, bool isfromequipmentrental,
             bool updateSettingIfCustomerChanged)
         {
@@ -1375,43 +1373,8 @@ namespace Avalia.Urdal.API.Controllers
                 bool eventOccuresOnSpecificDay = obj.OccurOnSpecificDays ?? false;
 
                 order.Number = obj.Number;
-                order = validateResponsibleStatus(order);
+                order = validateOrderParticipantAndResponsible(order);
 
-                if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
-                {
-                    order.Participant = null;
-                }
-                List<int> participants = new List<int>();
-                if (!string.IsNullOrEmpty(order.Participant_Status))
-                {
-                    try
-                    {
-                        var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                        if (orderStates != null)
-                        {
-                            foreach (var orderState in orderStates)
-                            {
-                                if (orderState.userid != 0)
-                                {
-                                    participants.Add(orderState.userid);
-                                }
-                            }
-                        }
-                    }
-                    catch(Exception ex)
-                    {
-
-                    }
-                }
-
-                if (participants.Count > 0)
-                {
-                    order.Participant = JsonConvert.SerializeObject(participants);
-                }
-                else
-                {
-                    order.Participant = null;
-                }
                 order.Id = obj.Id;
                 order.Created_On = obj.Created_On;
                 order.Created_By = obj.Created_By;
@@ -1492,19 +1455,25 @@ namespace Avalia.Urdal.API.Controllers
                                 }
                             }
                         }
-                        if (!string.IsNullOrEmpty(newObj.Participant_Status))
+
+                        // when OrderCompleteOnResponsibleCompletion is enabled and if the responsible status is completed, just complete the order
+                        var systemObj = await systemConfigRepository.GetSingle(x => x.Id > 0);
+                        if (systemObj != null && !systemObj.OrderCompleteOnResponsibleCompletion)
                         {
-                            var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
-                            if (orderStates != null)
+                            if (!string.IsNullOrEmpty(newObj.Participant_Status))
                             {
-                                List<OrderStateModel> validStates = new List<OrderStateModel>();
-                                foreach (var orderState in orderStates)
+                                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(newObj.Participant_Status);
+                                if (orderStates != null)
                                 {
-                                    if (orderState.userid != 0)
+                                    List<OrderStateModel> validStates = new List<OrderStateModel>();
+                                    foreach (var orderState in orderStates)
                                     {
-                                        if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                        if (orderState.userid != 0)
                                         {
-                                            newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                            if (orderState.state != Constants.CUSTOMER_ORDER_STATUS_COMPLETED)
+                                            {
+                                                newObj.Status = Constants.CUSTOMER_ORDER_STATUS_ON_GOING;
+                                            }
                                         }
                                     }
                                 }
@@ -1616,7 +1585,7 @@ namespace Avalia.Urdal.API.Controllers
                 updatedObj = await _syncForIntegrations.On_OrderUpdate(updatedObj);
 
                 //participant states in seperate table
-                await Task.Run(() => manageParticipantStates(newObj));
+                await Task.Run(() => _orderServices.ManageParticipantStates(newObj));
                 // 
                 if (isfromequipmentrental)
                 {
@@ -1728,34 +1697,7 @@ namespace Avalia.Urdal.API.Controllers
             {
                 order.Status = status;
 
-                if (order.Participant == "[]" || string.IsNullOrEmpty(order.Participant))
-                {
-                    order.Participant = null;
-                }
-                List<int> participants = new List<int>();
-                if (!string.IsNullOrEmpty(order.Participant_Status))
-                {
-                    var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                    if (orderStates != null)
-                    {
-                        foreach (var orderState in orderStates)
-                        {
-                            if (orderState.userid != 0)
-                            {
-                                participants.Add(orderState.userid);
-                            }
-                        }
-                    }
-                }
-
-                if (participants.Count > 0)
-                {
-                    order.Participant = JsonConvert.SerializeObject(participants);
-                }
-                else
-                {
-                    order.Participant = null;
-                }
+                order = validateOrderParticipantAndResponsible(order);
 
                 //sync to sharepoint
                 if (string.IsNullOrEmpty(order.SharePoint_Id))
@@ -1858,7 +1800,7 @@ namespace Avalia.Urdal.API.Controllers
 
 
                 //participant states in seperate table
-                await Task.Run(() => manageParticipantStates(newObj));
+                await Task.Run(() => _orderServices.ManageParticipantStates(newObj));
 
                 //add history
                 await _orderServices.AddHistory(newObj);
@@ -2068,53 +2010,6 @@ namespace Avalia.Urdal.API.Controllers
             await orderOverviewServices.ModifyOrderOverviewRowsFromChecklist(orderId, models);
         }
 
-
-        #region Private_Methods
-
-        private async Task manageParticipantStates(Order order)
-        {
-            var existingObjsEnumList = await _orderParticipantStatusRepository.GetMultiple(x => x.OrderId == order.Id);
-            var existingObjs = existingObjsEnumList.ToList();
-            List<int> addedUserIds = new List<int>();
-            if (!string.IsNullOrEmpty(order.Participant_Status))
-            {
-                var orderStates = JsonConvert.DeserializeObject<List<OrderStateModel>>(order.Participant_Status);
-                if (orderStates != null)
-                {
-                    foreach (var orderState in orderStates)
-                    {
-                        if (orderState.userid != 0)
-                        {
-                            addedUserIds.Add(orderState.userid);
-                            var existingObj = existingObjs.FirstOrDefault(x => x.UserId == orderState.userid && x.State == orderState.state);
-                            if (existingObj == null)
-                            {
-                                existingObj = new OrderParticipantStatu();
-                                existingObj.UserId = orderState.userid;
-                                existingObj.OrderId = order.Id;
-                                existingObj.State = orderState.state;
-                                existingObj = await _orderParticipantStatusRepository.Add(existingObj);
-                                existingObjs.Add(existingObj);
-                            }
-                            else
-                            {
-                                existingObj.State = orderState.state;
-                                await _orderParticipantStatusRepository.Update(existingObj);
-                            }
-                        }
-                    }
-                }
-
-            }
-
-            var deletableObjs = existingObjs.Where(x => !addedUserIds.Contains(x.UserId));
-            foreach (var item in deletableObjs)
-            {
-                await _orderParticipantStatusRepository.Delete(item);
-            }
-        }
-
-        #endregion
 
         [HttpPost]
         [Route("generate_report")]

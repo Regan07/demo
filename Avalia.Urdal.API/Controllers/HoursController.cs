@@ -290,8 +290,6 @@ namespace Avalia.Urdal.API.Controllers
         private async Task<List<HourDetailModel>> CheckHoursList(List<HourDetailModel> hours)
         {
             List<HourDetailModel> results = new List<HourDetailModel>();
-            var systemConfig = await _systemConfigRepository.GetSingle(x => x.Id != 0);
-            var hourEnterStyle = systemConfig != null ? systemConfig.HourEnterStyle : 1;
             foreach (var item in hours)
             {
                 var totalDays = (item.End_Date.Value.Date - item.Start_Date.Value.Date).Days;

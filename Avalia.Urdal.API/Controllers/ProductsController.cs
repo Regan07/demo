@@ -311,7 +311,7 @@ namespace Avalia.Urdal.API.Controllers
             // sync to integrations
             var newObj = await _dBRepository.Add(obj);
             newObj = await _syncForIntegrations.On_ProductCreate(newObj);
-            newObj = await _dBRepository.Update(newObj);
+            // newObj = await _dBRepository.Update(newObj);
 
             ////check if it is simplified view and update unitmatrix and productsupplier
             //var systemConfig = await _systemConfigurationRepository.GetSingle(x => x.Id != 0);

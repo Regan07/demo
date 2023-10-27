@@ -1,4 +1,5 @@
-﻿using Avalia.Urdal.DAL.ViewModels;
+﻿using Avalia.Urdal.DAL;
+using Avalia.Urdal.DAL.ViewModels;
 using System;
 using System.Collections.Generic;
 
@@ -70,6 +71,7 @@ namespace Avalia.Urdal.API.Models
     public class ChecklistPaginationRequest : PaginationRequest
     {
         public int Module { get; set; }
+        public int Module_Record_Id { get; set; }
         public List<int> CategoryIds { get; set; }
         public List<int> PeriodIds { get; set; }
         public List<int> Created_By { get; set; }
@@ -84,6 +86,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? Updated_Till { get; set; }
         public DateTime? Deadline_From { get; set; }
         public DateTime? Deadline_Till { get; set; }
+        public List<int> ChecklistTemplateIds { get; set; }
     }
 
     public class InternalEquipmentPaginationRequest : PaginationRequest
@@ -152,6 +155,19 @@ namespace Avalia.Urdal.API.Models
         public int? OrderId { get; set; }
     }
 
+    public class ToDoSearchPaginationRequest : PaginationRequest
+    {
+        public int assignedTo { get; set; }
+        public List<string> taskStatus { get; set; }
+        public string dueDate { get; set; }
+        public int? ProjectId { get; set; }
+        public int? CustomerId { get; set; }
+        public int? EquipmentId { get; set; }
+        public int? InternalEquipment_Id { get; set; }
+        public List<int> HSECircleIds { get; set; }
+    }
+
+
     public class CustomerPaginationRequest : PaginationRequest
     {
         public int ContactType { get; set; } // -1 - All, 1 - Customer, 2 - Supplier
@@ -160,6 +176,9 @@ namespace Avalia.Urdal.API.Models
         public int CustomerPriority { get; set; }
         public DateTime? NextVisitFrom { get; set; }
         public DateTime? NextVisitTill { get; set; }
+        public int? MeetingTypeId { get; set; }
+        public int? MeetingStatusId { get; set; }
+        public bool? HavingWithPastIncompleteAppointment { get; set; }
     }
 
     public class EventPaginationRequest : PaginationRequest
@@ -181,6 +200,14 @@ namespace Avalia.Urdal.API.Models
     {
         public string Status { get; set; }
         public int? OrderId { get; set; }
+        public List<int> InvoiceToIds { get; set; }
+        public List<int> OrderCustomerIds { get; set; }
+        public DateTime? InvoiceDateFrom { get; set; }
+        public DateTime? InvoiceDateTill { get; set; }
+        public DateTime? DueDateFrom { get; set; }
+        public DateTime? DueDateTill { get; set; }
+        public decimal? TotalExVatFrom { get; set; }
+        public decimal? TotalExVatTo { get; set; }
     }
 
 
@@ -291,5 +318,7 @@ namespace Avalia.Urdal.API.Models
         public int LeadId { get; set; }
         public int CustomerId { get; set; }
         public int OrderId { get; set; }
+        public int EmployeeId { get; set; }
+        public int AppointmentId { get; set; }
     }
 }

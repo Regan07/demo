@@ -403,6 +403,18 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("set_initial_stock")]
+        public async Task<ActionResult<bool>> SetInitialStock(InitialStockWrapper stockWrapper)
+        {
+            if (stockWrapper != null)
+            {
+                return await _stockServices.CreateInitialStockForProduct(stockWrapper);
+            }
+
+            return false;
+        }
+
+        [HttpPost]
         [Route("quick_change_location")]
         public async Task<ActionResult<bool>> QuickChangeLocation(QuickLocationChange quickLocation,
             [FromServices] IWarehouseServices warehouseServices,

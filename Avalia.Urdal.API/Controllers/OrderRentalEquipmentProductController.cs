@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
@@ -125,7 +126,8 @@ namespace Avalia.Urdal.API.Controllers
                     {
                        
                         string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
-                        orderProduct.Comments = $"Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {DateTime.Now.Date.ToString("dd.MM.yyyy")}{equipmentInfo}. {newObj.Comments ?? string.Empty}";
+                        DateTime actualStartDate = rentalApproval.StartDate.Value.Date;
+                        DateTime actualEndDate = rentalApproval.EndDate.Value.Date;
 
                         if (newObj.PricePeriod == Constants.RENTAL_PRICE_PERIOD_DAY)
                         { 
@@ -185,6 +187,8 @@ namespace Avalia.Urdal.API.Controllers
                                 }
 
                                 currentProductTotalDays = (((currentEndDate - currentStartDate).Days + 1) - pausedDays);
+                                actualStartDate = currentStartDate;
+                                actualEndDate = currentEndDate;
                             }
 
                             //first calculate price with actual qty
@@ -215,7 +219,11 @@ namespace Avalia.Urdal.API.Controllers
 
                             //then set values from days qty
                             orderProduct.Qty = totalMonths;
+
+                            actualStartDate = rentalApproval.StartDate.Value.Date;
+                            actualEndDate = rentalApproval.EndDate.Value.Date;
                         }
+                        orderProduct.Comments = $"{equipmentInfo} \n Periode: {actualStartDate.ToString("dd.MM.yyyy")} - {actualEndDate.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
                     }
                     else
                     {
@@ -292,7 +300,12 @@ namespace Avalia.Urdal.API.Controllers
                             price = newObj.Qty * newObj.PriceExVat;
 
                             string equipmentInfo = await constructCommentsForRentalRecurringProduct(newObj);
-                            comments = $"Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {DateTime.Now.Date.ToString("dd.MM.yyyy")}{equipmentInfo}. {newObj.Comments ?? string.Empty}";
+                            DateTime endDate = DateTime.Now;
+                            if(rentalApproval.EndDate != null)
+                            {
+                                endDate = rentalApproval.EndDate.Value;
+                            }
+                            comments = $"{equipmentInfo} \n Periode: {rentalApproval.StartDate.Value.ToString("dd.MM.yyyy")} - {endDate.Date.ToString("dd.MM.yyyy")}. {newObj.Comments ?? string.Empty}";
                         }
                         else
                         {
@@ -327,51 +340,56 @@ namespace Avalia.Urdal.API.Controllers
             if (rentalEquipment != null)
             {
                 string fabricateModelName = string.Empty;
-                var equipmentInfos = new List<string>() { rentalEquipment.Number, rentalEquipment.SerialNumber };
+                var equipmentInfos = new List<string>() { rentalEquipment.Number };
 
-                var equipmentObj = await _equipmentsRepository.GetById(rentalEquipment.EquipmentId);
-                if (equipmentObj != null)
+                var tenantDomain = _authServices.GetDomain();
+                if (tenantDomain != "dfbergen_no")//DONT INCLUDEANY EQUIPMENT INFO EXCEPT NUMBER FOR DFRENTAL AS ASKED BY VITALI HERE #19760
                 {
-                    if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id > 0)
+                    equipmentInfos.Add(rentalEquipment.SerialNumber);
+
+                    var equipmentObj = await _equipmentsRepository.GetById(rentalEquipment.EquipmentId);
+                    if (equipmentObj != null)
                     {
-                        var equipmentFabricateObj = await _equipmentFabricateRepository.GetById((int)equipmentObj.Fabricate_Id);
-                        if (equipmentFabricateObj != null)
+                        if (equipmentObj.Fabricate_Id != null && equipmentObj.Fabricate_Id > 0)
                         {
-                            fabricateModelName = equipmentFabricateObj.Name;
+                            var equipmentFabricateObj = await _equipmentFabricateRepository.GetById((int)equipmentObj.Fabricate_Id);
+                            if (equipmentFabricateObj != null)
+                            {
+                                fabricateModelName = equipmentFabricateObj.Name;
+                            }
                         }
-                    }
 
-                    if (equipmentObj.Model_Id != null && equipmentObj.Model_Id > 0)
-                    {
-                        var equipmentModelObj = await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id);
-                        if (equipmentModelObj != null)
+                        if (equipmentObj.Model_Id != null && equipmentObj.Model_Id > 0)
                         {
-                            fabricateModelName = string.IsNullOrEmpty(fabricateModelName) ? equipmentModelObj.Name : $"{fabricateModelName} {equipmentModelObj.Name}";
+                            var equipmentModelObj = await _equipmentModelRepository.GetById((int)equipmentObj.Model_Id);
+                            if (equipmentModelObj != null)
+                            {
+                                fabricateModelName = string.IsNullOrEmpty(fabricateModelName) ? equipmentModelObj.Name : $"{fabricateModelName} {equipmentModelObj.Name}";
+                            }
                         }
-                    }
 
-                    if (!string.IsNullOrEmpty(fabricateModelName))
-                    {
-                        equipmentInfos.Add(fabricateModelName);
-                    }
+                        if (!string.IsNullOrEmpty(fabricateModelName))
+                        {
+                            equipmentInfos.Add(fabricateModelName);
+                        }
 
-                    if (equipmentObj.Pnr != null && equipmentObj.Pnr > 0)
-                    {
-                        equipmentInfos.Add(equipmentObj.Pnr.ToString());
+                        if (equipmentObj.Pnr != null && equipmentObj.Pnr > 0)
+                        {
+                            equipmentInfos.Add(equipmentObj.Pnr.ToString());
+                        }
                     }
                 }
 
                 equipmentInfos = equipmentInfos.Where(x => !string.IsNullOrEmpty(x)).ToList();
                 if (equipmentInfos.Count > 0)
                 {
-                    var tenant = _authServices.GetDomain();
-                    if (tenant == "dfbergen_no")//20.6.23 - as asked by Vitali on this task #19127 for this tenant specifically
+                    if (tenantDomain == "dfbergen_no")//20.6.23 - as asked by Vitali on this task #19127 for this tenant specifically
                     {
-                        equipmentInfo = $", ID: {String.Join(" - ", equipmentInfos.ToArray())}";
+                        equipmentInfo = $"ID: {String.Join(" \n ", equipmentInfos.ToArray())}";
                     }
                     else
                     {
-                        equipmentInfo = $", Maskin: {String.Join(" - ", equipmentInfos.ToArray())}";
+                        equipmentInfo = $"Maskin: {String.Join(" \n ", equipmentInfos.ToArray())}";
                     }
                 }
             }

@@ -260,7 +260,7 @@ namespace Avalia.Urdal.API.Controllers
                     await _tenantsRepository.Update(tenant);
                 }
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 responseContent = $"Process failed with following error: {ex.ToString()}";
             }
@@ -273,6 +273,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult> Post(
             [FromServices] IHolidayAPIConfiguration holidayAPIConfiguration,
             [FromServices] IGraphAPIConfiguration graphAPIConfiguration,
+            [FromServices] ILoggerManager logger,
             LoginModel login)
         {
 
@@ -420,6 +421,7 @@ namespace Avalia.Urdal.API.Controllers
                     var tenant = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain.ToLower() == customerSubDomain.ToLower());
                     if (tenant == null)
                     {
+                        logger.LogInfo($"Tenant found for user: {JsonConvert.SerializeObject(systemUser)}, customerSubdomain : {customerSubDomain}, customerDomain: {customerDomain}, listOfDomains = {JsonConvert.SerializeObject(listOfDomains)} ");
                         throw new Exception("No tenant found!");
                     }
                     checkIfTenantIsActive(tenant);

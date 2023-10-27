@@ -55,4 +55,5 @@
         public string CallbackUrlPWA { get; set; }
         public string CallbackSharePointConfig { get; set; }
     }
+
 }

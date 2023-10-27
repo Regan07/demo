@@ -1541,14 +1541,7 @@ namespace Avalia.Urdal.API.Services
         private async Task<TripletexProduct> mapProductToTripletexProduct(Product product)
         {
             TripletexProduct tripletexProduct = new TripletexProduct();
-            if (!string.IsNullOrEmpty(product.Tripletex_Id))
-            {
-                int id = 0;
-                if (CommonHelper.ParseInt(product.Tripletex_Id, out id))
-                {
-                    tripletexProduct.id = id;
-                }
-            }
+            tripletexProduct.id = CommonHelper.ParseStringToInt(product.Tripletex_Id);
             tripletexProduct.costExcludingVatCurrency = product.CostPrice ?? 0;
             tripletexProduct.description = product.Description;
             tripletexProduct.name = product.Name;
@@ -2140,15 +2133,6 @@ namespace Avalia.Urdal.API.Services
             line.discount = orderProduct.Discount ?? 0;
             line.unitCostCurrency = orderProduct.Net_Price ?? 0;
             line.unitPriceExcludingVatCurrency = orderProduct.Base_Price ?? 0;
-
-            if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-            {
-                //if the invoice type is creditnote, then make discount to positive
-                if (line.discount < 0)
-                {
-                    line.discount = line.discount * -1;
-                }
-            }
 
             return line;
         }

@@ -34,6 +34,8 @@ namespace Avalia.Urdal.API.Models
         public string LeadName { get; set; }
         public string EmployeeColor { get; set; }
         public int EmployeeId { get; set; }
+        public string RRule { get; set; }
+        public string Duration { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning
@@ -63,6 +65,14 @@ namespace Avalia.Urdal.API.Models
     {
         public int StatusCode { get; set; }
         public ResourcePlanning ResourcePlanning { get; set; }
+    }
+
+    public class OrderPlanBulkSaveModel : OrderPlan
+    {
+        public List<OrderPlanSaveModel> PlansList { get; set; }
+        public string AddedFrom { get; set; }
+        public string ResponsibleOrParticipantValue { get; set; }
+        public bool? UpdateOrderDateFromScheduler { get; set; }
     }
 
     public class OrderPlanSaveModel : OrderPlan

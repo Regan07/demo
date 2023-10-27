@@ -34,21 +34,27 @@ namespace Avalia.Urdal.API.Controllers
     public class OrdersImageController : ControllerBase
     {
         private readonly IDBRepository<OrderImage> _orderImage;
+        private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private readonly IAuthServices _authServices;
         private readonly IConfiguration _configuration;
+        private readonly IAzureBlobServices _azureBlobServices;
         private readonly IDBProcedureRepository _dBProcedureRepository;
         private readonly ILoggerManager _logger;
         private int userId = 0;
         public OrdersImageController(
                 IDBProcedureRepository dBProcedureRepository,
                 IDBRepository<OrderImage> orderImage,
+                IDBRepository<AzureStorageSetting> azureStorageRepository,
                 IAuthServices authServices,
+                IAzureBlobServices azureBlobServices,
                 IConfiguration configuration,
                 ILoggerManager logger)
         {
             _dBProcedureRepository = dBProcedureRepository;
             _orderImage = orderImage;
+            _azureStorageRepository = azureStorageRepository;
             _authServices = authServices;
+            _azureBlobServices = azureBlobServices;
             userId = _authServices.GetUserId();
             _configuration = configuration;
             _logger = logger;
@@ -140,16 +146,21 @@ namespace Avalia.Urdal.API.Controllers
                 var obj = await _orderImage.GetById(id);
                 if (obj != null)
                 {
-                    if (await _orderImage.Delete(obj))
+                    await _orderImage.Delete(obj);
+                    if (obj.File_Path.StartsWith("https://"))
+                    {
+                        await _azureBlobServices.DeleteFile(obj.File_Path);
+                    }
+                    else
                     {
                         var targetPath = Path.Join(_configuration["FilesStorageLocation"], obj.File_Path);
                         if (System.IO.File.Exists(targetPath))
                         {
                             System.IO.File.Delete(targetPath);
                         }
-                        return true;
                     }
-                    return false;
+                    
+                    return true;
                 }
                 else
                 {
@@ -166,6 +177,12 @@ namespace Avalia.Urdal.API.Controllers
         [Route("upload_chunk")]
         public async Task<ActionResult<bool>> UploadAsChunks()
         {
+            /*var azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
+            if (azureSetting == null || string.IsNullOrEmpty(azureSetting.ConnectionString))
+            {
+                throw new Exception("Azure storage configuration is missing");
+            }*/
+
             try
             {
                 bool _result = false;
@@ -201,8 +218,9 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            string finalFileName = $"{DateTime.Now.ToString("yyyyMMddHHmmssfff")}{Path.GetFileNameWithoutExtension(fileName)}";
-                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, (int)ModuleIdConstants.ORDER, orderId, finalFileName);
+                            var fileExtension = Path.GetFileNameWithoutExtension(Path.GetFileName(fullPath));
+                            string finalFileName = Guid.NewGuid() + Path.GetExtension(fileExtension);
+                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
                             CommonHelper.CopyFile(fullPath, uploadImagePath, true);
                             System.IO.File.Delete(fullPath);
                             OrderImage ordImage = new OrderImage()
@@ -219,9 +237,12 @@ namespace Avalia.Urdal.API.Controllers
                             };
                             var newObj = await _orderImage.Add(ordImage);
 
-                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _logger);
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(_authServices.GetDbName(), uploadImagePath, (int)ModuleIdConstants.ORDER, newObj.Id));
+                            var dbName = _authServices.GetDbName();
+                            var domain = _authServices.GetDomain();
+
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, newObj.Id, true));
                         }
                     }
                 }
@@ -233,7 +254,7 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost, DisableRequestSizeLimit]
+        /*[HttpPost, DisableRequestSizeLimit]
         [Route("rotateimage")]
         public async Task<ActionResult<bool>> RotateImage(BaseModel request)
         {
@@ -248,7 +269,7 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return _result;
-        }
+        }*/
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("convertimagetobase64")]
@@ -258,38 +279,54 @@ namespace Avalia.Urdal.API.Controllers
             var orderImage = await _orderImage.GetById(request.id);
             if (orderImage != null)
             {
-                var rootDirectory = _configuration["FilesStorageLocation"];
-                var targetPath = Path.Join(rootDirectory, orderImage.File_Path);
-                base64content = await CommonHelper.ConvertFileToBase64(targetPath);
-                var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(orderImage.File_Path));
-                base64content = $"data:{mimeType};base64,{base64content}";
+                var targetPath = string.Empty;
+                if (orderImage.File_Path.StartsWith("https://"))
+                {
+                    targetPath = await CommonHelper.SaveImageFromUrl(orderImage.File_Path);
+                }
+                else
+                {
+                    var rootDirectory = _configuration["FilesStorageLocation"];
+                    targetPath = Path.Join(rootDirectory, orderImage.File_Path);
+                }
+
+                if (System.IO.File.Exists(targetPath))
+                {
+                    base64content = await CommonHelper.ConvertFileToBase64(targetPath);
+                    var mimeType = MimeTypeMap.GetMimeType(Path.GetExtension(orderImage.File_Path));
+                    base64content = $"data:{mimeType};base64,{base64content}";
+                }
             }
             return base64content;
         }
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("saveeditedimage")]
-        public async Task<ActionResult<bool>> SaveEditedImage(EditImageModel orderEditImage)
+        public async Task<ActionResult<OrderImage>> SaveEditedImage(EditImageModel orderEditImage)
         {
-            bool _result = false;
             var orderImage = await _orderImage.GetById(orderEditImage.id);
             if (orderImage != null)
             {
+
+                // delete the existing file
+                await _azureBlobServices.DeleteFile(orderImage.File_Path);
+
+                var filePath = ModuleImagesHelper.SaveImageFromBase64(orderEditImage.base64content);
+
                 var rootDirectory = _configuration["FilesStorageLocation"];
-                var targetPath = Path.Join(rootDirectory, orderImage.File_Path);
+                string finalFileName = $"{Guid.NewGuid()}.jpg";
+                string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+                CommonHelper.CopyFile(filePath, uploadImagePath, true);
+                orderImage.File_Path = uploadImagePath.Replace(rootDirectory, "");
+                orderImage = await _orderImage.Update(orderImage);
 
-                string base64string = orderEditImage.base64content;
-                string base64 = base64string.Substring(base64string.IndexOf(',') + 1);
-                byte[] data = Convert.FromBase64String(base64);
-                Image image;
+                var dbName = _authServices.GetDbName();
+                var domain = _authServices.GetDomain();
+                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _logger);
+                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, orderImage.Id, false));
 
-                using (MemoryStream ms = new MemoryStream(data))
-                {
-                    image = Image.FromStream(ms);
-                    image.Save(targetPath);
-                }
             }
-            return _result;
+            return orderImage;
         }
 
     }

@@ -52,6 +52,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAuthServices _authServices;
         private readonly IOrderOverviewServices _orderOverviewServices;
         private readonly ISyncForIntegrations _syncForIntegrations;
+        private readonly IWarehouseServices _warehouseServices;
 
         public StockServices(IDBRepository<WarehouseOrder> orderManipulations,
             IDBRepository<WarehouseOrderItem> orderItemsManipulations,
@@ -76,13 +77,14 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Currency> currencyRepository,
             IDBProcedureRepository dBProcedureRepository,
             IDBRepository<ProductWorkFlow> productWorkFlowRepository,
-             IDBRepository<SystemConfiguration> systemConfigSettings,
+            IDBRepository<SystemConfiguration> systemConfigSettings,
             ISmtpMailboxServices smtpMailboxServices,
             IMapper mapper,
             ILoggerManager logger,
             IAuthServices authServices,
             IOrderOverviewServices orderOverviewServices,
-            ISyncForIntegrations syncForIntegrations)
+            ISyncForIntegrations syncForIntegrations,
+            IWarehouseServices warehouseServices)
         {
             _unitMatrixManipulations = unitMatrixManipulations;
             _orderManipulations = orderManipulations;
@@ -111,6 +113,7 @@ namespace Avalia.Urdal.API.Services
             _authServices = authServices;
             _orderOverviewServices = orderOverviewServices;
             _syncForIntegrations = syncForIntegrations;
+            _warehouseServices = warehouseServices;
 
             _dBProcedureRepository = dBProcedureRepository;
             _productWorkFlowRepository = productWorkFlowRepository;
@@ -987,6 +990,35 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return openOrders;
+        }
+
+        public async Task<bool> CreateInitialStockForProduct(InitialStockWrapper initialStock)
+        {
+            WarehouseOrder order = new WarehouseOrder();
+            order.Number = await _warehouseServices.GetOrderNumber();
+            order.Type = Constants.ORDER_TYPE_ADJUSTMENT;
+            order.OrderDate = DateTime.Now;
+            order.UpdatedBy = _authServices.GetUserId();
+            order.UpdatedOn = DateTime.Now;
+            order.Priority = Constants.ORDER_PRIORITY_LOW;
+            order.Status = Constants.ORDER_STATE_IN_PROGRESS;
+            order.WarehouseId = initialStock.WarehouseId;
+            order = await _orderManipulations.Add(order);
+
+            List<WarehouseOrderItemSaveModel> warehouseOrderItems = new List<WarehouseOrderItemSaveModel>();
+            WarehouseOrderItemSaveModel itemSaveModel = new WarehouseOrderItemSaveModel();
+            itemSaveModel.ProductId = initialStock.ProductId;
+            itemSaveModel.Qty = initialStock.Qty;
+            itemSaveModel.OrderId = order.Id;
+            itemSaveModel.ReceivedQty = initialStock.Qty;
+            itemSaveModel.AdjustOrder = new WarehouseAdjustOrder() { ProductId = initialStock.ProductId, LocationId = initialStock.LocationId };
+            warehouseOrderItems.Add(itemSaveModel);
+
+            await ManageAdjustmentOrder(order, warehouseOrderItems, true, false);
+
+            await calculateTotalStockOfProduct(warehouseOrderItems);
+
+            return true;
         }
 
         public async Task<List<WarehouseOrderItem>> UpdateStockAndAddItems(int orderId,
@@ -2002,7 +2034,7 @@ namespace Avalia.Urdal.API.Services
             if (itemSaveModel.ProductId != 0)
             {
                 itemSaveModel.OrderId = order.Id;
-                var newObj = _orderItemsManipulations.Add(itemSaveModel);
+                var newObj = await _orderItemsManipulations.Add(itemSaveModel);
                 itemSaveModel.Id = newObj.Id;
                 orderItemId = itemSaveModel.Id;
             }

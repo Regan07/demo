@@ -22,6 +22,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task AddHistory(Order obj, string comments = null);
         Task CloneEarningAndDiscountsFromProject(int orderId, int projectId);
         Task CloneEarningAndDiscountsFromCustomer(int orderId, int customerId);
+        Task ManageParticipantStates(Order order);
         Task CopyOrder(CopyOrderModel model);
     }
 }

@@ -153,7 +153,7 @@ namespace Avalia.Urdal.API.Services
                     if (vismaCustomer != null && vismaCustomer.id > 0)
                     {
                         customer.Custom_Number = vismaCustomer.customerNo;
-                        customer.VismaBusiness_Id = vismaCustomer.id;
+                        customer.VismaBusiness_Id = vismaCustomer.id.ToString();
                     }
                     else
                     {
@@ -187,7 +187,7 @@ namespace Avalia.Urdal.API.Services
                     if (vismaSupplier != null && vismaSupplier.id > 0)
                     {
                         customer.Custom_Number = vismaSupplier.supplierNo;
-                        customer.VismaBusiness_Id = vismaSupplier.id;
+                        customer.VismaBusiness_Id = vismaSupplier.id.ToString();
                     }
                     else
                     {
@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Services
         private VismaBusinessCustomerModel mapCustomerToVismaCustomer(Customer customer)
         {
             VismaBusinessCustomerModel model = new VismaBusinessCustomerModel();
-            model.id = customer.VismaBusiness_Id ?? 0;
+            model.id = CommonHelper.ParseStringToInt(customer.VismaBusiness_Id);
             model.customerNo = customer.Custom_Number ?? 0;
             model.companyNo = customer.OrganizationNumber;
             model.name = customer.Name;
@@ -226,7 +226,7 @@ namespace Avalia.Urdal.API.Services
         private VismaBusinessSupplierModel mapCustomerToVismaSupplier(Customer customer)
         {
             VismaBusinessSupplierModel model = new VismaBusinessSupplierModel();
-            model.id = customer.VismaBusiness_Id ?? 0;
+            model.id = CommonHelper.ParseStringToInt(customer.VismaBusiness_Id);
             model.supplierNo = customer.Custom_Number ?? 0;
             model.companyNo = customer.OrganizationNumber;
             model.name = customer.Name;
@@ -267,7 +267,7 @@ namespace Avalia.Urdal.API.Services
                 vismaOrder = JsonConvert.DeserializeObject<VismaBusinessBatch>(response);
                 if (vismaOrder != null && vismaOrder.id > 0)
                 {
-                    invoice.VismaBusiness_Id = vismaOrder.id;
+                    invoice.VismaBusiness_Id = vismaOrder.id.ToString();
                     await _invoiceRepository.Update(invoice);
                 }
                 else

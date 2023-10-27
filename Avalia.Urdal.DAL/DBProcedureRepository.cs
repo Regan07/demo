@@ -357,6 +357,14 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<DrainFillReportsResult>("P_GetDrainFillReport", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+        public async Task<IEnumerable<CustomerCallHistoryReportResult>> GetCallHistoryReport(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<CustomerCallHistoryReportResult>("P_GetCallHistoryReport", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
 
         public async Task<IEnumerable<OrderRentalEquipmentReportResult>> GetOrderRentalEquipmentReport(DynamicParameters parameters)
         {
@@ -758,6 +766,30 @@ namespace Avalia.Urdal.DAL
 
                 parameters.Add("@moduleId", moduleId);
                 parameters.Add("@recordId", recordId);
+                parameters.Add("@outlookEventId", outlookEventId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
+        public async Task<int> UpsertAppointment(string outlookEventId, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Appointment WHERE OutlookEventId = @outlookEventId) 
+                                    BEGIN INSERT INTO Appointment (CreatedOn, CreatedBy, UpdatedOn, UpdatedBy, IsReminderSent, AddAsAttendee, OutlookEventId) 
+                                        OUTPUT Inserted.Id VALUES (@createdOn, @createdBy, @updatedOn, @updatedBy, @isReminderSent, @addAsAttendee, @outlookEventId) END ELSE SELECT Appointment.Id FROM Appointment WHERE OutlookEventId = @outlookEventId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@createdOn", createdOn);
+                parameters.Add("@createdBy", createdBy);
+                parameters.Add("@updatedOn", updatedOn);
+                parameters.Add("@updatedBy", updatedBy);
+                parameters.Add("@isReminderSent", isReminderSent);
+                parameters.Add("@addAsAttendee", addAsAttendee);
                 parameters.Add("@outlookEventId", outlookEventId);
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
@@ -1228,18 +1260,14 @@ namespace Avalia.Urdal.DAL
 
         #endregion
 
-        public async Task<object> ExecuteCustomScript(string _query, DynamicParameters parameters)
+        public async Task<IEnumerable<object>> ExecuteCustomScript(string _query, DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
 
-                // _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId) BEGIN INSERT INTO OutlookEventReference (ModuleId, RecordId, OutlookEventId) OUTPUT Inserted.Id VALUES (@moduleId, @recordId, @outlookEventId) END ELSE SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId END";
-/*
-                parameters.Add("@moduleId", moduleId);
-                parameters.Add("@outlookEventId", outlookEventId);*/
                 var result = await _con.QueryAsync<object>(_query, parameters, commandType: CommandType.Text);
-                return result.FirstOrDefault();
+                return result;
             }
         }
 

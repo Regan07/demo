@@ -25,6 +25,7 @@ namespace Avalia.Urdal.API.Services
 {
     public class TwentyFourSevenServices : ITwentyFourSevenServices
     {
+        private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<TwentyFourSevenConfiguration> _twenty4SevenConfigRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
         private readonly IDBRepository<Customer> _customerRepository;
@@ -51,7 +52,9 @@ namespace Avalia.Urdal.API.Services
          }
         */
 
-        public TwentyFourSevenServices(IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
+        public TwentyFourSevenServices(
+            ILoggerManager loggerManager,
+            IDBRepository<TwentyFourSevenConfiguration> twenty4SevenConfigRepository,
             IDBRepository<CustomerAddress> customerAddressRepository,
             IDBRepository<Customer> customerRepository,
             IDBRepository<Hour> hoursRepository,
@@ -61,6 +64,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<WorkType> workTypesRepository,
             IDBRepository<CustomerSaleType> customerSaleTypeRepository)
         {
+            _loggerManager = loggerManager;
             _customerRepository = customerRepository;
             _customerAddressRepository = customerAddressRepository;
             _twenty4SevenConfigRepository = twenty4SevenConfigRepository;
@@ -580,7 +584,7 @@ namespace Avalia.Urdal.API.Services
                 foreach (var item in addresses)
                 {
                     _24SevenIntegration.CompanyReference.Address address = new _24SevenIntegration.CompanyReference.Address();
-                    if (!string.IsNullOrEmpty(item.Country))
+                    if (!string.IsNullOrEmpty(item.Country) && item.Country.Length >= 2)
                     {
                         address.Country = item.Country.Substring(0, 2);
                     }
@@ -826,13 +830,13 @@ namespace Avalia.Urdal.API.Services
         public async Task<Invoice> SyncInvoice(Invoice invoice, IEnumerable<InvoiceItem> invoiceItems)
         {
 
+            InvoiceOrder invoiceOrder = new InvoiceOrder();
             try
             {
                 string sessionId = await getTwenty4SevenSessionId();
                 var invoiceClient = new InvoiceServiceSoapClient(InvoiceServiceSoapClient.EndpointConfiguration.InvoiceServiceSoap);
                 invoiceClient.Endpoint.EndpointBehaviors.Add(new CookieBehavior(getCookie(sessionId, invoiceClient.Endpoint.Address.Uri)));
 
-                InvoiceOrder invoiceOrder = new InvoiceOrder();
                 invoiceOrder.ReferenceNumber = invoice.Number.Value.ToString();
 
                 var customerObj = await _customerRepository.GetSingle(x => x.Id == (invoice.Customer_Id ?? 0));
@@ -952,12 +956,6 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
 
-                    if (invoice.Type == Constants.INVOICE_TYPE_CREDITNOTE)
-                    {
-                        invoiceRow.Cost = invoiceRow.Cost * -1;
-                        invoiceRow.DiscountRate = invoiceRow.DiscountRate * -1;
-                    }
-
                     invoiceRows.Add(invoiceRow);
                 }
 
@@ -1012,6 +1010,8 @@ namespace Avalia.Urdal.API.Services
                 invoice.Number = null;
                 invoice.Status = Constants.INVOICE_STATUS_DRAFT;
                 await _invoicesRepository.Update(invoice);
+
+                _loggerManager.LogInfo($"Invoice id: {invoice.Id} , Model posted : {JsonConvert.SerializeObject(invoiceOrder)}");
 
                 throw;
             }

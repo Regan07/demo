@@ -258,7 +258,12 @@ namespace Avalia.Urdal.API.Services
             int productCategoryId = product.CategoryId ?? 0;
 
             model.minimum = 1;// product.Min_Qty ?? 0;
-            model.model = product.Name;
+            string productName = product.Name;
+            if (!string.IsNullOrEmpty(productName) && productName.Length > 64)
+            {
+                productName = product.Name.Substring(0, 64);
+            }
+            model.model= productName;
             model.price = product.SalesPrice ?? 0;
 
             model.product_category = new List<int>();

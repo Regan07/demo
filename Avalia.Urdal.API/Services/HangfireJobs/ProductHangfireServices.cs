@@ -1279,9 +1279,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             productSupplier.IsMain = supplier.IsMain;
             productSupplier.ArticleNumber = !string.IsNullOrEmpty(supplier.ArticleNumber) ? supplier.ArticleNumber : existingSupplier.ArticleNumber;
             productSupplier.ArticleName = !string.IsNullOrEmpty(supplier.ArticleName) ? supplier.ArticleName : existingSupplier.ArticleName;
-            productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount;
-            productSupplier.ShipmentAddon = (supplier.ShipmentAddon != null && supplier.ShipmentAddon != 0) ? supplier.ShipmentAddon : existingSupplier.ShipmentAddon;
-            productSupplier.Other = (supplier.Other != null && supplier.Other != 0) ? supplier.Other : existingSupplier.Other;
+            productSupplier.SupplierDiscount = (supplier.SupplierDiscount != null && supplier.SupplierDiscount != 0) ? supplier.SupplierDiscount : existingSupplier.SupplierDiscount ?? 0;
+            productSupplier.ShipmentAddon = (supplier.ShipmentAddon != null && supplier.ShipmentAddon != 0) ? supplier.ShipmentAddon : existingSupplier.ShipmentAddon ?? 0;
+            productSupplier.Other = (supplier.Other != null && supplier.Other != 0) ? supplier.Other : existingSupplier.Other ?? 0;
             productSupplier.AlternativeProductNumber_1 = supplier.AlternativeProductNumber_1;
             productSupplier.AlternativeProductNumber_2 = supplier.AlternativeProductNumber_2;
 
@@ -1303,8 +1303,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             {
                 if (canDoThePricesUpdateNow)
                 {
-                    productSupplier.SupplierPrice = (supplier.SupplierPrice != null && supplier.SupplierPrice != 0) ? supplier.SupplierPrice : existingSupplier.SupplierPrice;
-                    productSupplier.Discounted = (supplier.Discounted != null && supplier.Discounted != 0) ? supplier.Discounted : existingSupplier.Discounted;
+                    // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
+                    productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
+                    productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.Discounted != 0
 
                     if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
                     {
@@ -1346,8 +1347,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
             else
             {
-                productSupplier.SupplierPrice = (supplier.SupplierPrice != null && supplier.SupplierPrice != 0) ? supplier.SupplierPrice : existingSupplier.SupplierPrice;
-                productSupplier.Discounted = (supplier.Discounted != null && supplier.Discounted != 0) ? supplier.Discounted : existingSupplier.Discounted;
+                // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
+                productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
+                productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.Discounted != 0
 
                 decimal discounted = productSupplier.Discounted ?? 0;
                 decimal shipmentAddon = productSupplier.ShipmentAddon ?? 0;
@@ -1384,8 +1386,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             if (productSupplier != null && !canDoThePricesUpdateNow)//if the prices were not updated, then do the calculation and return it so it will be added in the history table
             {
-                productSupplier.SupplierPrice = (supplier.SupplierPrice != null && supplier.SupplierPrice != 0) ? supplier.SupplierPrice : existingSupplier.SupplierPrice;
-                productSupplier.Discounted = (supplier.Discounted != null && supplier.Discounted != 0) ? supplier.Discounted : existingSupplier.Discounted;
+                // Just removed this (&& supplier.SupplierPrice != 0) condition, so that, it will reflect from the excel file #20205
+                productSupplier.SupplierPrice = (supplier.SupplierPrice != null) ? supplier.SupplierPrice : existingSupplier.SupplierPrice ?? 0; //  && supplier.SupplierPrice != 0
+                productSupplier.Discounted = (supplier.Discounted != null) ? supplier.Discounted : existingSupplier.Discounted ?? 0; //  && supplier.SupplierPrice != 0
 
                 if (productSupplier.Discounted == null || productSupplier.Discounted == 0)
                 {
