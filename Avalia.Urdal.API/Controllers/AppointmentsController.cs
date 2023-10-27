@@ -38,12 +38,15 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<Appointment> _commonManipulations;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Customer> _customersRepository;
         private readonly IOutlookServices _outlookServices;
         public AppointmentsController(IDBRepository<Appointment> commonManipulations, 
                                       IDBRepository<Order> ordersRepository,
+                                      IDBRepository<Customer> customersRepository,
                                       IOutlookServices outlookServices)
         {
             _commonManipulations = commonManipulations;
+            _customersRepository = customersRepository;
             _ordersRepository = ordersRepository;
             _outlookServices = outlookServices;
         }
@@ -68,8 +71,13 @@ namespace Avalia.Urdal.API.Controllers
                     var orderObj = await _ordersRepository.GetById((int)obj.OrderId);
                     if (orderObj != null)
                     {
+                        var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
                         appointmentModel.OrderNumber = orderObj.Number;
                         appointmentModel.OrderName = orderObj.Name;
+                        if (customerObj != null)
+                        {
+                            appointmentModel.OrderCustomerName = customerObj.Name;
+                        }
                     }
                 }
                 return appointmentModel;
@@ -234,14 +242,15 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<ActionResult<Appointment>> Put(int id, [FromBody] Dictionary<string, object> parameters, [FromServices] IAuthServices authServices,
-            [FromServices] ICalendarServices calendarServices,
-            [FromServices] ISmtpMailboxServices smtpMailboxServices,
-            [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
-            string domain,
-            [FromServices] IAdminDBRepository<Tenant> adminRepository,
-            [FromServices] IBackgroundJobClient backgroundJobClient,
-            [FromServices] IConfiguration configuration)
+        public async Task<ActionResult<Appointment>> Put([FromServices] IAuthServices authServices,
+                                                        [FromServices] ICalendarServices calendarServices,
+                                                        [FromServices] ISmtpMailboxServices smtpMailboxServices,
+                                                        [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
+                                                        [FromServices] IAdminDBRepository<Tenant> adminRepository,
+                                                        [FromServices] IBackgroundJobClient backgroundJobClient,
+                                                        [FromServices] IConfiguration configuration,
+                                                        [FromBody] Dictionary<string, object> parameters,
+                                                        string domain, int id)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)

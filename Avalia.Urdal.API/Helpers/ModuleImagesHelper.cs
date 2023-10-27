@@ -22,26 +22,10 @@ namespace Avalia.Urdal.API.Helpers
         {
             string mainPath = Path.Combine(webRootPath, domain, "ModuleImages");
 
-            /* switch(moduleId)
-            {
-                case (int)ModuleIdConstants.ORDER:
-                    mainPath = Path.Combine(webRootPath, Constants.ORDER_LOCATION, recordId.ToString());
-                    break;
-                case (int)ModuleIdConstants.OFFER:
-                    mainPath = Path.Combine(webRootPath, domain, Constants.OFFER_LOCATION, recordId.ToString());
-                    break;
-                case (int)ModuleIdConstants.EQUIPMENT:
-                    mainPath = Path.Combine(webRootPath, domain, Constants.EQUIPMENT_LOCATION, recordId.ToString());
-                    break;
-            }*/
-
             if (!Directory.Exists(mainPath))
             {
                 Directory.CreateDirectory(mainPath);
             }
-
-            // delete 1 day older files
-            CommonHelper.DeleteTempFiles(mainPath, DateTime.Now.AddDays(-1), null);
 
             string path = Path.Combine(mainPath, fileName);
             return path;
@@ -57,10 +41,10 @@ namespace Avalia.Urdal.API.Helpers
                 var encoder = GetEncoderInfoFromExtension(fileExtension);
                 if (encoder != null && length > maxFileSize) // encoder will returned for .jpg and .png
                 {
-                    string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
+                    string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + ".jpg");
                     System.IO.File.Copy(sourceFilePath, srcImgFromTemp, true);
                     
-                    string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
+                    string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + ".jpg");
                     System.IO.File.Copy(sourceFilePath, compressedImage, true);
 
                     length = new FileInfo(srcImgFromTemp).Length;

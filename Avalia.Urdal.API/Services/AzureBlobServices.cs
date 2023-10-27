@@ -22,7 +22,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IConfiguration _configuration;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private string _domain = string.Empty;
-        public AzureBlobServices(IConfiguration configuration, 
+        public AzureBlobServices(IConfiguration configuration,
                                  IAuthServices authServices,
                                  IDBRepository<AzureStorageSetting> azureStorageRepository)
         {
@@ -45,7 +45,7 @@ namespace Avalia.Urdal.API.Services
             if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && System.IO.File.Exists(filePath))
             {
                 BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
-                
+
                 // Get a BlobContainerClient for your container
                 string containerName = GetAzureBlobContainerName();
                 BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
@@ -115,26 +115,19 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ReplaceBase64ImagesByBlobUrl(string htmlContent)
         {
-            try
+            var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
+            // Match base64 images in the HTML content
+            var matches = base64Regex.Matches(htmlContent);
+            if (matches.Any())
             {
-                var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
-                // Match base64 images in the HTML content
-                var matches = base64Regex.Matches(htmlContent); 
-                if (matches.Any())
+                foreach (Match match in matches)
                 {
-                    foreach (Match match in matches)
+                    string imageUrl = await UploadFileFromBase64(match.ToString());
+                    if (!string.IsNullOrEmpty(imageUrl))
                     {
-                        string imageUrl = await UploadFileFromBase64(match.ToString());
-                        if (!string.IsNullOrEmpty(imageUrl))
-                        {
-                            htmlContent = htmlContent.Replace(match.Value, imageUrl);
-                        }
+                        htmlContent = htmlContent.Replace(match.Value, imageUrl);
                     }
-                } 
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.Message);
+                }
             }
 
             return htmlContent;

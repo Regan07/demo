@@ -1961,3 +1961,37 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'notSet', N'Not set', N'Not set', N'Not set', N'Not set')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'BrukAnbefalt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'BrukAnbefalt', N'Bruk anbefalt', N'Bruk anbefalt', N'Bruk anbefalt', N'Bruk anbefalt')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'enableCustomizedChecklistDownloadName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'enableCustomizedChecklistDownloadName',
+    N'Enable customized checklist download name',
+    N'Enable customized checklist download name',
+    N'Enable customized checklist download name',
+    N'Enable customized checklist download name')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'customizedChecklistDownloadName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'customizedChecklistDownloadName',
+    N'Customized checklist download name',
+    N'Customized checklist download name',
+    N'Customized checklist download name',
+    N'Customized checklist download name')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'checklistPlaceholders')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'checklistPlaceholders',
+    N'Checklist placeholders:',
+    N'Checklist placeholders:',
+    N'Checklist placeholders:',
+    N'Checklist placeholders:')
+END;

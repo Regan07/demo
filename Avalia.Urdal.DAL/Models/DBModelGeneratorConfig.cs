@@ -631,6 +631,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? IntervalVisit { get; set; }
         public virtual int? VismaBusiness_Associate_Id { get; set; }
         public virtual int? NoOfEmployees { get; set; }
+        public virtual string IntegrationErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -813,6 +814,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AppointmentFor { get; set; }
         public virtual bool AddAsAttendee { get; set; }
         public virtual string MeetingLocation { get; set; }
+        public virtual bool IsRecurrent { get; set; }
+        public virtual int? RecurrentInterval { get; set; }
+        public virtual string RecurrentType { get; set; }
+        public virtual string RecurrentPeriod { get; set; }
+        public virtual DateTime? RecurrentUntil { get; set; }
         public virtual string OutlookEventId { get; set; }
     }
 
@@ -832,6 +838,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RentalType { get; set; }
         public virtual bool? IsRecurring { get; set; }
         public virtual string PricePeriod { get; set; }
+        public virtual bool IsRentalProduct { get; set; }
     }
 
     /// <summary>
@@ -1317,6 +1324,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Offer_Report_Pdf_Template_File_Id { get; set; }
         public virtual bool? TrackNumberOfPhoneCall { get; set; }
         public virtual bool OrderCompleteOnResponsibleCompletion { get; set; }
+        public virtual string CustomerFormTemplate { get; set; }
     }
 
     /// <summary>
@@ -2004,7 +2012,10 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? UpdateOrderOverview { get; set; }
         public virtual bool? MustCompleteToCloseOrderAndEnterHours { get; set; }
         public virtual bool? IsManualSave { get; set; }
-    }
+        public virtual bool? AllowCustomizedChecklistDownloadName { get; set; }
+        public virtual string CustomizedChecklistDownloadName { get; set; }
+
+}
 
     /// <summary>
     /// A class which represents the WarehouseLocation table.
@@ -2420,6 +2431,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual bool? ParentOrderChecklistDocumentsCopied { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -3724,6 +3736,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual decimal? ChecklistProgressPercentage { get; set; }
         public virtual int? DeviationId { get; set; }
         public virtual int? Offer_Id { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -4116,6 +4129,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Period_Id { get; set; }
         public virtual int? Assigned_To { get; set; }
         public virtual DateTime? Deadline_Date { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -4844,6 +4858,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? ShowWarningForOverview { get; set; }
         public virtual string OrderOverviewProducts { get; set; }
         public virtual bool? ParentOfferChecklistDocumentsCopied { get; set; }
+        public virtual string MachineServiceRadioStatus { get; set; }
     }
 
     /// <summary>
@@ -5169,6 +5184,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? SetCurrentUserAsResponsible { get; set; }
         public virtual bool? SyncToOutlookCalendar { get; set; }
         public virtual decimal? DefaultHours { get; set; }
+        public virtual int? ChecklistDefaultId { get; set; }
     }
 
     /// <summary>

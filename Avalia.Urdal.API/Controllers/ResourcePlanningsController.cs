@@ -14,6 +14,7 @@ using Newtonsoft.Json;
 using Spire.Pdf.Exporting.XPS.Schema;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -203,10 +204,16 @@ namespace Avalia.Urdal.API.Controllers
             List<AppointmentView> appointmentViewModels = new List<AppointmentView>();
             if (getAppointments)
             {
-                var allAppointments = await appointmentRepository.GetMultiple(x => x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date);
+                var allAppointments = await appointmentRepository.GetMultiple(x => (x.StartDate != null && x.StartDate.Value.Date >= filter.Start.Date && x.StartDate.Value.Date <= filter.End.Date) || (x.IsRecurrent));
 
                 if (allAppointments != null)
                 {
+                    if (filter.Employees != null && filter.Employees.Any())
+                    {
+                        allUsersClone = allUsersClone.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                        allUsers = allUsers.Where(x => filter.Employees.Contains(x.Id)).ToList();
+                    }
+
                     var customerIds = allAppointments.Select(x => x.CustomerId);
                     var leadIds = allAppointments.Select(x => x.LeadId);
                     var leads = await leadRepository.GetMultiple(x => leadIds.Contains(x.Id));
@@ -290,6 +297,60 @@ namespace Avalia.Urdal.API.Controllers
                             appointmentView.EmployeeId = user.Id;
                             appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
                             appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
+
+                            if (appointmentView.IsRecurrent)
+                            {
+
+                                DateTime? recurringEventStart = null;
+                                DateTime? recurringEventEnd = null;
+                                string typeVal = string.Empty;
+                                string inputString = appointment.StartDate.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+                                string startDate = string.Empty;
+
+                                if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime))
+                                {
+                                    startDate = inputString + "T" + parsedTime.ToString("HHmmss", CultureInfo.InvariantCulture);
+                                    if (DateTime.TryParseExact(startDate, "yyyyMMddTHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+                                    {
+                                        recurringEventStart = parsedDateTime2;
+                                    }
+                                }
+
+                                string recurrentUntil = string.Empty;
+                                string inputString1 = appointment.RecurrentUntil.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+
+                                if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
+                                {
+                                    recurrentUntil = inputString1 + "T" + parsedTime1.ToString("HHmmss", CultureInfo.InvariantCulture);
+                                    if (DateTime.TryParseExact(recurrentUntil, "yyyyMMddTHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+                                    {
+                                        recurringEventEnd = parsedDateTime2;
+                                    }
+                                }
+
+                                appointmentView.Duration = GetDurationForPeriod(appointment.StartAt, appointment.EndAt);
+
+                                switch (appointment.RecurrentType)
+                                {
+                                    case Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
+                                        typeVal = "DAILY";
+                                        appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};UNTIL={recurrentUntil};WKST=SU";
+                                        break;
+                                    case Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
+                                        typeVal = "WEEKLY";
+                                        var list = JsonConvert.DeserializeObject<List<int>>(appointment.RecurrentPeriod);
+                                        string nameOfWeekDays = WeekDaysNames(list);
+                                        appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};BYDAY={nameOfWeekDays};UNTIL={recurrentUntil};WKST=SU";
+                                        break;
+                                    case Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
+                                        typeVal = "MONTHLY";
+                                        appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};UNTIL={recurrentUntil};WKST=SU";
+                                        break;
+                                    default:
+                                        break;
+                                }
+                            }
+
                             appointmentViewModels.Add(appointmentView);
                         }
                     }
@@ -299,6 +360,27 @@ namespace Avalia.Urdal.API.Controllers
             calendarView.OrdersView = resourcePlanningViewModels;
             calendarView.AppointmentsView = appointmentViewModels;
             return calendarView;
+        }
+
+        static string GetDurationForPeriod(string startAt, string endAt)
+        {
+            TimeSpan startTime = TimeSpan.Parse(startAt);
+            TimeSpan endTime = TimeSpan.Parse(endAt);
+            TimeSpan duration = endTime - startTime;
+            string formattedDuration = string.Format("{0}:{1:D2}", (int)duration.TotalHours, duration.Minutes);
+            return formattedDuration;
+        }
+
+        static string WeekDaysNames(List<int> val)
+        {
+            var result = new List<string>();
+            var list = new List<string>() { "SU", "MO", "TU", "WE", "TH", "FR", "SA"};
+            foreach (var item in val)
+            {
+                result.Add(list[item]);
+            }
+            var weekdays = string.Join(',', result);
+            return weekdays;
         }
 
         private bool checkUserIncludedInOrder(Order order, int userId)

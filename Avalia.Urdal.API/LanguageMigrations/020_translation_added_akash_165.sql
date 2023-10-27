@@ -1954,3 +1954,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'common', N'typeSomethingToSearch', N'Type something to search', N'Skriv noe for å søke', N'Type something to search', N'Type something to search')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'removeMeFromAppointment')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'appointment', N'removeMeFromAppointment', N'Remove me from appointment', N'Remove me from appointment', N'Remove me from appointment', N'Remove me from appointment')
+END;

@@ -87,7 +87,7 @@ namespace Avalia.Urdal.API.ReportServices
                                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = record.Po_Value;
                                 break;
                             case "sw":
-                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = record.Po_Value;
+                                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[i + 1]}{row}"].Value = record.Sw_Value;
                                 break;
                         }
                     }
