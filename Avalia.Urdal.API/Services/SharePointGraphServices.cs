@@ -1591,6 +1591,106 @@ namespace Avalia.Urdal.API.Services
             return true;
         }
 
+        public async Task<List<SharePointItem>> GetFolderItemsIncludingSubfolder(string id)
+        {
+            List<SharePointItem> sharePointItems = await GetFolderItems(id);
+
+            var result = CommonHelper.Clone(sharePointItems);
+
+            foreach (var sharePointItem in sharePointItems)
+            {
+                if (!sharePointItem.Is_Document && sharePointItem.ChildCount > 0)
+                {
+                    var childItems = await GetFolderItemsIncludingSubfolder(sharePointItem.Id);
+                    result.AddRange(childItems);
+                }
+            }
+
+            return result;
+        }
+
+        public async Task SynchronizeFolders(string sourceFolderId, string targetFolderId)
+        {
+            if (!string.IsNullOrEmpty(sourceFolderId) && !string.IsNullOrEmpty(targetFolderId))
+            {
+                // Implement logic to get items from the source folder
+                var sourceItems = await GetFolderItemsIncludingSubfolder(sourceFolderId);
+
+                // Implement logic to get items from the target folder
+                var targetItems = await GetFolderItems(targetFolderId);
+
+                // Implement logic to get sync folder content
+                await SynchronizeFolderContent(sourceFolderId, targetFolderId, sourceItems, targetItems);
+            }
+        }
+
+        public async Task SynchronizeFolderContent(string sourceFolderId, string targetFolderId, List<SharePointItem> sourceItems, List<SharePointItem> targetItems)
+        {
+            var init = await initialize();
+
+            // Implement logic to get items from the source folder
+            var currentFolderSourceItems = sourceItems.Where(x => x.ParentFolderId == sourceFolderId);
+
+            // Implement logic to get items from the target folder
+            var currentFolderTargetItems = targetItems.Where(x => x.ParentFolderId == sourceFolderId);
+
+            // Get subfolders from source folder
+            var sourceSubfolders = sourceItems.Where(item => item.Is_Document == false).ToList();
+
+            // Synchronize subfolders
+            foreach (var sourceSubfolder in sourceSubfolders)
+            {
+                // Create or find the corresponding subfolder in the target folder
+                var targetSubfolder = await CreateFolder(targetFolderId, sourceSubfolder.Name);
+
+                // Recursively synchronize subfolders and their contents
+                await SynchronizeFolderContent(sourceSubfolder.Id, targetSubfolder.Id, sourceItems, targetItems);
+            }
+
+            // Iterate through source items and check if they exist in the target folder
+            foreach (var sourceItem in sourceItems)
+            {
+                var matchingTargetItem = targetItems.FirstOrDefault(t => t.Name == sourceItem.Name);
+
+                if (matchingTargetItem == null)
+                {
+                    // File doesn't exist in the target folder, upload it.
+                    var contentStream = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceItem.Id].Content.Request().GetAsync();
+
+                    await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[targetFolderId].ItemWithPath(sourceItem.Name).Content.Request().PutAsync<DriveItem>(contentStream);
+                }
+                else
+                {
+                    // File exists in both folders, compare timestamps for synchronization
+                    if (sourceItem.LastModifiedDateTime > matchingTargetItem.LastModifiedDateTime)
+                    {
+                        // Source file is newer, update the file in the target folder
+                        var contentStream = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceItem.Id].Content.Request().GetAsync();
+                        await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[matchingTargetItem.Id].Content.Request().PutAsync<DriveItem>(contentStream);
+                    }
+                    else if (sourceItem.LastModifiedDateTime < matchingTargetItem.LastModifiedDateTime)
+                    {
+                        // Target file is newer, update the file in the source folder
+                        var contentStream = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[matchingTargetItem.Id].Content.Request().GetAsync();
+                        await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[sourceItem.Id].Content.Request().PutAsync<DriveItem>(contentStream);
+                    }
+                    // If timestamps are equal, no action needed
+                }
+            }
+
+            // Iterate through target items to find files that are not in the source folder
+            foreach (var targetItem in targetItems)
+            {
+                var matchingSourceItem = sourceItems.FirstOrDefault(s => s.Name == targetItem.Name);
+
+                if (matchingSourceItem == null)
+                {
+                    // File exists in the target folder but not in the source folder, delete it
+                    await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[targetItem.Id].Request().DeleteAsync();
+                }
+            }
+        }
+
         private SharePointFolder mapFolderToModel(DriveItem folder)
         {
             SharePointFolder sharePointFolder = new SharePointFolder();

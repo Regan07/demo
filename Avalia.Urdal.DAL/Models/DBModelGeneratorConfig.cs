@@ -814,6 +814,11 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? AppointmentFor { get; set; }
         public virtual bool AddAsAttendee { get; set; }
         public virtual string MeetingLocation { get; set; }
+        public virtual bool IsRecurrent { get; set; }
+        public virtual int? RecurrentInterval { get; set; }
+        public virtual string RecurrentType { get; set; }
+        public virtual string RecurrentPeriod { get; set; }
+        public virtual DateTime? RecurrentUntil { get; set; }
     }
 
     /// <summary>

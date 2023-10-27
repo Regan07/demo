@@ -386,7 +386,48 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
+            if (eventObj.Recurrence != null && eventObj.Recurrence.Pattern != null)
+            {
+                var outlookEventPattern = eventObj.Recurrence.Pattern;
+                appointment.IsRecurrent = true;
+                int interval = (int)outlookEventPattern.Interval;
+                appointment.RecurrentInterval = interval;
+                switch (outlookEventPattern.Type)
+                {
+                    case RecurrencePatternType.Daily:
+                        appointment.RecurrentType = Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY;
+                        break;
+                    case RecurrencePatternType.AbsoluteMonthly:
+                        appointment.RecurrentType = Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH;
+                        break;
+                    case RecurrencePatternType.Weekly:
+                        appointment.RecurrentType = Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK;
+                        break;
+                    default:
+                        break;
+                }
+                if (outlookEventPattern.DaysOfWeek != null)
+                {
+                    var period = outlookEventPattern.DaysOfWeek.Select(MapToDayOfWeek);
+                    if (period.Count() > 0)
+                    {
+                        appointment.RecurrentPeriod = JsonConvert.SerializeObject(period);
+                    }
+                }
+                if (eventObj.Recurrence.Range != null)
+                {
+                    var outlookEventRange = eventObj.Recurrence.Range;
+                    var date = outlookEventRange.EndDate;
+                    appointment.RecurrentUntil = new DateTime(date.Year, date.Month, date.Day);
+                }
+            }
+
             return appointment;
+        }
+
+        static int MapToDayOfWeek(Microsoft.Graph.DayOfWeek value)
+        {
+            return (int)value;
         }
 
     }

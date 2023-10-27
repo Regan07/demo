@@ -599,9 +599,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -617,9 +617,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -635,9 +635,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -828,9 +828,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -846,9 +846,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -864,9 +864,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -882,9 +882,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -900,9 +900,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -918,9 +918,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -1026,9 +1026,9 @@ namespace Avalia.Urdal.API.Services
                         
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -1112,9 +1112,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -1130,7 +1130,7 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
                             moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
                         }
@@ -1228,9 +1228,9 @@ namespace Avalia.Urdal.API.Services
 
                         var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
 
-                        if (recordObj != null)
+                        if (recordObj != null && recordObj.Any())
                         {
-                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj);
+                            moduleFieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
                         }
                     }
                     break;
@@ -1807,7 +1807,12 @@ namespace Avalia.Urdal.API.Services
 
                             parameters.Add("@recordId", recordId);
                             var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
-                            fieldValues = CommonHelper.ToDictionary<object>(recordObj);
+
+                            if (recordObj != null && recordObj.Any())
+                            {
+                                fieldValues = CommonHelper.ToDictionary<object>(recordObj.FirstOrDefault());
+                            }
+
                         }
                         break;
                     default:

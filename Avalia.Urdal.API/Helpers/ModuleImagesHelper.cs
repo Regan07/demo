@@ -40,9 +40,6 @@ namespace Avalia.Urdal.API.Helpers
                 Directory.CreateDirectory(mainPath);
             }
 
-            // delete 1 day older files
-            CommonHelper.DeleteTempFiles(mainPath, DateTime.Now.AddDays(-1), null);
-
             string path = Path.Combine(mainPath, fileName);
             return path;
         }
@@ -57,10 +54,10 @@ namespace Avalia.Urdal.API.Helpers
                 var encoder = GetEncoderInfoFromExtension(fileExtension);
                 if (encoder != null && length > maxFileSize) // encoder will returned for .jpg and .png
                 {
-                    string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
+                    string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + ".jpg");
                     System.IO.File.Copy(sourceFilePath, srcImgFromTemp, true);
                     
-                    string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + Path.GetExtension(sourceFilePath));
+                    string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + ".jpg");
                     System.IO.File.Copy(sourceFilePath, compressedImage, true);
 
                     length = new FileInfo(srcImgFromTemp).Length;
