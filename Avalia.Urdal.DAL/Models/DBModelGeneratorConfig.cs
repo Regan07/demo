@@ -2188,6 +2188,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CertificateCategory { get; set; }
         public virtual string CertificateNumber { get; set; }
         public virtual string Responsible { get; set; }
+        public virtual string Admin_Message_For_Deviation { get; set; }
+
     }
 
     /// <summary>
@@ -5076,7 +5078,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddCostToOverview { get; set; }
         public virtual int? BuildingId { get; set; }
         public virtual int? OfferId { get; set; }
-        public virtual string AdminMessage { get; set; }
     }
 
     /// <summary>

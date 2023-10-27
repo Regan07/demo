@@ -302,3 +302,8 @@ END;
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'showSimplifiedVersion', N'Show simplified form version', N'Show simplified form version', N'Show simplified form version', N'Show simplified form version')
 END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'deviationMessage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'deviationMessage', N'Deviation message', N'Deviation message', N'Deviation message', N'Deviation message')
+END;
