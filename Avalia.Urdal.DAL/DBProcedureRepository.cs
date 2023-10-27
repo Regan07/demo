@@ -772,6 +772,30 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> UpsertAppointment(string outlookEventId, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+
+                string _query = string.Empty;
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Appointment WHERE OutlookEventId = @outlookEventId) 
+                                    BEGIN INSERT INTO Appointment (CreatedOn, CreatedBy, UpdatedOn, UpdatedBy, IsReminderSent, AddAsAttendee, OutlookEventId) 
+                                        OUTPUT Inserted.Id VALUES (@createdOn, @createdBy, @updatedOn, @updatedBy, @isReminderSent, @addAsAttendee, @outlookEventId) END ELSE SELECT Appointment.Id FROM Appointment WHERE OutlookEventId = @outlookEventId END";
+                DynamicParameters parameters = new DynamicParameters();
+
+                parameters.Add("@createdOn", createdOn);
+                parameters.Add("@createdBy", createdBy);
+                parameters.Add("@updatedOn", updatedOn);
+                parameters.Add("@updatedBy", updatedBy);
+                parameters.Add("@isReminderSent", isReminderSent);
+                parameters.Add("@addAsAttendee", addAsAttendee);
+                parameters.Add("@outlookEventId", outlookEventId);
+                var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
+                return result.FirstOrDefault();
+            }
+        }
+
 
         #endregion
 

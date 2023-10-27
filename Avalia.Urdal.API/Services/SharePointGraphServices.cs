@@ -508,7 +508,7 @@ namespace Avalia.Urdal.API.Services
             var items = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
             if (items != null)
             {
-                sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(items, properties));
+                sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(init, items, properties));
                 if (items.NextPageRequest != null)
                 {
                     bool isNextPageAvailable = true;
@@ -520,7 +520,7 @@ namespace Avalia.Urdal.API.Services
                     while (isNextPageAvailable)
                     {
                         var nextPageItems = await init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[id].Children.Request(queryOptions).GetAsync();
-                        sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(nextPageItems, properties));
+                        sharePointItems.AddRange(constructSharePointItemsFromDriveCollection(init, nextPageItems, properties));
 
                         if (nextPageItems.NextPageRequest == null)
                         {
@@ -540,7 +540,7 @@ namespace Avalia.Urdal.API.Services
             return sharePointItems;
         }
 
-        private List<SharePointItem> constructSharePointItemsFromDriveCollection(IDriveItemChildrenCollectionPage items, List<string> properties)
+        private List<SharePointItem> constructSharePointItemsFromDriveCollection(SharePointInitializeModel init, IDriveItemChildrenCollectionPage items, List<string> properties)
         {
             List<SharePointItem> sharePointItems = new List<SharePointItem>();
             foreach (var item in items)
@@ -565,6 +565,9 @@ namespace Avalia.Urdal.API.Services
                     {
                         sharePointItem.DownloadUrl = item.AdditionalData["@microsoft.graph.downloadUrl"].ToString();
                     }
+
+                    //to get thumbnails of the files
+                    //var thumbNails = init._graphClient.Sites[init._siteId].Lists[init._listId].Drive.Items[item.Id].Thumbnails.Request().GetAsync().Result;
                 }
 
                 if (item.ListItem != null && item.ListItem.Fields != null && item.ListItem.Fields.AdditionalData != null)
@@ -1488,6 +1491,10 @@ namespace Avalia.Urdal.API.Services
                         else if (item.DateTime != null)
                         {
                             field.Type = (int)SharePointFieldType.DateTime;
+                        }
+                        else if(item.Thumbnail != null)
+                        {
+                            //field.Type = (int)SharePointFieldType.;
                         }
                         if (field.Type != 0)
                         {

@@ -279,6 +279,24 @@ namespace Avalia.Urdal.API.Helpers
             }
         }
 
+        public static void DeleteSpecificFile(string filePath)
+        {
+            if (!string.IsNullOrEmpty(filePath))
+            {
+                try
+                {
+                    if (File.Exists(filePath))
+                    {
+                        File.Delete(filePath);
+                    }
+                }
+                catch
+                {
+
+                }
+            }
+        }
+
         public static void DeleteDirectoryFiles(string dirPath)
         {
             try

@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -28,28 +29,68 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
     public class ModuleImageHangfireServices : IModuleImageHangfireServices
     {
         private readonly IConfiguration _configuration;
+        private readonly ILoggerManager _loggerManager;
 
-        public ModuleImageHangfireServices(IConfiguration configuration)
+        public ModuleImageHangfireServices(IConfiguration configuration, ILoggerManager loggerManager)
         {
             _configuration = configuration;
+            _loggerManager = loggerManager;
         }
 
-        public async Task ProcessModuleImages(string dbName, string domain, string imagePath, int moduleId, int moduleImageId, bool readProps = true)
+        public async Task ProcessModuleImages(string dbName, string domain, int moduleId, int moduleImageId, bool readProps = true)
         {
-            if (File.Exists(imagePath))
+            var rootDirectory = _configuration["FilesStorageLocation"];
+            switch (moduleId)
             {
-                switch (moduleId)
-                {
-                    case (int)ModuleIdConstants.ORDER:
+                case (int)ModuleIdConstants.ORDER:
+                    {
+                        IDBRepository<OrderImage> _imageRepository = new DBRepository<OrderImage>(_configuration, dbName);
+                        var imageObj = await _imageRepository.GetSingle(x => x.Id == moduleImageId);
+                        if (imageObj != null)
                         {
-                            IDBRepository<OrderImage> _imageRepository = new DBRepository<OrderImage>(_configuration, dbName);
-                            var imageObj = await _imageRepository.GetSingle(x => x.Id == moduleImageId);
-                            if (imageObj != null)
+                            var imageCompletePath = System.IO.Path.Join(rootDirectory, imageObj.File_Path);
+                            if (File.Exists(imageCompletePath))
+                            {
+                                imageObj.IsUnderProcessing = true;
+                                imageObj = await _imageRepository.Update(imageObj);
+                                ModuleImageProperties imageProperties = await ProcessImage(imageCompletePath, domain, dbName);
+                            
+                                if (imageProperties != null)
+                                {
+                                    if (readProps)
+                                    {
+                                        imageObj.Taken_Date = imageProperties.TakenAt;
+                                        imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
+                                    }
+
+                                    if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
+                                    {
+                                        imageObj.Image_Url = imageObj.File_Path;
+                                        imageObj.File_Path = imageProperties.BlobUrl;
+                                        Hangfire.BackgroundJob.Schedule(() => CommonHelper.DeleteSpecificFile(imageCompletePath), TimeSpan.FromDays(1));
+                                    }
+                                }
+
+                                imageObj.IsUnderProcessing = false;
+                                imageObj = await _imageRepository.Update(imageObj);
+                            }
+                            
+                        }
+                    }
+                    break;
+                case (int)ModuleIdConstants.OFFER:
+                    {
+                        IDBRepository<OfferImage> _imageRepository = new DBRepository<OfferImage>(_configuration, dbName);
+                        var imageObj = await _imageRepository.GetSingle(x => x.Id == moduleImageId);
+                        if (imageObj != null)
+                        {
+                            var imageCompletePath = System.IO.Path.Join(rootDirectory, imageObj.File_Path);
+                            if (File.Exists(imageCompletePath))
                             {
                                 imageObj.IsUnderProcessing = true;
                                 imageObj = await _imageRepository.Update(imageObj);
 
-                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain, dbName);
+                                ModuleImageProperties imageProperties = await ProcessImage(imageCompletePath, domain, dbName);
 
                                 if (imageProperties != null)
                                 {
@@ -61,7 +102,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                     if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
                                     {
+                                        imageObj.Image_Url = imageObj.File_Path;
                                         imageObj.File_Path = imageProperties.BlobUrl;
+                                        Hangfire.BackgroundJob.Schedule(() => CommonHelper.DeleteSpecificFile(imageCompletePath), TimeSpan.FromDays(1));
                                     }
                                 }
 
@@ -69,17 +112,21 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 imageObj = await _imageRepository.Update(imageObj);
                             }
                         }
-                        break;
-                    case (int)ModuleIdConstants.OFFER:
+                    }
+                    break;
+                case (int)ModuleIdConstants.EQUIPMENT:
+                    {
+                        IDBRepository<EquipmentImage> _imageRepository = new DBRepository<EquipmentImage>(_configuration, dbName);
+                        var imageObj = await _imageRepository.GetSingle(x => x.Id == moduleImageId);
+                        if (imageObj != null)
                         {
-                            IDBRepository<OfferImage> _imageRepository = new DBRepository<OfferImage>(_configuration, dbName);
-                            var imageObj = await _imageRepository.GetSingle(x => x.Id == moduleImageId);
-                            if (imageObj != null)
+                            var imageCompletePath = System.IO.Path.Join(rootDirectory, imageObj.File_Path);
+                            if (File.Exists(imageCompletePath))
                             {
                                 imageObj.IsUnderProcessing = true;
                                 imageObj = await _imageRepository.Update(imageObj);
 
-                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain, dbName);
+                                ModuleImageProperties imageProperties = await ProcessImage(imageCompletePath, domain, dbName);
 
                                 if (imageProperties != null)
                                 {
@@ -91,7 +138,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                                     if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
                                     {
+                                        imageObj.Image_Url = imageObj.File_Path;
                                         imageObj.File_Path = imageProperties.BlobUrl;
+                                        Hangfire.BackgroundJob.Schedule(() => CommonHelper.DeleteSpecificFile(imageCompletePath), TimeSpan.FromDays(1));
                                     }
                                 }
 
@@ -99,38 +148,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 imageObj = await _imageRepository.Update(imageObj);
                             }
                         }
-                        break;
-                    case (int)ModuleIdConstants.EQUIPMENT:
-                        {
-                            IDBRepository<EquipmentImage> _imageRepository = new DBRepository<EquipmentImage>(_configuration, dbName);
-                            var imageObj = await _imageRepository.GetSingle(x => x.Id == moduleImageId);
-                            if (imageObj != null)
-                            {
-                                imageObj.IsUnderProcessing = true;
-                                imageObj = await _imageRepository.Update(imageObj);
-
-                                ModuleImageProperties imageProperties = await ProcessImage(imagePath, domain, dbName);
-
-                                if (imageProperties != null)
-                                {
-                                    if (readProps)
-                                    {
-                                        imageObj.Taken_Date = imageProperties.TakenAt;
-                                        imageObj.Taken_With = string.IsNullOrEmpty(imageProperties.TakenWith) ? string.Empty : Regex.Replace(imageProperties.TakenWith, @"[^0-9a-zA-Z:,]+", " ");
-                                    }
-
-                                    if (!string.IsNullOrEmpty(imageProperties.BlobUrl))
-                                    {
-                                        imageObj.File_Path = imageProperties.BlobUrl;
-                                    }
-                                }
-
-                                imageObj.IsUnderProcessing = false;
-                                imageObj = await _imageRepository.Update(imageObj);
-                            }
-                        }
-                        break;
-                }
+                    }
+                    break;
             }
         }
 
@@ -140,14 +159,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             ModuleImagesHelper.CompressImage(imagePath);
 
-            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, domain, dbName);
+            IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, _loggerManager, domain, dbName);
 
             props.BlobUrl = await azureBlobServices.UploadFile(imagePath);
-
-           /* if (!string.IsNullOrEmpty(props.BlobUrl))
-            {
-                File.Delete(imagePath);
-            }*/
 
             return props;
         }

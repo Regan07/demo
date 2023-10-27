@@ -218,7 +218,8 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            string finalFileName = $"{Guid.NewGuid()}.jpg";
+                            var fileExtension = Path.GetFileNameWithoutExtension(Path.GetFileName(fullPath));
+                            string finalFileName = Guid.NewGuid() + Path.GetExtension(fileExtension);
                             string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
                             CommonHelper.CopyFile(fullPath, uploadImagePath, true);
                             System.IO.File.Delete(fullPath);
@@ -236,12 +237,12 @@ namespace Avalia.Urdal.API.Controllers
                             };
                             var newObj = await _offerImageRepository.Add(ordImage);
 
-                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
+                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _logger);
 
                             var dbName = _authServices.GetDbName();
                             var domain = _authServices.GetDomain();
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.OFFER, newObj.Id, true));
+                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, newObj.Id, true));
                         }
                     }
                 }
@@ -323,8 +324,8 @@ namespace Avalia.Urdal.API.Controllers
                 
                 var dbName = _authServices.GetDbName();
                 var domain = _authServices.GetDomain();
-                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration);
-                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, uploadImagePath, (int)ModuleIdConstants.OFFER, offerImage.Id, false));
+                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _logger);
+                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.OFFER, offerImage.Id, false));
             }
             return offerImage;
         }
