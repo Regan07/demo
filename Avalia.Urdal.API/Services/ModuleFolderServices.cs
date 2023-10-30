@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<InternalEquipment> _internalEquipmentRepository;
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<OrderStatusList> _orderStatusListRepository;
+        private readonly IDBRepository<OfferStatusList> _offerStatusListRepository;
         private readonly IDBRepository<Equipment> _equipmentRepo;
         private readonly IDBRepository<ChemicalList> _chemicalListRepo;
         private readonly IDBRepository<Expertise> _expertiseRepo;
@@ -90,6 +91,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Product> productsRepository,
             IDBRepository<WarehouseOrder> warehouseOrderRepository,
             IDBRepository<Expense> expenseRepository,
+            IDBRepository<OfferStatusList> offerStatusListRepository,
             IDBRepository<DAL.Models.Translation> translationRepo,
             IDBRepository<Invoice> invoiceRepository,
             IAdminDBRepository<Tenant> tenantsRepository,
@@ -129,6 +131,7 @@ namespace Avalia.Urdal.API.Services
             _eventsRepo = eventsRepo;
             _todoRepo = todoRepo;
             _todoStatusRepo = todoStatusRepo;
+            _offerStatusListRepository = offerStatusListRepository;
             _productsRepository = productsRepository;
             _warehouseOrderRepository = warehouseOrderRepository;
             _tenantsRepository = tenantsRepository;
@@ -690,7 +693,7 @@ namespace Avalia.Urdal.API.Services
                             // All other fields 
                             {
                                 // status
-                                var statusText = await getOrderStatusTextById(obj.Status ?? 0);
+                                var statusText = await getOfferStatusTextById(obj.Status ?? 0);
                                 moduleFieldValues["status"] = statusText;
                                 moduleFieldValues["Status"] = statusText;
 
@@ -1270,6 +1273,35 @@ namespace Avalia.Urdal.API.Services
                         if (translationObj != null)
                         {
                             statusText = translationObj.No_Value;
+                        }
+                    }
+                }
+            }
+            return statusText;
+        }
+
+        private async Task<string> getOfferStatusTextById(int status)
+        {
+            var statusText = "";
+            if (status > 0)
+            {
+                var statusObj = await _offerStatusListRepository.GetSingle(x => x.Status == status);
+                if (statusObj != null)
+                {
+                    statusText = statusObj.Name;
+                    if (statusObj.Status <= 6)
+                    {
+                        var translationProps = statusObj.Name.Split(".");
+
+                        if (translationProps != null && translationProps.Any() && translationProps.Count() == 3)
+                        {
+                            var sectionKey = translationProps[1];
+
+                            var translationObj = await _translationRepo.GetSingle(x => x.SectionKey == sectionKey && x.Key == translationProps[2]);
+                            if (translationObj != null)
+                            {
+                                statusText = translationObj.No_Value;
+                            }
                         }
                     }
                 }
