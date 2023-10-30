@@ -1100,7 +1100,7 @@ namespace Avalia.Urdal.API.Services
                         }
                     }
                     break;
-                case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
+            case (int)ModuleIdConstants.INTERNAL_EQUIPMENT:
                     {
                         DynamicParameters parameters = new DynamicParameters();
                         var query = @"Select 
