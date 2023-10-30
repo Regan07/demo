@@ -1260,13 +1260,13 @@ namespace Avalia.Urdal.DAL
 
         #endregion
 
-        public async Task<IEnumerable<object>> ExecuteCustomScript(string _query, DynamicParameters parameters)
+        public async Task<IEnumerable<T>> ExecuteCustomScript<T>(string _query, DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
 
-                var result = await _con.QueryAsync<object>(_query, parameters, commandType: CommandType.Text);
+                var result = await _con.QueryAsync<T>(_query, parameters, commandType: CommandType.Text);
                 return result;
             }
         }

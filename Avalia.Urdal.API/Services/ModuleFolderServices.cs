@@ -4,6 +4,7 @@ using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
 using Dapper;
 using Microsoft.AspNetCore.Hosting;
@@ -600,7 +601,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Customer>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -618,7 +619,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Lead>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -636,7 +637,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Equipment>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -829,7 +830,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Project>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -847,7 +848,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<User>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -865,7 +866,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Building>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -883,7 +884,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Event>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -901,7 +902,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<ChemicalList>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -919,7 +920,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Expertise>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -1027,7 +1028,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
                         
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Product>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -1113,7 +1114,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<InternalEquipment>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -1131,7 +1132,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<Invoice>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -1229,7 +1230,7 @@ namespace Avalia.Urdal.API.Services
 
                         parameters.Add("@recordId", recordId);
 
-                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                        var recordObj = await _dbProcedureRepository.ExecuteCustomScript<CustomQuery_ExpenseWithPlacholders>(query, parameters);
 
                         if (recordObj != null && recordObj.Any())
                         {
@@ -1838,7 +1839,7 @@ namespace Avalia.Urdal.API.Services
                             }
 
                             parameters.Add("@recordId", recordId);
-                            var recordObj = await _dbProcedureRepository.ExecuteCustomScript(query, parameters);
+                            var recordObj = await _dbProcedureRepository.ExecuteCustomScript<object>(query, parameters);
 
                             if (recordObj != null && recordObj.Any())
                             {
