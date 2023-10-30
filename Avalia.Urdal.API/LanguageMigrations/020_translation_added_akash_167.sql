@@ -1969,3 +1969,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layou
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'layout', N'addOfferStatus', N'Create offer status', N'Create offer status', N'Create offer status', N'Create offer status')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer' AND [Key] = 'deliveredMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'timer', N'deliveredMsg', N'Delivered Successfully', N'Levering ok', N'Delivered Successfully', N'Delivered Successfully')
+END;
