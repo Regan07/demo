@@ -446,6 +446,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<IEnumerable<OfferPaginationModel>> GetEquipmentRelated(
             [FromServices] IDBRepository<OfferEquipment> offerEquipmentRepository,
             [FromServices] IDBRepository<OfferType> offerTypeRepository,
+            [FromServices] IDBRepository<OfferStatusList> offerStatusListRepository,
             [FromServices] IDBRepository<Customer> customerRepository,
             int equipment_id)
         {
@@ -453,34 +454,40 @@ namespace Avalia.Urdal.API.Controllers
             var offerEquipments = await offerEquipmentRepository.GetMultiple(x => x.Equipment_Id == equipment_id);
             var offerIds = offerEquipments.Select(x => x.Offer_Id);
             var offers = await _offerRepository.GetMultiple(x => offerIds.Contains(x.Id));
-            var offerTypes = await offerTypeRepository.GetAll();
-            var customers = await customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModel>();
 
-            foreach (var item in offers.ToList())
+            if (offers != null && offers.Any())
             {
-                OfferPaginationModel model = new OfferPaginationModel();
-                model.Id = item.Id;
-                model.Name = item.Name;
-                model.Number = item.Number;
-                model.Status = item.Status;
-                model.Description = item.Description;
-                model.StartDate = item.StartDate;
-                model.SharePoint_Id = item.SharePoint_Id;
-                model.Customer_Id = item.Customer_Id;
-                model.Type = item.Type;
+                var offerTypes = await offerTypeRepository.GetAll();
+                var offerStatusList = await offerStatusListRepository.GetAll();
+                var offerCustomerIds = offers.Select(x => x.Customer_Id ?? 0).ToList();
+                var customers = await customerRepository.GetMultipleWithProjection<DTO_CustomerSimplifiedModel>(x => offerCustomerIds.Contains(x.Id));
 
-                var typeObj = offerTypes.FirstOrDefault(x => x.Id == item.Type);
-                if (typeObj != null)
+                foreach (var item in offers)
                 {
-                    model.Type_Name = typeObj.Name;
-                }
+                    OfferPaginationModel model = new OfferPaginationModel();
+                    model.Id = item.Id;
+                    model.Name = item.Name;
+                    model.Number = item.Number;
+                    model.Status = item.Status;
+                    model.Description = item.Description;
+                    model.StartDate = item.StartDate;
+                    model.SharePoint_Id = item.SharePoint_Id;
+                    model.Customer_Id = item.Customer_Id;
+                    model.Type = item.Type;
 
-                var customerObj = customers.FirstOrDefault(x => x.Id == item.Customer_Id);
-                if (customerObj != null)
-                {
-                    model.CustomerName = customerObj.Name;
+                    var typeObj = offerTypes.FirstOrDefault(x => x.Id == item.Type);
+                    model.Type_Name = typeObj != null ? typeObj.Name : string.Empty;
+
+                    var statusObj = offerStatusList.FirstOrDefault(x => x.Status == item.Status);
+                    model.Status_Name = statusObj != null ? statusObj.Name : string.Empty;
+
+                    var customerObj = customers.FirstOrDefault(x => x.Id == item.Customer_Id);
+                    if (customerObj != null)
+                    {
+                        model.CustomerName = customerObj.Name;
+                    }
+                    result.Add(model);
                 }
-                result.Add(model);
             }
             return result;
         }
@@ -791,7 +798,7 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<string>> GenerateXlsxReport(ReportsOfferRequestModel filter)
         {
             var results = await FilterOffersForReport(filter);
-            return Path.GetFileName(_offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
+            return Path.GetFileName(await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, filter.Columns));
         }
 
         [HttpPost]
@@ -814,7 +821,7 @@ namespace Avalia.Urdal.API.Controllers
             else if (shareReportModel.FileSendType == 2)//only xlsx
             {
                 var results = await FilterOffersForReport(shareReportModel);
-                string xlsxFile = _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment = new AttachmentModel();
                 attachment.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment.PhysicalPath = xlsxFile;
@@ -828,7 +835,7 @@ namespace Avalia.Urdal.API.Controllers
                 attachment.PhysicalPath = pdfFile;
                 attachments.Add(attachment);
                 var results = await FilterOffersForReport(shareReportModel);
-                string xlsxFile = _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
+                string xlsxFile = await _offerServices.GenerateReportExcel("Rapport_Tilbud_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx", results, shareReportModel.Columns);
                 AttachmentModel attachment2 = new AttachmentModel();
                 attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
                 attachment2.PhysicalPath = xlsxFile;
