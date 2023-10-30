@@ -110,7 +110,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_customers_with_address")]
-        public async Task<IEnumerable<object>> GetCustomersWithAddress(
+        public async Task<IEnumerable<CustomQuery_CustomerWithAddress>> GetCustomersWithAddress(
             [FromServices] IDBProcedureRepository dBProcedureRepository,
             string searchTerm, int id)
         {
@@ -156,9 +156,9 @@ namespace Avalia.Urdal.API.Controllers
             parameters.Add("@id", id);
             parameters.Add("@term", searchTerm);
 
-            var recordObj = await dBProcedureRepository.ExecuteCustomScript(query, parameters);
+            var results = await dBProcedureRepository.ExecuteCustomScript<CustomQuery_CustomerWithAddress>(query, parameters);
 
-            return recordObj;
+            return results;
         }
 
         [HttpGet]

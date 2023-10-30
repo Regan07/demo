@@ -574,34 +574,25 @@ namespace Avalia.Urdal.API.Helpers
             return stateText;
         }
 
-        public static string GetOfferStatus(int state)
+        public static string GetOfferStatus(int state, List<OfferStatusWithTranslationText> offersList)
         {
             string stateText = "";
-            if (state <= 0)
+            if (state > 0)
             {
-                return string.Empty;
+
+                var statusObj =  offersList.FirstOrDefault(x => x.Status ==  state);
+                if (statusObj != null)
+                {
+                    stateText = statusObj.Name;
+
+                    if (statusObj.TranslationObj != null && statusObj.TranslationObj.ContainsKey("No_Value") && statusObj.TranslationObj["No_Value"] != null)
+                    {
+                        stateText = statusObj.TranslationObj["No_Value"].ToString();
+                    }  
+                }
+
             }
 
-            if (state == 1) // draft
-            {
-                stateText = "Utkasft";
-            }
-            else if (state == 2) // new
-            {
-                stateText = "Ny";
-            }
-            else if (state == 3) // sent
-            {
-                stateText = "Sendt";
-            }
-            else if (state == 4) // accepted
-            {
-                stateText = "Akseptert";
-            }
-            else if (state == 5) // declined
-            {
-                stateText = "Avslått";
-            }
             return stateText;
         }
 
