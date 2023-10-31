@@ -15,6 +15,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string CreatedBy_Initial { get; set; }
         public string CustomerName { get; set; }
         public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
         public bool IsActive { get; set; }
         public decimal? Total_Ex_Vat { get; set; }
         public decimal? Total_Incl_Vat { get; set; }
@@ -38,6 +39,8 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string ProjectLead_Name { get; set; }
         public int? StatusName { get; set; }
         public string TypeName { get; set; }
+        public string Status_Name { get; set; }
+        public string Status_Color { get; set; }
 
         public string CustomerName { get; set; }
         public decimal Total_Cost { get; set; }

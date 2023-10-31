@@ -20,21 +20,18 @@ namespace Avalia.Urdal.API.Services
     public class AzureBlobServices : IAzureBlobServices
     {
         private readonly IConfiguration _configuration;
-        private readonly ILoggerManager _loggerManager;
         private readonly IDBRepository<AzureStorageSetting> _azureStorageRepository;
         private string _domain = string.Empty;
-        public AzureBlobServices(IConfiguration configuration, 
+        public AzureBlobServices(IConfiguration configuration,
                                  IAuthServices authServices,
-                                 ILoggerManager loggerManager,
                                  IDBRepository<AzureStorageSetting> azureStorageRepository)
         {
             _configuration = configuration;
-            _loggerManager = loggerManager;
             _azureStorageRepository = azureStorageRepository;
             _domain = authServices.GetDomain();
         }
 
-        public AzureBlobServices(IConfiguration configuration, ILoggerManager loggerManager, string domain, string dbName)
+        public AzureBlobServices(IConfiguration configuration, string domain, string dbName)
         {
             _domain = domain;
             _configuration = configuration;
@@ -47,35 +44,28 @@ namespace Avalia.Urdal.API.Services
             var _azureSetting = await _azureStorageRepository.GetSingle(x => x.Id != 0);
             if (_azureSetting != null && !string.IsNullOrEmpty(_azureSetting.ConnectionString) && System.IO.File.Exists(filePath))
             {
-                try
-                {
-                    BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
-                
-                    // Get a BlobContainerClient for your container
-                    string containerName = GetAzureBlobContainerName();
-                    BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
-                    await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
+                BlobServiceClient blobServiceClient = new BlobServiceClient(_azureSetting.ConnectionString);
 
-                    BlobUploadOptions options = new BlobUploadOptions
+                // Get a BlobContainerClient for your container
+                string containerName = GetAzureBlobContainerName();
+                BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
+                await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
+
+                BlobUploadOptions options = new BlobUploadOptions
+                {
+
+                    HttpHeaders = new BlobHttpHeaders
                     {
+                        ContentType = "image/png", // Set the appropriate content type for your image
+                        ContentDisposition = "inline" // Set to "inline" for browser display
+                    }
+                };
+                using FileStream fs = System.IO.File.OpenRead(filePath);
+                BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
+                await blobClient.UploadAsync(fs, options: options);
 
-                        HttpHeaders = new BlobHttpHeaders
-                        {
-                            ContentType = "image/png", // Set the appropriate content type for your image
-                            ContentDisposition = "inline" // Set to "inline" for browser display
-                        }
-                    };
-                    using FileStream fs = System.IO.File.OpenRead(filePath);
-                    BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
-                    await blobClient.UploadAsync(fs, options: options);
-
-                    Uri blobUri = blobClient.Uri;
-                    imageUrl = blobUri.ToString();
-
-                } catch (Exception ex)
-                {
-                    _loggerManager.LogError($"Azure blob upload failed --> FilePath: {filePath}; Message: {ex.Message}; Exception: {ex.ToString()}");
-                }
+                Uri blobUri = blobClient.Uri;
+                imageUrl = blobUri.ToString();
             }
 
             return imageUrl;
@@ -125,26 +115,19 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<string> ReplaceBase64ImagesByBlobUrl(string htmlContent)
         {
-            try
+            var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
+            // Match base64 images in the HTML content
+            var matches = base64Regex.Matches(htmlContent);
+            if (matches.Any())
             {
-                var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
-                // Match base64 images in the HTML content
-                var matches = base64Regex.Matches(htmlContent); 
-                if (matches.Any())
+                foreach (Match match in matches)
                 {
-                    foreach (Match match in matches)
+                    string imageUrl = await UploadFileFromBase64(match.ToString());
+                    if (!string.IsNullOrEmpty(imageUrl))
                     {
-                        string imageUrl = await UploadFileFromBase64(match.ToString());
-                        if (!string.IsNullOrEmpty(imageUrl))
-                        {
-                            htmlContent = htmlContent.Replace(match.Value, imageUrl);
-                        }
+                        htmlContent = htmlContent.Replace(match.Value, imageUrl);
                     }
-                } 
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex.Message);
+                }
             }
 
             return htmlContent;

@@ -6,7 +6,9 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DAL.ViewModels;
 using Avalia.Urdal.DTO.Projections;
+using Dapper;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
@@ -39,6 +41,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderImage> _orderImagesRepository;
         private readonly IDBRepository<OfferImage> _offerImagesRepository;
 
+        private readonly IDBRepository<OfferStatusList> _offerStatusListRepository;
+
         private readonly IDBRepository<Project> _projectRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<Order> _ordersRepository;
@@ -54,6 +58,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<CurrencyList> _currencyListRepository;
         private readonly ICurrencyServices _currencyServices;
         private readonly IChecklistServices _checklistServices;
+        private readonly IDBProcedureRepository _dBProcedureRepository;
 
         private readonly IModuleFolderServices _moduleFolderServices;
         private readonly IAzureBlobServices _azureBlobServices;
@@ -81,6 +86,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<OrderCategory> orderCategoryRepository,
             IDBRepository<OrderType> orderTypeRepository,
             IDBRepository<ProductWarehouseLocation> productWarehouseLocationRepository,
+            IDBProcedureRepository dBProcedureRepository,
             IMapper mapper,
             IAuthServices authServices,
             IModuleFolderServices moduleFolderServices,
@@ -92,6 +98,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<Contact> customerContactsRepository,
             IConfiguration configuration,
             IDBRepository<CurrencyList> currencyListRepository,
+            IDBRepository<OfferStatusList> offerStatusListRepository,
             ICurrencyServices currencyServices,
             IAzureBlobServices azureBlobServices,
             IWebHostEnvironment hostingEnvironment,
@@ -123,6 +130,8 @@ namespace Avalia.Urdal.API.Services
             _customerContactsRepository = customerContactsRepository;
             _productWarehouseLocationRepository = productWarehouseLocationRepository;
 
+            _dBProcedureRepository = dBProcedureRepository;
+            _offerStatusListRepository = offerStatusListRepository;
             _moduleFolderServices = moduleFolderServices;
             _documentManagementServices = documentManagementServices;
 
@@ -809,11 +818,14 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public string GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
+        public async Task<string> GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns)
         {
             string tempDir = CommonHelper.GetTempFolderPath();
             string filePath = tempDir + reportName;//
             FileInfo file = new FileInfo(filePath);
+
+            var offerStatusList = await GetOfferStatusWithTranslationText();
+
             using (ExcelPackage package = new ExcelPackage(file))
             {
                 ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
@@ -889,7 +901,7 @@ namespace Avalia.Urdal.API.Services
                                     value = item.TypeName;
                                     break;
                                 case "status":
-                                    value = CommonHelper.GetOfferStatus(item.Status ?? 0);
+                                    value = CommonHelper.GetOfferStatus(item.Status ?? 0, offerStatusList);
                                     break;
                                 case "total_cost":
                                     {
@@ -972,6 +984,81 @@ namespace Avalia.Urdal.API.Services
                 package.Save();
             }
             return filePath;
+        }
+
+
+        public async Task<List<OfferStatusWithTranslationText>> GetOfferStatusWithTranslationText()
+        {
+
+            var offerStatusList = await _offerStatusListRepository.GetAll();
+            var results = new List<OfferStatusWithTranslationText>();
+            if (offerStatusList != null && offerStatusList.Any())
+            {
+                var conditionQueries = new List<string>();
+                foreach (var offerStatus in offerStatusList)
+                {
+                    if (offerStatus.IsInternal == true)
+                    {
+                        var translationProps = offerStatus.Name.Split(".");
+                        if (translationProps != null && translationProps.Any() && translationProps.Count() == 3)
+                        {
+                            var sectionKey = translationProps[1];
+                            var key = translationProps[2];
+
+                            var condionQuery = $"(SectionKey = '{sectionKey}' AND [Key] = '{key}')";
+
+                            conditionQueries.Add(condionQuery);
+                        }
+                    }
+                }
+
+                var translationGetQuery = @"SELECT [Id]
+                                                  ,[SectionKey]
+                                                  ,[Key]
+                                                  ,[En_Value]
+                                                  ,[No_Value]
+                                                  ,[Po_Value]
+                                                  ,[Sw_Value]
+                                              FROM [Translation]";
+
+                if (conditionQueries.Any())
+                {
+                    translationGetQuery += $" Where {string.Join(" OR ", conditionQueries)}";
+                }
+
+                var parameters = new DynamicParameters();
+
+                var translations = await _dBProcedureRepository.ExecuteCustomScript<Translation>(translationGetQuery, parameters);
+
+
+                foreach (var offerStatus in offerStatusList)
+                {
+                    var record = JsonConvert.DeserializeObject<OfferStatusWithTranslationText>(JsonConvert.SerializeObject(offerStatus));
+
+                    if (record.IsInternal == true)
+                    {
+                        if (translations != null && translations.Any())
+                        {
+                            var translationProps = record.Name.Split(".");
+                            if (translationProps != null && translationProps.Any() && translationProps.Length == 3)
+                            {
+                                var sectionKey = translationProps[1];
+                                var key = translationProps[2];
+
+                                var translationObj = translations.FirstOrDefault(x => x.SectionKey == sectionKey && x.Key == translationProps[2]);
+                                if (translationObj != null)
+                                {
+                                    record.TranslationObj = CommonHelper.ToDictionary<object>(translationObj);
+                                }
+                            }
+                        }
+                    }
+
+                    results.Add(record);
+                }
+            }
+
+            return results;
         }
     }
 }

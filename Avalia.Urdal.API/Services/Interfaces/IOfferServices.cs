@@ -11,6 +11,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Order> CreateOrderFromOffer(int offerId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect);
         Task<Offer> CreateOfferFromOrder(int orderId, int nextOrderNumber, CopySubModuleRecordsSelect copySubModuleRecordsSelect);
         Task CopyOffers(CopyOfferModel model);
-        string GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns);
+        Task<string> GenerateReportExcel(string reportName, IEnumerable<ReportResultOffer> records, List<string> columns);
     }
 }
