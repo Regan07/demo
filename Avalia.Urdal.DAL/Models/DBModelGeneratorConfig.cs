@@ -5727,6 +5727,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
+        public virtual bool? Lead_Status_Change_Automatically { get; set; }
+        public virtual int? LeadStatusId { get; set; }
     }
 
     /// <summary>

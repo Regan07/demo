@@ -36,16 +36,19 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Lead> _commonManipulations;
         private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
         private readonly IAuthServices _authServices;
+        private readonly ILeadService _leadServices;
 
         public LeadsController(IDBRepository<Lead> commonManipulations,
             IDBRepository<LeadHistory> leadHistoryRepo,
             IDBRepository<Customer> customerManipulations,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            ILeadService leadServices)
         {
             _commonManipulations = commonManipulations;
             _customerManipulations = customerManipulations;
             _leadHistoryRepo = leadHistoryRepo;
             _authServices = authServices;
+            _leadServices = leadServices;
         }
 
         [HttpGet]
@@ -391,7 +394,7 @@ namespace Avalia.Urdal.API.Controllers
                             model.UpdatedOn = DateTime.Now;
                             var newObj = await _commonManipulations.Update(model);
 
-                            await addHistoryAsync(newObj, oldObj);
+                            await _leadServices.AddHistoryAsync(newObj, oldObj);
                         }
                     }
                 }
@@ -417,7 +420,7 @@ namespace Avalia.Urdal.API.Controllers
                 updateDataModel.UpdatedBy = _authServices.GetUserId();
                 await _commonManipulations.Update(updateDataModel);
 
-                await addHistoryAsync(newObj, oldObj);
+                await _leadServices.AddHistoryAsync(newObj, oldObj);
 
                 return updateDataModel;
             }
@@ -488,24 +491,6 @@ namespace Avalia.Urdal.API.Controllers
             }
             return true;
         }
-
-        private async Task<bool> addHistoryAsync(Lead newObj, Lead obj)
-        {
-            if (isStatusChanged(newObj, obj))
-            {
-                // Status is changed add History!
-                LeadHistory leadHistory = new LeadHistory();
-                leadHistory.LeadId = newObj.Id;
-                leadHistory.OldStatus = obj.Status;
-                leadHistory.NewStatus = newObj.Status;
-                leadHistory.CreatedOn = DateTime.Now;
-                leadHistory.Comments = "Updated!";
-                leadHistory.CreatedBy = _authServices.GetUserId();
-                await _leadHistoryRepo.Add(leadHistory);
-            }
-            return true;
-        }
-
         private async Task addHistoryWithCommnets(AddHistoryForLead obj)
         {
             LeadHistory leadHistory = new LeadHistory();
@@ -536,23 +521,6 @@ namespace Avalia.Urdal.API.Controllers
                     await _leadHistoryRepo.Add(leadHistory);
                 }
             }
-        }
-
-        private bool isStatusChanged<T>(T model1, T model2)
-        {
-            Type type = typeof(T);
-            PropertyInfo[] properties = type.GetProperties();
-
-            foreach (PropertyInfo property in properties)
-            {
-                Lead toBeUpdated = (Lead)(object)model2;
-                if (property.Name == "Status")
-                {
-                    Lead savedModel = (Lead)(object)model1;
-                    return savedModel.Status != toBeUpdated.Status;
-                }
-            }
-            return false;
         }
     }
 }

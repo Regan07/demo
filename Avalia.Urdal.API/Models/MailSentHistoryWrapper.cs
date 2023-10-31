@@ -7,4 +7,9 @@ namespace Avalia.Urdal.API.Models
     {
         public List<int> RecordIds { get; set; }
     }
+
+    public class MailSentSharePayload : MailSentHistory
+    {
+        public int MailTemplateId { get; set; }
+    }
 }

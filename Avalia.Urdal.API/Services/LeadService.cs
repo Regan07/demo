@@ -9,6 +9,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 
 namespace Avalia.Urdal.API.Services
@@ -20,18 +21,25 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<LeadContact> _leadContactRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<LeadStatus> _leadStatusRepository;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<LeadHistory> _leadHistoryRepo;
+
 
         public LeadService(IDBRepository<Lead> leadRepository,
             IDBRepository<LeadContact> leadContactRepository,
             IDBRepository<Customer> customerManipulations,
             IDBRepository<User> userRepository,
-            IDBRepository<LeadStatus> leadStatusRepository)
+            IDBRepository<LeadStatus> leadStatusRepository,
+            IAuthServices authServices,
+            IDBRepository<LeadHistory> leadHistoryRepo)
         {
             _leadRepository = leadRepository;
             _leadContactRepository = leadContactRepository;
             _userRepository = userRepository;
             _leadStatusRepository = leadStatusRepository;
             _customerManipulations = customerManipulations;
+            _authServices = authServices;
+            _leadHistoryRepo = leadHistoryRepo;
         }
         public async Task<bool> IsCustomerNameExists(int id, string name)
         {
@@ -367,6 +375,39 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return skippedDuplicates;
+        }
+
+        public async Task<bool> AddHistoryAsync(Lead newObj, Lead obj)
+        {
+            if (isStatusChanged(newObj, obj))
+            {
+                // Status is changed add History!
+                LeadHistory leadHistory = new LeadHistory();
+                leadHistory.LeadId = newObj.Id;
+                leadHistory.OldStatus = obj.Status;
+                leadHistory.NewStatus = newObj.Status;
+                leadHistory.CreatedOn = DateTime.Now;
+                leadHistory.Comments = "Updated!";
+                leadHistory.CreatedBy = _authServices.GetUserId();
+                await _leadHistoryRepo.Add(leadHistory);
+            }
+            return true;
+        }
+        private bool isStatusChanged<T>(T model1, T model2)
+        {
+            Type type = typeof(T);
+            PropertyInfo[] properties = type.GetProperties();
+
+            foreach (PropertyInfo property in properties)
+            {
+                Lead toBeUpdated = (Lead)(object)model2;
+                if (property.Name == "Status")
+                {
+                    Lead savedModel = (Lead)(object)model1;
+                    return savedModel.Status != toBeUpdated.Status;
+                }
+            }
+            return false;
         }
     }
 }
