@@ -1345,6 +1345,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? TrackNumberOfPhoneCall { get; set; }
         public virtual bool OrderCompleteOnResponsibleCompletion { get; set; }
         public virtual string CustomerFormTemplate { get; set; }
+        public virtual bool ShowFaciltiesAddress { get; set; }
+
     }
 
     /// <summary>
