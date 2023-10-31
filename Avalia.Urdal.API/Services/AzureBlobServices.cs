@@ -51,18 +51,18 @@ namespace Avalia.Urdal.API.Services
                 BlobContainerClient containerClient = blobServiceClient.GetBlobContainerClient(containerName);
                 await containerClient.CreateIfNotExistsAsync(PublicAccessType.Blob);
 
-                BlobUploadOptions options = new BlobUploadOptions
+                /*BlobUploadOptions options = new BlobUploadOptions
                 {
 
                     HttpHeaders = new BlobHttpHeaders
                     {
-                        ContentType = "image/png", // Set the appropriate content type for your image
+                        ContentType = getContentType(filePath), // Set the appropriate content type for your image
                         ContentDisposition = "inline" // Set to "inline" for browser display
                     }
-                };
+                };*/
                 using FileStream fs = System.IO.File.OpenRead(filePath);
                 BlobClient blobClient = new BlobClient(_azureSetting.ConnectionString, containerName, Path.GetFileName(filePath));
-                await blobClient.UploadAsync(fs, options: options);
+                await blobClient.UploadAsync(fs, true);
 
                 Uri blobUri = blobClient.Uri;
                 imageUrl = blobUri.ToString();

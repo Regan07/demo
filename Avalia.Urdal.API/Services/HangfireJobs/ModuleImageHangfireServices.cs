@@ -15,6 +15,7 @@ using OfficeOpenXml.FormulaParsing.Excel.Functions.Math;
 using Spire.Pdf.Exporting.XPS.Schema;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
@@ -70,12 +71,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         {
                                             imageObj.Image_Url = imageObj.File_Path;
                                             imageObj.File_Path = imageProperties.BlobUrl;
-                                            Hangfire.BackgroundJob.Schedule(() => CommonHelper.DeleteSpecificFile(imageCompletePath), TimeSpan.FromDays(1));
                                         }
                                     }
 
                                     imageObj.IsUnderProcessing = false;
                                     imageObj = await _imageRepository.Update(imageObj);
+                                    
+                                   /* if (imageObj.File_Path.StartsWith("https://")) 
+                                    {
+                                        Hangfire.BackgroundJob.Schedule(() => CommonHelper.DeleteSpecificFile(imageCompletePath), TimeSpan.FromDays(1));
+                                    }*/
                                 }
 
                             }
@@ -107,12 +112,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         {
                                             imageObj.Image_Url = imageObj.File_Path;
                                             imageObj.File_Path = imageProperties.BlobUrl;
-                                            Hangfire.BackgroundJob.Schedule(() => CommonHelper.DeleteSpecificFile(imageCompletePath), TimeSpan.FromDays(1));
                                         }
                                     }
 
                                     imageObj.IsUnderProcessing = false;
                                     imageObj = await _imageRepository.Update(imageObj);
+
+                                   /* if (imageObj.File_Path.StartsWith("https://"))
+                                    {
+                                        Hangfire.BackgroundJob.Schedule(() => CommonHelper.DeleteSpecificFile(imageCompletePath), TimeSpan.FromDays(1));
+                                    }*/
                                 }
                             }
                         }
@@ -143,12 +152,16 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                         {
                                             imageObj.Image_Url = imageObj.File_Path;
                                             imageObj.File_Path = imageProperties.BlobUrl;
-                                            Hangfire.BackgroundJob.Schedule(() => CommonHelper.DeleteSpecificFile(imageCompletePath), TimeSpan.FromDays(1));
                                         }
                                     }
 
                                     imageObj.IsUnderProcessing = false;
                                     imageObj = await _imageRepository.Update(imageObj);
+
+                                   /* if (imageObj.File_Path.StartsWith("https://"))
+                                    {
+                                        Hangfire.BackgroundJob.Schedule(() => CommonHelper.DeleteSpecificFile(imageCompletePath), TimeSpan.FromDays(1));
+                                    }*/
                                 }
                             }
                         }
@@ -163,15 +176,42 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
         public async Task<ModuleImageProperties> ProcessImage(string imagePath, string domain, string dbName)
         {
-            var props = ModuleImagesHelper.ReadPropertiesFromImage(imagePath);
+            string copiedImagePath = System.IO.Path.Combine(CommonHelper.GetTempFolderPath(), System.IO.Path.GetFileName(imagePath));
+            File.Copy(imagePath, copiedImagePath, true);
+            
+            ModuleImagesHelper.CompressImage(copiedImagePath);
+            var compressedImagePath = imagePath;
 
-            ModuleImagesHelper.CompressImage(imagePath);
+            if (checkImageIsNotCorrupted(copiedImagePath))
+            {
+
+              compressedImagePath = copiedImagePath;
+            }
+
+            var props = ModuleImagesHelper.ReadPropertiesFromImage(compressedImagePath);
 
             IAzureBlobServices azureBlobServices = new AzureBlobServices(_configuration, domain, dbName);
 
-            props.BlobUrl = await azureBlobServices.UploadFile(imagePath);
+            props.BlobUrl = await azureBlobServices.UploadFile(compressedImagePath);
 
             return props;
+        }
+
+        private bool checkImageIsNotCorrupted(string imagePath)
+        {
+            try
+            {
+                using (var bitmap = new Bitmap(imagePath))
+                {
+                    // If the image is loaded successfully, it is not corrupted
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                // If an exception is thrown while loading the image, it is corrupted
+                return false;
+            }
         }
     }
 }

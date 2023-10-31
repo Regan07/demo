@@ -41,10 +41,10 @@ namespace Avalia.Urdal.API.Helpers
                 var encoder = GetEncoderInfoFromExtension(fileExtension);
                 if (encoder != null && length > maxFileSize) // encoder will returned for .jpg and .png
                 {
-                    string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + ".jpg");
+                    string srcImgFromTemp = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + fileExtension);
                     System.IO.File.Copy(sourceFilePath, srcImgFromTemp, true);
                     
-                    string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + ".jpg");
+                    string compressedImage = Path.Combine(CommonHelper.GetTempFolderPath(), Guid.NewGuid() + fileExtension);
                     System.IO.File.Copy(sourceFilePath, compressedImage, true);
 
                     length = new FileInfo(srcImgFromTemp).Length;
