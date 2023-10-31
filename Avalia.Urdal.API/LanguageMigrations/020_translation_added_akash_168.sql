@@ -1974,3 +1974,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'timer', N'deliveredMsg', N'Delivered Successfully', N'Levering ok', N'Delivered Successfully', N'Delivered Successfully')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'name')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'appointment', N'name', N'Name', N'Navn', N'Name', N'Name')
+END;
