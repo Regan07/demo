@@ -82,15 +82,16 @@ namespace Avalia.Urdal.API.Services
 
             if (_twenty4SevenConfiguration == null) throw new Exception("Twenty 4 Seven config not found !");
 
-            DateTime validTill = DateTime.MinValue;
-            if (_twenty4SevenConfiguration.SessionValidTill != null)
-            {
-                validTill = _twenty4SevenConfiguration.SessionValidTill.Value;
-            }
+            // DateTime validTill = DateTime.MinValue;
+            // if (_twenty4SevenConfiguration.SessionValidTill != null)
+            // {
+            //     validTill = _twenty4SevenConfiguration.SessionValidTill.Value;
+            // }
 
-            TimeSpan spanMe = DateTime.Now.Subtract(validTill);
+            // TimeSpan spanMe = DateTime.Now.Subtract(validTill);
 
-            if (spanMe.TotalHours >= 24)
+            // if (spanMe.TotalHours >= 24)
+            if (_twenty4SevenConfiguration.SessionValidTill == null || (_twenty4SevenConfiguration.SessionValidTill.Value <= DateTime.Now.AddMinutes(-5)))
             {
                 var authResult = await Authenticate(_twenty4SevenConfiguration);
                 _twenty4SevenConfiguration.SessionId = authResult.SessionId;
