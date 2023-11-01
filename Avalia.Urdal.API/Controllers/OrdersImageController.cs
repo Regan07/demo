@@ -218,31 +218,34 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            var fileExtension = Path.GetFileNameWithoutExtension(Path.GetFileName(fullPath));
-                            string finalFileName = Guid.NewGuid() + Path.GetExtension(fileExtension);
-                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
-                            CommonHelper.CopyFile(fullPath, uploadImagePath, true);
-                            System.IO.File.Delete(fullPath);
-                            OrderImage ordImage = new OrderImage()
+                            if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath))
                             {
-                                Order_Id = orderId,
-                                ImageType = Path.GetExtension(uploadImagePath),
-                                File_Name = Path.GetFileNameWithoutExtension(fileName),
-                                File_Path = uploadImagePath.Replace(rootDirectory, ""),
-                                Created_By = userId,
-                                Created_On = DateTime.Now.Date,
-                                Taken_Date = null,
-                                Taken_With = null,
-                                IsUnderProcessing = false,
-                            };
-                            var newObj = await _orderImage.Add(ordImage);
+                                var fileExtension = Path.GetFileNameWithoutExtension(Path.GetFileName(fullPath));
+                                string finalFileName = Guid.NewGuid() + Path.GetExtension(fileExtension);
+                                string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+                                CommonHelper.CopyFile(fullPath, uploadImagePath, true);
+                                System.IO.File.Delete(fullPath);
+                                OrderImage ordImage = new OrderImage()
+                                {
+                                    Order_Id = orderId,
+                                    ImageType = Path.GetExtension(uploadImagePath),
+                                    File_Name = Path.GetFileNameWithoutExtension(fileName),
+                                    File_Path = uploadImagePath.Replace(rootDirectory, ""),
+                                    Created_By = userId,
+                                    Created_On = DateTime.Now.Date,
+                                    Taken_Date = null,
+                                    Taken_With = null,
+                                    IsUnderProcessing = false,
+                                };
+                                var newObj = await _orderImage.Add(ordImage);
 
-                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _logger);
+                                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _logger);
 
-                            var dbName = _authServices.GetDbName();
-                            var domain = _authServices.GetDomain();
+                                var dbName = _authServices.GetDbName();
+                                var domain = _authServices.GetDomain();
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, newObj.Id, true));
+                                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.ORDER, newObj.Id, true));
+                            }
                         }
                     }
                 }

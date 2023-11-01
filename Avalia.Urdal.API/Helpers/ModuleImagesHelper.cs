@@ -153,7 +153,7 @@ namespace Avalia.Urdal.API.Helpers
             // Map file extensions to ImageFormat types
             ImageFormat format;
 
-            switch (fileExtension)
+            switch (fileExtension.ToLower())
             {
                 case ".jpg":
                 case ".jpeg":
@@ -169,6 +169,23 @@ namespace Avalia.Urdal.API.Helpers
 
             // Get the ImageCodecInfo for the specified format
             return ImageCodecInfo.GetImageEncoders().FirstOrDefault(codec => codec.FormatID == format.Guid);
+        }
+
+        public static bool CheckImageIsNotCorrupted(string imagePath)
+        {
+            try
+            {
+                using (var bitmap = new Bitmap(imagePath))
+                {
+                    // If the image is loaded successfully, it is not corrupted
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                // If an exception is thrown while loading the image, it is corrupted
+                return false;
+            }
         }
     }
 }
