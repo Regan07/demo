@@ -260,11 +260,11 @@ namespace Avalia.Urdal.API.Services
         {
             var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimpliedModelWithPaymentTerm>();
             var allOrders = await _ordersRepository.GetAllWithProjection<DTO_OrderSimplifiedModelWithParticipantsAndSharePointIdAndCustomerEmailAndPaymentMethodAndInvoiceRef>();
+            var allOrderOverviews = await _orderOverviewsRepository.GetAllWithProjection<DTO_OrderOverviewSimplifiedModelForRentalEquipment>();
             var allFabricates = await _equipmentFabricateRepository.GetAll();
             var rentalTypes = await _rentalTypeRepository.GetAll();
             var allRentalTypesOneTime = rentalTypes.ToList().Where(x => x.IsRecurring == null || !(bool)x.IsRecurring).OrderBy(x => x.Name).ToList();
             var allEquipments = await _equipmentRepository.GetAllWithProjection<DTO_EquipmentSimplifiedModelWithMachineAndSharePointId>();
-
             var allOrderEquipmentRental = await _orderRentalEquipmentRepository.GetAll();
             var rentalEquipmentIds = allOrderEquipmentRental.Select(x => x.Id).ToList();
             var allOrderEquipmentRentalProducts = await _orderRentalEquipmentProductRepository.GetMultiple(x => (!x.IsInvoiced || (x.IsRecurring != null && (bool)x.IsRecurring))
@@ -309,6 +309,7 @@ namespace Avalia.Urdal.API.Services
                                 equipment.InvoiceDate = rentalApproval.InvoiceDate;
                                 equipment.Days = rentalApproval.Days ?? 0;
                                 equipment.PricePeriod = rentalEquipment.RentalPeriod;
+                                equipment.IsQtyVaries = false;
 
                                 equipment.EquipmentName = equipmentObj.Machine;
                                 var fabricateObj = allFabricates.FirstOrDefault(x => x.Id == equipmentObj.Fabricate_Id);
@@ -321,6 +322,15 @@ namespace Avalia.Urdal.API.Services
                                 var orderObj = allOrders.FirstOrDefault(x => x.Id == rentalEquipment.OrderId);
                                 if (orderObj != null)
                                 {
+
+                                    var rentalEquipmentOrderLines = allOrderOverviews.Where(x => x.Order_Id == orderObj.Id && x.EquipmentRentalId == rentalEquipment.Id);
+                                    if (rentalEquipmentOrderLines != null && rentalEquipmentOrderLines.Any())
+                                    {
+                                        var firstLineQty = rentalEquipmentOrderLines.FirstOrDefault().Qty ?? 0;
+                                        equipment.IsQtyVaries = !rentalEquipmentOrderLines.All(x => x.Qty == firstLineQty);
+                                        equipment.Total = rentalEquipmentOrderLines.Sum(x => x.Sum_Ex_Vat ?? 0);
+                                    }
+
                                     equipment.OrderId = orderObj.Id;
                                     equipment.OrderNumber = orderObj.Number;
                                     equipment.OrderSharepointId = orderObj.SharePoint_Id;
@@ -409,7 +419,8 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                                 var otherTypesAmount = equipment.RentalTypesForOneTime.Sum(x => x.Amount);
-                                equipment.Total = (((decimal)equipment.Days * equipment.PerDay) + otherTypesAmount);
+                                // equipment.Total = (((decimal)equipment.Days * equipment.PerDay) + otherTypesAmount);
+                                
 
                                 // calculate the rental approval attachment count!
                                 equipment.AttachmentCount = rentalAttachments.Where(x => x.RentalApproval_Id == rentalApproval.Id).Count();

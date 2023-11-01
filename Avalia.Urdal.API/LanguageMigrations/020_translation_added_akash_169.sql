@@ -1979,3 +1979,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'appointment', N'name', N'Name', N'Navn', N'Name', N'Name')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rental' AND [Key] = 'noOfDaysVariesPerRow')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'rental', N'noOfDaysVariesPerRow', N'Number of days varies per row', N'Number of days varies per row', N'Number of days varies per row', N'Number of days varies per row')
+END;

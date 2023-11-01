@@ -54,6 +54,7 @@ namespace Avalia.Urdal.API.Models
         public DateTime? DueDate { get; set; }
         public string PricePeriod { get; set; }
         public int AttachmentCount { get; set; }
+        public bool? IsQtyVaries { get; set; }
     }
 
     public class RentalTypeForOneTime
