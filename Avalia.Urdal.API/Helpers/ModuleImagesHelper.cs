@@ -153,7 +153,7 @@ namespace Avalia.Urdal.API.Helpers
             // Map file extensions to ImageFormat types
             ImageFormat format;
 
-            switch (fileExtension)
+            switch (fileExtension.ToLower())
             {
                 case ".jpg":
                 case ".jpeg":
