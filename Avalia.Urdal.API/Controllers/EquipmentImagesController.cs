@@ -217,33 +217,36 @@ namespace Avalia.Urdal.API.Controllers
 
                         if (isLastChunk)
                         {
-                            var fileExtension = Path.GetFileNameWithoutExtension(Path.GetFileName(fullPath));
-                            string finalFileName = Guid.NewGuid() + Path.GetExtension(fileExtension);
-                            string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
-                            CommonHelper.CopyFile(fullPath, uploadImagePath, true);
-                            System.IO.File.Delete(fullPath);
-
-                            EquipmentImage ordImage = new EquipmentImage()
+                            if (ModuleImagesHelper.CheckImageIsNotCorrupted(fullPath))
                             {
-                                Equipment_Id = equipmentId,
-                                ImageType = Path.GetExtension(uploadImagePath),
-                                File_Name = Path.GetFileNameWithoutExtension(fileName),
-                                File_Path = uploadImagePath.Replace(rootDirectory, ""),
-                                Created_By = userId,
-                                Created_On = DateTime.Now.Date,
-                                Taken_Date = null,
-                                Taken_With = null,
-                                IsUnderProcessing = false
-                            };
+                                var fileExtension = Path.GetFileNameWithoutExtension(Path.GetFileName(fullPath));
+                                string finalFileName = Guid.NewGuid() + Path.GetExtension(fileExtension);
+                                string uploadImagePath = ModuleImagesHelper.GetModuleImageFolderPath(_authServices.GetDomain(), rootDirectory, finalFileName);
+                                CommonHelper.CopyFile(fullPath, uploadImagePath, true);
+                                System.IO.File.Delete(fullPath);
 
-                            var newObj = await _equipmentImageRepository.Add(ordImage);
+                                EquipmentImage ordImage = new EquipmentImage()
+                                {
+                                    Equipment_Id = equipmentId,
+                                    ImageType = Path.GetExtension(uploadImagePath),
+                                    File_Name = Path.GetFileNameWithoutExtension(fileName),
+                                    File_Path = uploadImagePath.Replace(rootDirectory, ""),
+                                    Created_By = userId,
+                                    Created_On = DateTime.Now.Date,
+                                    Taken_Date = null,
+                                    Taken_With = null,
+                                    IsUnderProcessing = false
+                                };
 
-                            var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _logger);
+                                var newObj = await _equipmentImageRepository.Add(ordImage);
 
-                            var dbName = _authServices.GetDbName();
-                            var domain = _authServices.GetDomain();
+                                var imageHangeFireServices = new ModuleImageHangfireServices(_configuration, _logger);
 
-                            Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.EQUIPMENT, newObj.Id, true));
+                                var dbName = _authServices.GetDbName();
+                                var domain = _authServices.GetDomain();
+
+                                Hangfire.BackgroundJob.Enqueue(() => imageHangeFireServices.ProcessModuleImages(dbName, domain, (int)ModuleIdConstants.EQUIPMENT, newObj.Id, true));
+                            }
                         }
                     }
                 }
