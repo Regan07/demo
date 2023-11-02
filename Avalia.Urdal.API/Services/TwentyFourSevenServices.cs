@@ -91,7 +91,7 @@ namespace Avalia.Urdal.API.Services
             // TimeSpan spanMe = DateTime.Now.Subtract(validTill);
 
             // if (spanMe.TotalHours >= 24)
-            if (_twenty4SevenConfiguration.SessionValidTill == null || (_twenty4SevenConfiguration.SessionValidTill.Value <= DateTime.Now.AddMinutes(-5)))
+            if (_twenty4SevenConfiguration.SessionValidTill == null || (_twenty4SevenConfiguration.SessionValidTill != null && _twenty4SevenConfiguration.SessionValidTill.Value <= DateTime.Now.AddMinutes(-5)))
             {
                 var authResult = await Authenticate(_twenty4SevenConfiguration);
                 _twenty4SevenConfiguration.SessionId = authResult.SessionId;
