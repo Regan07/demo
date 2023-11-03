@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -85,7 +86,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<Translation> translationRepository,
             ILoggerManager logger,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -118,6 +120,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _logger = logger;
             _authServices = authServices;
+            _orderHourPricingRepository = orderHourPricingRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration, string dbName)
@@ -289,8 +292,16 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Entered_Qty = orderOverview.Qty;
                     orderOverview.To_Invoice = orderProduct.Qty;
                     orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
-                    orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
-
+                    //orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+                    var orderHourPricing = await _orderHourPricingRepository.GetSingle(x => x.ProductId == orderOverview.Product_Id && x.OrderId == orderId);
+                    if (orderHourPricing != null)
+                    {
+                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                    }
+                    else
+                    {
+                        orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+                    }
                     orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
 
                     //orderride the values by customer sale type
@@ -1665,7 +1676,12 @@ namespace Avalia.Urdal.API.Services
                                 if (order.IsHourlyBased == true)
                                 {
                                     orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
-                                    orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
+                                    var orderHourPricing = await _orderHourPricingRepository.GetSingle(x => x.WorkTypeId == hour.Work_Id && x.OrderId == order.Id);
+                                    if (orderHourPricing != null)
+                                    {
+                                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                                    }
+                                    //orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
                                 }
                                 else
                                 {
@@ -1677,7 +1693,7 @@ namespace Avalia.Urdal.API.Services
                                     else
                                     {
                                         orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
-                                        orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                        //orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
                                     }
                                 }
 
