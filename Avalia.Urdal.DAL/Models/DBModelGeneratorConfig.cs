@@ -822,6 +822,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OutlookEventId { get; set; }
         public virtual string OrganizerEmailAddress { get; set; }
         public virtual bool? IsReadOnly { get; set; }
+        public virtual bool IsPrivate { get; set; }
     }
 
     /// <summary>

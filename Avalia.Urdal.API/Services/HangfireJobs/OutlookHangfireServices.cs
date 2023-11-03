@@ -463,6 +463,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     appointment.RecurrentUntil = new DateTime(date.Year, date.Month, date.Day);
                 }
             }
+            if (eventObj.Sensitivity != null && eventObj.Sensitivity == Sensitivity.Private)
+            {
+                appointment.IsPrivate = true;
+            }
 
             return appointment;
         }

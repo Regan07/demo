@@ -1318,3 +1318,13 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'isRecurrent', N'Is recurrent', N'Is recurrent', N'Is recurrent', N'Is recurrent')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'isPrivate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'isPrivate', N'Is private', N'Is private', N'Is private', N'Is private')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'busy')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'busy', N'Busy', N'Busy', N'Busy', N'Busy')
+END;

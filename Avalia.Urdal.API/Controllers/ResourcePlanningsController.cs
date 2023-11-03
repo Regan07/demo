@@ -33,6 +33,7 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<OrderStatusList> _orderStatusRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<CustomerAddress> _customerAddressRepository;
+        private readonly IDBRepository<CalendarMeetingState> _calendarStatusRepository;
         private readonly IMapper _mapper;
         public ResourcePlanningsController(IDBRepository<ResourcePlanning> dBRepository,
              IDBRepository<OrderPlan> orderPlansRepository,
@@ -41,6 +42,7 @@ namespace Avalia.Urdal.API.Controllers
              IDBRepository<Customer> customersRepository,
              IDBRepository<OrderStatusList> orderStatusRepository,
              IDBRepository<CustomerAddress> customerAddressRepository,
+             IDBRepository<CalendarMeetingState> calendarStatusRepository,
             IMapper mapper)
         {
             _dBRepository = dBRepository;
@@ -50,6 +52,7 @@ namespace Avalia.Urdal.API.Controllers
             _customersRepository = customersRepository;
             _orderStatusRepository = orderStatusRepository;
             _customerAddressRepository = customerAddressRepository;
+            _calendarStatusRepository = calendarStatusRepository;
             _mapper = mapper;
         }
 
@@ -297,6 +300,15 @@ namespace Avalia.Urdal.API.Controllers
                             appointmentView.EmployeeId = user.Id;
                             appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
                             appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
+
+                            if (appointmentView.Status != null)
+                            {
+                                var statusObj = await _calendarStatusRepository.GetSingle(x => x.Id == appointmentView.Status);
+                                if (statusObj != null && statusObj.IsClosed == true)
+                                {
+                                    appointmentView.IsStatusClosed = true;
+                                }
+                            }
 
                             if (appointmentView.IsRecurrent)
                             {

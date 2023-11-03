@@ -334,21 +334,30 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpDelete("{id}")]
         public async Task<ActionResult<bool>> Delete(int id,
-            [FromServices] IAppointmentBackgroundServices appointmentReminderServices
+            [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
+            [FromServices] IAuthServices authServices
             )
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
             if (obj != null)
             {
-                if (!string.IsNullOrEmpty(obj.HangfireJobId))
+                if (obj.IsPrivate && obj.AppointmentFor != authServices.GetUserId())
                 {
-                    appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
-                }
+                    // it is a private appointment!
+                } 
+                else
+                {
+                    if (!string.IsNullOrEmpty(obj.HangfireJobId))
+                    {
+                        appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
+                    }
                 
-                await _commonManipulations.Delete(obj);
+                    await _commonManipulations.Delete(obj);
 
-                // Delete appointment from outlook calendar!
-                await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
+                    // Delete appointment from outlook calendar!
+                    await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
+
+                }
 
                 return true;
             }
@@ -361,7 +370,8 @@ namespace Avalia.Urdal.API.Controllers
         [HttpDelete]
         [Route("delete_multiple")]
         public async Task<ActionResult<bool>> DeleteMultiple(MultipleIntIds ids,
-            [FromServices] IAppointmentBackgroundServices appointmentReminderServices
+            [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
+            [FromServices] IAuthServices authServices
             )
         {
             if (ids != null && ids.ids != null)
@@ -370,15 +380,25 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var obj = await _commonManipulations.GetSingle(x => x.Id == id);
 
-                    if (obj != null && !string.IsNullOrEmpty(obj.HangfireJobId))
+                    if (obj != null)
                     {
-                        appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
+                        if (obj.IsPrivate && obj.AppointmentFor != authServices.GetUserId())
+                        {
+                            // it is a private appointment!
+                        }
+                        else
+                        {
+                            if (!string.IsNullOrEmpty(obj.HangfireJobId))
+                            {
+                                appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
+                            }
+
+                            await _commonManipulations.Delete(obj);
+
+                            // Delete appointment from outlook calendar!
+                            await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
+                        }
                     }
-
-                    await _commonManipulations.Delete(obj);
-
-                    // Delete appointment from outlook calendar!
-                    await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
                 }
                 return true;
             }
