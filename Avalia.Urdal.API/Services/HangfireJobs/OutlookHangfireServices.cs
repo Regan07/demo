@@ -59,12 +59,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             _graphApiConfiguration = graphApiConfiguration;
         }
 
-        public async Task HandleGraphOutlookWebhookCall(string body)
+        public async Task HandleGraphOutlookWebhookCall(string body, string webhookId)
         {
             if (!string.IsNullOrEmpty(body))
             {
                 MSGraphWebhookNotificationResponse notificationResponse = JsonConvert.DeserializeObject<MSGraphWebhookNotificationResponse>(body);
-                _logger.LogInfo($"Outlook webhook is called! content: " + JsonConvert.SerializeObject(notificationResponse));
+                _logger.LogInfo($"Outlook webhook is called! id: {webhookId} content: " + JsonConvert.SerializeObject(notificationResponse));
 
                 foreach (var notification in notificationResponse.value)
                 {
@@ -74,46 +74,67 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         Tenant tenantObj = null;
 
+                        bool isEventSyncedIntoDigitool = false;
+
                         var outlookEventRefObjId = await _adminProcedureRepository.UpsertOutlookEventReference(notification.resourceData.id, 0);
                         var outlookEventRefObj = await _adminOutlookEventReferenceRepository.GetById(outlookEventRefObjId);
-                        if (outlookEventRefObj != null && outlookEventRefObj.TenantId != 0)
+                        if (outlookEventRefObj != null)
                         {
-                            tenantObj = await _tenantsRepository.GetById(outlookEventRefObj.TenantId);
-                        }
-                        else
-                        {
-                            //find the tenant by user name
-                            var systemUserObj = await _systemUsersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName.ToLower());
-                            if (systemUserObj != null)
+                            if (!string.IsNullOrEmpty(outlookEventRefObj.WebHookId) && outlookEventRefObj.WebHookId == webhookId)
                             {
-                                string ownDomain = systemUserObj.UserName.Split("@")[1];
-                                List<string> availableDomains = new List<string>();
-
-                                if (!string.IsNullOrEmpty(systemUserObj.Tenants))
-                                {
-                                    availableDomains = JsonConvert.DeserializeObject<List<string>>(systemUserObj.Tenants);
-                                }
-
-                                var customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, availableDomains);
-                                tenantObj = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain == customerSubDomain);
+                                isEventSyncedIntoDigitool = true;
                             }
+
+                            outlookEventRefObj.WebHookId = webhookId;
+                            outlookEventRefObj = await _adminOutlookEventReferenceRepository.Update(outlookEventRefObj);
                         }
 
-                        if (tenantObj != null)
+                        if (!isEventSyncedIntoDigitool)
                         {
-                            if (notification.changeType == "deleted")
+                            _logger.LogInfo($"Outlook webhook processing started, id: {webhookId}");
+
+
+                            if (outlookEventRefObj != null && outlookEventRefObj.TenantId != 0)
                             {
-                                await deleteEvent(tenantObj, notification, outlookEventRefObj);
+                                tenantObj = await _tenantsRepository.GetById(outlookEventRefObj.TenantId);
                             }
                             else
                             {
-                                await createOrUpdateEvent(tenantObj, userName, notification, outlookEventRefObj);
+                                // find the tenant by user name
+                                var systemUserObj = await _systemUsersRepository.GetSingle(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == userName.ToLower());
+                                if (systemUserObj != null)
+                                {
+                                    string ownDomain = systemUserObj.UserName.Split("@")[1];
+                                    List<string> availableDomains = new List<string>();
+
+                                    if (!string.IsNullOrEmpty(systemUserObj.Tenants))
+                                    {
+                                        availableDomains = JsonConvert.DeserializeObject<List<string>>(systemUserObj.Tenants);
+                                    }
+
+                                    var customerSubDomain = await _tenantOpenServices.GetCorrectSubDomainOfTenant(ownDomain, availableDomains);
+                                    tenantObj = await _tenantsRepository.GetSingle(x => x.CustomerSubDomain == customerSubDomain);
+                                }
+                            }
+
+                            if (tenantObj != null)
+                            {
+
+                                if (notification.changeType == "deleted")
+                                {
+                                    await deleteEvent(tenantObj, notification, outlookEventRefObj);
+                                }
+                                else
+                                {
+                                    await createOrUpdateEvent(tenantObj, userName, notification, outlookEventRefObj);
+                                }
+                            }
+                            else
+                            {
+                                _logger.LogError("NO TENANT FOUND FOR THIS EVENT!");
                             }
                         }
-                        else
-                        {
-                            _logger.LogError("NO TENANT FOUND FOR THIS EVENT!");
-                        }
+                        
                     }
                     catch (Exception ex)
                     {
@@ -168,8 +189,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 {
                     string outlookEventId = notification.resourceData.id;
                     var eventObj = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, outlookEventId);
-                    if (eventObj != null && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address)
-                        && eventObj.Organizer.EmailAddress.Address.ToLower() == userName.ToLower())//if only the event's organizer is same as the owner of the webhook the sync it, this is to avoid duplications
+                    //  && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address) && eventObj.Organizer.EmailAddress.Address.ToLower() == userName.ToLower()
+                    if (eventObj != null)//if only the event's organizer is same as the owner of the webhook the sync it, this is to avoid duplications
                     {
                         IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
                         IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
@@ -207,7 +228,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 var appointmentObj = await appointmentRepository.GetById(refObj.RecordId);
                                 if (appointmentObj != null)
                                 {
-                                    appointmentObj = mapEventToAppointment(appointmentObj, eventObj, systemConfig, userName, users);
+                                    appointmentObj = mapEventToAppointment(tenant, appointmentObj, eventObj, systemConfig, userName, users);
                                     appointmentObj.UpdatedOn = DateTime.Now;
                                     await appointmentRepository.Update(appointmentObj);
                                 }
@@ -220,7 +241,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             Appointment appointment = await appointmentRepository.GetById(newAppointmentId);
                             appointment.CreatedOn = DateTime.Now;
                             appointment.UpdatedOn = DateTime.Now;
-                            appointment = mapEventToAppointment(appointment, eventObj, systemConfig, userName, users);
+                            appointment = mapEventToAppointment(tenant, appointment, eventObj, systemConfig, userName, users);
                             appointment = await appointmentRepository.Update(appointment);
 
                             //Update outlook references
@@ -317,7 +338,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             return order;
         }
 
-        private Appointment mapEventToAppointment(Appointment appointment, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, string currentUserName, IEnumerable<DTO_UserSimplifiedModelWithUserName> users)
+        private Appointment mapEventToAppointment(Tenant tenant, Appointment appointment, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, string currentUserName, IEnumerable<DTO_UserSimplifiedModelWithUserName> users)
         {
             appointment.Name = eventObj.Subject ?? appointment.Name;
             if (eventObj.Body != null)
@@ -360,10 +381,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 }
             }
 
-            var userObj = users.FirstOrDefault(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == currentUserName.ToLower());
-            if (userObj != null)
+            if (eventObj != null && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address))
             {
-                appointment.AppointmentFor = userObj.Id;
+                appointment.OrganizerEmailAddress = eventObj.Organizer.EmailAddress.Address.ToLower();
+                var userObj = users.FirstOrDefault(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == appointment.OrganizerEmailAddress);
+                if (userObj != null)
+                {
+                    appointment.AppointmentFor = userObj.Id;
+                }
+
+                string customerDomainFromEmail = appointment.OrganizerEmailAddress.Split("@")[1];
+                if (!string.IsNullOrEmpty(customerDomainFromEmail) && tenant.CustomerDomain.ToLower() != customerDomainFromEmail.ToLower())
+                {
+                    appointment.IsReadOnly = true;
+                }
             }
 
             //set attendees
@@ -378,11 +409,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         var currentUserObj = users.FirstOrDefault(x => !string.IsNullOrEmpty(x.UserName) && x.UserName.ToLower() == email);
                         if (currentUserObj != null)
                         {
-                            attendees.Add(currentUserObj.Id);
+                            var canAddUserAsAttendee = true;
+                            if (currentUserName == email && eventObj.IsCancelled == true)
+                            {
+                                canAddUserAsAttendee = false;
+                            }
+
+                            if (canAddUserAsAttendee)
+                            {
+                                attendees.Add(currentUserObj.Id);
+                            }
                         }
                     }
                 }
-                if (attendees.Count() > 0)
+                if (attendees.Any())
                 {
                     appointment.Responsible = JsonConvert.SerializeObject(attendees);
                 }

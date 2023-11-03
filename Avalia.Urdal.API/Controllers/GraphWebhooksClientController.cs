@@ -42,8 +42,13 @@ namespace Avalia.Urdal.API.Controllers
         [Route("event")]
         public async Task<ActionResult<string>> EventActions(
            string validationToken)
-        {
+         {
             _logger.LogInfo("event action from webhook is called!");
+            var webhookId = string.Empty;
+            if (Request.Headers != null && Request.Headers.ContainsKey("Request-Id"))
+            {
+                webhookId = Request.Headers["Request-Id"].ToString();
+            }
 
             if (!string.IsNullOrEmpty(validationToken))
             {
@@ -56,7 +61,7 @@ namespace Avalia.Urdal.API.Controllers
                     using (var inputStream = new System.IO.StreamReader(Request.Body))
                     {
                         var body = await inputStream.ReadToEndAsync();
-                        Hangfire.BackgroundJob.Schedule(() => _outlookHangfireServices.HandleGraphOutlookWebhookCall(body), TimeSpan.FromSeconds(10));
+                        Hangfire.BackgroundJob.Schedule(() => _outlookHangfireServices.HandleGraphOutlookWebhookCall(body, webhookId), TimeSpan.FromSeconds(10));
                     }
                 }
                 catch (Exception ex)
@@ -64,8 +69,8 @@ namespace Avalia.Urdal.API.Controllers
                     _logger.LogError(ex.ToString());
                 }
             }
-            //object obj,
-            return StatusCode(202);
+
+            return StatusCode(202); // HTTP 200 OK status code with an empty response body
         }
     }
 }

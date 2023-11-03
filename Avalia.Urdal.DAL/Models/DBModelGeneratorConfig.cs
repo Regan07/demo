@@ -820,6 +820,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RecurrentPeriod { get; set; }
         public virtual DateTime? RecurrentUntil { get; set; }
         public virtual string OutlookEventId { get; set; }
+        public virtual string OrganizerEmailAddress { get; set; }
+        public virtual bool? IsReadOnly { get; set; }
     }
 
     /// <summary>

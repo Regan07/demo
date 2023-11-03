@@ -30,7 +30,12 @@ namespace Avalia.Urdal.DAL
 
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId) 
-                                    BEGIN INSERT INTO OutlookEventReference (TenantId, OutlookEventId) OUTPUT Inserted.Id VALUES (@tenantId, @outlookEventId) END ELSE SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId END";
+                                BEGIN 
+		                            INSERT INTO OutlookEventReference (TenantId, OutlookEventId) OUTPUT Inserted.Id VALUES (@tenantId, @outlookEventId) 
+	                            END 
+	                            ELSE 
+		                            SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId 
+	                            END";
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@tenantId", tenantId);
