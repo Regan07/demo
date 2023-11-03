@@ -353,49 +353,55 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<Order> SyncOrderImagesFolder(Order obj)
-        {
-            if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, "CoBuilderDocs");
-                if (sPFolder != null)
-                {
-                    obj.Images_Folder_SharePoint_Link = sPFolder.WebUrl;
-                    obj.Images_Folder_SharePoint_Id = sPFolder.Id;
-                }
-            }
-            return obj;
-        }
-
         public async Task<Customer> SyncCustomerFolder(Customer obj)
         {
             if (obj == null)
             {
                 return obj;
             }
+
+            var settings = await getSharepointSetting();
+            string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj, settings.CustomerFolderProperty);
+            var moduleFolderId = await getCustomerBaseFolder();
+
+            var sPFolder = await syncFolder(moduleFolderId, obj.SharePoint_Id, name);
+            obj.SharePoint_Link = sPFolder != null ? sPFolder.WebUrl : string.Empty;
+            obj.SharePoint_Id = sPFolder != null ? sPFolder.Id : string.Empty;
+           
+            return obj;
+        }
+
+
+        private async Task<SharePointFolder> syncFolder(string parentFolderId, string folderId, string folderName)
+        {
             // Following logic added, to prevent issues while folder is deleted form sharepoint
-            if (!string.IsNullOrEmpty(obj.SharePoint_Id))
+            SharePointFolder folderObj = null;
+            if (!string.IsNullOrEmpty(folderId))
             {
-                var customerFolderObj = await _sharePointGraphServices.GetFolder(obj.SharePoint_Id);
-                if (customerFolderObj == null)
+                folderObj = await _sharePointGraphServices.GetFolder(folderId);
+                if (folderObj == null)
                 {
-                    obj.SharePoint_Id = null;
+                    folderId = null;
                 }
             }
 
-            if (string.IsNullOrEmpty(obj.SharePoint_Id))
+            if (string.IsNullOrEmpty(folderId))
             {
-                var settings = await getSharepointSetting();
-                string name = ModuleFolderNamingHelper.GetCustomerFolderName(obj, settings.CustomerFolderProperty);
-                var moduleFolderId = await getCustomerBaseFolder();
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(moduleFolderId, name);
-                if (sPFolder != null)
+                folderObj = await _sharePointGraphServices.FindOrCreateFolder(parentFolderId, folderName);
+            }
+            else
+            {
+                var oldFolderName = folderObj != null && !string.IsNullOrEmpty(folderObj.Name) ? folderObj.Name : null;
+                var newFolderName = folderName;
+                var isFolderRenameNeeded = oldFolderName != newFolderName;
+
+                if (isFolderRenameNeeded)
                 {
-                    obj.SharePoint_Link = sPFolder.WebUrl;
-                    obj.SharePoint_Id = sPFolder.Id;
+                    var isFolderRenamed = await _sharePointGraphServices.RenameFolder(folderId, newFolderName);
                 }
             }
-            return obj;
+
+            return folderObj;
         }
 
         public async Task<ProductionOrder> SyncProductionOrderFolderAsync(ProductionOrder obj)
@@ -444,10 +450,11 @@ namespace Avalia.Urdal.API.Services
                     obj.SharePoint_Id = null;
                 }
             }
+            string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
+            string parentFolderId = await getEmployeeBaseFolder();
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
-                string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getEmployeeBaseFolder(), name);
                 if (sPFolder != null)
                 {

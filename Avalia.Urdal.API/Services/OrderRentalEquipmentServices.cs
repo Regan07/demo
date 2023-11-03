@@ -161,6 +161,10 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
+
+                            rentalProduct.FromDate = obj.RentStart;
+                            rentalProduct.UntilDate = obj.RentEnd;
+
                             await _rentalProductsRepository.Add(rentalProduct);
                         }
                     }
