@@ -26,7 +26,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<DAL.Models.OutlookEventReference> _outlookEventReferenceRepository;
         private readonly IAdminDBRepository<DAL.AdminModels.OutlookEventReference> _adminOutlookEventReferenceRepository;
         private readonly IDBRepository<User> _userRepository;
-        private readonly IDBRepository<Customer> _customersRepository;
+        private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Lead> _leadsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemconfigRepositroy;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
@@ -39,7 +39,7 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<DAL.Models.OutlookEventReference> outlookEventReferenceRepository,
                                 IAdminDBRepository<DAL.AdminModels.OutlookEventReference> adminOutlookEventReferenceRepository,
                                 IDBRepository<User> userRepository,
-                                IDBRepository<Customer> customersRepository,
+                                IDBRepository<Order> ordersRepository,
                                 IDBRepository<Lead> leadsRepository,
                                 IDBRepository<OrderType> orderTypeRepository,
                                 IDBRepository<SystemConfiguration> systemconfigRepositroy,
@@ -51,7 +51,7 @@ namespace Avalia.Urdal.API.Services
             _outlookEventReferenceRepository = outlookEventReferenceRepository;
             _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
             _userRepository = userRepository;
-            _customersRepository = customersRepository;
+            _ordersRepository = ordersRepository;
             _leadsRepository = leadsRepository;
             _tenantRepository = tenantRepository;
             _orderTypeRepository = orderTypeRepository;
@@ -494,10 +494,39 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> constructEventFromAppointment(Appointment appointment, TimeZoneInfo _headerTimeZone)
         {
+            string customerOrLeadOrOrderName = string.Empty;
+            if (appointment.CustomerId != null)
+            {
+                var customerObj = await _customerRepository.GetById(appointment.CustomerId ?? 0);
+                if (customerObj != null)
+                {
+                    customerOrLeadOrOrderName = customerObj.Name;
+                }
+            }
+            else if (appointment.LeadId != null)
+            {
+                var leadObj = await _leadsRepository.GetById(appointment.LeadId ?? 0);
+                if (leadObj != null)
+                {
+                    customerOrLeadOrOrderName = leadObj.Name;
+                }
+            }
+            else if (appointment.OrderId != null)
+            {
+                var orderObj = await _ordersRepository.GetById(appointment.OrderId ?? 0);
+                if (orderObj != null && orderObj.CustomerId > 0)
+                {
+                    var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
+                    if (customerObj != null)
+                    {
+                        customerOrLeadOrOrderName = customerObj.Name;
+                    }
+                }
+            }
             if (appointment.StartDate != null)
             {
                 var outlookEvent = new Microsoft.Graph.Event();
-                outlookEvent.Subject = $"{appointment.Name}";
+                outlookEvent.Subject = $"{appointment.Name}\n{customerOrLeadOrOrderName}";
                 outlookEvent.Body = new ItemBody
                 {
                     ContentType = BodyType.Html,
@@ -664,6 +693,10 @@ namespace Avalia.Urdal.API.Services
                         patternedRecurrence.Range = new RecurrenceRange() { Type = RecurrenceRangeType.EndDate, StartDate = new Date(startDate.Year, startDate.Month, startDate.Day), EndDate = new Date(untilDate.Year, untilDate.Month, untilDate.Day) };
                         outlookEvent.Recurrence = patternedRecurrence;
                     }
+                }
+                if (appointment.IsPrivate)
+                {
+                    outlookEvent.Sensitivity = Sensitivity.Private;
                 }
                 return outlookEvent;
             }
