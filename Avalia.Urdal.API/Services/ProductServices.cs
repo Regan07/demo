@@ -668,6 +668,10 @@ namespace Avalia.Urdal.API.Services
 
         public async Task RecalculateProductPrices(GrossMargin margin)
         {
+            if(_authServices.GetDomain() == "broderiservice_no")
+            {
+                return;//doing this only for BB tenant as asked by Vitali
+            }
             var products = new List<Product>();
             if (margin != null)
             {
