@@ -188,6 +188,12 @@ namespace Avalia.Urdal.API.Models
         public string commonCode { get; set; }
     }
 
+    public class TripletexLedgerAccount : TripletexEntity
+    {
+        public string number { get; set; }
+        public string name { get; set; }
+    }
+
     public class TripletexVatType : TripletexEntity
     {
         public string name { get; set; }

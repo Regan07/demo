@@ -49,6 +49,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<UnitMatrix> _unitMatrixRepository;
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<WorkType> _worktypeRepository;
+        private readonly IDBRepository<SalesAccount> _saleAccountsRepository;
         // private readonly IAdminDBRepository<Tenant> _adminTenantRepository;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -82,6 +83,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<UnitMatrix> unitMatrixRepository,
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<WorkType> worktypeRepository,
+            IDBRepository<SalesAccount> saleAccountsRepository,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger)
         {
@@ -104,6 +106,7 @@ namespace Avalia.Urdal.API.Services
             _unitMatrixRepository = unitMatrixRepository;
             _productSupplierRepository = productSupplierRepository;
             _worktypeRepository = worktypeRepository;
+            _saleAccountsRepository = saleAccountsRepository;
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
@@ -1619,7 +1622,23 @@ namespace Avalia.Urdal.API.Services
                 tripletexProduct.isInactive = true;
             }
 
+            if(product.SalesAccountId != null && product.SalesAccountId != 0)
+            {
+                var accountObj = await _saleAccountsRepository.GetById((int)product.SalesAccountId);
+                if(accountObj != null)
+                {
+
+                }
+            }
+
             return tripletexProduct;
+        }
+
+        public async Task SyncAllLedgerAccounts()
+        {
+            var tripletexConfiguration = await getTripletexConfiguration();
+            string url = tripletexConfiguration.Api_Url + "/ledger/account";
+            var values = await GetTripletexEntities<TripletexLedgerAccount>(url);
         }
 
         public async Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers)
