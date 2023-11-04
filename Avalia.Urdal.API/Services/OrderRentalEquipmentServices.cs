@@ -153,6 +153,8 @@ namespace Avalia.Urdal.API.Services
 
                                     if (product.IsRecurring != null && (bool)product.IsRecurring)
                                     {
+                                        rentalProduct.FromDate = obj.RentStart;
+                                        rentalProduct.UntilDate = obj.RentEnd;
                                         totalPriceMonthly += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
                                     }
                                     else
@@ -161,6 +163,8 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
+
+
                             await _rentalProductsRepository.Add(rentalProduct);
                         }
                     }
