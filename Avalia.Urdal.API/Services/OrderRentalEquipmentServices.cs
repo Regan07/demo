@@ -239,7 +239,7 @@ namespace Avalia.Urdal.API.Services
             if(approvalObjOfCurrentEquipment != null && shouldRecreateApproval)
             {
                 var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || x.Invoice_Id == 0));
-                if(orderOverviews != null && orderOverviews.Count() > 1)
+                if(orderOverviews != null && orderOverviews.Count() > 0)
                 {
                     var orderProductIds = orderOverviews.Select(x =>x.Entry_Id).ToList();
                     var orderProducts = await _orderProductsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && orderProductIds.Contains(x.Id));
