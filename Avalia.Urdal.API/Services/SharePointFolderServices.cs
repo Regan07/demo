@@ -463,11 +463,11 @@ namespace Avalia.Urdal.API.Services
                     obj.SharePoint_Id = null;
                 }
             }
-            string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
-            string parentFolderId = await getEmployeeBaseFolder();
 
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
+                string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
+                string parentFolderId = await getEmployeeBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getEmployeeBaseFolder(), name);
                 if (sPFolder != null)
                 {
