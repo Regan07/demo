@@ -28,6 +28,11 @@ namespace Avalia.Urdal.API.Models
         public string DeclinedComments { get; set; }
     }
 
+    public class OfferStatusWithTranslationText : OfferStatusList
+    {
+        public Dictionary<string, object> TranslationObj { get; set; }
+    }
+
     public class OfferOpenApiLink
     {
         public int OfferId { get; set; }

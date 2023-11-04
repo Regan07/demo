@@ -302,3 +302,34 @@ END;
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'showSimplifiedVersion', N'Show simplified form version', N'Show simplified form version', N'Show simplified form version', N'Show simplified form version')
 END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'deviationMessage')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'deviationMessage', N'Deviation message', N'Deviation message', N'Deviation message', N'Deviation message')
+END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'akonto')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'akonto', N'Akonto', N'Akonto', N'Akonto', N'Akonto')
+END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'automaticLeadtatusChange')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'automaticLeadtatusChange', N'Change lead status automatically', N'Change lead status automatically', N'Change lead status automatically', N'Change lead status automatically')
+END;
+
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'leadStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'leadStatus', N'Lead status', N'Lead status', N'Lead status', N'Lead status')
+END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'noteNotSaved')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'noteNotSaved', N'Note is not saved you still want to close ?', N'Note is not saved you still want to close ?', N'Note is not saved you still want to close ?', N'Note is not saved you still want to close ?')
+END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'admin' AND [Key] = 'showFacilitiesAddress')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'admin', N'showFacilitiesAddress', N'Show facilities address', N'Show facilities address', N'Show facilities address', N'Show facilities address')
+END;

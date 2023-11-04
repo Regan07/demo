@@ -54,4 +54,13 @@ namespace Avalia.Urdal.DTO.Projections
     }
 
 
+    public class DTO_OrderOverviewSimplifiedModelForRentalEquipment : DTO_IdEntity
+    {
+        public virtual int Order_Id { get; set; }
+        public virtual decimal? Qty { get; set; }
+        public virtual decimal? Sum_Ex_Vat { get; set; }
+        public virtual int? EquipmentRentalId { get; set; }
+        public virtual int? EquipmentRentalProductId { get; set; }
+    }
+
 }

@@ -321,6 +321,7 @@ namespace Avalia.Urdal.API.Controllers
                     checklist.Equipment_Id = checklistItem.Equipment_Id;
                     checklist.Status = checklistItem.Status ?? 0;
                     checklist.SharePoint_Id = checklistItem.SharePoint_Id;
+                    checklist.ChecklistModule = 3;
                     // checklist.Order_Id = checklistItem.Order_Id ?? 0;
                     checklist.IncludeFillAndDrain = checklistItem.IncludeFillAndDrain;
                     checklist.Updated_On = checklistItem.Updated_On;

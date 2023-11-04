@@ -288,7 +288,7 @@ namespace Avalia.Urdal.API.Services
             });
         }
 
-        private string CopyChecklistPdfTemplate (string pdfTemplatePath)
+        private string CopyChecklistPdfTemplate(string pdfTemplatePath)
         {
             var newPdftemplatePath = string.Empty;
             var domain = _authServices.GetDomain();
@@ -404,7 +404,8 @@ namespace Avalia.Urdal.API.Services
                                         var index = checklistField.options.FindIndex(x => x.value.Equals(selectedValue));
                                         radioField.SelectedIndex = index;
                                     }
-                                } else if (field is PdfTextBoxFieldWidget)
+                                }
+                                else if (field is PdfTextBoxFieldWidget)
                                 {
                                     PdfTextBoxFieldWidget textBoxField = field as PdfTextBoxFieldWidget;
                                     string selectedRadioText = string.Empty;
@@ -444,7 +445,7 @@ namespace Avalia.Urdal.API.Services
                                         List<string> selectedValueLabels = new List<string>();
                                         if (checklistField.options != null && checklistField.options.Count > 0)
                                         {
-                                            foreach(ChecklistFieldOptions option in checklistField.options)
+                                            foreach (ChecklistFieldOptions option in checklistField.options)
                                             {
                                                 if (selectedValues.Contains(option.value))
                                                 {
@@ -630,6 +631,16 @@ namespace Avalia.Urdal.API.Services
                     foreach (var item in fieldsToBeRemoved)
                     {
                         formWidget.FieldsWidget.Remove(item);
+                    }
+                }
+                //set all fields as readonly
+                for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
+                {
+                    PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
+                    if (field != null)
+                    {
+                        field.ReadOnly = true;
+                        field.Flatten = true;
                     }
                 }
                 doc.SaveToFile(pdfPath);

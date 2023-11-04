@@ -82,9 +82,16 @@ namespace Avalia.Urdal.API.Controllers
         [Route("get_my_total_todo")]
         public async Task<ActionResult<int>> GetMyTotalTodo()
         {
-            int userId = _authServices.GetUserId();
-            var count = await _toDoList.GetTotalCount(x => x.AssignedTo != null && x.AssignedTo == userId);
-            return count;
+            var myTasksCount = 0;
+            var openStatusList = await _toDoStatusRepo.GetMultiple(x => x.IsOpen == true);
+            if (openStatusList != null && openStatusList.Any())
+            {
+                var openStatusIds = openStatusList.Select(x => x.Id).ToList();
+
+                int userId = _authServices.GetUserId();
+                myTasksCount = await _toDoList.GetTotalCount(x => x.TaskStatusId != null && x.TaskStatusId > 0 && openStatusIds.Contains(x.TaskStatusId ?? 0) && x.AssignedTo != null && x.AssignedTo == userId);
+            }
+            return myTasksCount;
         }
 
         [HttpPost]

@@ -45,7 +45,10 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncAllEmployees();
         Task DeleteASubscription(int id);
         Task<string> DownloadSupplierInoicePdf(string filePath, int invoiceId);
-
         Task BulkSyncCustomersAndContactsToTripletex();
+        Task SyncAllProjectWorkTypesFromTripletex();
+        Task<TripletexTimeEntry> SyncTimeEntry(Hour hour);
+        Task DeleteTimeEntryOnNotApproved(Hour hour);
+        Task<TripletexWorktype> SyncWorktypeToTripletexActivity(WorkType workType);
     }
 }

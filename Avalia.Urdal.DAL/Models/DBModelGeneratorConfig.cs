@@ -775,7 +775,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
-        public string Phone_Dialcode { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual bool? IsVismaSeller { get; set; }
     }
 
     /// <summary>
@@ -800,9 +801,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Status { get; set; }
         public virtual string Description { get; set; }
         public virtual string NotificationType { get; set; }
-        public virtual DateTime CreatedOn { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
-        public virtual DateTime UpdatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
         public virtual int? ReminderInMins { get; set; }
         public virtual bool IsReminderSent { get; set; }
@@ -822,6 +823,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OutlookEventId { get; set; }
         public virtual string OrganizerEmailAddress { get; set; }
         public virtual bool? IsReadOnly { get; set; }
+        public virtual bool IsPrivate { get; set; }
     }
 
     /// <summary>
@@ -858,6 +860,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Title { get; set; }
         public virtual int? ModuleId { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the OfferStatusList table.
+    /// </summary>
+    [Table("OfferStatusList", Schema = "dbo")]
+    public partial class OfferStatusList
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int Status { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Color { get; set; }
+        public virtual bool? IsDefault { get; set; }
+        public virtual bool IsInternal { get; set; }
+        public virtual bool? IsClosed { get; set; }
+    }
+
 
     /// <summary>
     /// A class which represents the OrderRentalEquipmentProduct table.
@@ -994,6 +1014,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string EarningGroups { get; set; }
         public virtual string Cordel_Id { get; set; }
         public virtual int UniMicro_Id { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -1327,6 +1349,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? TrackNumberOfPhoneCall { get; set; }
         public virtual bool OrderCompleteOnResponsibleCompletion { get; set; }
         public virtual string CustomerFormTemplate { get; set; }
+        public virtual bool ShowFaciltiesAddress { get; set; }
+
     }
 
     /// <summary>
@@ -2190,6 +2214,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string CertificateCategory { get; set; }
         public virtual string CertificateNumber { get; set; }
         public virtual string Responsible { get; set; }
+        public virtual string Admin_Message_For_Deviation { get; set; }
+
     }
 
     /// <summary>
@@ -2390,6 +2416,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? Is_Default { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TripletexLedgerAccount table.
+    /// </summary>
+    [Table("TripletexLedgerAccount", Schema = "dbo")]
+    public partial class TripletexLedgerAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TripletexId { get; set; }
+        public virtual string TripletexUrl { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>
@@ -4194,6 +4235,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string HourAdditions { get; set; }
         public virtual string InternalComments { get; set; }
         public virtual string Cordel_Id { get; set; }
+        public virtual string Tripletex_Id { get; set; }
+        public virtual string Tripletex_Url { get; set; }
     }
 
     /// <summary>
@@ -5078,7 +5121,6 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? AddCostToOverview { get; set; }
         public virtual int? BuildingId { get; set; }
         public virtual int? OfferId { get; set; }
-        public virtual string AdminMessage { get; set; }
     }
 
     /// <summary>
@@ -5728,6 +5770,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
+        public virtual bool? Lead_Status_Change_Automatically { get; set; }
+        public virtual int? LeadStatusId { get; set; }
     }
 
     /// <summary>

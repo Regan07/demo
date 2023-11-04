@@ -353,23 +353,9 @@ namespace Avalia.Urdal.API.Services
             return obj;
         }
 
-        public async Task<Order> SyncOrderImagesFolder(Order obj)
-        {
-            if (string.IsNullOrEmpty(obj.Images_Folder_SharePoint_Id))
-            {
-                var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(obj.SharePoint_Id, "CoBuilderDocs");
-                if (sPFolder != null)
-                {
-                    obj.Images_Folder_SharePoint_Link = sPFolder.WebUrl;
-                    obj.Images_Folder_SharePoint_Id = sPFolder.Id;
-                }
-            }
-            return obj;
-        }
-
         public async Task<Customer> SyncCustomerFolder(Customer obj)
         {
-            if (obj == null)
+           if (obj == null)
             {
                 return obj;
             }
@@ -396,6 +382,39 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return obj;
+        }
+
+
+        private async Task<SharePointFolder> syncFolder(string parentFolderId, string folderId, string folderName)
+        {
+            // Following logic added, to prevent issues while folder is deleted form sharepoint
+            SharePointFolder folderObj = null;
+            if (!string.IsNullOrEmpty(folderId))
+            {
+                folderObj = await _sharePointGraphServices.GetFolder(folderId);
+                if (folderObj == null)
+                {
+                    folderId = null;
+                }
+            }
+
+            if (string.IsNullOrEmpty(folderId))
+            {
+                folderObj = await _sharePointGraphServices.FindOrCreateFolder(parentFolderId, folderName);
+            }
+            else
+            {
+                var oldFolderName = folderObj != null && !string.IsNullOrEmpty(folderObj.Name) ? folderObj.Name : null;
+                var newFolderName = folderName;
+                var isFolderRenameNeeded = oldFolderName != newFolderName;
+
+                if (isFolderRenameNeeded)
+                {
+                    var isFolderRenamed = await _sharePointGraphServices.RenameFolder(folderId, newFolderName);
+                }
+            }
+
+            return folderObj;
         }
 
         public async Task<ProductionOrder> SyncProductionOrderFolderAsync(ProductionOrder obj)
@@ -448,6 +467,7 @@ namespace Avalia.Urdal.API.Services
             if (string.IsNullOrEmpty(obj.SharePoint_Id))
             {
                 string name = ModuleFolderNamingHelper.GetEmployeeFolderName(obj);
+                string parentFolderId = await getEmployeeBaseFolder();
                 var sPFolder = await _sharePointGraphServices.FindOrCreateFolder(await getEmployeeBaseFolder(), name);
                 if (sPFolder != null)
                 {

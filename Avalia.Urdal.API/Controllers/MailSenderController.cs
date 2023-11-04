@@ -12,6 +12,7 @@ using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -23,17 +24,39 @@ namespace Avalia.Urdal.API.Controllers
     [ApiController]
     public class MailSenderController : Controller
     {
-        [HttpPost]
+        private readonly IDBRepository<MailTemplate> _dBRepository;
+        private readonly IDBRepository<Lead> _leadRepo;
+        public MailSenderController(IDBRepository<MailTemplate> dBRepository, IDBRepository<Lead> leadRepo)
+        {
+            _dBRepository = dBRepository;
+            _leadRepo = leadRepo;
+        }
+      [HttpPost]
         [Route("share")]
         public async Task<ActionResult<int>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                                     [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo,
                                                     [FromServices] IAuthServices _authServices,
-                                                    MailSentHistory share)
+                                                    MailSentHistoryWrapper share, [FromServices] ILeadService leadService)
         {
             try
             {
                 var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
                 int userId = _authServices.GetUserId();
+                var mailTemplateObj = await _dBRepository.GetSingle(x => x.Id == share.MailTemplateId);
+                if (mailTemplateObj != null)
+                {
+                    if (share.ModuleId == (int) ModuleIdConstants.LEAD && mailTemplateObj.Lead_Status_Change_Automatically == true)
+                    {
+                        var obj = await _leadRepo.GetSingle(x => x.Id == share.RecordId);
+                        if (obj != null)
+                        {
+                            var updateDataModel = CommonHelper.Clone(obj);
+                            updateDataModel.Status = mailTemplateObj.LeadStatusId;
+                            await leadService.AddHistoryAsync(updateDataModel, obj);
+                            await _leadRepo.Update(updateDataModel);
+                        }
+                    }
+                }
                 SendMail(_smtpConfiguration, share, userId);
                 share.SentOn = DateTime.Now;
                 share.SentBy = userId;
@@ -80,10 +103,10 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulk_share")]
-        public async Task<ActionResult<Dictionary<int, int>>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
+        public async Task<ActionResult<Dictionary<int, int>>> BulkShare([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                                     [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo,
                                                     [FromServices] IAuthServices _authServices,
-                                                    MailSentHistoryWrapper share)
+                                                    MailSentHistoryWrapper share, [FromServices] ILeadService leadService)
         {
             try
             {
@@ -99,6 +122,9 @@ namespace Avalia.Urdal.API.Controllers
                 share.SentOn = DateTime.Now;
                 share.SentBy = userId;
 
+                var mailTemplateObj = await _dBRepository.GetSingle(x => x.Id == share.MailTemplateId);
+                var leads = await _leadRepo.GetMultiple(x => share.RecordIds.Contains(x.Id));
+
                 Dictionary<int, int> historyPairs = new Dictionary<int, int>();
                 if (share.RecordIds != null && share.RecordIds.Count > 0)
                 {
@@ -107,6 +133,23 @@ namespace Avalia.Urdal.API.Controllers
                         share.RecordId = recordId;
                         var newObj = await _mailSentHistoryRepo.Add(share);
                         historyPairs.Add(recordId, newObj.Id);
+                        if (mailTemplateObj != null)
+                        {
+                            if (share.ModuleId == (int)ModuleIdConstants.LEAD && mailTemplateObj.Lead_Status_Change_Automatically == true)
+                            {
+                                var obj = leads.FirstOrDefault(x => x.Id == recordId);
+                                if (obj != null)
+                                {
+                                    var updateDataModel = CommonHelper.Clone(obj);
+                                    if (updateDataModel != null && mailTemplateObj != null)
+                                    {
+                                        updateDataModel.Status = mailTemplateObj.LeadStatusId;
+                                        await leadService.AddHistoryAsync(updateDataModel, obj);
+                                        await _leadRepo.Update(updateDataModel);
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
                 return historyPairs;

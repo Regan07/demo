@@ -1959,3 +1959,33 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'appointment', N'removeMeFromAppointment', N'Remove me from appointment', N'Remove me from appointment', N'Remove me from appointment', N'Remove me from appointment')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'updateOfferStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'layout', N'updateOfferStatus', N'Update offer status', N'Update offer status', N'Update offer status', N'Update offer status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'layout' AND [Key] = 'addOfferStatus')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'layout', N'addOfferStatus', N'Create offer status', N'Create offer status', N'Create offer status', N'Create offer status')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'timer' AND [Key] = 'deliveredMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'timer', N'deliveredMsg', N'Delivered Successfully', N'Levering ok', N'Delivered Successfully', N'Delivered Successfully')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appointment' AND [Key] = 'name')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'appointment', N'name', N'Name', N'Navn', N'Name', N'Name')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rental' AND [Key] = 'noOfDaysVariesPerRow')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'rental', N'noOfDaysVariesPerRow', N'Number of days varies per row', N'Number of days varies per row', N'Number of days varies per row', N'Number of days varies per row')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'templatesCopyingMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'documents', N'templatesCopyingMsg', N'Copy process started. Items will be reflected once it is completed', N'Copy process started. Items will be reflected once it is completed', N'Copy process started. Items will be reflected once it is completed', N'Copy process started. Items will be reflected once it is completed')
+END;
