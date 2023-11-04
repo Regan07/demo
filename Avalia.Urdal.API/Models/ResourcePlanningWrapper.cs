@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Models
         public string LeadName { get; set; }
         public string EmployeeColor { get; set; }
         public int EmployeeId { get; set; }
+        public bool IsStatusClosed { get; set; }
         public string RRule { get; set; }
         public string Duration { get; set; }
     }
