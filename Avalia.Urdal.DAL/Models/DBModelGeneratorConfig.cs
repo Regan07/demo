@@ -775,7 +775,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
-        public string Phone_Dialcode { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual bool? IsVismaSeller { get; set; }
     }
 
     /// <summary>
@@ -2415,6 +2416,21 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Name { get; set; }
         public virtual bool? IsActive { get; set; }
         public virtual bool? Is_Default { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TripletexLedgerAccount table.
+    /// </summary>
+    [Table("TripletexLedgerAccount", Schema = "dbo")]
+    public partial class TripletexLedgerAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TripletexId { get; set; }
+        public virtual string TripletexUrl { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>

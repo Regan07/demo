@@ -1984,3 +1984,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'renta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'rental', N'noOfDaysVariesPerRow', N'Number of days varies per row', N'Number of days varies per row', N'Number of days varies per row', N'Number of days varies per row')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'documents' AND [Key] = 'templatesCopyingMsg')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'documents', N'templatesCopyingMsg', N'Copy process started. Items will be reflected once it is completed', N'Copy process started. Items will be reflected once it is completed', N'Copy process started. Items will be reflected once it is completed', N'Copy process started. Items will be reflected once it is completed')
+END;
