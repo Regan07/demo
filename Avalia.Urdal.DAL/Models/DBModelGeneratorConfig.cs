@@ -2419,6 +2419,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TripletexLedgerAccount table.
+    /// </summary>
+    [Table("TripletexLedgerAccount", Schema = "dbo")]
+    public partial class TripletexLedgerAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TripletexId { get; set; }
+        public virtual string TripletexUrl { get; set; }
+        public virtual int? Number { get; set; }
+        public virtual string Name { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductSetting table.
     /// </summary>
     [Table("ProductSetting", Schema = "dbo")]
