@@ -509,7 +509,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (user == null || (user.Is_Active == null || user.Is_Active == false))
+                if (user == null || user.Is_Active != true || user.IsVismaSeller == true)
                 {
                     return Unauthorized();
                 }
