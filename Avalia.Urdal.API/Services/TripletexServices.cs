@@ -50,6 +50,8 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductSupplier> _productSupplierRepository;
         private readonly IDBRepository<WorkType> _worktypeRepository;
         private readonly IDBRepository<SalesAccount> _saleAccountsRepository;
+        private readonly IDBRepository<DAL.Models.TripletexLedgerAccount> _tripletexLedgerAccountsRepository;
+
         // private readonly IAdminDBRepository<Tenant> _adminTenantRepository;
 
         private readonly IDBProcedureRepository _dBProcedureRepository;
@@ -84,6 +86,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductSupplier> productSupplierRepository,
             IDBRepository<WorkType> worktypeRepository,
             IDBRepository<SalesAccount> saleAccountsRepository,
+            IDBRepository<DAL.Models.TripletexLedgerAccount> tripletexLedgerAccountsRepository,
             //  IAdminDBRepository<Tenant> adminTenantRepository,
             ILoggerManager logger)
         {
@@ -107,6 +110,7 @@ namespace Avalia.Urdal.API.Services
             _productSupplierRepository = productSupplierRepository;
             _worktypeRepository = worktypeRepository;
             _saleAccountsRepository = saleAccountsRepository;
+            _tripletexLedgerAccountsRepository = tripletexLedgerAccountsRepository;
             //  _adminTenantRepository = adminTenantRepository;
 
             _dBProcedureRepository = dBProcedureRepository;
@@ -140,6 +144,8 @@ namespace Avalia.Urdal.API.Services
             _usersRepository = new DBRepository<User>(_configuration, dbName);
             _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
             _dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
+            _saleAccountsRepository = new DBRepository<SalesAccount>(_configuration, dbName);
+            _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, dbName); 
 
             _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
@@ -1638,7 +1644,14 @@ namespace Avalia.Urdal.API.Services
         {
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/ledger/account";
-            var values = await GetTripletexEntities<TripletexLedgerAccount>(url);
+            var values = await GetTripletexEntities<Models.TripletexLedgerAccount>(url);
+            if(values != null && values.Count > 0)
+            {
+                foreach (var item in values)
+                {
+
+                }
+            }
         }
 
         public async Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers)
