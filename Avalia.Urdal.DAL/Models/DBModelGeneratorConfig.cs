@@ -775,7 +775,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
-        public string Phone_Dialcode { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual bool? IsVismaSeller { get; set; }
     }
 
     /// <summary>
