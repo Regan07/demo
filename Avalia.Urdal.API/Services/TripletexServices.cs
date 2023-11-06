@@ -145,7 +145,7 @@ namespace Avalia.Urdal.API.Services
             _invoiceItemsRepository = new DBRepository<InvoiceItem>(_configuration, dbName);
             _dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
             _saleAccountsRepository = new DBRepository<SalesAccount>(_configuration, dbName);
-            _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, dbName); 
+            _tripletexLedgerAccountsRepository = new DBRepository<DAL.Models.TripletexLedgerAccount>(_configuration, dbName);
 
             _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
             _productSupplierRepository = new DBRepository<ProductSupplier>(_configuration, dbName);
@@ -1336,7 +1336,7 @@ namespace Avalia.Urdal.API.Services
                 throw new Exception("Tripletex authentication failed!");
             }
             var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTripletexId>();
-            var products = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexSupplierProduct>());
+            var products = getRecordsFromTripletex(token, url, 0, _fetchTripletexRecordsCount, new List<TripletexSupplierProductWithAccount>());
             if (products != null && products.Count > 0)
             {
                 foreach (var item in products)
@@ -1582,6 +1582,28 @@ namespace Avalia.Urdal.API.Services
                 }
             }
 
+
+            if (product.SalesAccountId != null && product.SalesAccountId != 0)
+            {
+                var accountObj = await _saleAccountsRepository.GetById((int)product.SalesAccountId);
+                if (accountObj != null)
+                {
+
+                    var ledgerAccountsCount = await _tripletexLedgerAccountsRepository.GetTotalCount();
+                    if (ledgerAccountsCount == 0)
+                    {
+                        //sync the ledger accounts once
+                        await SyncAllLedgerAccounts();
+                    }
+
+                    var ledgerAccount = await _tripletexLedgerAccountsRepository.GetSingle(x => !string.IsNullOrEmpty(x.Number) && x.Number == accountObj.AccountNumber.ToString());
+                    if (ledgerAccount != null)
+                    {
+                        tripletexProduct.account = new Models.TripletexLedgerAccount() { id = ledgerAccount.TripletexId, url = ledgerAccount.TripletexUrl, name = ledgerAccount.Name, number = ledgerAccount.Number };
+                    }
+                }
+            }
+
             if (product.IsActive == null || !(bool)product.IsActive)
             {
                 tripletexProduct.isInactive = true;
@@ -1628,15 +1650,6 @@ namespace Avalia.Urdal.API.Services
                 tripletexProduct.isInactive = true;
             }
 
-            if(product.SalesAccountId != null && product.SalesAccountId != 0)
-            {
-                var accountObj = await _saleAccountsRepository.GetById((int)product.SalesAccountId);
-                if(accountObj != null)
-                {
-
-                }
-            }
-
             return tripletexProduct;
         }
 
@@ -1645,16 +1658,21 @@ namespace Avalia.Urdal.API.Services
             var tripletexConfiguration = await getTripletexConfiguration();
             string url = tripletexConfiguration.Api_Url + "/ledger/account";
             var values = await GetTripletexEntities<Models.TripletexLedgerAccount>(url);
-            if(values != null && values.Count > 0)
+            if (values != null && values.Count > 0)
             {
                 foreach (var item in values)
                 {
-
+                    DAL.Models.TripletexLedgerAccount tripletexLedgerAccount = new DAL.Models.TripletexLedgerAccount();
+                    tripletexLedgerAccount.Name = item.name;
+                    tripletexLedgerAccount.Number = item.number;
+                    tripletexLedgerAccount.TripletexId = item.id;
+                    tripletexLedgerAccount.TripletexUrl = item.url;
+                    await _tripletexLedgerAccountsRepository.Add(tripletexLedgerAccount);
                 }
             }
         }
 
-        public async Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers)
+        public async Task SyncProductFromTripletex(TripletexSupplierProductWithAccount tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers)
         {
             var getAllUnitsEnum = await _productUnitsRepository.GetAll();
             var getAllUnits = getAllUnitsEnum.ToList();
@@ -1807,6 +1825,50 @@ namespace Avalia.Urdal.API.Services
                     }
                     await _productSupplierRepository.Add(productSupplier);
                 }
+            }
+
+            try
+            {
+                int saleAccountId = 0;
+                var ledgerAccountsCount = await _tripletexLedgerAccountsRepository.GetTotalCount();
+                if (ledgerAccountsCount == 0)
+                {
+                    //sync the ledger accounts once
+                    await SyncAllLedgerAccounts();
+                }
+                //set sale account
+                if (tripletexObj.resaleProduct != null && tripletexObj.resaleProduct.id != 0)
+                {
+                    var relatedProductObjResponse = await getEntity<TripletexProduct>(tripletexObj.resaleProduct.url);
+                    if (relatedProductObjResponse != null && relatedProductObjResponse.value != null)
+                    {
+                        var relatedProductObj = relatedProductObjResponse.value;
+                        if (relatedProductObj != null && relatedProductObj.account != null)
+                        {
+                            saleAccountId = relatedProductObj.account.id;
+                        }
+                    }
+                }
+                else if (tripletexObj.account != null)
+                {
+                    saleAccountId = tripletexObj.account.id;
+                }
+                if (saleAccountId != 0)
+                {
+                    var ledgerAccount = await _tripletexLedgerAccountsRepository.GetSingle(x => x.TripletexId == saleAccountId);
+                    if (ledgerAccount != null)
+                    {
+                        var saleAccountObj = await _saleAccountsRepository.GetSingle(x => x.AccountNumber.ToString() == ledgerAccount.Number);
+                        if (saleAccountObj != null)
+                        {
+                            productObj.SalesAccountId = saleAccountObj.Id;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("SyncProductFromTripletex() - SetAccountId - : " + ex.ToString());
             }
 
             if (isNewProduct)

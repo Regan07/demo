@@ -37,7 +37,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<Invoice> SyncInvoice(Invoice invoice);
         Task<bool> NotSyncedInvoiceExists();
 
-        Task<WorkType> AddUpdateWorkType_As_ProductInPO(WorkType obj);
 
         Task<int> GetLastInvoiceNumberFromERP();
 

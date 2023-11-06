@@ -2429,7 +2429,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int Id { get; set; }
         public virtual int TripletexId { get; set; }
         public virtual string TripletexUrl { get; set; }
-        public virtual int? Number { get; set; }
+        public virtual string Number { get; set; }
         public virtual string Name { get; set; }
     }
 
