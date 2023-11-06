@@ -160,6 +160,11 @@ namespace Avalia.Urdal.API.Models
         public bool isInactive { get; set; }
     }
 
+    public class TripletexSupplierProductWithAccount: TripletexSupplierProduct
+    {
+        public Models.TripletexLedgerAccount account { get; set; }
+    }
+
     public class TripletexEntity
     {
         public int id { get; set; }

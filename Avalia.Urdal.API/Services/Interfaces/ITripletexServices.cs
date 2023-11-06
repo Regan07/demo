@@ -33,7 +33,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<bool> SubscribeToProductEvents(string domain);
         Task<string> ListAllSubscribedEvents();
         Task SyncCustomerFromTripletex(TripletexCustomer tripletexObj);
-        Task SyncProductFromTripletex(TripletexSupplierProduct tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers);
+        Task SyncProductFromTripletex(TripletexSupplierProductWithAccount tripletexObj, IEnumerable<DTO_CustomerSimplifiedModelWithTripletexId> allCustomers);
         Task<bool> SyncContactByCustomer(TripletexContact tripletexContact);
         Task SyncAllCustomersFromTripletex(bool sync_only_new);
         Task SyncAllSuppliersFromTripletex(bool sync_only_new);
