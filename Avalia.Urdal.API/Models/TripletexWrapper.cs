@@ -128,6 +128,7 @@ namespace Avalia.Urdal.API.Models
         public bool isStockItem { get; set; }
         public string ean { get; set; }
         public TripletexEntity productUnit { get; set; }
+        public Models.TripletexLedgerAccount account { get; set; }
         public bool isInactive { get; set; }
     }
 

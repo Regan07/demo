@@ -50,5 +50,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<TripletexTimeEntry> SyncTimeEntry(Hour hour);
         Task DeleteTimeEntryOnNotApproved(Hour hour);
         Task<TripletexWorktype> SyncWorktypeToTripletexActivity(WorkType workType);
+
+        Task SyncAllLedgerAccounts();
     }
 }
