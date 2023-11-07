@@ -4,10 +4,12 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Spire.Pdf;
+using Spire.Pdf.Conversion;
 using Spire.Pdf.Fields;
 using Spire.Pdf.Graphics;
 using Spire.Pdf.Widget;
@@ -634,16 +636,22 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 //set all fields as readonly
-                for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
-                {
-                    PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
-                    if (field != null)
-                    {
-                        field.ReadOnly = true;
-                        field.Flatten = true;
-                    }
-                }
+                //for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
+                //{
+                //    PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
+                //    if (field != null)
+                //    {
+                //        field.ReadOnly = true;
+                //        field.Flatten = true;
+                //    }
+                //}
                 doc.SaveToFile(pdfPath);
+
+                //Create a PdfStandardsConverter instance, passing in the input file as a parameter
+                PdfStandardsConverter converter = new PdfStandardsConverter(pdfPath);
+
+                //Convert to PdfA1A
+                converter.ToPdfA1A(outputFolder + "ToPdfA1A.pdf");
             }
             return pdfPath;
         }
