@@ -509,7 +509,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
 
-                if (user == null || (user.Is_Active == null || user.Is_Active == false))
+                if (user == null || user.Is_Active != true || user.IsVismaSeller == true)
                 {
                     return Unauthorized();
                 }
@@ -693,7 +693,7 @@ namespace Avalia.Urdal.API.Controllers
 
                 IDBRepository<User> _commonManipulations = new DBRepository<User>(_configuration, dbName);
                 user = await _commonManipulations.GetSingle(x => x.UserName != null && x.UserName.ToLower() == currentUser.UserName.ToLower());
-                if (user == null || (user.Is_Active == null || user.Is_Active == false))
+                if (user == null || user.Is_Active != true || user.IsVismaSeller == true)
                 {
                     return Unauthorized();
                 }

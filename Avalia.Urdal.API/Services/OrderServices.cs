@@ -2565,7 +2565,16 @@ namespace Avalia.Urdal.API.Services
 
                 var response = await httpClient.PostAsync(url, data);
                 var resposnseText = await response.Content.ReadAsStringAsync();
-                return JsonConvert.DeserializeObject<T>(resposnseText);
+                try
+                {
+
+                    return JsonConvert.DeserializeObject<T>(resposnseText);
+                }
+                catch(Exception ex)
+                {
+                    _logger.LogError($"makePostRequest() : response: {resposnseText}");
+                    throw ex; 
+                }
             }
         }
 

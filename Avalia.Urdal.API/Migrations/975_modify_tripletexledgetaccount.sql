@@ -1,0 +1,2 @@
+﻿ALTER TABLE TripletexLedgerAccount
+ALTER COLUMN Number VARCHAR(20);
