@@ -1995,3 +1995,12 @@ BEGIN
     N'Checklist placeholders:',
     N'Checklist placeholders:')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'warehouse' AND [Key] = 'ccsheetWarehouseExists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'warehouse', N'ccsheetWarehouseExists',
+    N'CCSheet for warehouse already exists!',
+    N'CCSheet for warehouse already exists!',
+    N'CCSheet for warehouse already exists!',
+    N'CCSheet for warehouse already exists!')
+END;
