@@ -154,14 +154,8 @@ namespace Avalia.Urdal.API.Controllers
                             //skip holidays in the rental period
                             if (rentalEquipment.SkipHolidays != null && (bool)rentalEquipment.SkipHolidays)
                             {
-                                int holidaysCount = 0;
-                                foreach (var item in allDatesBetweenStartAndEnd)
-                                {
-                                    if (allHolidays.Any(x => x.Date.Date == item.Date.Date))
-                                    {
-                                        holidaysCount++;
-                                    }
-                                }
+                                var holidaysCount = filterHolidayDates(allDatesBetweenStartAndEnd, allHolidays).Count();
+
                                 totalDays = totalDays - holidaysCount;
                             }
 
@@ -189,6 +183,24 @@ namespace Avalia.Urdal.API.Controllers
                                 currentProductTotalDays = (((currentEndDate - currentStartDate).Days + 1) - pausedDays);
                                 actualStartDate = currentStartDate;
                                 actualEndDate = currentEndDate;
+
+
+                                var allDatesBetweenCurrentStartAndEnd = CommonHelper.GetAllBetweenDates(currentStartDate, currentEndDate);
+
+                                if (rentalEquipment.SkipHolidays != null && (bool)rentalEquipment.SkipHolidays)
+                                {
+                                    var currentProductHoldaysCount = filterHolidayDates(allDatesBetweenCurrentStartAndEnd, allHolidays).Count();
+
+                                    currentProductTotalDays = currentProductTotalDays - currentProductHoldaysCount;
+                                }
+
+                                if (rentalEquipment.SkipWeekends != null && (bool)rentalEquipment.SkipWeekends)
+                                {
+                                    var currentProductWeekendsCount = allDatesBetweenCurrentStartAndEnd.Where(d => d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday).Count();
+
+                                    currentProductTotalDays = currentProductTotalDays - currentProductWeekendsCount;
+                                }
+
                             }
 
                             //first calculate price with actual qty
@@ -243,6 +255,21 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             return newObj;
+        }
+
+        private List<DateTime> filterHolidayDates(List<DateTime> listOfDates, IEnumerable<Holiday> allHolidays)
+        {
+            //skip holidays in the rental period
+            List<DateTime> holydayDatesOnSpecificRange = new List<DateTime>();
+            foreach (var item in listOfDates)
+            {
+                if (allHolidays.Any(x => x.Date.Date == item.Date.Date))
+                {
+                    holydayDatesOnSpecificRange.Add(item.Date.Date);
+                }
+            }
+
+            return holydayDatesOnSpecificRange;
         }
 
         [HttpPut("{id}")]
