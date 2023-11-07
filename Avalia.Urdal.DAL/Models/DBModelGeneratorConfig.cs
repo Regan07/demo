@@ -2708,6 +2708,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TripletexVatType table.
+    /// </summary>
+    [Table("TripletexVatType", Schema = "dbo")]
+    public partial class TripletexVatType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TripletexId { get; set; }
+        public virtual string TripletexUrl { get; set; }
+        public virtual decimal? Percentage { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Name { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the CustomerBuilding table.
     /// </summary>
     [Table("CustomerBuilding", Schema = "dbo")]
