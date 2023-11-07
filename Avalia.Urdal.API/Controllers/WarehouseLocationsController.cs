@@ -8,6 +8,7 @@ using GenFu;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
@@ -169,6 +170,32 @@ namespace Avalia.Urdal.API.Controllers
             }
             await _commonManipulations.AddMultiple(dummyLocations);
             return true;
+        }
+
+        [HttpGet]
+        [Route("get_warehouse_locations_for_ccsheet/{warehouse_id}")] // To Get only Locations that are not existing in on going ccsheet
+        public async Task<IEnumerable<WarehouseLocation>> GetWarehouseLocationsForCcsheet(
+            [FromServices] IDBRepository<CCSheet> ccsheetRepository,
+            int warehouse_id)
+        {
+            var locations = await _commonManipulations.GetMultiple(x => x.WarehouseId == warehouse_id);
+            var ongoingCCsheets = await ccsheetRepository.GetMultiple(x => x.Status.Equals(Constants.CCSHEET_STATE_ON_GOING));
+            List<int> ccsheetOngoingLocations = new List<int>();
+            if (ongoingCCsheets != null && ongoingCCsheets.Count() > 0)
+            {
+                foreach(CCSheet ccsheet in ongoingCCsheets)
+                {
+                    if (!string.IsNullOrEmpty(ccsheet.LocationIds))
+                    {
+                        var ccsheetLocationIds = JsonConvert.DeserializeObject<List<int>>(ccsheet.LocationIds);
+                        if (ccsheetLocationIds != null && ccsheetLocationIds.Count() > 0)
+                        {
+                            ccsheetOngoingLocations.AddRange(ccsheetLocationIds);
+                        }
+                    }
+                }
+            }
+            return locations.Where(x => !ccsheetOngoingLocations.Contains(x.Id)).ToList();
         }
 
         private async Task UpdateDefaultListItem(WarehouseLocation obj)
