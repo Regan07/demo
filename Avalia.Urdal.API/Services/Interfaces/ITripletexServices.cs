@@ -52,5 +52,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<TripletexWorktype> SyncWorktypeToTripletexActivity(WorkType workType);
 
         Task SyncAllLedgerAccounts();
+        Task SyncAllLedgerVatTypes();
     }
 }

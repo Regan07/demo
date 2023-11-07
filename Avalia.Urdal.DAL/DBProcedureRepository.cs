@@ -585,7 +585,7 @@ namespace Avalia.Urdal.DAL
         }
 
         #region orderimage
-        public async Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
+        public async Task<IEnumerable<OrderImageModel>> GetOrderImages(ModuleImageSearchFilter filter)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -598,7 +598,7 @@ namespace Avalia.Urdal.DAL
                 DynamicParameters parameters = new DynamicParameters();
 
                 _query = _query + " and Order_Id=@Order_Id ";
-                parameters.Add("@Order_Id", filter.Order_Id);
+                parameters.Add("@Order_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
                 {
@@ -620,7 +620,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<EquipmentImageModel>> GetEquipmentImages(EquipmentImageSearchFilter filter)
+        public async Task<IEnumerable<EquipmentImageModel>> GetEquipmentImages(ModuleImageSearchFilter filter)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -633,7 +633,7 @@ namespace Avalia.Urdal.DAL
                 DynamicParameters parameters = new DynamicParameters();
 
                 _query = _query + " and Equipment_Id=@Equipment_Id ";
-                parameters.Add("@Equipment_Id", filter.Equipment_Id);
+                parameters.Add("@Equipment_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
                 {
@@ -655,7 +655,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<OfferImageModel>> GetOfferImages(OfferImageSearchFilter filter)
+        public async Task<IEnumerable<OfferImageModel>> GetOfferImages(ModuleImageSearchFilter filter)
         {
             using (var _con = new SqlConnection(_connString))
             {
