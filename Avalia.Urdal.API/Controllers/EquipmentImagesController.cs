@@ -68,7 +68,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("filter")]
-        public async Task<IEnumerable<EquipmentImageModel>> FilterImages(EquipmentImageSearchFilter filter)
+        public async Task<IEnumerable<EquipmentImageModel>> FilterImages(ModuleImageSearchFilter filter)
         {
             var result = await _dBProcedureRepository.GetEquipmentImages(filter);
 
