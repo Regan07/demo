@@ -1064,7 +1064,8 @@ namespace Avalia.Urdal.API.Services
             outgoingInvoice.InvoiceNo = invoiceObj.Number ?? 0;
             outgoingInvoice.DueDate = invoiceObj.Due_Date;
             outgoingInvoice.DepartmentCode = _powerOfficeConfiguration.DepartmentCode;
-            outgoingInvoice.VoucherDate = DateTime.Today;
+            outgoingInvoice.VoucherDate = invoiceObj.Invoice_Date != null ? invoiceObj.Invoice_Date.Value : DateTime.Now;
+
             outgoingInvoice.Cid = InvoiceHelper.CreateInvoiceKIDNumber(invoiceObj.Number.ToString(), customerNumber.ToString(), await _systemConfigurationRepository.GetSingle(x => x.Id != 0));
             outgoingInvoice.CustomerReference = invoiceObj.Your_Reference ?? String.Empty;
             if (invoiceObj.Our_Reference != null && invoiceObj.Our_Reference != 0)
