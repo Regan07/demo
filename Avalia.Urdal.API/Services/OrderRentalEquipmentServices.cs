@@ -327,7 +327,7 @@ namespace Avalia.Urdal.API.Services
                                 if (orderObj != null)
                                 {
 
-                                    var rentalEquipmentOrderLines = allOrderOverviews.Where(x => x.Order_Id == orderObj.Id && x.EquipmentRentalId == rentalEquipment.Id);
+                                    var rentalEquipmentOrderLines = allOrderOverviews.Where(x => x.Order_Id == orderObj.Id && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id == 0)));
                                     if (rentalEquipmentOrderLines != null && rentalEquipmentOrderLines.Any())
                                     {
                                         var firstLineQty = rentalEquipmentOrderLines.FirstOrDefault().Qty ?? 0;
