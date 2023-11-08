@@ -1328,3 +1328,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'appoi
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'appointment', N'busy', N'Busy', N'Busy', N'Busy', N'Busy')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'rental' AND [Key] = 'addSameRental')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rental', N'addSameRental', N'This equipment is already added to this order. Do you want to continue?', N'Utstyr er allerede relatert til ordre. Vil du legge det til igjen?', N'This equipment is already added to this order. Do you want to continue?', N'This equipment is already added to this order. Do you want to continue?')
+END;

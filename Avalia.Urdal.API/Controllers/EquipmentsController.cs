@@ -1279,6 +1279,14 @@ namespace Avalia.Urdal.API.Controllers
             return Path.GetFileName(filePath);
         }
 
+        [HttpGet]
+        [Route("check_if_equipment_exists")]
+        public async Task<ActionResult<bool>> CheckIfEquipmentExists(int equipmentId, int orderId)
+        {
+            var relatedObjs = await _orderRentalEquipmentsRepository.GetSingle(x => x.OrderId == orderId && x.EquipmentId == equipmentId);
+            return relatedObjs != null;
+        }
+
         [HttpPost, DisableRequestSizeLimit]
         [Route("import")]
         public async Task<ActionResult<bool>> ImportExcel([FromServices] IEquipmentReportServices equipmentReportServices)
@@ -1515,8 +1523,8 @@ namespace Avalia.Urdal.API.Controllers
                 var relatedObjs = await _orderRentalEquipmentsRepository.GetMultiple(x => x.OrderId == order_id);
                 if (relatedObjs != null && relatedObjs.Count() > 0)
                 {
-                    var relatedIds = relatedObjs.Select(x => x.EquipmentId);
-                    equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
+                    //var relatedIds = relatedObjs.Select(x => x.EquipmentId);
+                    //equipments = equipments.Where(x => !relatedIds.Contains(x.Id));
                 }
                 foreach (var item in equipments)
                 {
