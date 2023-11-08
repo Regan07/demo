@@ -427,6 +427,9 @@ namespace Avalia.Urdal.API.ServiceRegistrations
             services.AddScoped<IDBRepository<TripletexLedgerAccount>, DBRepository<TripletexLedgerAccount>>();
             services.AddScoped<IPDOData<TripletexLedgerAccount>, PDOData<TripletexLedgerAccount>>();
 
+            services.AddScoped<IDBRepository<TripletexVatType>, DBRepository<TripletexVatType>>();
+            services.AddScoped<IPDOData<TripletexVatType>, PDOData<TripletexVatType>>();
+
             services.AddScoped<IDBRepository<EnabledIntegration>, DBRepository<EnabledIntegration>>();
             services.AddScoped<IPDOData<EnabledIntegration>, PDOData<EnabledIntegration>>();
 
