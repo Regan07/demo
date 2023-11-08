@@ -1656,40 +1656,6 @@ namespace Avalia.Urdal.API.Services
             return tripletexProduct;
         }
 
-        public async Task<Models.TripletexLedgerAccount> GetLedgerAccountById (int id)
-        {
-
-            string _sessionToken = await returnSessionToken();
-            var tripletexConfiguration = await getTripletexConfiguration();
-            string url = tripletexConfiguration.Api_Url + $"/ledger/account/{id}";
-            var response = MakeGETRequest(url, _sessionToken);
-            var tripletexLedgerAccountObj = JsonConvert.DeserializeObject<TripletexResponse<Models.TripletexLedgerAccount>>(response);
-
-            if (tripletexLedgerAccountObj != null && tripletexLedgerAccountObj.value != null)
-            {
-                return tripletexLedgerAccountObj.value;
-            }
-
-            return null;
-        }
-
-        public async Task<Models.TripletexVatType> GetLedgerVatTypeById(int id)
-        {
-
-            string _sessionToken = await returnSessionToken();
-            var tripletexConfiguration = await getTripletexConfiguration();
-            string url = tripletexConfiguration.Api_Url + $"/ledger/vattype/{id}";
-            var response = MakeGETRequest(url, _sessionToken);
-            var tripletexLedgerVatTypeObj = JsonConvert.DeserializeObject<TripletexResponse<Models.TripletexVatType>>(response);
-
-            if (tripletexLedgerVatTypeObj != null && tripletexLedgerVatTypeObj.value != null)
-            {
-                return tripletexLedgerVatTypeObj.value;
-            }
-
-            return null;
-        }
-
         private async Task<TripletexSupplierProduct> mapProductToTripletexSupplierProduct(Product product, TripletexProduct syncedProductObj, TripletexEntity productUnit)
         {
             TripletexSupplierProduct tripletexProduct = new TripletexSupplierProduct();
