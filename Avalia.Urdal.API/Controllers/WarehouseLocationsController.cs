@@ -183,7 +183,7 @@ namespace Avalia.Urdal.API.Controllers
             List<int> ccsheetOngoingLocations = new List<int>();
             if (ongoingCCsheets != null && ongoingCCsheets.Count() > 0)
             {
-                foreach(CCSheet ccsheet in ongoingCCsheets)
+                foreach (CCSheet ccsheet in ongoingCCsheets)
                 {
                     if (!string.IsNullOrEmpty(ccsheet.LocationIds))
                     {
@@ -194,8 +194,15 @@ namespace Avalia.Urdal.API.Controllers
                         }
                     }
                 }
+                /*// Get Locations From Location groups
+                var onGoingCheetLocationGroups = ongoingCCsheets.Where(x => !string.IsNullOrEmpty(x.GroupIds)).SelectMany(x => JsonConvert.DeserializeObject<List<int>>(x.GroupIds)).ToList();
+                if (onGoingCheetLocationGroups != null && onGoingCheetLocationGroups.Count() > 0)
+                {
+                    var locationIdsFromGroup = locations.Where(x => onGoingCheetLocationGroups.Contains(x.GroupId ?? 0)).Select(x => x.Id).ToList();
+                    ccsheetOngoingLocations.AddRange(locationIdsFromGroup);
+                }*/
             }
-            return locations.Where(x => !ccsheetOngoingLocations.Contains(x.Id)).ToList();
+            return locations.Where(x => !ccsheetOngoingLocations.Contains(x.Id)).ToList().OrderBy(x => x.Name);
         }
 
         private async Task UpdateDefaultListItem(WarehouseLocation obj)
