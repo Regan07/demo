@@ -15,9 +15,11 @@ using Spire.Pdf.Graphics;
 using Spire.Pdf.Widget;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -391,8 +393,9 @@ namespace Avalia.Urdal.API.Services
                                                 index++;
                                             });
                                         }
+                                        
                                     }
-
+                                    checkBoxField.Size = new SizeF(20, 20); // Adjust the size as needed
                                 }
                             }
                             else if (checklistField.Type == FieldTypes.RADIO)
@@ -636,22 +639,16 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 //set all fields as readonly
-                //for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
-                //{
-                //    PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
-                //    if (field != null)
-                //    {
-                //        field.ReadOnly = true;
-                //        field.Flatten = true;
-                //    }
-                //}
+                for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
+                {
+                    PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
+                    if (field != null)
+                    {
+                        field.ReadOnly = true;
+                        field.Flatten = true;
+                    }
+                }
                 doc.SaveToFile(pdfPath);
-
-                //Create a PdfStandardsConverter instance, passing in the input file as a parameter
-                PdfStandardsConverter converter = new PdfStandardsConverter(pdfPath);
-
-                //Convert to PdfA1A
-                converter.ToPdfA1A(outputFolder + "ToPdfA1A.pdf");
             }
             return pdfPath;
         }

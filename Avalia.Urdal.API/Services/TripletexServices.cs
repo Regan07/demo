@@ -1953,39 +1953,9 @@ namespace Avalia.Urdal.API.Services
                 _logger.LogError("SyncProductFromTripletex() - SetAccountId - : " + ex.ToString());
             }
 
-            if (isNewProduct)
-            {
-                productObj = await _productsRepository.Update(productObj);
-            }
-            else
-            {
-                productObj = await _productsRepository.Update(productObj);
-                // if product number or name different then update the order materials
-                //if (productNumber != productObj.Number || productName != productObj.Name)
-                //{
-                //  //  await updateOrderMaterialsProducts(productObj, productNumber, productName);
-                //}
-            }
+            productObj = await _productsRepository.Update(productObj);
         }
-        private async Task updateOrderMaterialsProducts(Product product, string oldProductNumber, string oldProductName)
-        {
-            var invoicedOrders = await _orderRepository.GetMultiple(x => x.Status != Constants.CUSTOMER_ORDER_STATUS_INVOICED);
-            var ordersIds = invoicedOrders.Select(x => x.Id).ToList();
-            var orderMaterials = await _orderMaterialRepository.GetMultiple(x => x.Product_Id == product.Id && ordersIds.Contains(x.Order_Id));
-            foreach (var material in orderMaterials)
-            {
-                if (oldProductNumber != product.Number)
-                {
-                    material.Number = product.Number;
-                }
-                if (oldProductName != product.Name)
-                {
-                    material.Description = product.Name;
-                }
 
-                await _orderMaterialRepository.Update(material);
-            }
-        }
         #endregion Product
 
         #region ProductUnit
