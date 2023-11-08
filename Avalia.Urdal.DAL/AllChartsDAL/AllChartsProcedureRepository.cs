@@ -173,7 +173,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                     SELECT 	ISNULL(SUM(Total_Sum), 0) AS TotalValue,
 	                    'thisYearSale' AS RecordType FROM  [Invoice] AS inv
 	                    WHERE 
-		                    YEAR(inv.CreatedOn) = Year(GETDATE()) ");
+		                    YEAR(inv.Invoice_Date) = Year(GETDATE()) ");
             }
 
             if (Actions.Contains("thisMonthSale"))
@@ -182,7 +182,7 @@ namespace Avalia.Urdal.DAL.AllChartsDAL
                     SELECT ISNULL(SUM(Total_Sum), 0) AS TotalValue,		  
 	                    'thisMonthSale' AS RecordType  FROM  [Invoice] AS inv
                         WHERE 
-		                    MONTH(inv.CreatedOn) = MONTH(GETDATE()) AND YEAR(inv.CreatedOn) = Year(GETDATE()) ");
+		                    MONTH(inv.Invoice_Date) = MONTH(GETDATE()) AND YEAR(inv.Invoice_Date) = Year(GETDATE()) ");
             }
 
             if (Actions.Contains("offerSumInThisMonth"))
