@@ -183,7 +183,7 @@ namespace Avalia.Urdal.API.Controllers
             List<int> ccsheetOngoingLocations = new List<int>();
             if (ongoingCCsheets != null && ongoingCCsheets.Count() > 0)
             {
-                foreach(CCSheet ccsheet in ongoingCCsheets)
+                foreach (CCSheet ccsheet in ongoingCCsheets)
                 {
                     if (!string.IsNullOrEmpty(ccsheet.LocationIds))
                     {
@@ -195,7 +195,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            return locations.Where(x => !ccsheetOngoingLocations.Contains(x.Id)).ToList();
+            return locations.Where(x => !ccsheetOngoingLocations.Contains(x.Id)).ToList().OrderBy(x => x.Name);
         }
 
         private async Task UpdateDefaultListItem(WarehouseLocation obj)
