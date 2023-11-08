@@ -386,5 +386,10 @@ namespace Avalia.Urdal.API.Models
 
         //MS consents
         public const string MS_CONSENTS = "all_basics,outlook_sync";
+
+        // Customer history types
+        public const string CUSTOMER_CREATED = "customer_created";
+        public const string CUSTOMER_UPDATED = "customer_updated";
+
     }
 }
