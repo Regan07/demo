@@ -129,7 +129,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
-            return locationGroups.Where(x => !ccsheetOngoingLocationGroups.Contains(x.Id)).ToList();
+            return locationGroups.Where(x => !ccsheetOngoingLocationGroups.Contains(x.Id)).ToList().OrderBy(x => x.Name);
         }
         private async Task UpdateDefaultListItem(WarehouseLocationGroup obj)
         {
