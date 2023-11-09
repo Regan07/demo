@@ -162,85 +162,94 @@ namespace Avalia.Urdal.API.Services
 
                 //check if a normal invoice is created already, if yes dont consider the akonto rows, because those rows must
                 //have been used already
-                var normalInvoices = await GetExistingStandardInvoices(order_id);
-                normalInvoices = normalInvoices.Where(x => x.Id != invoice.Id);
+                // var normalInvoices = await GetExistingStandardInvoices(order_id);
+                // normalInvoices = normalInvoices.Where(x => x.Id != invoice.Id);
 
                 //_invoiceRepository.GetMultiple(x => x.Id != invoice.Id && x.Order_Id == order_id
                 //&& x.Type == Constants.INVOICE_TYPE_INVOICE
                 //&& (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
                 //&& (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
 
-                if (normalInvoices == null || normalInvoices.Count() == 0)
+                // if (normalInvoices == null || normalInvoices.Count() == 0)
                 {
                     var akontoInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
                                                                                    && x.Type == Constants.INVOICE_TYPE_INVOICE
-                                                                                   && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
-                                                                                   && x.Is_Akonto != null && (bool)x.Is_Akonto);
-                    var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
-                    foreach (var akontoInvoice in akontoInvoices)
+                                                                                   && x.Has_CreditNote != true
+                                                                                   && x.Is_Akonto == true);
+
+                    var akontoInvoiceIds = akontoInvoices.Select(x => x.Id).ToList();
+
+                    var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => akontoInvoiceIds.Contains(x.Invoice_Id) 
+                                                                                        && (x.OrderOverviewId == null || x.OrderOverviewId == 0)
+                                                                                        && x.Is_Akonto == true);
+
+                    if (allInvoiceItems.Any())
                     {
-                        var akontoRows = allInvoiceItems.Where(x => x.Invoice_Id == akontoInvoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
-                        foreach (var item in akontoRows)
+                        foreach (var akontoInvoice in akontoInvoices)
                         {
-                            InvoiceItem invoiceItem = new InvoiceItem();
-                            invoiceItem.Is_Akonto = item.Is_Akonto;
-                            invoiceItem.Invoice_Id = invoice.Id;
-                            invoiceItem.Qty = item.Qty * -1;
-                            invoiceItem.Entered_Qty = invoiceItem.Qty;
-                            invoiceItem.Description = item.Description;
-                            invoiceItem.Number = item.Number;
+                            var akontoRows = allInvoiceItems.Where(x => x.Invoice_Id == akontoInvoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
+                            foreach (var item in akontoRows)
+                            {
+                                InvoiceItem invoiceItem = new InvoiceItem();
+                                invoiceItem.Is_Akonto = item.Is_Akonto;
+                                invoiceItem.Invoice_Id = invoice.Id;
+                                invoiceItem.Qty = item.Qty * -1;
+                                invoiceItem.Entered_Qty = invoiceItem.Qty;
+                                invoiceItem.Description = item.Description;
+                                invoiceItem.Number = item.Number;
 
-                            var relatedOrdreOverviewObj = allOrderOverviews.FirstOrDefault(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE && x.Entry_Id == item.Id);
-                            if (relatedOrdreOverviewObj != null)
-                            {
-                                invoiceItem.Comments = relatedOrdreOverviewObj.Comments;//take comments from orderoverview, since now we allow editing only comments for aknoto rows on overview
-                            }
-                            else
-                            {
-                                invoiceItem.Comments = item.Comments;
-                            }
-
-                            invoiceItem.Discount = item.Discount;
-                            invoiceItem.Unit_Id = item.Unit_Id;
-                            var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
-                            if (unitObj != null)
-                            {
-                                invoiceItem.ProductUnitName = unitObj.Name;
-                            }
-                            if (item.Product_Id != null && item.Product_Id != 0)
-                            {
-                                var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
-                                if (productObj != null)
+                                var relatedOrdreOverviewObj = allOrderOverviews.FirstOrDefault(x => x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE && x.Entry_Id == item.Id);
+                                if (relatedOrdreOverviewObj != null)
                                 {
-                                    invoiceItem.ProductNumber = productObj.Number;
+                                    invoiceItem.Comments = relatedOrdreOverviewObj.Comments;//take comments from orderoverview, since now we allow editing only comments for aknoto rows on overview
                                 }
+                                else
+                                {
+                                    invoiceItem.Comments = item.Comments;
+                                }
+
+                                invoiceItem.Discount = item.Discount;
+                                invoiceItem.Unit_Id = item.Unit_Id;
+                                var unitObj = allUnits.FirstOrDefault(x => x.Id == item.Unit_Id);
+                                if (unitObj != null)
+                                {
+                                    invoiceItem.ProductUnitName = unitObj.Name;
+                                }
+                                if (item.Product_Id != null && item.Product_Id != 0)
+                                {
+                                    var productObj = allProducts.FirstOrDefault(x => x.Id == item.Product_Id);
+                                    if (productObj != null)
+                                    {
+                                        invoiceItem.ProductNumber = productObj.Number;
+                                    }
+                                }
+
+                                invoiceItem.Vat = item.Vat;
+                                if (item.Base_Price < 0)
+                                {
+                                    invoiceItem.Base_Price = item.Base_Price * -1;
+                                }
+                                else
+                                {
+                                    invoiceItem.Base_Price = item.Base_Price;
+                                }
+
+                                invoiceItem.Net_Price = item.Net_Price ?? 0;
+
+                                invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat * -1;
+                                invoiceItem.Price = item.Price * -1;
+                                invoiceItem.Cost = item.Cost;
+                                invoiceItem.DB = item.DB;//keeping it positive on request by Vitali #8298
+                                invoiceItem.DG = 0;//keeping it 0 on request by Vitali #8298
+
+                                invoiceItem = await _invoiceItemRepository.Add(invoiceItem);
+                                invoiceItems.Add(invoiceItem);
+                                var sumExtVatVal = invoiceItem.Sum_Ex_Vat ?? 0;
+                                var vatVal = invoiceItem.Vat ?? 0;
+                                var sumExVAT = (invoiceItem.Sum_Ex_Vat != null ? sumExtVatVal : 0);
+                                totalSum = totalSum + sumExVAT;
+                                mva = mva + (sumExVAT * vatVal / 100);
                             }
-
-                            invoiceItem.Vat = item.Vat;
-                            if (item.Base_Price < 0)
-                            {
-                                invoiceItem.Base_Price = item.Base_Price * -1;
-                            }
-                            else
-                            {
-                                invoiceItem.Base_Price = item.Base_Price;
-                            }
-
-                            invoiceItem.Net_Price = item.Net_Price ?? 0;
-
-                            invoiceItem.Sum_Ex_Vat = item.Sum_Ex_Vat * -1;
-                            invoiceItem.Price = item.Price * -1;
-                            invoiceItem.Cost = item.Cost;
-                            invoiceItem.DB = item.DB;//keeping it positive on request by Vitali #8298
-                            invoiceItem.DG = 0;//keeping it 0 on request by Vitali #8298
-
-                            invoiceItem = await _invoiceItemRepository.Add(invoiceItem);
-                            invoiceItems.Add(invoiceItem);
-                            var sumExtVatVal = invoiceItem.Sum_Ex_Vat ?? 0;
-                            var vatVal = invoiceItem.Vat ?? 0;
-                            var sumExVAT = (invoiceItem.Sum_Ex_Vat != null ? sumExtVatVal : 0);
-                            totalSum = totalSum + sumExVAT;
-                            mva = mva + (sumExVAT * vatVal / 100);
                         }
                     }
                 }

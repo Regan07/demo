@@ -4308,6 +4308,22 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the OrderHourPricing table.
+    /// </summary>
+    [Table("OrderHourPricing", Schema = "dbo")]
+    public partial class OrderHourPricing
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int OrderId { get; set; }
+        public virtual string Type { get; set; }
+        public virtual int? ProductId { get; set; }
+        public virtual int? WorkTypeId { get; set; }
+        public virtual decimal? SalePrice { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the EventStatusList table.
     /// </summary>
     [Table("EventStatusList", Schema = "dbo")]
@@ -4477,6 +4493,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductUnitName { get; set; }
         public virtual int? SaleAccountId { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual int? OrderOverviewId { get; set; }
     }
 
     /// <summary>
