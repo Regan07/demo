@@ -1989,3 +1989,33 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'docum
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'documents', N'templatesCopyingMsg', N'Copy process started. Items will be reflected once it is completed', N'Copy process started. Items will be reflected once it is completed', N'Copy process started. Items will be reflected once it is completed', N'Copy process started. Items will be reflected once it is completed')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerStatus' AND [Key] = 'draft')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offerStatus', N'draft', N'Draft', N'Utkast', N'Draft', N'Draft')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerStatus' AND [Key] = 'new')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offerStatus', N'new', N'New', N'Ny', N'New', N'New')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerStatus' AND [Key] = 'sent')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offerStatus', N'sent', N'Sent', N'Sendt', N'Sent', N'Sent')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerStatus' AND [Key] = 'accepted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offerStatus', N'accepted', N'Accepted', N'Akseptert', N'Accepted', N'Accepted')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerStatus' AND [Key] = 'declined')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offerStatus', N'declined', N'Declined', N'Avvist', N'Declined', N'Declined')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'offerStatus' AND [Key] = 'contactMe')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], Po_Value, Sw_Value) VALUES (N'offerStatus', N'contactMe', N'Contact me', N'Kontakt meg', N'Contact me', N'Contact me')
+END;
