@@ -640,7 +640,6 @@ namespace Avalia.Urdal.API.Services
                     if (field != null)
                     {
                         field.ReadOnly = true;
-                        field.Flatten = true;
                     }
                 }
                 doc.SaveToFile(pdfPath);
