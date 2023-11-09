@@ -48,6 +48,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IDBRepository<Translation> _translationRepository;
@@ -82,6 +83,7 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<Translation> translationRepository,
@@ -116,6 +118,7 @@ namespace Avalia.Urdal.API.Services
             _productGroupsRepository = productGroupsRepository;
             _equipmentRepository = equipmentRepository;
             _currencyRepository = currencyRepository;
+            _invoiceItemRepository = invoiceItemRepository;
             _salesAccountsRepository = salesAccountsRepository;
             _translationRepository = translationRepository;
             _logger = logger;
@@ -1930,6 +1933,10 @@ namespace Avalia.Urdal.API.Services
 
                             //set order
                             await SetOrderIndexForNewRows(orderOverview);
+
+                            // update the confirmation on invoice item
+                            item.OrderOverviewId = orderOverview.Id;
+                            await _invoiceItemRepository.Update(item);
                         }
                     }
                 }
