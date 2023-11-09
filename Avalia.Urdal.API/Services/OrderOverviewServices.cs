@@ -1431,7 +1431,7 @@ namespace Avalia.Urdal.API.Services
                                     orderProduct.Product_Text = productObj.Name;
                                     orderProduct.ProductGroupId = productObj.Group_Id;
 
-                                    orderProduct.Qty = 1;
+                                    orderProduct.Qty = checklistFormProp.Qty ?? 1;
 
                                     orderProduct.DateUsed = DateTime.Now;
                                     orderProduct.UserId = _authServices.GetUserId();
@@ -1440,6 +1440,12 @@ namespace Avalia.Urdal.API.Services
 
                                     orderProduct = await _orderProductsRepository.Add(orderProduct);
                                     orderProducts.Add(orderProduct);
+                                } else if (checklistFormProp.Qty != null && orderProductObj.Qty != checklistFormProp.Qty)
+                                {
+                                    orderProductObj.Qty = (decimal)checklistFormProp.Qty;
+                                    orderProductObj = await AddOrderProductWithWWarehouseDetails(orderProductObj, allWarehouses.ToList(), allWarehouseLocations.ToList());
+                                    orderProductObj = await _orderProductsRepository.Update(orderProductObj);
+                                    orderProducts.Add(orderProductObj);
                                 }
                             }
                         }

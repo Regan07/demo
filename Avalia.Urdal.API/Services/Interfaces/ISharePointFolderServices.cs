@@ -8,7 +8,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task<string> GetRecordsSharePoinFoldertId(int module, int recordId);
         Task<Order> SyncOrderFolder(Order obj);
-        Task<Order> SyncOrderImagesFolder(Order obj);
+        // Task<Order> SyncOrderImagesFolder(Order obj);
         Task<Order> SyncOrderCoBuilderFolder(Order obj);
         Task<Customer> SyncCustomerFolder(Customer obj);
         Task<Equipment> SyncEquipmentFolder(Equipment obj);

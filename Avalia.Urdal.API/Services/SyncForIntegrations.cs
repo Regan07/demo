@@ -2182,39 +2182,6 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-            return obj;
-        }
-
-        public async Task SyncTheApprovedHour(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
-            {
-                var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
-                if (hoursResult != null && string.IsNullOrEmpty(hour.Tripletex_Id))
-                {
-                    hour.Tripletex_Id = hoursResult.id.ToString();
-                    hour.Tripletex_Url = hoursResult.url;
-                    await _hoursRepository.Update(hour);
-                }
-            }
-        }
-
-        public async Task RemoveTheHourEntry(Hour hour)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
-            if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
-            {
-                await _tripletexServices.DeleteTimeEntryOnNotApproved(hour);
-                hour.Tripletex_Id = null;
-                hour.Tripletex_Url = null;
-                await _hoursRepository.Update(hour);
-            }
-        }
-
-        public async Task<WorkType> AddUpdateWorkType_As_ProductInPO(WorkType obj)
-        {
-            var _enabledIntegrations = await GetEnabledIntegrations();
             if (_enabledIntegrations.Contains(Integrations.POWEROFFICE))
             {
                 if (String.IsNullOrEmpty(obj.External_Id))
@@ -2278,8 +2245,34 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
             }
-
             return obj;
+        }
+
+        public async Task SyncTheApprovedHour(Hour hour)
+        {
+            //var _enabledIntegrations = await GetEnabledIntegrations();
+            //if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            //{
+            //    var hoursResult = await _tripletexServices.SyncTimeEntry(hour);
+            //    if (hoursResult != null && string.IsNullOrEmpty(hour.Tripletex_Id))
+            //    {
+            //        hour.Tripletex_Id = hoursResult.id.ToString();
+            //        hour.Tripletex_Url = hoursResult.url;
+            //        await _hoursRepository.Update(hour);
+            //    }
+            //}
+        }
+
+        public async Task RemoveTheHourEntry(Hour hour)
+        {
+            //var _enabledIntegrations = await GetEnabledIntegrations();
+            //if (_enabledIntegrations.Contains(Integrations.TRIPLETEX))
+            //{
+            //    await _tripletexServices.DeleteTimeEntryOnNotApproved(hour);
+            //    hour.Tripletex_Id = null;
+            //    hour.Tripletex_Url = null;
+            //    await _hoursRepository.Update(hour);
+            //}
         }
 
         #endregion

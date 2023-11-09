@@ -633,14 +633,13 @@ namespace Avalia.Urdal.API.Services
                         formWidget.FieldsWidget.Remove(item);
                     }
                 }
-                //set all fields as readonly
+               //set all fields as readonly
                 for (int i = 0; i < formWidget.FieldsWidget.List.Count; i++)
                 {
                     PdfField field = formWidget.FieldsWidget.List[i] as PdfField;
                     if (field != null)
                     {
                         field.ReadOnly = true;
-                        field.Flatten = true;
                     }
                 }
                 doc.SaveToFile(pdfPath);

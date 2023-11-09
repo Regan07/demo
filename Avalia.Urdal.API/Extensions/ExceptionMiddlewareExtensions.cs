@@ -32,9 +32,17 @@ namespace Avalia.Urdal.API.Extensions
             catch (Exception ex)
             {
                 _logger.LogError(ex.ToString());
+
+                var domain = context.User.FindFirst(Models.Constants.DOMAIN)?.Value;
+                var username = context.User.FindFirst(Models.Constants.USERNAME)?.Value;
+
                 if (_env.EnvironmentName != "Development")
                 {
-                    _sentryHub.CaptureException(ex);
+                    _sentryHub.CaptureException(ex, scope =>
+                    {
+                        scope.SetExtra("Domain", domain);
+                        scope.SetExtra("Username", username);
+                    });
                 }
                 await HandleExceptionAsync(context, ex);
             }

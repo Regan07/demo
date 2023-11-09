@@ -257,7 +257,9 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ICustomerService customerServices,
             Customer obj)
         {
-            return await customerServices.CreateAsync(obj);
+            var customerObj = await customerServices.CreateAsync(obj);
+            await AddCustomerHistory(customerObj.Id, Constants.CUSTOMER_CREATED);
+            return customerObj;
         }
 
         [HttpPost]
@@ -324,7 +326,7 @@ namespace Avalia.Urdal.API.Controllers
                 newObj = await sharePointFolderServices.SyncCustomerFolder(newObj);
 
                 await findCustomerAddressAndMakeItAsDefault(newObj);
-
+                await AddCustomerHistory(newObj.Id, Constants.CUSTOMER_UPDATED);
                 return newObj;
             }
             else
@@ -639,6 +641,18 @@ namespace Avalia.Urdal.API.Controllers
             cstomerHistory.Content = obj.Content;
             cstomerHistory.Type = obj.Type;
             cstomerHistory.MailSentId = obj.MailSentId;
+            cstomerHistory.CreatedOn = DateTime.Now;
+            cstomerHistory.CreatedBy = _authServices.GetUserId();
+            await _customerHistoryRepository.Add(cstomerHistory);
+        }
+
+        private async Task AddCustomerHistory(int customerId, string type)
+        {
+            CustomerHistory cstomerHistory = new CustomerHistory();
+            cstomerHistory.CustomerId = customerId;
+            cstomerHistory.Type = type;
+            if (type == Constants.CUSTOMER_CREATED) cstomerHistory.Comments = "customer.customerCreated";
+            else if (type == Constants.CUSTOMER_UPDATED) cstomerHistory.Comments = "customer.customerUpdated";
             cstomerHistory.CreatedOn = DateTime.Now;
             cstomerHistory.CreatedBy = _authServices.GetUserId();
             await _customerHistoryRepository.Add(cstomerHistory);

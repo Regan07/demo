@@ -153,6 +153,8 @@ namespace Avalia.Urdal.API.Services
 
                                     if (product.IsRecurring != null && (bool)product.IsRecurring)
                                     {
+                                        rentalProduct.FromDate = obj.RentStart;
+                                        rentalProduct.UntilDate = obj.RentEnd;
                                         totalPriceMonthly += rentalProduct.Qty != null ? (decimal)rentalProduct.Qty * rentalProduct.PriceExVat : 0;
                                     }
                                     else
@@ -161,6 +163,8 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
                             }
+
+
                             await _rentalProductsRepository.Add(rentalProduct);
                         }
                     }
@@ -235,7 +239,7 @@ namespace Avalia.Urdal.API.Services
             if(approvalObjOfCurrentEquipment != null && shouldRecreateApproval)
             {
                 var orderOverviews = await _orderOverviewsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || x.Invoice_Id == 0));
-                if(orderOverviews != null && orderOverviews.Count() > 1)
+                if(orderOverviews != null && orderOverviews.Count() > 0)
                 {
                     var orderProductIds = orderOverviews.Select(x =>x.Entry_Id).ToList();
                     var orderProducts = await _orderProductsRepository.GetMultiple(x => x.EquipmentRentalId != null && x.EquipmentRentalId == rentalEquipment.Id && orderProductIds.Contains(x.Id));
@@ -323,7 +327,7 @@ namespace Avalia.Urdal.API.Services
                                 if (orderObj != null)
                                 {
 
-                                    var rentalEquipmentOrderLines = allOrderOverviews.Where(x => x.Order_Id == orderObj.Id && x.EquipmentRentalId == rentalEquipment.Id);
+                                    var rentalEquipmentOrderLines = allOrderOverviews.Where(x => x.Order_Id == orderObj.Id && x.EquipmentRentalId == rentalEquipment.Id && (x.Invoice_Id == null || (x.Invoice_Id != null && x.Invoice_Id == 0)));
                                     if (rentalEquipmentOrderLines != null && rentalEquipmentOrderLines.Any())
                                     {
                                         var firstLineQty = rentalEquipmentOrderLines.FirstOrDefault().Qty ?? 0;

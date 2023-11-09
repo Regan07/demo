@@ -128,6 +128,15 @@ namespace Avalia.Urdal.API.Controllers
 
         [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
         [HttpPost]
+        [Route("sync_all_ledger_accounts")]
+        public async Task<ActionResult<bool>> SyncAllLedgerAccounts([FromServices] ITripletexServices _tripletexServices)
+        {
+            await _tripletexServices.SyncAllLedgerAccounts();
+            return true;
+        }
+
+        [Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+        [HttpPost]
         [Route("sync_unsynced_productsto_tripletex")]
         public ActionResult<bool> Sync_UnSynced_Products([FromServices] ITripletexServices _tripletexServices)
         {

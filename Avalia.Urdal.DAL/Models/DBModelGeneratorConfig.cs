@@ -775,7 +775,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsSystemUser { get; set; }
         public virtual string Default_Dashboard { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
-        public string Phone_Dialcode { get; set; }
+        public virtual string Phone_Dialcode { get; set; }
+        public virtual bool? IsVismaSeller { get; set; }
     }
 
     /// <summary>
@@ -800,9 +801,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? Status { get; set; }
         public virtual string Description { get; set; }
         public virtual string NotificationType { get; set; }
-        public virtual DateTime CreatedOn { get; set; }
+        public virtual DateTime? CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
-        public virtual DateTime UpdatedOn { get; set; }
+        public virtual DateTime? UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
         public virtual int? ReminderInMins { get; set; }
         public virtual bool IsReminderSent { get; set; }
@@ -820,6 +821,9 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string RecurrentPeriod { get; set; }
         public virtual DateTime? RecurrentUntil { get; set; }
         public virtual string OutlookEventId { get; set; }
+        public virtual string OrganizerEmailAddress { get; set; }
+        public virtual bool? IsReadOnly { get; set; }
+        public virtual bool IsPrivate { get; set; }
     }
 
     /// <summary>
@@ -2415,6 +2419,21 @@ namespace Avalia.Urdal.DAL.Models
     }
 
     /// <summary>
+    /// A class which represents the TripletexLedgerAccount table.
+    /// </summary>
+    [Table("TripletexLedgerAccount", Schema = "dbo")]
+    public partial class TripletexLedgerAccount
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TripletexId { get; set; }
+        public virtual string TripletexUrl { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Name { get; set; }
+    }
+
+    /// <summary>
     /// A class which represents the ProductSetting table.
     /// </summary>
     [Table("ProductSetting", Schema = "dbo")]
@@ -2686,6 +2705,22 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string City { get; set; }
         public virtual string Country { get; set; }
         public virtual bool? IsDefault { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the TripletexVatType table.
+    /// </summary>
+    [Table("TripletexVatType", Schema = "dbo")]
+    public partial class TripletexVatType
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int TripletexId { get; set; }
+        public virtual string TripletexUrl { get; set; }
+        public virtual decimal? Percentage { get; set; }
+        public virtual string Number { get; set; }
+        public virtual string Name { get; set; }
     }
 
     /// <summary>
@@ -4458,6 +4493,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string ProductUnitName { get; set; }
         public virtual int? SaleAccountId { get; set; }
         public virtual int? VatCode { get; set; }
+        public virtual int? OrderOverviewId { get; set; }
     }
 
     /// <summary>

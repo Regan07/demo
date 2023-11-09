@@ -45,6 +45,7 @@ namespace Avalia.Urdal.DAL.AdminModels
         public virtual int Id { get; set; }
         public virtual int TenantId { get; set; }
         public virtual string OutlookEventId { get; set; }
+        public virtual string WebHookId { get; set; }
     }
 
     /// <summary>
