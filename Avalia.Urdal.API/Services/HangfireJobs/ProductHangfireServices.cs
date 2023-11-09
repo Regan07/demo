@@ -112,6 +112,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
             IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
             IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
+            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, dbName);
             IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, dbName);
             IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, dbName);
             IDBRepository<WorkflowState> _workflowStatesRepository = new DBRepository<WorkflowState>(_configuration, dbName);
@@ -123,6 +124,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var currencyNames = await _currencyNamesRepository.GetAll();
             var allUnitMatrixes = await _unitMatrixRepository.GetAll();
             var allProductGroups = await _productGroupsRepository.GetAll();
+            var allProductCategories = await _productCategoryRepository.GetAll();
             var allUnits = await _productUnitRepository.GetAll();
             var allCustomers = await _customersRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithCustomNumber>();
             var allSaleAccounts = await _saleAccountRepository.GetAll();
@@ -144,191 +146,270 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 int row = 0;
                 //Headers
                 row++;
-                worksheet.Cells[$"A{row}"].Value = nameof(Product.Id);
-                worksheet.Cells[$"A{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"B{row}"].Value = nameof(Product.Number);
-                worksheet.Cells[$"B{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"C{row}"].Value = nameof(Product.Name);
-                worksheet.Cells[$"C{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"D{row}"].Value = nameof(Product.ShortName);
-                worksheet.Cells[$"D{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"E{row}"].Value = nameof(Product.Type);
-                worksheet.Cells[$"E{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"F{row}"].Value = "Group";
-                worksheet.Cells[$"F{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"G{row}"].Value = "Unit";
-                worksheet.Cells[$"G{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"H{row}"].Value = nameof(Product.HS);
-                worksheet.Cells[$"H{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"I{row}"].Value = nameof(Product.COO);
-                worksheet.Cells[$"I{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"J{row}"].Value = nameof(Product.CostPrice);
-                worksheet.Cells[$"J{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"K{row}"].Value = nameof(Product.GrosMargin);
-                worksheet.Cells[$"K{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"L{row}"].Value = "Sales price ex vat";
-                worksheet.Cells[$"L{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"M{row}"].Value = "Sales price incl vat";
-                worksheet.Cells[$"M{row}"].Style.Font.Bold = true;
+                var columnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Number);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Name);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.ShortName);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Type);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Group";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Category";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Unit";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.HS);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.COO);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.CostPrice);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.GrosMargin);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Sales price ex vat";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Sales price incl vat";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                worksheet.Cells[$"N{row}"].Value = nameof(Product.BasePrice);
-                worksheet.Cells[$"N{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"O{row}"].Value = nameof(Product.PriceValidFrom);
-                worksheet.Cells[$"O{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"P{row}"].Value = nameof(Product.VATId);
-                worksheet.Cells[$"P{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"Q{row}"].Value = "Sales Account";
-                worksheet.Cells[$"Q{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"R{row}"].Value = nameof(Product.Available);
-                worksheet.Cells[$"R{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"S{row}"].Value = nameof(Product.MinStock);
-                worksheet.Cells[$"S{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"T{row}"].Value = nameof(Product.OrderQty);
-                worksheet.Cells[$"T{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"U{row}"].Value = $"{nameof(Product.Length)} (m)";
-                worksheet.Cells[$"U{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"V{row}"].Value = $"{nameof(Product.Width)} (m)";
-                worksheet.Cells[$"V{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"W{row}"].Value = $"{nameof(Product.Thickness)} (m)";
-                worksheet.Cells[$"W{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"X{row}"].Value = $"{nameof(Product.Weight)} (kg)";
-                worksheet.Cells[$"X{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"Y{row}"].Value = $"{nameof(Product.Radius)} (mm)";
-                worksheet.Cells[$"Y{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"Z{row}"].Value = $"{nameof(Product.Area)}";
-                worksheet.Cells[$"Z{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AA{row}"].Value = $"{nameof(Product.MinLength)} (m)";
-                worksheet.Cells[$"AA{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AB{row}"].Value = $"{nameof(Product.MinWidth)} (m)";
-                worksheet.Cells[$"AB{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AC{row}"].Value = $"{nameof(Product.MinThickness)} (m)";
-                worksheet.Cells[$"AC{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AD{row}"].Value = $"{nameof(Product.MaxLength)} (m)";
-                worksheet.Cells[$"AD{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AE{row}"].Value = $"{nameof(Product.MaxWidth)} (m)";
-                worksheet.Cells[$"AE{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AF{row}"].Value = $"{nameof(Product.MaxThickness)} (m)";
-                worksheet.Cells[$"AF{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AG{row}"].Value = "Supplier";
-                worksheet.Cells[$"AG{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AH{row}"].Value = nameof(ProductSupplier.ArticleNumber);
-                worksheet.Cells[$"AH{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AI{row}"].Value = nameof(ProductSupplier.ArticleName);
-                worksheet.Cells[$"AI{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AJ{row}"].Value = nameof(ProductSupplier.SupplierPrice);
-                worksheet.Cells[$"AJ{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AK{row}"].Value = nameof(ProductSupplier.SupplierDiscount);
-                worksheet.Cells[$"AK{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AL{row}"].Value = nameof(ProductSupplier.Discounted);
-                worksheet.Cells[$"AL{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AM{row}"].Value = nameof(ProductSupplier.ShipmentAddon);
-                worksheet.Cells[$"AM{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AN{row}"].Value = nameof(ProductSupplier.Other);
-                worksheet.Cells[$"AN{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AO{row}"].Value = "Currency";
-                worksheet.Cells[$"AO{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AP{row}"].Value = nameof(ProductSupplier.RealCost);
-                worksheet.Cells[$"AP{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AQ{row}"].Value = nameof(ProductSupplier.RealCostNOK);
-                worksheet.Cells[$"AQ{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.BasePrice);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.PriceValidFrom);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.VATId);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Sales Account";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Available);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.MinStock);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OrderQty);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Length)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Width)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Thickness)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Weight)} (kg)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Radius)} (mm)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.Area)}";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinLength)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinWidth)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MinThickness)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxLength)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxWidth)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = $"{nameof(Product.MaxThickness)} (m)";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Supplier";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ArticleNumber);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ArticleName);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.SupplierPrice);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.SupplierDiscount);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.Discounted);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.ShipmentAddon);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.Other);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Currency";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.RealCost);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(ProductSupplier.RealCostNOK);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                worksheet.Cells[$"AR{row}"].Value = "Supplier Unit";
-                worksheet.Cells[$"AR{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Supplier Unit";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
-                worksheet.Cells[$"AS{row}"].Value = nameof(Product.StockItem);
-                worksheet.Cells[$"AS{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AT{row}"].Value = nameof(Product.InventoryItem);
-                worksheet.Cells[$"AT{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AU{row}"].Value = nameof(Product.CertificateRequired);
-                worksheet.Cells[$"AU{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AV{row}"].Value = nameof(Product.IsPackage);
-                worksheet.Cells[$"AV{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AW{row}"].Value = nameof(Product.BatchRequired);
-                worksheet.Cells[$"AW{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.StockItem);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.InventoryItem);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.CertificateRequired);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.IsPackage);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.BatchRequired);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
                 // Newly added columns 
-                worksheet.Cells[$"AX{row}"].Value = nameof(Product.IsActive);
-                worksheet.Cells[$"AX{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AY{row}"].Value = nameof(Product.Barcode);
-                worksheet.Cells[$"AY{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"AZ{row}"].Value = nameof(Product.OpenStructure);
-                worksheet.Cells[$"AZ{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.IsActive);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Barcode);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.OpenStructure);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
 
                 // Supplier alt partnumber 1 and partnumber  2
-                worksheet.Cells[$"BA{row}"].Value = "Alternative Product Number 1";
-                worksheet.Cells[$"BA{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"BB{row}"].Value = "Alternative Product Number 2";
-                worksheet.Cells[$"BB{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Alternative Product Number 1";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Alternative Product Number 2";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
                 // Newly added from Production
-                worksheet.Cells[$"BC{row}"].Value = nameof(Product.Operation_Type);
-                worksheet.Cells[$"BC{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"BD{row}"].Value = nameof(Product.Workflow_Id);
-                worksheet.Cells[$"BD{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"BE{row}"].Value = "Prod. display in";
-                worksheet.Cells[$"BE{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"BF{row}"].Value = nameof(Product.WIN_Prefix);
-                worksheet.Cells[$"BF{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"BG{row}"].Value = "Akonto exc.VAT";
-                worksheet.Cells[$"BG{row}"].Style.Font.Bold = true;
-                worksheet.Cells[$"BH{row}"].Value = nameof(Product.AvailableForChecklist);
-                worksheet.Cells[$"BH{row}"].Style.Font.Bold = true;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Operation_Type);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.Workflow_Id);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Prod. display in";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.WIN_Prefix);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Akonto exc.VAT";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = nameof(Product.AvailableForChecklist);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+                columnIndex++;
 
                 // store product meta data 
                 for (int i = 0; i < products.Count; i++)
                 {
                     row++;
-                    worksheet.Cells[$"A{row}"].Value = products[i].Id;
-                    worksheet.Cells[$"B{row}"].Value = products[i].Number;
-                    worksheet.Cells[$"C{row}"].Value = products[i].Name;
-                    worksheet.Cells[$"D{row}"].Value = products[i].ShortName;
-                    worksheet.Cells[$"E{row}"].Value = products[i].Type;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Id;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Number;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Name;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].ShortName;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Type;
+                    columnIndex++;
 
                     var productGroupName = string.Empty;
                     if (products[i].Group_Id != null && products[i].Group_Id > 0)
                     {
-                        var productGroupObj = allProductGroups.FirstOrDefault(x => x.Id == products[i].Group_Id);
-                        if (productGroupObj != null)
-                        {
-                            productGroupName = productGroupObj.Name;
-                        }
+                        productGroupName = allProductGroups.FirstOrDefault(x => x.Id == products[i].Group_Id)?.Name;
                     }
-                    worksheet.Cells[$"F{row}"].Value = productGroupName;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = productGroupName;
+                    columnIndex++;
+
+                    var productCategoryName = string.Empty;
+                    if (products[i].CategoryId != null && products[i].CategoryId > 0)
+                    {
+                        productCategoryName = allProductCategories.FirstOrDefault(x => x.Id == products[i].CategoryId)?.Name;
+                    }
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = productCategoryName;
+                    columnIndex++;
 
                     var productUnitName = string.Empty;
                     if (products[i].UnitId != null && products[i].UnitId > 0)
                     {
-                        var productUnitObj = allUnits.FirstOrDefault(x => x.Id == products[i].UnitId);
-                        if (productUnitObj != null)
-                        {
-                            productUnitName = productUnitObj.Name;
-                        }
+                        productUnitName = allUnits.FirstOrDefault(x => x.Id == products[i].UnitId)?.Name;
                     }
-                    worksheet.Cells[$"G{row}"].Value = productUnitName;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = productUnitName;
+                    columnIndex++;
 
-                    worksheet.Cells[$"H{row}"].Value = products[i].HS;
-                    worksheet.Cells[$"I{row}"].Value = products[i].COO;
-                    worksheet.Cells[$"J{row}"].Value = Math.Round(products[i].CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"K{row}"].Value = Math.Round(products[i].GrosMargin ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"L{row}"].Value = Math.Round(products[i].SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"M{row}"].Value = Math.Round(products[i].SalesPriceIncVat ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].HS;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].COO;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].CostPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].GrosMargin ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].SalesPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].SalesPriceIncVat ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
 
-                    worksheet.Cells[$"N{row}"].Value = Math.Round(products[i].BasePrice ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"O{row}"].Value = products[i].PriceValidFrom != null ? products[i].PriceValidFrom.Value.ToString("dd.MM.yyyy") : DateTime.Now.ToString("dd.MM.yyyy");
-                    worksheet.Cells[$"P{row}"].Value = products[i].VATId;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].BasePrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].PriceValidFrom != null ? products[i].PriceValidFrom.Value.ToString("dd.MM.yyyy") : DateTime.Now.ToString("dd.MM.yyyy");
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].VATId;
+                    columnIndex++;
 
-                    var saleAccountNumber = 0;
+                    int saleAccountNumber = 0;
                     if (products[i].SalesAccountId != null && products[i].SalesAccountId > 0)
                     {
-                        var saleAccountObj = allSaleAccounts.FirstOrDefault(x => x.Id == products[i].SalesAccountId);
-                        if (saleAccountObj != null)
-                        {
-                            saleAccountNumber = saleAccountObj.AccountNumber;
-                        }
+                        saleAccountNumber = (allSaleAccounts.FirstOrDefault(x => x.Id == products[i].SalesAccountId)?.AccountNumber) ?? 0;
                     }
-                    worksheet.Cells[$"Q{row}"].Value = saleAccountNumber > 0 ? saleAccountNumber : string.Empty;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = saleAccountNumber > 0 ? saleAccountNumber : string.Empty;
+                    columnIndex++;
 
-                    worksheet.Cells[$"R{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Available ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
 
                     /* Minstock and Order qty */
                     decimal? minStock = 0;
@@ -339,124 +420,172 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         minStock = productUnitMatrixObj.MinQty;
                         orderQty = productUnitMatrixObj.OrderQty;
                     }
-                    worksheet.Cells[$"S{row}"].Value = Math.Round(minStock ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"T{row}"].Value = Math.Round(orderQty ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"U{row}"].Value = Math.Round(products[i].Length ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"V{row}"].Value = Math.Round(products[i].Width ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"W{row}"].Value = Math.Round(products[i].Thickness ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"X{row}"].Value = Math.Round(products[i].Weight ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"Y{row}"].Value = Math.Round(products[i].Radius ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"Z{row}"].Value = Math.Round(products[i].Area ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"AA{row}"].Value = Math.Round(products[i].MinLength ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"AB{row}"].Value = Math.Round(products[i].MinWidth ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"AC{row}"].Value = Math.Round(products[i].MinThickness ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"AD{row}"].Value = Math.Round(products[i].MaxLength ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"AE{row}"].Value = Math.Round(products[i].MaxWidth ?? 0, 2, MidpointRounding.AwayFromZero);
-                    worksheet.Cells[$"AF{row}"].Value = Math.Round(products[i].MaxThickness ?? 0, 2, MidpointRounding.AwayFromZero);
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(minStock ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(orderQty ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Length ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Width ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Thickness ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Weight ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Radius ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].Area ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinLength ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinWidth ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MinThickness ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxLength ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxWidth ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(products[i].MaxThickness ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
                     // Main Supplier
                     ProductSupplier productSupplier = new ProductSupplier();
                     productSupplier = await _productSupplierRepository.GetSingle(x => x.ProductId == products[i].Id && (bool)x.IsMain);
+                    
+                    int? supplierNumber = null;
+                    string alternativeProductNumber_1 = string.Empty;
+                    string alternativeProductNumber_2 = string.Empty;
+                    string productSupplier_ArticleNumber = string.Empty;
+                    string productSupplier_ArticleName = string.Empty;
+                    decimal? productSupplier_SupplierPrice = 0;
+                    decimal? productSupplier_SupplierDiscount = 0;
+                    decimal? productSupplier_Discounted = 0;
+                    decimal? productSupplier_ShipmentAddon = 0;
+                    decimal? productSupplier_Other = 0;
+                    string currencyName = string.Empty;
+                    decimal? productSupplier_RealCost = 0;
+                    decimal? productSupplier_RealCostNOK = 0;
+                    string supplierUnitName = string.Empty;
+
                     if (productSupplier != null)
                     {
-                        int? supplierNumber = null;
                         if (productSupplier.SupplierId > 0)
                         {
-                            var supplierObj = allCustomers.FirstOrDefault(x => x.Id == productSupplier.SupplierId);
-                            if (supplierObj != null)
-                            {
-                                supplierNumber = supplierObj.Custom_Number;
-                            }
+                            supplierNumber = allCustomers.FirstOrDefault(x => x.Id == productSupplier.SupplierId)?.Custom_Number;
                         }
-                        worksheet.Cells[$"AG{row}"].Value = supplierNumber;
 
-                        worksheet.Cells[$"AH{row}"].Value = productSupplier.ArticleNumber;
-                        worksheet.Cells[$"AI{row}"].Value = productSupplier.ArticleName;
-                        worksheet.Cells[$"AJ{row}"].Value = Math.Round(productSupplier.SupplierPrice ?? 0, 2, MidpointRounding.AwayFromZero);
-                        worksheet.Cells[$"AK{row}"].Value = Math.Round(productSupplier.SupplierDiscount ?? 0, 2, MidpointRounding.AwayFromZero);
-                        worksheet.Cells[$"AL{row}"].Value = Math.Round(productSupplier.Discounted ?? 0, 2, MidpointRounding.AwayFromZero);
-                        worksheet.Cells[$"AM{row}"].Value = Math.Round(productSupplier.ShipmentAddon ?? 0, 2, MidpointRounding.AwayFromZero);
-                        worksheet.Cells[$"AN{row}"].Value = Math.Round(productSupplier.Other ?? 0, 2, MidpointRounding.AwayFromZero);
-
+                        productSupplier_ArticleNumber = productSupplier.ArticleNumber;
+                        productSupplier_ArticleName = productSupplier.ArticleName;
+                        productSupplier_SupplierPrice = productSupplier.SupplierPrice;
+                        productSupplier_SupplierDiscount = productSupplier.SupplierDiscount;
+                        productSupplier_Discounted = productSupplier.Discounted;
+                        productSupplier_ShipmentAddon = productSupplier.ShipmentAddon;
+                        productSupplier_Other = productSupplier.Other;
+                       
                         var getList = getCurrencyList.Where(x => x.CurrencyId == productSupplier.CurrencyId).OrderByDescending(x => x.ValidFrom).ToList();
                         var getRate = getList.Find(x => x.ValidFrom <= DateTime.Today);
                         if (getRate != null)
                         {
-                            var currencyObj = currencyNames.FirstOrDefault(x => x.Id == getRate.CurrencyId);
-                            if (currencyObj != null)
-                            {
-                                worksheet.Cells[$"AO{row}"].Value = currencyObj.Name;
-                            }
+                            currencyName = currencyNames.FirstOrDefault(x => x.Id == getRate.CurrencyId)?.Name;
                         }
 
-                        worksheet.Cells[$"AP{row}"].Value = Math.Round(productSupplier.RealCost ?? 0, 2, MidpointRounding.AwayFromZero);
-                        worksheet.Cells[$"AQ{row}"].Value = Math.Round(productSupplier.RealCostNOK ?? 0, 2, MidpointRounding.AwayFromZero);
+                        productSupplier_RealCost = productSupplier.RealCost;
+                        productSupplier_RealCostNOK = productSupplier.RealCostNOK;
 
                         var unitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.Id == productSupplier.UnitId);
-                        if (unitMatrixObj != null)
+                        if (unitMatrixObj != null && unitMatrixObj.UnitId != null && unitMatrixObj.UnitId > 0)
                         {
-
-                            var supplierUnitName = string.Empty;
-                            if (unitMatrixObj.UnitId != null && unitMatrixObj.UnitId > 0)
-                            {
-                                var supplierUnitObj = allUnits.FirstOrDefault(x => x.Id == unitMatrixObj.UnitId);
-                                if (supplierUnitObj != null)
-                                {
-                                    supplierUnitName = supplierUnitObj.Name;
-                                }
-                            }
-                            worksheet.Cells[$"AR{row}"].Value = supplierUnitName;
+                            supplierUnitName = allUnits.FirstOrDefault(x => x.Id == unitMatrixObj.UnitId)?.Name;
                         }
-                        worksheet.Cells[$"BA{row}"].Value = productSupplier.AlternativeProductNumber_1;
-                        worksheet.Cells[$"BB{row}"].Value = productSupplier.AlternativeProductNumber_2;
+
+                        alternativeProductNumber_1 = productSupplier.AlternativeProductNumber_1;
+                        alternativeProductNumber_2 = productSupplier.AlternativeProductNumber_2;
                     }
-                    worksheet.Cells[$"AS{row}"].Value = products[i].StockItem?.ToString();
-                    worksheet.Cells[$"AT{row}"].Value = products[i].InventoryItem?.ToString();
-                    worksheet.Cells[$"AU{row}"].Value = products[i].CertificateRequired?.ToString();
-                    worksheet.Cells[$"AV{row}"].Value = products[i].IsPackage.ToString();
-                    worksheet.Cells[$"AW{row}"].Value = products[i].BatchRequired.ToString();
-                    worksheet.Cells[$"AX{row}"].Value = products[i].IsActive.ToString();
-                    worksheet.Cells[$"AY{row}"].Value = products[i].Barcode?.ToString();
-                    worksheet.Cells[$"AZ{row}"].Value = products[i].OpenStructure.ToString();
+
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = supplierNumber;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = productSupplier_ArticleNumber;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = productSupplier_ArticleName;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_SupplierPrice ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_SupplierDiscount ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_Discounted ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_ShipmentAddon ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_Other ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = currencyName;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_RealCost ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = Math.Round(productSupplier_RealCostNOK ?? 0, 2, MidpointRounding.AwayFromZero);
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = supplierUnitName;
+                    columnIndex++;
+
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].StockItem?.ToString();
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].InventoryItem?.ToString();
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].CertificateRequired?.ToString();
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].IsPackage.ToString();
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].BatchRequired.ToString();
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].IsActive.ToString();
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].Barcode?.ToString();
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].OpenStructure.ToString();
+                    columnIndex++;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = alternativeProductNumber_1;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = alternativeProductNumber_2;
+                    columnIndex++;
 
                     // Newly added for Production
                     string operationTypeName = string.Empty;
-                    if (products[i].Operation_Type != 0)
+                    if (products[i].Operation_Type != null && products[i].Operation_Type != 0)
                     {
-                        var operationType = allOperationTypes.FirstOrDefault(x => x.Id == products[i].Operation_Type);
-                        if (operationType != null)
-                        {
-                            operationTypeName = operationType.Name.ToString();
-                        }
+                        operationTypeName = allOperationTypes.FirstOrDefault(x => x.Id == products[i].Operation_Type)?.Name;
                     }
-                    worksheet.Cells[$"BC{row}"].Value = operationTypeName;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = operationTypeName;
+                    columnIndex++;
 
                     string workFlowName = string.Empty;
-                    if (products[i].Workflow_Id != 0)
+                    if (products[i].Workflow_Id != null && products[i].Workflow_Id != 0)
                     {
-                        var workflowObj = allProductWorkFlows.FirstOrDefault(x => x.Id == products[i].Workflow_Id);
-                        if (workflowObj != null)
-                        {
-                            workFlowName = workflowObj.Name.ToString();
-                        }
+                        workFlowName = allProductWorkFlows.FirstOrDefault(x => x.Id == products[i].Workflow_Id)?.Name;
                     }
-                    worksheet.Cells[$"BD{row}"].Value = workFlowName;
+
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = workFlowName;
+                    columnIndex++;
 
                     string prodDisplayColumn = string.Empty;
-                    if (products[i].ProdDisplayWorkColumn != 0)
+                    if (products[i].ProdDisplayWorkColumn != null && products[i].ProdDisplayWorkColumn != 0)
                     {
-                        var workOrderColumns = allWorkOrderColumns.FirstOrDefault(x => x.Id == products[i].ProdDisplayWorkColumn);
-                        if (workOrderColumns != null)
-                        {
-                            prodDisplayColumn = workOrderColumns.Name.ToString();
-                        }
+                        prodDisplayColumn = allWorkOrderColumns.FirstOrDefault(x => x.Id == products[i].ProdDisplayWorkColumn)?.Name;
                     }
-                    worksheet.Cells[$"BE{row}"].Value = prodDisplayColumn;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = prodDisplayColumn;
+                    columnIndex++;
 
-                    worksheet.Cells[$"BF{row}"].Value = products[i].WIN_Prefix?.ToString();
-                    worksheet.Cells[$"BG{row}"].Value = products[i].AkontoValue?.ToString();
-                    worksheet.Cells[$"BH{row}"].Value = products[i].AvailableForChecklist?.ToString();
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].WIN_Prefix;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].AkontoValue;
+                    columnIndex++;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = products[i].AvailableForChecklist;
+                    columnIndex++;
                 }
-                for (int i = 1; i <= 60; i++)
+                for (int i = 1; i <= 61; i++)
                 {
                     worksheet.Column(i).AutoFit();
                 }
