@@ -1854,16 +1854,19 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
         {
-            if (invoiceItems != null && invoiceItems.Count > 0)
+            if (invoiceObj != null && invoiceItems != null && invoiceItems.Any())
             {
-                if (invoiceObj != null && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED
-                    && invoiceObj.Is_Akonto != null && (bool)invoiceObj.Is_Akonto)
+                invoiceItems = invoiceItems.Where(x => x.Is_Akonto == true).ToList();
+
+                if (invoiceItems.Any() 
+                    && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE
+                    && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED
+                    && invoiceObj.Is_Akonto == true)
                 {
                     //copy only akonto rows
                     var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == invoiceObj.Order_Id);
                     var orderOverviews = orderOverviewsList.ToList();
 
-                    invoiceItems = invoiceItems.Where(x => x.Is_Akonto != null && (bool)x.Is_Akonto).ToList();
                     foreach (var item in invoiceItems)
                     {
                         OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
@@ -1871,7 +1874,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview = new OrderOverview();
 
-                            orderOverview.Order_Id = (int)invoiceObj.Order_Id;
+                            orderOverview.Order_Id = invoiceObj.Order_Id;
                             orderOverview.Entry_Id = item.Id;
                             orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE;
                             orderOverview.Number = item.Number;
@@ -1880,23 +1883,15 @@ namespace Avalia.Urdal.API.Services
 
                             orderOverview.Vat = item.Vat;
                             orderOverview.Comments = item.Comments;
-                            orderOverview.Qty = (decimal)item.Qty * -1;
-                            orderOverview.To_Invoice = (decimal)item.Qty * -1;
+                            orderOverview.Qty = (item.Qty ?? 0) * -1;
+                            orderOverview.To_Invoice = orderOverview.Qty;
                             orderOverview.Net_Price = item.Net_Price;
                             orderOverview.Base_Price = item.Base_Price;
-                            //if (item.Base_Price < 0)
-                            //{
-
-                            //}
-                            //else
-                            //{
-                            //    orderOverview.Base_Price = item.Base_Price;
-                            //}
 
                             orderOverview.Discount = item.Discount;
                             orderOverview.Cost = item.Cost;
-                            orderOverview.Sum_Ex_Vat = item.Sum_Ex_Vat * -1;
-                            orderOverview.Price = item.Price * -1;
+                            orderOverview.Sum_Ex_Vat = (item.Sum_Ex_Vat ?? 0) * -1;
+                            orderOverview.Price = (item.Price ?? 0) * -1;
                             orderOverview.DB = item.DB;
                             orderOverview.DG = 0;// item.DG;
                             orderOverview.Is_Akonto = item.Is_Akonto;
@@ -1908,19 +1903,17 @@ namespace Avalia.Urdal.API.Services
 
                             orderOverview.Invoice_Id = invoiceObj.Id;
                             orderOverview.Order_Index = 0;
-                            orderOverview = await _orderOverviewRepository.Add(orderOverview);
                             orderOverview.Created_On = DateTime.Now;
                             orderOverview.Created_By = invoiceObj.Modified_By;
                             orderOverview.Modified_On = DateTime.Now;
                             orderOverview.Modified_By = invoiceObj.Modified_By;
+                            orderOverview = await _orderOverviewRepository.Add(orderOverview);
                             orderOverviews.Add(orderOverview);
 
                             //set order
                             await SetOrderIndexForNewRows(orderOverview);
                         }
                     }
-                    //set order index
-                    //SetOrderIndex(orderOverviews);
                 }
             }
         }
