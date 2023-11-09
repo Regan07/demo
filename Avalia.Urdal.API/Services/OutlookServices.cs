@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Protocols.WsTrust;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -277,15 +278,17 @@ namespace Avalia.Urdal.API.Services
                     return null;
                 }
 
+                // Create a CultureInfo object with the invariant culture
+                CultureInfo provider = CultureInfo.InvariantCulture;
                 outlookEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = order.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = order.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss", provider),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 outlookEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = order.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = order.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss", provider),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -711,14 +714,22 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> CreateEventOnOutlook(Microsoft.Graph.Event obj, string username)
         {
+            username = "moses@processdrive.com";
             var _graphClient = await initialize(username);
 
             var test = JsonConvert.SerializeObject(obj);
 
             if (_graphClient != null)
             {
-                obj = _graphClient.Me.Calendar.Events.Request().AddAsync(obj).Result;
-                return obj;
+                try
+                {
+                    obj = _graphClient.Me.Calendar.Events.Request().AddAsync(obj).Result;
+                    return obj;
+                }
+                catch (Exception ex)
+                {
+
+                }
             }
 
             return null;
