@@ -53,6 +53,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -85,7 +86,8 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<Translation> translationRepository,
             ILoggerManager logger,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -118,6 +120,7 @@ namespace Avalia.Urdal.API.Services
             _translationRepository = translationRepository;
             _logger = logger;
             _authServices = authServices;
+            _orderHourPricingRepository = orderHourPricingRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration, string dbName)
@@ -178,6 +181,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
                 }
+
+                var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
 
                 SalesAccount defaultSaleAccount = await _salesAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
@@ -290,6 +295,15 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.To_Invoice = orderProduct.Qty;
                     orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
                     orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+
+                    if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+                    {
+                        var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
+                        if (orderHourPricing != null)
+                        {
+                            orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                        }
+                    }
 
                     orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
 
@@ -1562,6 +1576,8 @@ namespace Avalia.Urdal.API.Services
                         order = new Order();
                     }
 
+                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
+
                     // Get currency exchange rate & apply the calculation!
                     var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
                     var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
@@ -1668,22 +1684,24 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
 
-                                if (order.IsHourlyBased == true)
+                                //set cost price
+                                if (getHourCostFromEmployee && userObj != null)
                                 {
-                                    orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
-                                    orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
+                                    orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
                                 }
                                 else
                                 {
-                                    if (getHourCostFromEmployee && userObj != null)
+                                    orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                }
+
+                                //set sale price
+                                orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                if (order.IsHourlyBased == true && hour.Work_Id != null)
+                                {
+                                    var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.WorkTypeId == hour.Work_Id);
+                                    if (orderHourPricing != null)
                                     {
-                                        orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
-                                        orderOverview.Base_Price = CommonHelper.ParseStringToDecimal(userObj.Payment);
-                                    }
-                                    else
-                                    {
-                                        orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
-                                        orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
                                     }
                                 }
 
