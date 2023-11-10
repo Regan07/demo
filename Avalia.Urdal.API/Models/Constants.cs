@@ -206,11 +206,13 @@ namespace Avalia.Urdal.API.Models
         public const string CCSHEET_STATE_COMPLETED_AND_ADJUSTED = "completed_and_adjusted";
 
         //CCSheet type
-        public const string CCSHEET_TYPE_PARTIAL = "partial";
+        // public const string CCSHEET_TYPE_PARTIAL = "partial";
         public const string CCSHEET_TYPE_FULL = "full";
         public const string CCSHEET_TYPE_QUICK = "quick";
+        public const string CCSHEET_TYPE_PER_LOCATION = "per_location"; // per_location or per_location_group
+        public const string CCSHEET_TYPE_PER_PRODUCT_GROUP = "per_product_group";
 
-       // public const string CURRENCY_NOK = "NOK";
+        // public const string CURRENCY_NOK = "NOK";
 
         public const string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public const string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";

@@ -127,7 +127,7 @@ namespace Avalia.Urdal.API.Services
                     var groups = JsonConvert.DeserializeObject<List<int>>(item.ProductGroupIds);
                     if (groups.Count > 0)
                     {
-                        listModel.Type = Constants.CCSHEET_TYPE_PARTIAL;
+                        listModel.Type = Constants.CCSHEET_TYPE_PER_PRODUCT_GROUP;
                     }
                 }
                 if (item.IsQuickCount != null && (bool)item.IsQuickCount)
@@ -219,7 +219,7 @@ namespace Avalia.Urdal.API.Services
                     var groups = JsonConvert.DeserializeObject<List<int>>(sheetObj.ProductGroupIds);
                     if (groups.Count > 0)
                     {
-                        wrapper.Type = Constants.CCSHEET_TYPE_PARTIAL;
+                        wrapper.Type = Constants.CCSHEET_TYPE_PER_PRODUCT_GROUP;
                     }
                 }
                 if (sheetObj.IsQuickCount != null && (bool)sheetObj.IsQuickCount)

@@ -117,6 +117,7 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<ProductWrapper> GetProductInformation(DynamicParameters parameters);
 
         Task<IEnumerable<CCSheetItemPaginationModel>> PaginateCCSheetItem(DynamicParameters parameters);
+        Task<IEnumerable<CCSheetPaginationModel>> PaginateCCSheetList(DynamicParameters parameters);
         Task<IEnumerable<CCSheetAddNewSearchResult>> GetCCSheetAddNewSearchResult(DynamicParameters parameters);
 
         Task<int> GetProductBatchHistoryPaginationCount(DynamicParameters parameters);
