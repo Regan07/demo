@@ -982,6 +982,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             IDBRepository<CurrencyList> _currencyNamesRepository = new DBRepository<CurrencyList>(_configuration, dbName);
             IDBRepository<UnitMatrix> _unitMatrixRepository = new DBRepository<UnitMatrix>(_configuration, dbName);
             IDBRepository<ProductGroup> _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
+            IDBRepository<ProductCategory> _productCategoryRepository = new DBRepository<ProductCategory>(_configuration, dbName);
             IDBRepository<ProductUnit> _productUnitRepository = new DBRepository<ProductUnit>(_configuration, dbName);
             IDBRepository<Customer> _customersRepository = new DBRepository<Customer>(_configuration, dbName);
             IDBRepository<SalesAccount> _saleAccountRepository = new DBRepository<SalesAccount>(_configuration, dbName);
@@ -1000,6 +1001,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             var allOperationTypes = await _workflowStatesRepository.GetAll();
             var allProductWorkFlows = await _productWorkflowStatesRepository.GetAll();
             var allWorkOrderColumns = await _workOrderColumnsRepository.GetAll();
+            var allProductCategories = await _productCategoryRepository.GetAll();
 
             List<ProductWithSupplier> productWithSuppliers = new List<ProductWithSupplier>();
             FileInfo file = new FileInfo(filePath);
@@ -1013,88 +1015,79 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 while (read)
                 {
                     row++;
-                    var Id = cells[$"A{row}"].Text;
                     var number = cells[$"B{row}"].Text;
                     if (!string.IsNullOrEmpty(number))
                     {
+                        var columnIndex = 0;
+
                         Product model = new Product();
-                        {
-                            //Id
-                            model.Id = CommonHelper.ParseStringToInt(cells[$"A{row}"].Text);
-                        }
-                        {
-                            //Number
-                            model.Number = number;
-                        }
-                        {
-                            //Name
-                            model.Name = cells[$"C{row}"].Text;
-                        }
-                        {
-                            //Shortname
-                            model.ShortName = cells[$"D{row}"].Text;
-                        }
-                        {
-                            //Type
-                            model.Type = cells[$"E{row}"].Text;
-                        }
+                        model.Id = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Number = number;
+                        columnIndex++;
+
+                        model.Name = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.ShortName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.Type = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
                         {
                             //ProductGroupName
-                            var value = cells[$"F{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
+                            var productGroupName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(productGroupName))
                             {
-                                var productGroupObj = allProductGroups.FirstOrDefault(x => x.Name == value.Trim());
-                                if (productGroupObj != null)
-                                {
-                                    model.Group_Id = productGroupObj.Id;
-                                }
+                                model.Group_Id = allProductGroups.FirstOrDefault(x => x.Name == productGroupName.Trim())?.Id;
+                            }
+                        }
+                        {
+                            //ProductCategoryName
+                            var productCategoryName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(productCategoryName))
+                            {
+                                model.CategoryId = allProductCategories.FirstOrDefault(x => x.Name == productCategoryName.Trim())?.Id;
                             }
                         }
                         {
                             //UnitName
-                            var value = cells[$"G{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
+                            var unitName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(unitName))
                             {
-                                var unitObj = allUnits.FirstOrDefault(x => x.Name == value.Trim());
-                                if (unitObj != null)
-                                {
-                                    model.UnitId = unitObj.Id;
-                                }
+                                model.UnitId = allUnits.FirstOrDefault(x => x.Name == unitName.Trim())?.Id;
                             }
                         }
-                        {
-                            //HS
-                            var value = cells[$"H{row}"].Text;
-                            model.HS = value;
-                        }
-                        {
-                            //COO
-                            var value = cells[$"I{row}"].Text;
-                            model.COO = value;
-                        }
-                        {
-                            //CostPrice
-                            model.CostPrice = CommonHelper.ParseStringToDecimal(cells[$"J{row}"].Text);
-                        }
-                        {
-                            // GrosMargin
-                            model.GrosMargin = CommonHelper.ParseStringToDecimal(cells[$"K{row}"].Text);
-                        }
-                        {
-                            // SalesPrice   
-                            model.SalesPrice = CommonHelper.ParseStringToDecimal(cells[$"L{row}"].Text);
-                        }
-                        {
-                            // Sales Inc VAT   
-                            model.SalesPriceIncVat = CommonHelper.ParseStringToDecimal(cells[$"M{row}"].Text);
-                        }
-                        {
-                            // BasePrice   
-                            model.BasePrice = CommonHelper.ParseStringToDecimal(cells[$"N{row}"].Text);
-                        }
+                      
+                        model.HS = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.COO = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.CostPrice = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.GrosMargin = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.SalesPrice = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.SalesPriceIncVat = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.BasePrice = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
                         {
                             //PriceValidFrom
-                            var value = cells[$"O{row}"].Value;
+                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value;
                             if (value != null)
                             {
                                 if (value.GetType() == typeof(DateTime))
@@ -1103,27 +1096,20 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                                 else
                                 {
-                                    string strVal = cells[$"O{row}"].Text;
-                                    if (!string.IsNullOrEmpty(strVal))
-                                    {
-                                        var priceValidFrom = DateTime.ParseExact(strVal, "dd.MM.yyyy", CultureInfo.InvariantCulture);
-                                        model.PriceValidFrom = priceValidFrom;
-                                    }
+                                    string strVal = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                                    model.PriceValidFrom = CommonHelper.ParseStringToDate(strVal);
                                 }
                             }
+                            columnIndex++;
                         }
-                        {
-                            //VATId
-                            var value = cells[$"P{row}"].Text;
-                            int parsedValue = 0;
-                            if (int.TryParse(value, out parsedValue))
-                            {
-                                model.VATId = parsedValue;
-                            }
-                        }
+
+                        model.VATId = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
                         {
                             //SalesAccountId
-                            var saleAccountNumber = cells[$"Q{row}"].Text;
+                            var saleAccountNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
                             int parsedValue = 0;
                             if (int.TryParse(saleAccountNumber, out parsedValue))
                             {
@@ -1134,120 +1120,95 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                             }
                         }
-                        {
-                            // Avaliable
-                            model.Available = CommonHelper.ParseStringToDecimal(cells[$"R{row}"].Text);
-                        }
-                        {
-                            // MinStock
-                            model.MinStock = CommonHelper.ParseStringToDecimal(cells[$"S{row}"].Text);
-                        }
-                        {
-                            //OrderQty
-                            model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"T{row}"].Text);
-                        }
-                        {
-                            //Length
-                            model.Length = CommonHelper.ParseStringToDecimal(cells[$"U{row}"].Text);
-                        }
-                        {
-                            //Width
-                            model.Width = CommonHelper.ParseStringToDecimal(cells[$"V{row}"].Text);
-                        }
-                        {
-                            //Thickness
-                            model.Thickness = CommonHelper.ParseStringToDecimal(cells[$"W{row}"].Text);
-                        }
-                        {
-                            // Weight
-                            model.Weight = CommonHelper.ParseStringToDecimal(cells[$"X{row}"].Text);
-                        }
-                        {
-                            //Radius
-                            model.Radius = CommonHelper.ParseStringToDecimal(cells[$"Y{row}"].Text);
-                        }
-                        {
-                            //Area
-                            model.Area = CommonHelper.ParseStringToDecimal(cells[$"Z{row}"].Text);
-                        }
-                        {
-                            //MinLength
-                            model.MinLength = CommonHelper.ParseStringToDecimal(cells[$"AA{row}"].Text);
-                        }
-                        {
-                            //MinWidth
-                            model.MinWidth = CommonHelper.ParseStringToDecimal(cells[$"AB{row}"].Text);
-                        }
-                        {
-                            //MinThickness
-                            model.MinThickness = CommonHelper.ParseStringToDecimal(cells[$"AC{row}"].Text);
-                        }
-                        {
-                            //MaxLength
-                            model.MaxLength = CommonHelper.ParseStringToDecimal(cells[$"AD{row}"].Text);
-                        }
-                        {
-                            //MaxWidth
-                            model.MaxWidth = CommonHelper.ParseStringToDecimal(cells[$"AE{row}"].Text);
-                        }
-                        {
-                            //MaxThickness
-                            model.MaxThickness = CommonHelper.ParseStringToDecimal(cells[$"AF{row}"].Text);
-                        }
+
+                        model.Available = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MinStock = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.OrderQty = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Length = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Width = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Thickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Weight = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Radius = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Area = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MinLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MinWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MinThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MaxLength = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MaxWidth = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.MaxThickness = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
                         // Main Supplier Import
                         ProductSupplier supplier = new ProductSupplier();
                         supplier.IsMain = true;
-
                         {
                             // SupplierId
-                            var supplierNumber = cells[$"AG{row}"].Text.Trim();
-                            int parsedIntsupplierNumberValue = 0;
+                            var supplierNumber = CommonHelper.ParseStringToInt(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text.Trim());
+                            columnIndex++;
 
-                            if (int.TryParse(supplierNumber, out parsedIntsupplierNumberValue))
+                            if (supplierNumber > 0)
                             {
-                                var supplierObj = allCustomers.FirstOrDefault(x => x.Custom_Number == parsedIntsupplierNumberValue);
-                                if (supplierObj != null)
-                                {
-                                    supplier.SupplierId = supplierObj.Id;
-                                }
+                                supplier.SupplierId = (allCustomers.FirstOrDefault(x => x.Custom_Number == supplierNumber)?.Id) ?? 0;
                             }
                         }
-                        {
-                            //ArticleNumber
-                            supplier.ArticleNumber = cells[$"AH{row}"].Text;
-                        }
-                        {
-                            //ArticleName
-                            supplier.ArticleName = cells[$"AI{row}"].Text;
-                        }
+                        
+                        supplier.ArticleNumber = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        supplier.ArticleName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
                         {
                             //SupplierPrice
-                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AJ{row}"].Text);
+                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                            columnIndex++;
                             supplier.SupplierPrice = Math.Round(parsedValue, 2, MidpointRounding.AwayFromZero);
                         }
-                        {
-                            //SupplierDiscount
-                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AK{row}"].Text);
-                            supplier.SupplierDiscount = parsedValue;
-                        }
-                        {
-                            //Discounted
-                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AL{row}"].Text);
-                            supplier.Discounted = parsedValue;
-                        }
-                        {
-                            //ShipmentAddon
-                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AM{row}"].Text);
-                            supplier.ShipmentAddon = parsedValue;
-                        }
-                        {
-                            //Other
-                            decimal parsedValue = CommonHelper.ParseStringToDecimal(cells[$"AN{row}"].Text);
-                            supplier.Other = parsedValue;
-                        }
+
+                        supplier.SupplierDiscount = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        supplier.Discounted = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        supplier.ShipmentAddon = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        supplier.Other = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
                         {
                             //CurrencyId
-                            var value = cells[$"AO{row}"].Text;
+                            var value = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
                             if (!string.IsNullOrEmpty(value))
                             {
                                 //get the currency Id from currency name
@@ -1259,120 +1220,93 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 }
                             }
                         }
-                        {
-                            //Supplier.RealCost
-                            supplier.RealCost = CommonHelper.ParseStringToDecimal(cells[$"AP{row}"].Text);
-                        }
-                        {
-                            //Supplier.RealCostNOK
-                            supplier.RealCostNOK = CommonHelper.ParseStringToDecimal(cells[$"AQ{row}"].Text);
-                        }
+
+                        supplier.RealCost = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        supplier.RealCostNOK = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
                         {
                             //Supplier unit name
-                            var value = cells[$"AR{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
+                            var supplierUnitName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(supplierUnitName))
                             {
-                                var unitObj = allUnits.FirstOrDefault(x => x.Name == value.Trim());
+                                var unitObj = allUnits.FirstOrDefault(x => x.Name == supplierUnitName.Trim());
                                 if (unitObj != null)
                                 {
-                                    var unitMatrixObj = allUnitMatrixes.FirstOrDefault(x => x.ProductId == model.Id && x.UnitId == unitObj.Id);
-                                    if (unitMatrixObj != null)
-                                    {
-                                        supplier.UnitId = unitMatrixObj.Id;
-                                    }
+                                    supplier.UnitId = allUnitMatrixes.FirstOrDefault(x => x.ProductId == model.Id && x.UnitId == unitObj.Id)?.Id;
                                 }
                             }
                         }
-                        {
-                            //StockItem
-                            model.StockItem = CommonHelper.ParseStringToBoolean(cells[$"AS{row}"].Text);
-                        }
-                        {
-                            //InventoryItem
-                            model.InventoryItem = CommonHelper.ParseStringToBoolean(cells[$"AT{row}"].Text);
-                        }
-                        {
-                            //CertificateRequired
-                            model.CertificateRequired = CommonHelper.ParseStringToBoolean(cells[$"AU{row}"].Text);
-                        }
-                        {
-                            //IsPackage
-                            model.IsPackage = CommonHelper.ParseStringToBoolean(cells[$"AV{row}"].Text);
-                        }
-                        {
-                            //BatchRequired
-                            model.BatchRequired = CommonHelper.ParseStringToBoolean(cells[$"AW{row}"].Text);
-                        }
-                        {
-                            //IsActive
-                            model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"AX{row}"].Text);
-                        }
-                        {
-                            //Barcode
-                            model.Barcode = cells[$"AY{row}"].Text;
-                        }
-                        {
-                            //Open Structure
-                            model.OpenStructure = CommonHelper.ParseStringToBoolean(cells[$"AZ{row}"].Text);
-                        }
-                        {
-                            /* Alternate Part number 1 */
-                            supplier.AlternativeProductNumber_1 = cells[$"BA{row}"].Text;
-                        }
-                        {
-                            /* Alternate Part number 2 */
-                            supplier.AlternativeProductNumber_2 = cells[$"BB{row}"].Text;
-                        }
-                        // Newly added from Production
+
+                        model.StockItem = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.InventoryItem = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.CertificateRequired = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.IsPackage = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.BatchRequired = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.IsActive = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.Barcode = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.OpenStructure = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        supplier.AlternativeProductNumber_1 = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        supplier.AlternativeProductNumber_2 = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
                         {
                             //OperationType
-                            var value = cells[$"BC{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
+                            var operationTypeName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(operationTypeName))
                             {
-                                var operationTypeObj = allOperationTypes.FirstOrDefault(x => x.Name == value.Trim());
-                                if (operationTypeObj != null)
-                                {
-                                    model.Operation_Type = operationTypeObj.Id;
-                                }
+                                model.Operation_Type = allOperationTypes.FirstOrDefault(x => x.Name == operationTypeName.Trim())?.Id;
                             }
                         }
                         {
                             //ProductWorkflowId
-                            var value = cells[$"BD{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
+                            var productWorkFlowName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(productWorkFlowName))
                             {
-                                var productWorkFlow = allProductWorkFlows.FirstOrDefault(x => x.Name == value.Trim());
-                                if (productWorkFlow != null)
-                                {
-                                    model.Workflow_Id = productWorkFlow.Id;
-                                }
+                                model.Workflow_Id = allProductWorkFlows.FirstOrDefault(x => x.Name == productWorkFlowName.Trim())?.Id;
                             }
                         }
                         {
                             //Prod. Display in
-                            var value = cells[$"BE{row}"].Text;
-                            if (!string.IsNullOrEmpty(value))
+                            var prodDisplayWorkName = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                            columnIndex++;
+                            if (!string.IsNullOrEmpty(prodDisplayWorkName))
                             {
-                                var workOrderColumn = allWorkOrderColumns.FirstOrDefault(x => x.Name == value.Trim());
-                                if (workOrderColumn != null)
-                                {
-                                    model.ProdDisplayWorkColumn = workOrderColumn.Id;
-                                }
+                                model.ProdDisplayWorkColumn = allWorkOrderColumns.FirstOrDefault(x => x.Name == prodDisplayWorkName.Trim())?.Id;
                             }
                         }
-                        {
-                            // WIN_Prefix
-                            var value = cells[$"BF{row}"].Text;
-                            model.WIN_Prefix = value;
-                        }
-                        {
-                            //Akonto exc.VAT
-                            model.AkontoValue = CommonHelper.ParseStringToDecimal(cells[$"BG{row}"].Text);
-                        }
-                        {
-                            //AvailableForChecklist
-                            model.AvailableForChecklist = CommonHelper.ParseStringToBoolean(cells[$"BH{row}"].Text);
-                        }
+                       
+                        model.WIN_Prefix = cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text;
+                        columnIndex++;
+
+                        model.AkontoValue = CommonHelper.ParseStringToDecimal(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
+
+                        model.AvailableForChecklist = CommonHelper.ParseStringToBoolean(cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Text);
+                        columnIndex++;
 
                         // model.IsActive = true;
                         ProductWithSupplier productWithSupplier = new ProductWithSupplier();
