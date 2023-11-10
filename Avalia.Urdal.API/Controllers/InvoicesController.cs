@@ -25,6 +25,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -1104,6 +1106,79 @@ namespace Avalia.Urdal.API.Controllers
                 return NotFound();
             }
             return await GeneratePdfAndReturnFileName(invoiceObj, locale);
+        }
+
+        [HttpGet]
+        [Route("can_customer_receive_einvoice/{id}")]
+        public async Task<bool> canCustomerReceiveEfaktura(int id,
+            [FromServices] ICompelloEInvoiceConfiguration compelloEInvoiceConfiguration)
+        {
+            bool canCustomerReceiveEfaktura = false;
+            var invoiceObj = await _dBRepository.GetById(id);
+            if (invoiceObj != null && !string.IsNullOrEmpty(invoiceObj.CustomerData))
+            {
+                canCustomerReceiveEfaktura = await CheckForCustomerCanReceiveEFaktura(invoiceObj, compelloEInvoiceConfiguration);
+            }
+            return canCustomerReceiveEfaktura;
+
+        }
+        private async Task<bool> CheckForCustomerCanReceiveEFaktura(Invoice invoiceObj, ICompelloEInvoiceConfiguration compelloEInvoiceConfiguration)
+        {
+            bool canCustomerReceiveEfaktura = false;
+            try
+            {
+                Customer customer = new Customer();
+                CustomerAddress customerAddress = new CustomerAddress();
+                if (!string.IsNullOrEmpty(invoiceObj.CustomerData)) customer = JsonConvert.DeserializeObject<Customer>(invoiceObj.CustomerData);
+                if (!string.IsNullOrEmpty(invoiceObj.CustomerAddressData)) customerAddress = JsonConvert.DeserializeObject<CustomerAddress>(invoiceObj.CustomerAddressData);
+                if (customer != null)
+                {
+                    string apiUrl = $"{compelloEInvoiceConfiguration.Api_Url}ebanking/enrollment/singlepersondata";
+                    EInvoiceRequestModel eInvoiceRequestModel = new EInvoiceRequestModel();
+                    Subscription subscription = new Subscription();
+                    subscription.SubscriptionId = compelloEInvoiceConfiguration.SubscriptionId;
+                    subscription.StorageId = compelloEInvoiceConfiguration.StorageId;
+                    eInvoiceRequestModel.Subscription = subscription;
+
+                    EnrollmentInvoicee enrollmentInvoicee = new EnrollmentInvoicee();
+                    enrollmentInvoicee.FirstName = customer.Name;
+                    enrollmentInvoicee.LastName = customer.Name;
+                    enrollmentInvoicee.Street = customerAddress != null ? customerAddress.Address1 : String.Empty;
+                    enrollmentInvoicee.City = customer.City ?? customerAddress.City;
+                    enrollmentInvoicee.PostalCode = customer.PostCode ?? customerAddress.PostCode;
+                    enrollmentInvoicee.MobileNumber = customer.Phone;
+                    eInvoiceRequestModel.EnrollmentInvoicee = enrollmentInvoicee;
+
+                    string jsonData = JsonConvert.SerializeObject(eInvoiceRequestModel);
+
+                    using (HttpClient client = new HttpClient())
+                    using (HttpContent content = new StringContent(jsonData, Encoding.UTF8, "application/json"))
+                    {
+                        // Add headers
+                        client.DefaultRequestHeaders.Add("EIAPIKEY", compelloEInvoiceConfiguration.Api_Key);
+                        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+
+                        HttpResponseMessage response = await client.PostAsync(apiUrl, content);
+
+                        if (response.IsSuccessStatusCode)
+                        {
+                            string result = await response.Content.ReadAsStringAsync();
+                            var eInvoiceResponse = JsonConvert.DeserializeObject<EInvoiceResponseModel>(result);
+                            if (eInvoiceResponse != null && eInvoiceResponse.hasAutoAcceptAgreements) canCustomerReceiveEfaktura = true;
+                        }
+                        else
+                        {
+                            _logger.LogError("Http response failed with status code " + response.StatusCode);
+                        }
+                    }
+                }
+
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Error on CheckForCustomerCanReceiveEFaktura: " + ex.ToString());
+            }
+            return canCustomerReceiveEfaktura;
         }
         private async Task<string> GeneratePdfAndReturnFileName(Invoice invoiceObj, string locale, bool isReminderInvoice = false)
         {
