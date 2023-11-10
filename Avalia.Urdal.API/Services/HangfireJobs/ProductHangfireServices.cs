@@ -705,6 +705,10 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         existingObj.Group_Id = product.Group_Id;
                     }
+                    if (product.CategoryId != null && product.CategoryId != 0)
+                    {
+                        existingObj.CategoryId = product.CategoryId;
+                    }
                     if (product.UnitId != null && product.UnitId != 0)
                     {
                         existingObj.UnitId = product.UnitId;
@@ -721,6 +725,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         existingObj.SalesAccountId = product.SalesAccountId;
                     }
+
+
                     //Stocks
                     existingObj.Available = product.Available != null && product.Available != 0 ? product.Available : existingObj.Available;
                     existingObj.MinStock = product.MinStock != null ? product.MinStock : existingObj.MinStock;
