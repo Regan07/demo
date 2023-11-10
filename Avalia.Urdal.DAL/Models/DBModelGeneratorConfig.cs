@@ -4497,6 +4497,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VatCode { get; set; }
         public virtual int? OrderOverviewId { get; set; }
         public virtual bool? IsAddedToStandardInvoice { get; set; }
+        public virtual int? AkontoInvoiceItemId { get; set; }
     }
 
     /// <summary>

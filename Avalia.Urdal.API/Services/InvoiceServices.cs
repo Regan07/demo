@@ -239,6 +239,9 @@ namespace Avalia.Urdal.API.Services
                                 invoiceItem.Cost = item.Cost;
                                 invoiceItem.DB = item.DB;//keeping it positive on request by Vitali #8298
                                 invoiceItem.DG = 0;//keeping it 0 on request by Vitali #8298
+                                
+                                invoiceItem.IsAddedToStandardInvoice = true;
+                                invoiceItem.AkontoInvoiceItemId = item.Id;
 
                                 invoiceItem = await _invoiceItemRepository.Add(invoiceItem);
                                 invoiceItems.Add(invoiceItem);
@@ -1408,7 +1411,43 @@ namespace Avalia.Urdal.API.Services
             var invoiceObj = await _invoiceRepository.GetById(invoiceId);
             if (invoiceObj != null)
             {
-                //
+                var orderId = invoiceObj.Order_Id;
+                var orderInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == orderId);
+
+                if (orderInvoices != null && orderInvoices.Any())
+                {
+                    var orderInvoiceIds = orderInvoices.Select(x => x.Id).ToList();
+                    var akontoRows = await _invoiceItemRepository.GetMultiple(x => orderInvoiceIds.Contains(x.Invoice_Id) && x.Is_Akonto == true);
+
+                    var currentInvoiceAkontoRows = akontoRows.Where(x => x.Invoice_Id == invoiceId);
+                    if (currentInvoiceAkontoRows != null && currentInvoiceAkontoRows.Any())
+                    {
+                        if (currentInvoiceAkontoRows.Any(x => x.AkontoInvoiceItemId != null && x.AkontoInvoiceItemId > 0))
+                        {
+                            // new approach, can have multiple akontos
+                            var currentInvoiceAkontoRowIds = currentInvoiceAkontoRows.Select(x => x.AkontoInvoiceItemId).ToList();
+                            var parentAkontoRows = await _invoiceItemRepository.GetMultiple(x => currentInvoiceAkontoRowIds.Contains(x.Id));
+
+                            if (parentAkontoRows != null && parentAkontoRows.Any())
+                            {
+                                foreach (var akontoRow in parentAkontoRows)
+                                {
+                                    akontoRow.IsAddedToStandardInvoice = false;
+                                    await _invoiceItemRepository.Update(akontoRow);
+                                }
+                            }
+                        } else
+                        {
+                            // the order created by old approach, there must only one akanto
+                            foreach (var akontoRow in akontoRows)
+                            {
+                                akontoRow.IsAddedToStandardInvoice = false;
+                                await _invoiceItemRepository.Update(akontoRow);
+                            }
+                        }
+                    }
+                }
+
             }
         }
 
