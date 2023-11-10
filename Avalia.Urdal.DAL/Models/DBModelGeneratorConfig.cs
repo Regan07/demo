@@ -824,6 +824,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OrganizerEmailAddress { get; set; }
         public virtual bool? IsReadOnly { get; set; }
         public virtual bool IsPrivate { get; set; }
+        public virtual string ICalUId { get; set; }
     }
 
     /// <summary>
@@ -969,6 +970,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Organizer { get; set; }
         public virtual string Attendees { get; set; }
         public virtual string MeetingUrl { get; set; }
+        public virtual string ICalUId { get; set; }
     }
 
     /// <summary>

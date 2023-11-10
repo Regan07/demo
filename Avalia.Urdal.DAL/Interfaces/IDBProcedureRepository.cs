@@ -83,9 +83,9 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<int> UpsertProductForTripletex(string tripletexId);
         Task<int> UpsertCustomerAddressForTripletex(int customerId, string tripletexId);
 
-        Task<int> UpsertOutlookEventReference(string outlookEventId, int moduleId, int recordId);
+        Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId);
 
-        Task<int> UpsertAppointment(string outlookEventId, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee);
+        Task<int> UpsertAppointment(string outlookEventId, string iCalUid, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee);
 
         Task<int> GetLastEquipmentNumber();
         Task<PcKasseDashboard> GetDashboardDataForPcKasse(DynamicParameters parameters);

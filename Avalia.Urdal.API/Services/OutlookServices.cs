@@ -212,7 +212,7 @@ namespace Avalia.Urdal.API.Services
                                                 outlookEventRef.OutlookEventId = outlookEvent.Id;
                                                 outlookEventRef.ModuleId = (int)ModuleIdConstants.ORDER;
                                                 outlookEventRef.RecordId = order.Id;
-                                                // outlookEventRef.ICalUid = outlookEvent.ICalUId;
+                                                outlookEventRef.ICalUId = outlookEvent.ICalUId;
                                                 // outlookEventRef.Attendees = attendeesIds;
 
                                                 if (outlookEvent.OnlineMeeting != null && !string.IsNullOrEmpty(outlookEvent.OnlineMeeting.JoinUrl))

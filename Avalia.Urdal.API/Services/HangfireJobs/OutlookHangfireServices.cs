@@ -206,7 +206,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
 
                         IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
-                        var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(outlookEventId, 0, 0);
+                        var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(outlookEventId, eventObj.ICalUId, 0, 0);
                         var refObj = await outlookObjReferecenRepository.GetById(refObjId);
                         bool isNew = false;
                         if (refObj.ModuleId == 0)
@@ -239,7 +239,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //it is a new appointment created directly on outlook add it as a new appointment
-                            var newAppointmentId = await dBProcedureRepository.UpsertAppointment(outlookEventId, DateTime.Now, 0, DateTime.Now, 0, false, false);
+                            var newAppointmentId = await dBProcedureRepository.UpsertAppointment(outlookEventId, eventObj.ICalUId, DateTime.Now, 0, DateTime.Now, 0, false, false);
                             Appointment appointment = await appointmentRepository.GetById(newAppointmentId);
                             appointment.CreatedOn = DateTime.Now;
                             appointment.UpdatedOn = DateTime.Now;
