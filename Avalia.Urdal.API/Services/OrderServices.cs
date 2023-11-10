@@ -2369,6 +2369,13 @@ namespace Avalia.Urdal.API.Services
                 {
                     obj.Responsible_Status = null;
                 }
+            } else
+            {
+                if (obj.Responsible_Id != null && obj.Responsible_Id > 0)
+                {
+                    var orderState = new OrderStateModel() { state =  2, userid = obj.Responsible_Id ?? 0 };
+                    obj.Responsible_Status = JsonConvert.SerializeObject(orderState);
+                }
             }
             return obj;
         }
