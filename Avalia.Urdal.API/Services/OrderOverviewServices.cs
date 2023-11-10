@@ -1933,10 +1933,6 @@ namespace Avalia.Urdal.API.Services
 
                             //set order
                             await SetOrderIndexForNewRows(orderOverview);
-
-                            // update the confirmation on invoice item
-                            item.OrderOverviewId = orderOverview.Id;
-                            await _invoiceItemRepository.Update(item);
                         }
                     }
                 }
