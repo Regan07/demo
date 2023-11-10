@@ -176,13 +176,11 @@ namespace Avalia.Urdal.API.Services
                                                                                    && x.Type == Constants.INVOICE_TYPE_INVOICE
                                                                                    && x.Has_CreditNote != true
                                                                                    && x.Is_Akonto == true);
-
                     var akontoInvoiceIds = akontoInvoices.Select(x => x.Id).ToList();
 
                     var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => akontoInvoiceIds.Contains(x.Invoice_Id) 
-                                                                                        && (x.OrderOverviewId == null || x.OrderOverviewId == 0)
+                                                                                        && x.IsAddedToStandardInvoice != true
                                                                                         && x.Is_Akonto == true);
-
                     if (allInvoiceItems.Any())
                     {
                         foreach (var akontoInvoice in akontoInvoices)
@@ -249,6 +247,11 @@ namespace Avalia.Urdal.API.Services
                                 var sumExVAT = (invoiceItem.Sum_Ex_Vat != null ? sumExtVatVal : 0);
                                 totalSum = totalSum + sumExVAT;
                                 mva = mva + (sumExVAT * vatVal / 100);
+
+
+                                // save akonto row as added into standard invoice
+                                item.IsAddedToStandardInvoice = true;
+                                await _invoiceItemRepository.Update(item);
                             }
                         }
                     }
@@ -1294,6 +1297,7 @@ namespace Avalia.Urdal.API.Services
             await releaseOverviewRecords(invoiceId);
             await releaseHours(invoiceId);
             await releaseProducts(invoiceId);
+            await releaseAkontoRows(invoiceId);
         }
 
         private async Task takeOutWarehouseQtiesOnInvoicing(int invoiceId)
@@ -1396,6 +1400,15 @@ namespace Avalia.Urdal.API.Services
                         await _orderOverviewRepository.Delete(item);
                     }
                 }
+            }
+        }
+
+        private async Task releaseAkontoRows(int invoiceId)
+        {
+            var invoiceObj = await _invoiceRepository.GetById(invoiceId);
+            if (invoiceObj != null)
+            {
+                //
             }
         }
 
@@ -1520,26 +1533,37 @@ namespace Avalia.Urdal.API.Services
 
             //check if a normal invoice is created already, if yes dont consider the akonto rows, because those rows must
             //have been used already
-            var normalInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
-            && x.Type == Constants.INVOICE_TYPE_INVOICE
-            && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
-            && (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
+            //var normalInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
+            //                                                            && x.Type == Constants.INVOICE_TYPE_INVOICE
+            //                                                            && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
+            //                                                            && (x.Is_Akonto == null || (x.Is_Akonto != null && !(bool)x.Is_Akonto)));
 
-            if (normalInvoices == null || normalInvoices.Count() == 0)
+            // if (normalInvoices == null || normalInvoices.Count() == 0)
             {
                 var akontoInvoices = await _invoiceRepository.GetMultiple(x => x.Order_Id == order_id
-            && x.Type == Constants.INVOICE_TYPE_INVOICE
-            && (x.Has_CreditNote == null || (x.Has_CreditNote != null && !(bool)x.Has_CreditNote))
-            && x.Is_Akonto != null && (bool)x.Is_Akonto);
-                var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
-                foreach (var akontoInvoice in akontoInvoices)
+                                                                                && x.Type == Constants.INVOICE_TYPE_INVOICE
+                                                                                && x.Has_CreditNote != true
+                                                                                && x.Is_Akonto == true);
+                var akontoInvoiceIds = akontoInvoices.Select(x => x.Id).ToList();
+
+                var akontoInoviceRows = await _invoiceItemRepository.GetMultiple(x => akontoInvoiceIds.Contains(x.Invoice_Id)
+                                                                                    && x.IsAddedToStandardInvoice != true
+                                                                                    && x.Is_Akonto == true);
+
+                if (akontoInoviceRows != null && akontoInoviceRows.Any())
                 {
-                    var akontoRows = allInvoiceItems.Where(x => x.Invoice_Id == akontoInvoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
-                    if (akontoRows != null && akontoRows.Count() > 0)
-                    {
-                        return true;
-                    }
+                    return true;
                 }
+
+                //var allInvoiceItems = await _invoiceItemRepository.GetMultiple(x => x.Is_Akonto != null && (bool)x.Is_Akonto);
+                //foreach (var akontoInvoice in akontoInvoices)
+                //{
+                //    var akontoRows = allInvoiceItems.Where(x => x.Invoice_Id == akontoInvoice.Id && x.Is_Akonto != null && (bool)x.Is_Akonto);
+                //    if (akontoRows != null && akontoRows.Count() > 0)
+                //    {
+                //        return true;
+                //    }
+                //}
             }
 
             return false;
