@@ -1425,7 +1425,7 @@ namespace Avalia.Urdal.API.Services
                         if (currentInvoiceAkontoRows.Any(x => x.AkontoInvoiceItemId != null && x.AkontoInvoiceItemId > 0))
                         {
                             // new approach, can have multiple akontos
-                            var currentInvoiceAkontoRowIds = currentInvoiceAkontoRows.Select(x => x.AkontoInvoiceItemId).ToList();
+                            var currentInvoiceAkontoRowIds = currentInvoiceAkontoRows.Where(x =>x.AkontoInvoiceItemId != null).Select(x => x.AkontoInvoiceItemId).ToList();
                             var parentAkontoRows = await _invoiceItemRepository.GetMultiple(x => currentInvoiceAkontoRowIds.Contains(x.Id));
 
                             if (parentAkontoRows != null && parentAkontoRows.Any())
