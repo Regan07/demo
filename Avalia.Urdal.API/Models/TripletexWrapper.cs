@@ -128,7 +128,8 @@ namespace Avalia.Urdal.API.Models
         public bool isStockItem { get; set; }
         public string ean { get; set; }
         public TripletexEntity productUnit { get; set; }
-        public Models.TripletexLedgerAccount account { get; set; }
+        public TripletexEntity account { get; set; }
+        public TripletexEntity vatType { get; set; }
         public bool isInactive { get; set; }
     }
 
@@ -158,6 +159,11 @@ namespace Avalia.Urdal.API.Models
         public TripletexEntity resaleProduct { get; set; }
         public TripletexVatType vatType { get; set; }
         public bool isInactive { get; set; }
+    }
+
+    public class TripletexSupplierProductWithAccount: TripletexSupplierProduct
+    {
+        public Models.TripletexLedgerAccount account { get; set; }
     }
 
     public class TripletexEntity
@@ -193,6 +199,8 @@ namespace Avalia.Urdal.API.Models
     {
         public string number { get; set; }
         public string name { get; set; }
+        public List<TripletexEntity> legalVatTypes { get; set; }
+        public TripletexEntity VatType { get; set; }
     }
 
     public class TripletexVatType : TripletexEntity

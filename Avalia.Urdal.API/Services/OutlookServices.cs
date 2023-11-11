@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Protocols.WsTrust;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -27,6 +28,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IAdminDBRepository<DAL.AdminModels.OutlookEventReference> _adminOutlookEventReferenceRepository;
         private readonly IDBRepository<User> _userRepository;
         private readonly IDBRepository<Order> _ordersRepository;
+        private readonly IDBRepository<Appointment> _appointmentRepository;
         private readonly IDBRepository<Lead> _leadsRepository;
         private readonly IDBRepository<SystemConfiguration> _systemconfigRepositroy;
         private readonly IDBRepository<OrderType> _orderTypeRepository;
@@ -40,6 +42,7 @@ namespace Avalia.Urdal.API.Services
                                 IAdminDBRepository<DAL.AdminModels.OutlookEventReference> adminOutlookEventReferenceRepository,
                                 IDBRepository<User> userRepository,
                                 IDBRepository<Order> ordersRepository,
+                                IDBRepository<Appointment> appointmentRepository,
                                 IDBRepository<Lead> leadsRepository,
                                 IDBRepository<OrderType> orderTypeRepository,
                                 IDBRepository<SystemConfiguration> systemconfigRepositroy,
@@ -55,6 +58,7 @@ namespace Avalia.Urdal.API.Services
             _leadsRepository = leadsRepository;
             _tenantRepository = tenantRepository;
             _orderTypeRepository = orderTypeRepository;
+            _appointmentRepository = appointmentRepository;
             _systemconfigRepositroy = systemconfigRepositroy;
             _authServices = authServices;
             _sharePointTokenServices = sharePointTokenServices;
@@ -211,7 +215,7 @@ namespace Avalia.Urdal.API.Services
                                                 outlookEventRef.OutlookEventId = outlookEvent.Id;
                                                 outlookEventRef.ModuleId = (int)ModuleIdConstants.ORDER;
                                                 outlookEventRef.RecordId = order.Id;
-                                                // outlookEventRef.ICalUid = outlookEvent.ICalUId;
+                                                outlookEventRef.ICalUId = outlookEvent.ICalUId;
                                                 // outlookEventRef.Attendees = attendeesIds;
 
                                                 if (outlookEvent.OnlineMeeting != null && !string.IsNullOrEmpty(outlookEvent.OnlineMeeting.JoinUrl))
@@ -277,15 +281,17 @@ namespace Avalia.Urdal.API.Services
                     return null;
                 }
 
+                // Create a CultureInfo object with the invariant culture
+                CultureInfo provider = CultureInfo.InvariantCulture;
                 outlookEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = order.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = order.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss", provider),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 outlookEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = order.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = order.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss", provider),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -461,7 +467,7 @@ namespace Avalia.Urdal.API.Services
                                         outlookEventRef.OutlookEventId = outlookEvent.Id;
                                         outlookEventRef.ModuleId = (int)ModuleIdConstants.APPOINTMENT;
                                         outlookEventRef.RecordId = appointment.Id;
-                                        // outlookEventRef.ICalUid = outlookEvent.ICalUId;
+                                        outlookEventRef.ICalUId = outlookEvent.ICalUId;
                                         // outlookEventRef.Attendees = attendeesIds;
 
                                         if (outlookEvent.OnlineMeeting != null && !string.IsNullOrEmpty(outlookEvent.OnlineMeeting.JoinUrl))
@@ -471,6 +477,13 @@ namespace Avalia.Urdal.API.Services
                                         else if (!string.IsNullOrEmpty(outlookEvent.OnlineMeetingUrl))
                                         {
                                             outlookEventRef.MeetingUrl = outlookEvent.OnlineMeetingUrl;
+                                        }
+
+                                        var appointmentObj = await _appointmentRepository.GetById(appointment.Id);
+                                        if (appointmentObj != null)
+                                        {
+                                            appointmentObj.ICalUId = outlookEventRef.ICalUId;
+                                            await _appointmentRepository.Update(appointmentObj);
                                         }
 
                                         await _outlookEventReferenceRepository.Add(outlookEventRef);
@@ -711,14 +724,22 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> CreateEventOnOutlook(Microsoft.Graph.Event obj, string username)
         {
+            username = "moses@processdrive.com";
             var _graphClient = await initialize(username);
 
             var test = JsonConvert.SerializeObject(obj);
 
             if (_graphClient != null)
             {
-                obj = _graphClient.Me.Calendar.Events.Request().AddAsync(obj).Result;
-                return obj;
+                try
+                {
+                    obj = _graphClient.Me.Calendar.Events.Request().AddAsync(obj).Result;
+                    return obj;
+                }
+                catch (Exception ex)
+                {
+
+                }
             }
 
             return null;

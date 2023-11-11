@@ -585,7 +585,7 @@ namespace Avalia.Urdal.DAL
         }
 
         #region orderimage
-        public async Task<IEnumerable<OrderImageModel>> GetOrderImages(OrderImageSearchFilter filter)
+        public async Task<IEnumerable<OrderImageModel>> GetOrderImages(ModuleImageSearchFilter filter)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -598,7 +598,7 @@ namespace Avalia.Urdal.DAL
                 DynamicParameters parameters = new DynamicParameters();
 
                 _query = _query + " and Order_Id=@Order_Id ";
-                parameters.Add("@Order_Id", filter.Order_Id);
+                parameters.Add("@Order_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
                 {
@@ -620,7 +620,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<EquipmentImageModel>> GetEquipmentImages(EquipmentImageSearchFilter filter)
+        public async Task<IEnumerable<EquipmentImageModel>> GetEquipmentImages(ModuleImageSearchFilter filter)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -633,7 +633,7 @@ namespace Avalia.Urdal.DAL
                 DynamicParameters parameters = new DynamicParameters();
 
                 _query = _query + " and Equipment_Id=@Equipment_Id ";
-                parameters.Add("@Equipment_Id", filter.Equipment_Id);
+                parameters.Add("@Equipment_Id", filter.Record_Id);
 
                 if (!string.IsNullOrEmpty(filter.SearchText))
                 {
@@ -655,7 +655,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<IEnumerable<OfferImageModel>> GetOfferImages(OfferImageSearchFilter filter)
+        public async Task<IEnumerable<OfferImageModel>> GetOfferImages(ModuleImageSearchFilter filter)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -753,35 +753,46 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<int> UpsertOutlookEventReference(string outlookEventId, int moduleId, int recordId)
+        public async Task<int> UpsertOutlookEventReference(string outlookEventId, string iCalUid, int moduleId, int recordId)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
 
                 string _query = string.Empty;
-                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId) 
-                                    BEGIN INSERT INTO OutlookEventReference (ModuleId, RecordId, OutlookEventId) OUTPUT Inserted.Id VALUES (@moduleId, @recordId, @outlookEventId) END ELSE SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE OutlookEventId = @outlookEventId END";
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM OutlookEventReference WHERE ICalUId = @iCalUid) 
+                                BEGIN 
+                                    INSERT INTO OutlookEventReference (ModuleId, RecordId, OutlookEventId, ICalUId) 
+                                    OUTPUT Inserted.Id VALUES (@moduleId, @recordId, @outlookEventId, @iCalUid) 
+                                END ELSE 
+                                    SELECT OutlookEventReference.Id FROM OutlookEventReference WHERE ICalUId = @iCalUid
+                                END";
+
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@moduleId", moduleId);
                 parameters.Add("@recordId", recordId);
                 parameters.Add("@outlookEventId", outlookEventId);
+                parameters.Add("@iCalUid", iCalUid);
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }
         }
 
-        public async Task<int> UpsertAppointment(string outlookEventId, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee)
+        public async Task<int> UpsertAppointment(string outlookEventId, string iCalUid, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee)
         {
             using (var _con = new SqlConnection(_connString))
             {
                 _con.Open();
 
                 string _query = string.Empty;
-                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Appointment WHERE OutlookEventId = @outlookEventId) 
-                                    BEGIN INSERT INTO Appointment (CreatedOn, CreatedBy, UpdatedOn, UpdatedBy, IsReminderSent, AddAsAttendee, OutlookEventId) 
-                                        OUTPUT Inserted.Id VALUES (@createdOn, @createdBy, @updatedOn, @updatedBy, @isReminderSent, @addAsAttendee, @outlookEventId) END ELSE SELECT Appointment.Id FROM Appointment WHERE OutlookEventId = @outlookEventId END";
+                _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Appointment WHERE ICalUId = @iCalUid) 
+                                BEGIN 
+                                    INSERT INTO Appointment (CreatedOn, CreatedBy, UpdatedOn, UpdatedBy, IsReminderSent, AddAsAttendee, OutlookEventId, ICalUId) 
+                                    OUTPUT Inserted.Id VALUES (@createdOn, @createdBy, @updatedOn, @updatedBy, @isReminderSent, @addAsAttendee, @outlookEventId, @iCalUid) 
+                                END ELSE 
+                                    SELECT Appointment.Id FROM Appointment WHERE ICalUId = @iCalUid
+                                END";
                 DynamicParameters parameters = new DynamicParameters();
 
                 parameters.Add("@createdOn", createdOn);
@@ -791,6 +802,7 @@ namespace Avalia.Urdal.DAL
                 parameters.Add("@isReminderSent", isReminderSent);
                 parameters.Add("@addAsAttendee", addAsAttendee);
                 parameters.Add("@outlookEventId", outlookEventId);
+                parameters.Add("@iCalUid", iCalUid);
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();
             }
@@ -1131,6 +1143,16 @@ namespace Avalia.Urdal.DAL
                 return await _con.QueryAsync<CCSheetItemPaginationModel>("P_PaginateCCSheetItems", parameters, commandType: CommandType.StoredProcedure);
             }
         }
+
+        public async Task<IEnumerable<CCSheetPaginationModel>> PaginateCCSheetList(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                return await _con.QueryAsync<CCSheetPaginationModel>("P_PaginateCCSheetList", parameters, commandType: CommandType.StoredProcedure);
+            }
+        }
+
 
         public async Task<IEnumerable<CCSheetAddNewSearchResult>> GetCCSheetAddNewSearchResult(DynamicParameters parameters)
         {

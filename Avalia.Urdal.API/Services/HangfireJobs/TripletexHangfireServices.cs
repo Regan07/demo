@@ -55,7 +55,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         TripletexServices tripletexServices = new TripletexServices(_configuration, _mapper, _logger, dbName);
                         IDBRepository<Customer> _customerRepository = new DBRepository<Customer>(_configuration, dbName);
                         var allCustomers = await _customerRepository.GetAllWithProjection<DTO_CustomerSimplifiedModelWithTripletexId>();
-                        await tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProduct>(strVal), allCustomers);
+                        await tripletexServices.SyncProductFromTripletex(JsonConvert.DeserializeObject<TripletexSupplierProductWithAccount>(strVal), allCustomers);
                     }
                 }
             }

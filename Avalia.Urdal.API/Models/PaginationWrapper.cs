@@ -269,6 +269,12 @@ namespace Avalia.Urdal.API.Models
         public bool GetOnlyMismatching { get; set; }
     }
 
+    public class CCSheetListPaginationRequest : PaginationRequest
+    {
+        public List<string> Statuses { get; set; }
+        public List<int> Warehouses { get; set; }
+    }
+
     public class ProductionPaginationRequest : PaginationRequest
     {
         public List<int> AssignedToId { get; set; }
