@@ -206,11 +206,13 @@ namespace Avalia.Urdal.API.Models
         public const string CCSHEET_STATE_COMPLETED_AND_ADJUSTED = "completed_and_adjusted";
 
         //CCSheet type
-        public const string CCSHEET_TYPE_PARTIAL = "partial";
+        // public const string CCSHEET_TYPE_PARTIAL = "partial";
         public const string CCSHEET_TYPE_FULL = "full";
         public const string CCSHEET_TYPE_QUICK = "quick";
+        public const string CCSHEET_TYPE_PER_LOCATION = "per_location"; // per_location or per_location_group
+        public const string CCSHEET_TYPE_PER_PRODUCT_GROUP = "per_product_group";
 
-       // public const string CURRENCY_NOK = "NOK";
+        // public const string CURRENCY_NOK = "NOK";
 
         public const string PRODUCT_PRICE_IMPORT_BY_MASS_ADJUSTMENT = "by_mass_adjust";
         public const string PRODUCT_PRICE_IMPORT_BY_IMPORT = "by_import";
@@ -314,7 +316,9 @@ namespace Avalia.Urdal.API.Models
         public static List<string> DEFAULT_LANGUAGES = new List<string> { "en", "no" };
         public const string STANDARD_FOOTER = "standard_footer";
         public static List<string> EXCEL_COLUMNS = new List<string>() { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
-                                                                        "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ"};
+                                                                        "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ",
+                                                                        "BA", "BB", "BC", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BK", "BL", "BM", "BN", "BO", "BP", "BQ", "BR", "BS", "BT", "BU", "BV", "BW", "BX", "BY", "BZ",
+                                                                        };
         //Return Production sections
         public const string RETURN_PRODUCTION_SECTION_TAKE = "take";
         public const string RETURN_PRODUCTION_SECTION_RETURN = "return";
@@ -386,5 +390,10 @@ namespace Avalia.Urdal.API.Models
 
         //MS consents
         public const string MS_CONSENTS = "all_basics,outlook_sync";
+
+        // Customer history types
+        public const string CUSTOMER_CREATED = "customer_created";
+        public const string CUSTOMER_UPDATED = "customer_updated";
+
     }
 }

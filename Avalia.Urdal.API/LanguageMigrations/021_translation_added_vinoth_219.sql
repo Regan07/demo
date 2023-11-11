@@ -1924,6 +1924,8 @@ BEGIN
     N'Include reserved products (from orders)')
 END;
 
+
+
 IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'permissions' AND [Key] = 'viewMyOwn')
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'permissions', N'viewMyOwn', N'View my own', N'View my own', N'View my own', N'View my own')
@@ -1959,3 +1961,120 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'notSet', N'Not set', N'Not set', N'Not set', N'Not set')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'BrukAnbefalt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'BrukAnbefalt', N'Bruk anbefalt', N'Bruk anbefalt', N'Bruk anbefalt', N'Bruk anbefalt')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'enableCustomizedChecklistDownloadName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'enableCustomizedChecklistDownloadName',
+    N'Enable customized checklist download name',
+    N'Enable customized checklist download name',
+    N'Enable customized checklist download name',
+    N'Enable customized checklist download name')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'customizedChecklistDownloadName')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'customizedChecklistDownloadName',
+    N'Customized checklist download name',
+    N'Customized checklist download name',
+    N'Customized checklist download name',
+    N'Customized checklist download name')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'checklist' AND [Key] = 'checklistPlaceholders')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'checklist', N'checklistPlaceholders',
+    N'Checklist placeholders:',
+    N'Checklist placeholders:',
+    N'Checklist placeholders:',
+    N'Checklist placeholders:')
+END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'checklistsEmail')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'checklistsEmail',
+    N'Checklists email',
+    N'Checklists email',
+    N'Checklists email',
+    N'Checklists email')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'warehouse' AND [Key] = 'ccsheetWarehouseExists')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'warehouse', N'ccsheetWarehouseExists',
+    N'CCSheet for warehouse already exists!',
+    N'CCSheet for warehouse already exists!',
+    N'CCSheet for warehouse already exists!',
+    N'CCSheet for warehouse already exists!')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'customerCreated')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'customerCreated',
+    N'Customer created',
+    N'Customer created',
+    N'Customer created',
+    N'Customer created')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'customer' AND [Key] = 'customerUpdated')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'customer', N'customerUpdated',
+    N'Customer updated',
+    N'Customer updated',
+    N'Customer updated',
+    N'Customer updated')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'fullCount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'fullCount',
+    N'Full count',
+    N'Full telling',
+    N'Full telling',
+    N'Full telling')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'quickCount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'quickCount',
+    N'Quick count',
+    N'Enkeltvare',
+    N'Enkeltvare',
+    N'Enkeltvare')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'locationCount')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'locationCount',
+    N'Location count',
+    N'Per lokasjon',
+    N'Per lokasjon',
+    N'Per lokasjon')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'ccsheet' AND [Key] = 'productGroup')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'ccsheet', N'productGroup',
+    N'Product group',
+    N'Per produktgruppe',
+    N'Per produktgruppe',
+    N'Per produktgruppe')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'invalidDataFound')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'invalidDataFound',
+    N'Invalid data found!',
+    N'Invalid data found!',
+    N'Invalid data found!',
+    N'Invalid data found!')
+END;
+

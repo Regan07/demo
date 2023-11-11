@@ -48,11 +48,13 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
+        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IDBRepository<Translation> _translationRepository;
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -81,11 +83,13 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Currency> currencyRepository,
+            IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<Translation> translationRepository,
             ILoggerManager logger,
-            IAuthServices authServices)
+            IAuthServices authServices,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -114,10 +118,12 @@ namespace Avalia.Urdal.API.Services
             _productGroupsRepository = productGroupsRepository;
             _equipmentRepository = equipmentRepository;
             _currencyRepository = currencyRepository;
+            _invoiceItemRepository = invoiceItemRepository;
             _salesAccountsRepository = salesAccountsRepository;
             _translationRepository = translationRepository;
             _logger = logger;
             _authServices = authServices;
+            _orderHourPricingRepository = orderHourPricingRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration, string dbName)
@@ -178,6 +184,8 @@ namespace Avalia.Urdal.API.Services
                 {
                     exchangeRate = currencyExchangeRateObj.ExchangeRate;
                 }
+
+                var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
 
                 SalesAccount defaultSaleAccount = await _salesAccountsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
 
@@ -290,6 +298,15 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.To_Invoice = orderProduct.Qty;
                     orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
                     orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
+
+                    if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+                    {
+                        var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
+                        if (orderHourPricing != null)
+                        {
+                            orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
+                        }
+                    }
 
                     orderOverview.Discount = orderProduct.Discount ?? 0;//7.6.2022 changed discount setting as per #15053
 
@@ -1562,6 +1579,8 @@ namespace Avalia.Urdal.API.Services
                         order = new Order();
                     }
 
+                    var fixedSalePriceItems = await _orderHourPricingRepository.GetMultiple(x => x.OrderId == orderId);
+
                     // Get currency exchange rate & apply the calculation!
                     var currencies = await _currencyRepository.GetMultiple(x => x.CurrencyId == order.InvoiceCurrencyId);
                     var currencyList = currencies.OrderByDescending(x => x.ValidFrom).ToList();
@@ -1668,22 +1687,24 @@ namespace Avalia.Urdal.API.Services
                                     }
                                 }
 
-                                if (order.IsHourlyBased == true)
+                                //set cost price
+                                if (getHourCostFromEmployee && userObj != null)
                                 {
-                                    orderOverview.Net_Price = order.HourCostPrice != null ? (decimal)order.HourCostPrice : 0;
-                                    orderOverview.Base_Price = order.HourSalePrice != null ? (decimal)order.HourSalePrice : 0;
+                                    orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
                                 }
                                 else
                                 {
-                                    if (getHourCostFromEmployee && userObj != null)
+                                    orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
+                                }
+
+                                //set sale price
+                                orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                if (order.IsHourlyBased == true && hour.Work_Id != null)
+                                {
+                                    var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.WorkTypeId == hour.Work_Id);
+                                    if (orderHourPricing != null)
                                     {
-                                        orderOverview.Net_Price = userObj.Cost_Per_Hour != null ? (decimal)userObj.Cost_Per_Hour : 0;
-                                        orderOverview.Base_Price = CommonHelper.ParseStringToDecimal(userObj.Payment);
-                                    }
-                                    else
-                                    {
-                                        orderOverview.Net_Price = workTypeObj.Price != null ? (decimal)workTypeObj.Price : 0;
-                                        orderOverview.Base_Price = workTypeObj.Sale_Price != null ? (decimal)workTypeObj.Sale_Price : 0;
+                                        orderOverview.Base_Price = orderHourPricing.SalePrice != null ? (decimal)orderHourPricing.SalePrice : 0;
                                     }
                                 }
 
@@ -1854,16 +1875,19 @@ namespace Avalia.Urdal.API.Services
 
         public async Task AddFromInvoiceItems(Invoice invoiceObj, List<InvoiceItem> invoiceItems)
         {
-            if (invoiceItems != null && invoiceItems.Count > 0)
+            if (invoiceObj != null && invoiceItems != null && invoiceItems.Any())
             {
-                if (invoiceObj != null && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED
-                    && invoiceObj.Is_Akonto != null && (bool)invoiceObj.Is_Akonto)
+                invoiceItems = invoiceItems.Where(x => x.Is_Akonto == true).ToList();
+
+                if (invoiceItems.Any() 
+                    && invoiceObj.Type == Constants.INVOICE_TYPE_INVOICE
+                    && invoiceObj.Status == Constants.INVOICE_STATUS_COMPLETED
+                    && invoiceObj.Is_Akonto == true)
                 {
                     //copy only akonto rows
                     var orderOverviewsList = await _orderOverviewRepository.GetMultiple(x => x.Order_Id == invoiceObj.Order_Id);
                     var orderOverviews = orderOverviewsList.ToList();
 
-                    invoiceItems = invoiceItems.Where(x => x.Is_Akonto != null && (bool)x.Is_Akonto).ToList();
                     foreach (var item in invoiceItems)
                     {
                         OrderOverview orderOverview = orderOverviews.FirstOrDefault(x => x.Entry_Id == item.Id && x.Entry_Type == Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE);
@@ -1871,7 +1895,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             orderOverview = new OrderOverview();
 
-                            orderOverview.Order_Id = (int)invoiceObj.Order_Id;
+                            orderOverview.Order_Id = invoiceObj.Order_Id;
                             orderOverview.Entry_Id = item.Id;
                             orderOverview.Entry_Type = Constants.ORDER_OVERVIEW_ENTRY_TYPE_INVOICE;
                             orderOverview.Number = item.Number;
@@ -1880,23 +1904,15 @@ namespace Avalia.Urdal.API.Services
 
                             orderOverview.Vat = item.Vat;
                             orderOverview.Comments = item.Comments;
-                            orderOverview.Qty = (decimal)item.Qty * -1;
-                            orderOverview.To_Invoice = (decimal)item.Qty * -1;
+                            orderOverview.Qty = (item.Qty ?? 0) * -1;
+                            orderOverview.To_Invoice = orderOverview.Qty;
                             orderOverview.Net_Price = item.Net_Price;
                             orderOverview.Base_Price = item.Base_Price;
-                            //if (item.Base_Price < 0)
-                            //{
-
-                            //}
-                            //else
-                            //{
-                            //    orderOverview.Base_Price = item.Base_Price;
-                            //}
 
                             orderOverview.Discount = item.Discount;
                             orderOverview.Cost = item.Cost;
-                            orderOverview.Sum_Ex_Vat = item.Sum_Ex_Vat * -1;
-                            orderOverview.Price = item.Price * -1;
+                            orderOverview.Sum_Ex_Vat = (item.Sum_Ex_Vat ?? 0) * -1;
+                            orderOverview.Price = (item.Price ?? 0) * -1;
                             orderOverview.DB = item.DB;
                             orderOverview.DG = 0;// item.DG;
                             orderOverview.Is_Akonto = item.Is_Akonto;
@@ -1908,19 +1924,17 @@ namespace Avalia.Urdal.API.Services
 
                             orderOverview.Invoice_Id = invoiceObj.Id;
                             orderOverview.Order_Index = 0;
-                            orderOverview = await _orderOverviewRepository.Add(orderOverview);
                             orderOverview.Created_On = DateTime.Now;
                             orderOverview.Created_By = invoiceObj.Modified_By;
                             orderOverview.Modified_On = DateTime.Now;
                             orderOverview.Modified_By = invoiceObj.Modified_By;
+                            orderOverview = await _orderOverviewRepository.Add(orderOverview);
                             orderOverviews.Add(orderOverview);
 
                             //set order
                             await SetOrderIndexForNewRows(orderOverview);
                         }
                     }
-                    //set order index
-                    //SetOrderIndex(orderOverviews);
                 }
             }
         }
