@@ -127,42 +127,27 @@ namespace Avalia.Urdal.API.Services
                     worksheet.Cells[$"D{row}"].Value = item.Name;
                     worksheet.Cells[$"E{row}"].Value = item.Phone;
                     worksheet.Cells[$"F{row}"].Value = item.Email;
+
                     var contactObj = allLeadContacts.FirstOrDefault(x => x.LeadId == item.Id && x.IsMain);
-                    string contactFirstName = string.Empty;
-                    string contactLastName = string.Empty;
-                    string contactEmail = string.Empty;
-                    string contactPhone = string.Empty;
-                    if (contactObj != null)
+                    worksheet.Cells[$"G{row}"].Value = contactObj != null ? contactObj.FirstName : string.Empty;
+                    worksheet.Cells[$"H{row}"].Value = contactObj != null ? contactObj.LastName : string.Empty;
+                    worksheet.Cells[$"I{row}"].Value = contactObj != null ? contactObj.Email : string.Empty;
+                    worksheet.Cells[$"J{row}"].Value = contactObj != null ? contactObj.MobilePhone : string.Empty;
+                    
+                    string responsibleName = string.Empty;
+                    if (item.Responsible != null && item.Responsible > 0)
                     {
-                        contactFirstName = contactObj.FirstName;
-                        contactLastName = contactObj.LastName;
-                        contactEmail = contactObj.Email;
-                        contactPhone = contactObj.MobilePhone;
+                        responsibleName = allUsers.FirstOrDefault(x => x.Id == item.Responsible)?.Name;
                     }
-                    worksheet.Cells[$"G{row}"].Value = contactFirstName;
-                    worksheet.Cells[$"H{row}"].Value = contactLastName;
-                    worksheet.Cells[$"I{row}"].Value = contactEmail;
-                    worksheet.Cells[$"J{row}"].Value = contactPhone;
-                    string userName = string.Empty;
-                    if (item.Responsible != null)
-                    {
-                        var responsibleObj = allUsers.FirstOrDefault(x => x.Id == item.Responsible);
-                        if (responsibleObj != null)
-                        {
-                            userName = responsibleObj.Name;
-                        }
-                    }
-                    worksheet.Cells[$"K{row}"].Value = userName;
+                    worksheet.Cells[$"K{row}"].Value = responsibleName ?? string.Empty;
+
                     string statusName = string.Empty;
-                    if (item.Responsible != null)
+                    if (item.Status != null && item.Status > 0)
                     {
-                        var statusObj = allLeadStatus.FirstOrDefault(x => x.Id == item.Status);
-                        if (statusObj != null)
-                        {
-                            statusName = statusObj.Name;
-                        }
+                        statusName = allLeadStatus.FirstOrDefault(x => x.Id == item.Status)?.Name;
                     }
-                    worksheet.Cells[$"L{row}"].Value = statusName;
+                    worksheet.Cells[$"L{row}"].Value = statusName ?? string.Empty;
+
                     worksheet.Cells[$"M{row}"].Value = item.NoOfEmployees;
                     worksheet.Cells[$"N{row}"].Value = item.CompanyFrom;
                     worksheet.Cells[$"O{row}"].Value = item.Address;
@@ -249,22 +234,14 @@ namespace Avalia.Urdal.API.Services
                         var responsible = cells[$"K{row}"].Text;
                         if (!string.IsNullOrEmpty(responsible))
                         {
-                            var userObj = allUsers.FirstOrDefault(x => x.Name == responsible);
-                            if (userObj != null)
-                            {
-                                model.Responsible = userObj.Id;
-                            }
+                            model.Responsible = allUsers.FirstOrDefault(x => x.Name == responsible)?.Id;
                         }
 
                         // Status
                         var status = cells[$"L{row}"].Text;
                         if (!string.IsNullOrEmpty(status))
                         {
-                            var statusObj = allLeadStatus.FirstOrDefault(x => x.Name == status);
-                            if (statusObj != null)
-                            {
-                                model.Status = statusObj.Id;
-                            }
+                            model.Status = allLeadStatus.FirstOrDefault(x => x.Name == status)?.Id;
                         }
 
                         model.NoOfEmployees = CommonHelper.ParseStringToInt(cells[$"M{row}"].Text);
