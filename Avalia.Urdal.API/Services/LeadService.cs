@@ -1,9 +1,12 @@
 ﻿using Avalia.Urdal.API.Helpers;
 using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
+using Avalia.Urdal.DAL;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Avalia.Urdal.DTO.Projections;
+using Microsoft.SharePoint.Client.RecordsRepository;
+using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
@@ -375,6 +378,43 @@ namespace Avalia.Urdal.API.Services
                 }
             }
             return skippedDuplicates;
+        }
+
+        public async Task<string> ExportDuplicateRecordNamesAsExcel(string fileName, List<string> names)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + $"{fileName}_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            FileInfo file = new FileInfo(filePath);
+
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("Rapport");
+                int row = 0;
+                var columnIndex = 0;
+
+                row++;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = "Name";
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+
+                foreach (var record in names)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = record;
+                }
+
+
+                for (int i = 1; i <= 2; i++)
+                {
+                    worksheet.Column(i).Width = 30;
+                }
+
+                package.Save(); //Save the workbook.
+            }
+
+            return filePath;
         }
 
         public async Task<bool> AddHistoryAsync(Lead newObj, Lead obj)

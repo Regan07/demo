@@ -10,6 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<string> ExportLeads(List<int> leadIds);
         Task<Dictionary<string, List<string>>> ImportLeads(string filePath, bool importOnlyNew);
         Task<bool> AddHistoryAsync(Lead newObj, Lead obj);
+        Task<string> ExportDuplicateRecordNamesAsExcel(string fileName, List<string> names);
 
     }
 }

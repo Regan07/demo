@@ -200,6 +200,16 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost]
+        [Route("export_duplicates_list")]
+        public async Task<ActionResult<string>> ExportDuplicatesAsExcel(
+            [FromServices] ILeadService leadService,
+            DuplicateNames duplicateNames)
+        {
+            string filePath = await leadService.ExportDuplicateRecordNamesAsExcel("Crm_duplicate_records", duplicateNames.Names);
+            return Path.GetFileName(filePath);
+        }
+
+        [HttpPost]
         [Route("bulk_add_history")]
         public async Task<ActionResult<bool>> BulkAddHistory(BulkAddHistoryForLeadOrCustomer obj)
         {

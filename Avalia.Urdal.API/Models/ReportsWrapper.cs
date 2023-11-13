@@ -8,6 +8,11 @@ namespace Avalia.Urdal.API.Models
     {
     }
 
+    public class DuplicateNames 
+    {
+        public List<string> Names { get; set; }
+    }
+
     public class ReportsOfferRequestModel
     {
         public DateTime? CreatedFrom { get; set; }

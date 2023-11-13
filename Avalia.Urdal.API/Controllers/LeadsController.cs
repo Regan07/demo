@@ -120,9 +120,7 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpPost]
         [Route("bulksave_for_1881lookup")]
-        public async Task<IEnumerable<Lead>> BulkSaveFor1881(
-           [FromBody] List<Lead> leadData,
-           [FromServices] ILeadService leadService)
+        public async Task<IEnumerable<Lead>> BulkSaveFor1881(List<Lead> leadData)
         {
             List<Lead> result = new List<Lead>();
             if (leadData != null && leadData.Count > 0)
@@ -131,7 +129,7 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     Lead leadDetail = new Lead();
 
-                    bool isCustomerExists = await leadService.IsCustomerNameExists(0, item.Name);
+                    bool isCustomerExists = await _leadServices.IsCustomerNameExists(0, item.Name);
                     if (isCustomerExists) throw new Exception($"{item.Name} already exists!");
 
                     item.CreatedOn = DateTime.Now;
@@ -147,18 +145,25 @@ namespace Avalia.Urdal.API.Controllers
             return result;
         }
 
+        [HttpPost]
+        [Route("export_duplicates_list")]
+        public async Task<ActionResult<string>> ExportDuplicatesAsExcel(DuplicateNames duplicateNames)
+        {
+            string filePath = await _leadServices.ExportDuplicateRecordNamesAsExcel("Leads_duplicate_records", duplicateNames.Names);
+            return Path.GetFileName(filePath);
+        }
 
         [HttpPost]
         [Route("export")]
-        public async Task<ActionResult<string>> Export([FromServices] ILeadService leadService, MultipleIntIds ids)
+        public async Task<ActionResult<string>> Export(MultipleIntIds ids)
         {
-            string filePath = await leadService.ExportLeads(ids.ids);
+            string filePath = await _leadServices.ExportLeads(ids.ids);
             return Path.GetFileName(filePath);
         }
 
         [HttpPost, DisableRequestSizeLimit]
         [Route("import_from_excel")]
-        public async Task<ActionResult<Dictionary<string, List<string>>>> ImportExcel(bool importOnlyNew, [FromServices] ILeadService leadService)
+        public async Task<ActionResult<Dictionary<string, List<string>>>> ImportExcel(bool importOnlyNew)
         {
             Dictionary<string, List<string>> duplicates = new Dictionary<string, List<string>>();
             var files = Request.Form.Files;
@@ -182,7 +187,7 @@ namespace Avalia.Urdal.API.Controllers
                             await file.CopyToAsync(stream);
                         }
 
-                        duplicates = await leadService.ImportLeads(fullPath, importOnlyNew);
+                        duplicates = await _leadServices.ImportLeads(fullPath, importOnlyNew);
                     }
                 }
             }
@@ -192,6 +197,8 @@ namespace Avalia.Urdal.API.Controllers
             }
             return duplicates;
         }
+
+
 
         [HttpGet("get_history/{id}")]
         public async Task<ActionResult<List<LeadHistoryWrapper>>> GetHistoryForLead(int id,
@@ -231,10 +238,9 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpPost("is_customer_exists/{id}")]
-        public async Task<ActionResult<bool>> IsCustomerExists(int id, CustomerExistsModel model,
-            [FromServices] ILeadService leadService)
+        public async Task<ActionResult<bool>> IsCustomerExists(int id, CustomerExistsModel model)
         {
-            bool customerExists = await leadService.IsCustomerNameExists(id, model.Name);
+            bool customerExists = await _leadServices.IsCustomerNameExists(id, model.Name);
             return customerExists;
         }
 
