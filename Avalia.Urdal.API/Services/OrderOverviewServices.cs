@@ -12,6 +12,7 @@ using Newtonsoft.Json;
 using OfficeOpenXml;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -87,9 +88,9 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<Translation> translationRepository,
+            IDBRepository<OrderHourPricing> orderHourPricingRepository,
             ILoggerManager logger,
-            IAuthServices authServices,
-            IDBRepository<OrderHourPricing> orderHourPricingRepository)
+            IAuthServices authServices)
         {
             _configuration = configuration;
             _ordersRepository = ordersRepository;
@@ -145,6 +146,7 @@ namespace Avalia.Urdal.API.Services
             _customerSaleTypesRepository = new DBRepository<CustomerSaleType>(_configuration, dbName);
             _currencyRepository = new DBRepository<Currency>(_configuration, dbName);
             _salesAccountsRepository = new DBRepository<SalesAccount>(_configuration, dbName);
+            _orderHourPricingRepository = new DBRepository<OrderHourPricing>(_configuration, dbName);
         }
 
         public async Task<IEnumerable<OrderOverview>> GetOverView(int order_id)
