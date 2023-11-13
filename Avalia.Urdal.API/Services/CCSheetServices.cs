@@ -227,6 +227,18 @@ namespace Avalia.Urdal.API.Services
                     wrapper.Type = Constants.CCSHEET_TYPE_QUICK;
                 }
 
+                if (sheetObj.LocationIds != null || sheetObj.GroupIds != null)
+                {
+                    var locationGroups = new List<int>();
+                    var locations = new List<int>();
+                    if (sheetObj.GroupIds != null) locationGroups = JsonConvert.DeserializeObject<List<int>>(sheetObj.GroupIds);
+                    if (sheetObj.LocationIds != null) locations = JsonConvert.DeserializeObject<List<int>>(sheetObj.LocationIds);
+                    if (locationGroups.Count > 0 || locations.Count > 0)
+                    {
+                        wrapper.Type = Constants.CCSHEET_TYPE_PER_LOCATION;
+                    }
+                }
+
                 wrapper.Stocks = new List<CCSheetItemModel>();
 
                 var allStocks = await _cCSheetItemManipulations.GetMultiple(x => x.CCSheetId == sheetObj.Id);
