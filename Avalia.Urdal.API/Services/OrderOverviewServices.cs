@@ -24,6 +24,7 @@ namespace Avalia.Urdal.API.Services
     public class OrderOverviewServices : IOrderOverviewServices
     {
         private readonly IConfiguration _configuration;
+
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IDBRepository<OrderProduct> _orderProductsRepository;
@@ -49,13 +50,13 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<ProductGroup> _productGroupsRepository;
         private readonly IDBRepository<Equipment> _equipmentRepository;
         private readonly IDBRepository<Currency> _currencyRepository;
-        private readonly IDBRepository<InvoiceItem> _invoiceItemRepository;
         private readonly IDBRepository<SalesAccount> _salesAccountsRepository;
         private readonly IDBRepository<ProductWorkFlow> _productWorkflowRepository;
         private readonly IDBRepository<Translation> _translationRepository;
+        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
+
         private readonly ILoggerManager _logger;
         private readonly IAuthServices _authServices;
-        private readonly IDBRepository<OrderHourPricing> _orderHourPricingRepository;
 
         public OrderOverviewServices(
             IConfiguration configuration,
@@ -84,7 +85,6 @@ namespace Avalia.Urdal.API.Services
             IDBRepository<ProductGroup> productGroupsRepository,
             IDBRepository<Equipment> equipmentRepository,
             IDBRepository<Currency> currencyRepository,
-            IDBRepository<InvoiceItem> invoiceItemRepository,
             IDBRepository<SalesAccount> salesAccountsRepository,
             IDBRepository<ProductWorkFlow> productWorkflowRepository,
             IDBRepository<Translation> translationRepository,
@@ -119,20 +119,22 @@ namespace Avalia.Urdal.API.Services
             _productGroupsRepository = productGroupsRepository;
             _equipmentRepository = equipmentRepository;
             _currencyRepository = currencyRepository;
-            _invoiceItemRepository = invoiceItemRepository;
             _salesAccountsRepository = salesAccountsRepository;
             _translationRepository = translationRepository;
+            _orderHourPricingRepository = orderHourPricingRepository;
+
             _logger = logger;
             _authServices = authServices;
-            _orderHourPricingRepository = orderHourPricingRepository;
         }
 
         public OrderOverviewServices(IConfiguration configuration, string dbName)
         {
             _configuration = configuration;
+
             _ordersRepository = new DBRepository<Order>(_configuration, dbName);
             _customersRepository = new DBRepository<Customer>(_configuration, dbName);
             _orderProductsRepository = new DBRepository<OrderProduct>(_configuration, dbName);
+            _systemConfigRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
             _productsRepository = new DBRepository<Product>(_configuration, dbName);
             _usersRepository = new DBRepository<User>(_configuration, dbName);
             _workTypesRepository = new DBRepository<WorkType>(_configuration, dbName);
@@ -141,11 +143,22 @@ namespace Avalia.Urdal.API.Services
             _productTaxRepository = new DBRepository<ProductTax>(_configuration, dbName);
             _equipmentProductsRepository = new DBRepository<EquipmentProduct>(_configuration, dbName);
             _stockRepository = new DBRepository<Stock>(_configuration, dbName);
+            _stockHistoryRepository = new DBRepository<ProductStockHistory>(_configuration, dbName);
+            _receivedOrderRepository = new DBRepository<WarehouseReceivedOrder>(_configuration, dbName);
+            _orderMaterialStockPickTrackRepository = new DBRepository<OrderMaterialStockPickTrack>(_configuration, dbName);
             _productWarehouseLocationRepository = new DBRepository<ProductWarehouseLocation>(_configuration, dbName);
             _orderEarningAndDiscountRepository = new DBRepository<OrderEearningAndDiscount>(_configuration, dbName);
+            _warehouseLocationRepository = new DBRepository<WarehouseLocation>(_configuration, dbName);
+            _warehousesRepository = new DBRepository<Warehouse>(_configuration, dbName);
+            _packingListRepository = new DBRepository<PackingList>(_configuration, dbName);
+            _packingListItemsRepository = new DBRepository<PackingListItem>(_configuration, dbName);
             _customerSaleTypesRepository = new DBRepository<CustomerSaleType>(_configuration, dbName);
+            _productGroupsRepository = new DBRepository<ProductGroup>(_configuration, dbName);
+            _equipmentRepository = new DBRepository<Equipment>(_configuration, dbName);
             _currencyRepository = new DBRepository<Currency>(_configuration, dbName);
             _salesAccountsRepository = new DBRepository<SalesAccount>(_configuration, dbName);
+            _productWorkflowRepository = new DBRepository<ProductWorkFlow>(_configuration, dbName);
+            _translationRepository = new DBRepository<Translation>(_configuration, dbName);
             _orderHourPricingRepository = new DBRepository<OrderHourPricing>(_configuration, dbName);
         }
 
