@@ -4,18 +4,22 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using Spire.Pdf;
+using Spire.Pdf.Conversion;
 using Spire.Pdf.Fields;
 using Spire.Pdf.Graphics;
 using Spire.Pdf.Widget;
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Runtime;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -389,8 +393,9 @@ namespace Avalia.Urdal.API.Services
                                                 index++;
                                             });
                                         }
+                                        
                                     }
-
+                                    checkBoxField.Size = new SizeF(20, 20); // Adjust the size as needed
                                 }
                             }
                             else if (checklistField.Type == FieldTypes.RADIO)

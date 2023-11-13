@@ -65,13 +65,27 @@ namespace Avalia.Urdal.API.Controllers
         public async Task<ActionResult<bool>> Test(
             [FromServices] IWebHostEnvironment _hostingEnvironment,
             [FromServices] ITwentyFourSevenServices twentyFourSevenServices,
-            [FromServices] ISmtp2GoServices smtp2GoServices
+            [FromServices] ISmtp2GoServices smtp2GoServices,
+            [FromServices] IChecklistServices checklistPdfMappingServices
             //[FromServices] IDBRepository<Customer> customersRepository
 
             )//
        {
             try
             {
+                string filePath = "C:\\Users\\Ruban\\Downloads\\Bestillingsskjema for Damebunadmal v4 (1).pdf";
+                string destMappedPdfPath = Path.Combine(CommonHelper.GetTempFolderPath(), "test1.pdf");
+
+                var fields = new List<ChecklistPdfTemplateFieldDataSet>();
+                fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "customer", Type = FieldTypes.TEXT, Value = "Customer Tronder" });
+                fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "address", Type = FieldTypes.TEXT, Value = "1876, Oslo" });
+                fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "ordernr", Type = FieldTypes.TEXT, Value = "10007" });
+                fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "orderdate", Type = FieldTypes.TEXT, Value = "20.10.2023" });
+                fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "Contact", Type = FieldTypes.TEXT, Value = "Ruban Joshva" });
+                fields.Add(new ChecklistPdfTemplateFieldDataSet() { Name = "Checkboxxl", Type = FieldTypes.CHECKBOX, Value = true, selecttype = 2 });
+
+                destMappedPdfPath = await checklistPdfMappingServices.MapChecklistToPdf(filePath, destMappedPdfPath, fields);
+
                 string htmlContent = "<p>&nbsp;</p><p><strong>Order:</strong></p><p>edited by rosy</p><p><strong>Standard order text</strong></p><p>&nbsp;</p><figure class=\"image\"><img src=\"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxITEhESEhMVFhUWFhYVFRYXGBcXFRIVGBYXFxgYFhUYHSggGBolHRcWITEhJikrLi4vFx8zODMsNygtLisBCgoKDg0OGxAQGy0/9k=\"></figure>";
                 var base64Regex = new Regex(@"data:image/(?<type>[^;]+);base64,(?<data>[^""]+)");
 
