@@ -2106,3 +2106,18 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'commo
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'emailSent', N'Email sent', N'Email sent', N'Email sent', N'Email sent')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'lastNoteAddedAt')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'lastNoteAddedAt', N'Last note added at', N'Last note added at', N'Last note added at', N'Last note added at')
+END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'lead' AND [Key] = 'emailSentFromDigitoolToCustomer')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'lead', N'emailSentFromDigitoolToCustomer',
+    N'Any Email sent to customer',
+    N'Any Email sent to customer',
+    N'Any Email sent to customer',
+    N'Any Email sent to customer'
+)
+END;

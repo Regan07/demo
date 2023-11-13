@@ -49,5 +49,8 @@ namespace Avalia.Urdal.DTO
         public string MainContactEmail { get; set; }
         public string MainContactMobilePhone { get; set; }
         public string MainContactPhone_Dialcode { get; set; }
+
+        public DateTime? LastMailSentAt { get; set; }
+        public DateTime? LastNoteAddedAt { get; set; }
     }
 }

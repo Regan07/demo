@@ -18,5 +18,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string NextAppointmentEndAt { get; set; }
         public bool IsAppointmentToday { get; set; }
         public string AppointmentColor { get; set; }
+        public DateTime? LastNoteAddedAt { get; set; }
     }
 }
