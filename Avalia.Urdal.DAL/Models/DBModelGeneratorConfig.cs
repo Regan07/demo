@@ -632,6 +632,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? VismaBusiness_Associate_Id { get; set; }
         public virtual int? NoOfEmployees { get; set; }
         public virtual string IntegrationErrorMessage { get; set; }
+        
+        public virtual DateTime? LastMailSentAt { get; set; }
     }
 
     /// <summary>
@@ -5673,6 +5675,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual DateTime? UpdatedOn { get; set; }
         public virtual int? UpdatedBy { get; set; }
         public virtual int? IntervalVisit { get; set; }
+        public virtual DateTime? LastMailSentAt { get; set; }
     }
 
     /// <summary>

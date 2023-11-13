@@ -26,10 +26,14 @@ namespace Avalia.Urdal.API.Controllers
     {
         private readonly IDBRepository<MailTemplate> _dBRepository;
         private readonly IDBRepository<Lead> _leadRepo;
-        public MailSenderController(IDBRepository<MailTemplate> dBRepository, IDBRepository<Lead> leadRepo)
+        private readonly IDBRepository<Customer> _customerRepository;
+        public MailSenderController(IDBRepository<MailTemplate> dBRepository,
+            IDBRepository<Lead> leadRepo,
+            IDBRepository<Customer> customerRepository)
         {
             _dBRepository = dBRepository;
             _leadRepo = leadRepo;
+            _customerRepository = customerRepository;
         }
       [HttpPost]
         [Route("share")]
@@ -61,6 +65,24 @@ namespace Avalia.Urdal.API.Controllers
                 share.SentOn = DateTime.Now;
                 share.SentBy = userId;
                 var newObj = await _mailSentHistoryRepo.Add(share);
+
+                if (share.ModuleId == (int)ModuleIdConstants.CUSTOMER && share.RecordId > 0)
+                {
+                    var obj = await _customerRepository.GetSingle(x => x.Id == share.RecordId);
+                    if (obj != null)
+                    {
+                        obj.LastMailSentAt = DateTime.Now;
+                        await _customerRepository.Update(obj);
+                    }
+                } else if (share.ModuleId == (int)ModuleIdConstants.LEAD && share.RecordId > 0)
+                {
+                    var obj = await _leadRepo.GetSingle(x => x.Id == share.RecordId);
+                    if (obj != null)
+                    {
+                        obj.LastMailSentAt = DateTime.Now;
+                        await _leadRepo.Update(obj);
+                    }
+                }
                 return newObj.Id;
             }
             catch

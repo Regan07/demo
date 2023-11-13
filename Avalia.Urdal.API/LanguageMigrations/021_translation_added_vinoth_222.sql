@@ -2100,3 +2100,9 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'sms' 
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'sms', N'phoneNumbers', N'Phone numbers', N'Phone numbers', N'Phone numbers', N'Phone numbers')
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'emailSent')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'emailSent', N'Email sent', N'Email sent', N'Email sent', N'Email sent')
+END;

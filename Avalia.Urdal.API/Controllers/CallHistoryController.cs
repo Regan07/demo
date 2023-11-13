@@ -310,6 +310,10 @@ namespace Avalia.Urdal.API.Controllers
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.isNoteMade", lang, translations);
                 worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
 
+                columnIndex = columnIndex + 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.emailSent", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
                 foreach (var item in records)
                 {
                     row++;
@@ -342,10 +346,13 @@ namespace Avalia.Urdal.API.Controllers
                     columnIndex = columnIndex + 1;
                     worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.NoteId != 0 || item.NoteId != null  ? TranslationHelper.GetTextByTranslationKey("message.common.yes", lang, translations) : TranslationHelper.GetTextByTranslationKey("message.common.no", lang, translations);
 
+                    columnIndex = columnIndex + 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.LastMailSentAt != null ? Convert.ToDateTime(item.LastMailSentAt).ToString("dd.MM.yyyy HH:mm") : string.Empty;
+
                 }
 
                 row++;
-                var sumCell = worksheet.Cells[$"A{row}:G{row}"];
+                var sumCell = worksheet.Cells[$"A{row}:H{row}"];
                 Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
                 sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
                 sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
