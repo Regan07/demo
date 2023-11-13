@@ -343,3 +343,23 @@ END;
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'me', N'Me', N'Me', N'Me', N'Me')
 END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'me')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'me', N'Me', N'Me', N'Me', N'Me')
+END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'thisEventOnly')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'thisEventOnly', N'This Appointment Only', N'This Appointment Only', N'This Appointment Only', N'This Appointment Only')
+END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'upcomingEvents')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'upcomingEvents', N'This and upcoming appointments', N'This and upcoming appointments', N'This and upcoming appointments', N'This and upcoming appointments')
+END;
+
+	IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'allEventsInSeries')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'allEventsInSeries', N'All events in the series', N'All events in the series', N'All events in the series', N'All events in the series')
+END;

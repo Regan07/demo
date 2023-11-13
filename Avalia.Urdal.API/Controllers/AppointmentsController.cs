@@ -241,6 +241,61 @@ namespace Avalia.Urdal.API.Controllers
             return appointmentPaginationResult;
         }
 
+        [HttpPost]
+        [Route("update_recurrent/{id}")]
+        public async Task<ActionResult<Appointment>> UpdateRecurrent(Appointment appointment, int id, string type)
+        {
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            if (type == Constants.THIS_EVENT_ONLY)
+            {
+                obj.StartDate = appointment.StartDate;
+                obj.StartAt = appointment.StartAt;
+                obj.EndAt = appointment.EndAt;
+                obj.IsRecurrent = false;
+                obj.RecurrentInterval = 0;
+                obj.RecurrentUntil = null;
+                obj.RecurrentPeriod = null;
+                obj.RecurrentType = null;
+                obj.SeriesId = id;
+
+                await _commonManipulations.Add(obj);
+            } 
+            else if (type == Constants.ALL_EVENTS_IN_SERIES)
+            {
+                var actualId = appointment.SeriesId ?? appointment.Id;
+                var seriesEventObj = await _commonManipulations.GetMultiple(x => x.Id == obj.SeriesId || x.SeriesId == obj.Id);
+                if (seriesEventObj != null)
+                {
+                    foreach (var deleteObj in seriesEventObj)
+                    {
+                        if (deleteObj.SeriesId != 0 && deleteObj.SeriesId != null)
+                        {
+                            await _commonManipulations.Delete(deleteObj);
+                        }
+                    }
+                }
+                var currentSeriesObj = await _commonManipulations.GetSingle(x => x.Id == actualId);
+                if (currentSeriesObj != null)
+                {
+                    currentSeriesObj = appointment;
+                    currentSeriesObj.Id = actualId;
+                    await _commonManipulations.Update(currentSeriesObj);
+                }
+
+            } else
+            {
+                var actualId = appointment.SeriesId ?? appointment.Id;
+                var newAppointmentObj = CommonHelper.Clone(appointment);
+                newAppointmentObj.Id = 0;
+                await _commonManipulations.Add(newAppointmentObj);
+                DateTime date = (DateTime)appointment.StartDate;
+                DateTime reducedDate = date.AddDays(-1);
+                obj.RecurrentUntil = reducedDate;
+                await _commonManipulations.Update(obj);
+            }
+            return obj;
+        }
+
         [HttpPut("{id}")]
         public async Task<ActionResult<Appointment>> Put([FromServices] IAuthServices authServices,
                                                         [FromServices] ICalendarServices calendarServices,

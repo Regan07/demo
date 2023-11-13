@@ -395,5 +395,11 @@ namespace Avalia.Urdal.API.Models
         public const string CUSTOMER_CREATED = "customer_created";
         public const string CUSTOMER_UPDATED = "customer_updated";
 
+        // Appointment Recurrent type
+        public const string THIS_EVENT_ONLY = "this_event_only";
+        public const string UPCOMING_EVENTS = "upcoming_events";
+        public const string ALL_EVENTS_IN_SERIES = "all_events_in_series";
+
+
     }
 }

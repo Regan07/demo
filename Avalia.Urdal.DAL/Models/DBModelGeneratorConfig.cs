@@ -825,6 +825,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool? IsReadOnly { get; set; }
         public virtual bool IsPrivate { get; set; }
         public virtual string ICalUId { get; set; }
+        public virtual int? SeriesId { get; set; }
+
     }
 
     /// <summary>
