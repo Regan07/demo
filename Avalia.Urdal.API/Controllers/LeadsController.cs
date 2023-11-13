@@ -471,7 +471,25 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDefaultMailContentServices defaultMailContentServices,
             EquipmentCustomerSendSmsModel model)
         {
-            if (model.ids != null && model.ids.Count > 0)
+            if (model.Phone_Numbers != null && model.Phone_Numbers.Count() > 0)
+            {
+                var smsList = new List<SmsSendModel>();
+                foreach (string phoneNumber in model.Phone_Numbers)
+                {
+                    if (!string.IsNullOrEmpty(phoneNumber))
+                    {
+                        var smsModel = new SmsSendModel();
+                        smsModel.To = phoneNumber;
+                        smsModel.SmsContent = model.Body;
+                        smsList.Add(smsModel);
+                    }
+                }
+                if (smsList.Count > 0)
+                {
+                    await smsServices.SendMessage(smsList);
+                }
+            }
+            else if (model.ids != null && model.ids.Count > 0) // This is the old code block
             {
                 var objs = await _commonManipulations.GetMultipleWithProjection<DTO_LeadSimplifiedModelWithPhone>(x => model.ids.Contains(x.Id));
                 if (objs != null && objs.Count() > 0)

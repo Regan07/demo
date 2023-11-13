@@ -41,5 +41,6 @@ namespace Avalia.Urdal.API.Models
     public class EquipmentCustomerSendSmsModel : MultipleIntIds
     {
         public string Body { get; set; }
+        public List<string> Phone_Numbers { get; set; }
     }
 }
