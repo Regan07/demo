@@ -314,7 +314,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Description = item.Description;
                     if (string.IsNullOrEmpty(existingObj.Phone_Dialcode))
                     {
-                        existingObj.Phone_Dialcode = "+41";
+                        existingObj.Phone_Dialcode = "+47";
                     }
                     existingObj.Phone = item.Phone;
                     existingObj.Email = item.Email;

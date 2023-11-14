@@ -539,7 +539,7 @@ namespace Avalia.Urdal.API.Services
             if (appointment.StartDate != null)
             {
                 var outlookEvent = new Microsoft.Graph.Event();
-                outlookEvent.Subject = $"{appointment.Name}\n{customerOrLeadOrOrderName}";
+                outlookEvent.Subject = $"{appointment.Name} {customerOrLeadOrOrderName}";
                 outlookEvent.Body = new ItemBody
                 {
                     ContentType = BodyType.Html,
@@ -724,10 +724,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> CreateEventOnOutlook(Microsoft.Graph.Event obj, string username)
         {
-            username = "moses@processdrive.com";
             var _graphClient = await initialize(username);
-
-            var test = JsonConvert.SerializeObject(obj);
 
             if (_graphClient != null)
             {
