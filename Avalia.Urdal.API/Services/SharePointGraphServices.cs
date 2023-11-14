@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.AdminModels;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Graph;
+using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
@@ -197,6 +198,63 @@ namespace Avalia.Urdal.API.Services
         }
 
 
+        public async Task<List<SharePointPeople>> GetPeople(string searchTerm)
+        {
+            var init = await initialize();
+
+            var sharePointPeople = new List<SharePointPeople>();
+
+            var queryOptions = new List<QueryOption>()
+            {
+            };
+
+            if (string.IsNullOrEmpty(searchTerm))
+            {
+                queryOptions.Add(new QueryOption("search", "searchTerm"));
+            }
+
+            var people = await init._graphClient.Me.People.Request().GetAsync();
+            foreach (var item in people)
+            {
+                if (item.PersonType != null && !string.IsNullOrEmpty(item.PersonType.Class))
+                {
+                    switch (item.PersonType.Class) 
+                    {
+                        case "Person":
+                            {
+                                if (item.PersonType.Subclass == "OrganizationUser")
+                                {
+                                    sharePointPeople.Add(new SharePointPeople() { Name = item.DisplayName, Email = item.UserPrincipalName, Id = item.Id, PersonType = item.PersonType.Class });
+
+                                }
+                                else if (item.PersonType.Subclass == "ImplicitContact")
+                                {
+                                    if (item.ScoredEmailAddresses != null && item.ScoredEmailAddresses.Any() && item.ScoredEmailAddresses.FirstOrDefault().RelevanceScore > 0)
+                                    {
+                                        sharePointPeople.Add(new SharePointPeople() { Name = item.DisplayName, Email = item.UserPrincipalName, Id = item.Id, PersonType = item.PersonType.Class });
+                                    }
+                                }
+                            }
+                            break;
+                        case "Group":
+                            {
+
+                                if (item.ScoredEmailAddresses != null && item.ScoredEmailAddresses.Any())
+                                {
+                                    var groupObj = new SharePointPeople() { Name = item.DisplayName, Email = item.ScoredEmailAddresses.First().Address, Id = item.Id, PersonType = item.PersonType.Class };
+
+                                    sharePointPeople.Add(groupObj);
+                                }
+
+                            }
+                            break;
+                    }
+                }
+            }
+
+            return sharePointPeople;
+        }
+
         public async Task<List<SharePointUser>> GetUsers()
         {
             var init = await initialize();
@@ -205,12 +263,12 @@ namespace Avalia.Urdal.API.Services
             //var userItems = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
 
             var users = await init._graphClient.Users.Request().GetAsync();
+
             foreach (var item in users)
             {
-                //_logger.LogInfo($"User: {item.Title}, username : {item.Email}" );//, namedid = {item.UserId.NameIdIssuer} 
                 SharePointUser sharePointUser = new SharePointUser();
                 sharePointUser.Id = item.Id;
-                sharePointUser.Email = item.UserPrincipalName;//item.Mail;
+                sharePointUser.Email = item.UserPrincipalName;
                 sharePointUser.Name = item.DisplayName;
                 sharePointUsers.Add(sharePointUser);
             }
@@ -226,9 +284,9 @@ namespace Avalia.Urdal.API.Services
             if (!string.IsNullOrEmpty(init._userListId))
             {
                 var queryOptions = new List<QueryOption>()
-            {
-                new QueryOption("expand", "fields")
-            };
+                {
+                    new QueryOption("expand", "fields")
+                };
                 var users = await init._graphClient.Sites[init._siteId].Lists[init._userListId].Items.Request(queryOptions).Select("id,name").GetAsync();
                 foreach (var item in users)
                 {

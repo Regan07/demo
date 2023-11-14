@@ -119,6 +119,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_people")]
+        public async Task<List<SharePointPeople>> GetPeople(string searchTerm)
+        {
+            return await _sharePointGraphServices.GetPeople(searchTerm);
+        }
+
+        [HttpGet]
         [Route("get_not_registered_users")]
         public async Task<ActionResult<List<SharePointUser>>> GetAvailableUsers(
             [FromServices] IDBRepository<User> userRepository)

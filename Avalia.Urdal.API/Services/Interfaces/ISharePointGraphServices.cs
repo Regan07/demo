@@ -50,6 +50,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointField>> GetAllFields();
         Task<List<SharePointField>> GetSelectedFields();
         Task<List<SharePointUser>> GetUsers();
+        Task<List<SharePointPeople>> GetPeople(string searchTerm);
         Task<List<SharePointSite>> GetSites();
 
         Task<bool> CheckinCheckoutDocument(string itemId, bool isCheckIn);
