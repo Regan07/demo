@@ -347,9 +347,13 @@ namespace Avalia.Urdal.API.Controllers
                                     case Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
                                         typeVal = "DAILY";
                                         appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};UNTIL={recurrentUntil};WKST=SU";
-                                        //var childrensOfSeries = await appointmentRepository.GetMultiple(x => (x.SeriesId == appointment.Id));
-                                        //List<string> startDates = childrensOfSeries.Select(child => Convert.ToDateTime(child.StartDate).ToString("yyyy-MM-ddTHH:mm")).ToList();
-                                        //appointmentView.Exdate = startDates;
+                                        var childrensOfSeries = await appointmentRepository.GetMultiple(x => (x.SeriesId == appointment.Id));
+                                        if (childrensOfSeries != null)
+                                        {
+                                            List<string> startDates = childrensOfSeries.Select(child => Convert.ToDateTime(child.StartDate).ToString("yyyy-MM-ddTHH:mm")).ToList();
+                                            appointmentView.Exdate = startDates;
+                                            appointmentView.RRule = $"DTSTART:{startDate}\nRRULE:INTERVAL={appointment.RecurrentInterval};FREQ={typeVal};UNTIL={recurrentUntil};WKST=SU\nEXDATE:20231116T023000Z";
+                                        }
                                         break;
                                     case Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
                                         typeVal = "WEEKLY";
