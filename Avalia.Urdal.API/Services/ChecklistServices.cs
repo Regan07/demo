@@ -395,7 +395,6 @@ namespace Avalia.Urdal.API.Services
                                         }
                                         
                                     }
-                                    checkBoxField.Size = new SizeF(20, 20); // Adjust the size as needed
                                 }
                             }
                             else if (checklistField.Type == FieldTypes.RADIO)
@@ -651,6 +650,7 @@ namespace Avalia.Urdal.API.Services
             }
             return pdfPath;
         }
+
         private static string SaveImage(string base64)
         {
             if (base64.Contains("data:image/png;base64,"))
