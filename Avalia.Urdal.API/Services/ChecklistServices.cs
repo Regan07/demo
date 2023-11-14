@@ -647,8 +647,26 @@ namespace Avalia.Urdal.API.Services
                     }
                 }
                 doc.SaveToFile(pdfPath);
+                RemoveBlankPage(pdfPath); // in template mapping empty page adds, added handler to remove blank pages
             }
             return pdfPath;
+        }
+        private static void RemoveBlankPage(string pdfPath)
+        {
+            using (PdfDocument originalDoc = new PdfDocument(pdfPath))
+            {
+                for (int i = originalDoc.Pages.Count - 1; i >= 0; i--)
+                {
+                    PdfPageBase originalPage = originalDoc.Pages[i];
+                    string text = originalPage.ExtractText();
+                    Image[] imgs = originalPage.ExtractImages();
+                    if ((text == null || text.Trim().Length == 0) && (imgs == null || imgs.Length == 0))
+                    {
+                        originalDoc.Pages.Remove(originalPage);
+                    }
+                }
+                originalDoc.SaveToFile(pdfPath);
+            }
         }
 
         private static string SaveImage(string base64)
