@@ -6,11 +6,14 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Newtonsoft.Json;
 using ProcessDrive.Libs.PDOData;
 using ProcessDrive.Libs.PDOData.Models;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -23,16 +26,30 @@ namespace Avalia.Urdal.API.Controllers
     public class MailTemplateController : Controller
     {
         private readonly IDBRepository<MailTemplate> _commonManipulations;
-        public MailTemplateController(IDBRepository<MailTemplate> commonManipulations)
+        private readonly IWebHostEnvironment _hostingEnvironment;
+        private readonly IAuthServices _authServices;
+        private readonly IDBRepository<User> _userManipulations;
+
+        private string _placeHoldersPath = string.Empty;
+
+        public MailTemplateController(IDBRepository<MailTemplate> commonManipulations,
+            IWebHostEnvironment hostingEnvironment,
+            IAuthServices authServices,
+            IDBRepository<User> userManipulations)
         {
             _commonManipulations = commonManipulations;
+            _hostingEnvironment = hostingEnvironment;
+            _placeHoldersPath = Path.Combine(_hostingEnvironment.WebRootPath, "MailTemplates\\MailTemplatePlaceholders.txt");
+            _authServices = authServices;
+            _userManipulations = userManipulations;
         }
 
         [HttpGet]
         public async Task<ActionResult<List<MailTemplate>>> Get()
         {
-            var listOfWorkflowStates = await _commonManipulations.GetAll();
-            return listOfWorkflowStates.OrderBy(x => x.Title).ToList();
+            var mailTemplates = await _commonManipulations.GetAll();
+            mailTemplates = await ReplacePlaceholderWithValues(mailTemplates.ToList());
+            return mailTemplates.OrderBy(x => x.Title).ToList();
         }
 
         [HttpGet("{id}")]
@@ -49,8 +66,26 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
-        [HttpPost]
+        [HttpGet("get_mailtemplate_by_values_set/{id}")]
+        public async Task<ActionResult<MailTemplate>> GetMailtemplateByValuesSet(int id)
+        {
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                List<MailTemplate> mailTemplates = new List<MailTemplate>() { obj };
+                mailTemplates = await ReplacePlaceholderWithValues(mailTemplates);
+                obj = mailTemplates[0];
+                return obj;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost] // We should not use query in the mail sending places, this will not replace placeholders with actual values
         [Route("query")]
+
         public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<MailTemplate> pDOData, PDOQuery query)//, Query query
         {
             var result = await Task.Run(() => pDOData.Run(tenantProvider.GetDBName(), query));
@@ -119,6 +154,85 @@ namespace Avalia.Urdal.API.Controllers
             {
                 return NotFound();
             }
+        }
+
+        [HttpGet]
+        [Route("get_placeholder_fields")]
+        public ActionResult<List<SharePointField>> GetPlaceholderFields()
+        {
+            return GetMailTemplatePlaceholderFields();
+        }
+        private List<SharePointField> GetMailTemplatePlaceholderFields()
+        {
+            List<SharePointField> placeholderFields = new List<SharePointField>();
+            if (System.IO.File.Exists(_placeHoldersPath))
+            {
+                var fileContent = System.IO.File.ReadAllText(_placeHoldersPath);
+                if (!string.IsNullOrEmpty(fileContent))
+                {
+                    if (fileContent.Contains("\r"))
+                    {
+                        fileContent = fileContent.Replace("\r", string.Empty);
+                    }
+                    if (fileContent.Contains("\n"))
+                    {
+                        fileContent = fileContent.Replace("\n", string.Empty);
+                    }
+                    placeholderFields = JsonConvert.DeserializeObject<List<SharePointField>>(fileContent);
+                }
+            }
+            else
+            {
+                throw new Exception("No such file found: " + _placeHoldersPath);
+            }
+            return placeholderFields;
+        }
+        private async Task<List<MailTemplate>> ReplacePlaceholderWithValues(List<MailTemplate> mailTemplates)
+        {
+            var placeholderFields = GetMailTemplatePlaceholderFields();
+            if (placeholderFields != null && placeholderFields.Count > 0)
+            {
+                var userId = _authServices.GetUserId();
+                var currentUserObj = await _userManipulations.GetById(userId);
+                foreach (var placeholderField in placeholderFields)
+                {
+                    string placeholder = "{" + placeholderField.Name + "}";
+                    string placeholderValue = string.Empty;
+                    switch (placeholderField.Name)
+                    {
+                        case "name":
+                            placeholderValue = currentUserObj.Name;
+                            break;
+                        case "username":
+                            placeholderValue = currentUserObj.UserName;
+                            break;
+                        case "email":
+                            placeholderValue = currentUserObj.Email;
+                            break;
+                        case "mobile":
+                            placeholderValue = currentUserObj.Mobile;
+                            break;
+                        default:
+                            placeholderValue = string.Empty;
+                            break;
+                    }
+
+                    foreach(MailTemplate mailTemplate in mailTemplates)
+                    {
+                        if (!string.IsNullOrEmpty(mailTemplate.Body) && mailTemplate.Body.Contains(placeholder))
+                        {
+                            mailTemplate.Body = mailTemplate.Body.Replace(placeholder, placeholderValue);
+                        }
+
+                        if (!string.IsNullOrEmpty(mailTemplate.Subject) && mailTemplate.Subject.Contains(placeholder))
+                        {
+                            mailTemplate.Subject = mailTemplate.Subject.Replace(placeholder, placeholderValue);
+                        }
+                    }
+                    
+                }
+            }
+            return mailTemplates;
         }
     }
 }
