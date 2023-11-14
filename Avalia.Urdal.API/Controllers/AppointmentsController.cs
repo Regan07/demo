@@ -264,6 +264,7 @@ namespace Avalia.Urdal.API.Controllers
                 obj.RecurrentPeriod = null;
                 obj.RecurrentType = null;
                 obj.SeriesId = id;
+                obj.ICalUId = null;
                 if (obj != null)
                 {
                     obj.CreatedOn = DateTime.Now;
@@ -334,6 +335,7 @@ namespace Avalia.Urdal.API.Controllers
                 var actualId = appointment.SeriesId ?? appointment.Id;
                 var newAppointmentObj = CommonHelper.Clone(appointment);
                 newAppointmentObj.Id = 0;
+                newAppointmentObj.ICalUId = null;
                 if (newAppointmentObj != null)
                 {
                     newAppointmentObj.CreatedOn = DateTime.Now;
