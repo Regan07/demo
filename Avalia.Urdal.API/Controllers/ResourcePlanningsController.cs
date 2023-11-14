@@ -387,9 +387,15 @@ namespace Avalia.Urdal.API.Controllers
         {
             var result = new List<string>();
             var list = new List<string>() { "SU", "MO", "TU", "WE", "TH", "FR", "SA"};
-            foreach (var item in val)
+            if (val != null && val.Any())
             {
-                result.Add(list[item]);
+                foreach (var item in val)
+                {
+                    result.Add(list[item]);
+                }
+            } else
+            {
+                result.AddRange(list);
             }
             var weekdays = string.Join(',', result);
             return weekdays;
