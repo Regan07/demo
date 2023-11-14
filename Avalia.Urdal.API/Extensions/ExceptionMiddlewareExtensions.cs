@@ -33,9 +33,17 @@ namespace Avalia.Urdal.API.Extensions
             {
                 _logger.LogError(ex.ToString());
 
-                var domain = context.User.FindFirst(Models.Constants.DOMAIN)?.Value;
-                var username = context.User.FindFirst(Models.Constants.USERNAME)?.Value;
+                string domain = string.Empty;
+                string username = string.Empty;
+                try
+                {
+                    domain = context.User.FindFirst(Models.Constants.DOMAIN)?.Value;
+                    username = context.User.FindFirst(Models.Constants.USERNAME)?.Value;
+                }
+                catch(Exception)
+                {
 
+                }
                 if (_env.EnvironmentName != "Development")
                 {
                     _sentryHub.CaptureException(ex, scope =>

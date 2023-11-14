@@ -507,39 +507,10 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> constructEventFromAppointment(Appointment appointment, TimeZoneInfo _headerTimeZone)
         {
-            string customerOrLeadOrOrderName = string.Empty;
-            if (appointment.CustomerId != null)
-            {
-                var customerObj = await _customerRepository.GetById(appointment.CustomerId ?? 0);
-                if (customerObj != null)
-                {
-                    customerOrLeadOrOrderName = customerObj.Name;
-                }
-            }
-            else if (appointment.LeadId != null)
-            {
-                var leadObj = await _leadsRepository.GetById(appointment.LeadId ?? 0);
-                if (leadObj != null)
-                {
-                    customerOrLeadOrOrderName = leadObj.Name;
-                }
-            }
-            else if (appointment.OrderId != null)
-            {
-                var orderObj = await _ordersRepository.GetById(appointment.OrderId ?? 0);
-                if (orderObj != null && orderObj.CustomerId > 0)
-                {
-                    var customerObj = await _customerRepository.GetById(orderObj.CustomerId);
-                    if (customerObj != null)
-                    {
-                        customerOrLeadOrOrderName = customerObj.Name;
-                    }
-                }
-            }
             if (appointment.StartDate != null)
             {
                 var outlookEvent = new Microsoft.Graph.Event();
-                outlookEvent.Subject = $"{appointment.Name}\n{customerOrLeadOrOrderName}";
+                outlookEvent.Subject = appointment.Name;
                 outlookEvent.Body = new ItemBody
                 {
                     ContentType = BodyType.Html,
@@ -724,10 +695,7 @@ namespace Avalia.Urdal.API.Services
 
         private async Task<Microsoft.Graph.Event> CreateEventOnOutlook(Microsoft.Graph.Event obj, string username)
         {
-            username = "moses@processdrive.com";
             var _graphClient = await initialize(username);
-
-            var test = JsonConvert.SerializeObject(obj);
 
             if (_graphClient != null)
             {
