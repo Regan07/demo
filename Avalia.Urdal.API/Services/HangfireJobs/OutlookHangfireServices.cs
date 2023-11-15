@@ -260,6 +260,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             outlookRef.ModuleId = (int)ModuleIdConstants.APPOINTMENT;
                             outlookRef.OutlookEventId = notification.resourceData.id;
                             outlookRef.Organizer = userName;
+                            outlookRef.ICalUId = eventObj.ICalUId;
                             await outlookObjReferecenRepository.Update(outlookRef);
                         }
                     }
