@@ -828,6 +828,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual bool IsPrivate { get; set; }
         public virtual string ICalUId { get; set; }
         public virtual int? SeriesId { get; set; }
+        public virtual string ExcludedDates { get; set; }
 
     }
 

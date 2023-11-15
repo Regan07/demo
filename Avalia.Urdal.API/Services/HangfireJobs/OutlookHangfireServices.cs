@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using Avalia.Urdal.API.Services;
 using Microsoft.Graph;
 using Avalia.Urdal.DTO.Projections;
+using ProcessDrive.Libs.PDOData.Models;
 
 namespace Avalia.Urdal.API.Services.HangfireJobs
 {
@@ -148,6 +149,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             string dbName = tenant.DBName;
             IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
+            IBinServices binServices = new BinServices(_configuration, dbName);
             var refObj = await outlookObjReferecenRepository.GetSingle(x => x.OutlookEventId == notification.resourceData.id);
             if (refObj != null)
             {
@@ -158,6 +160,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (orderObj != null)
                     {
                         await orderRepository.Delete(orderObj);
+                        await binServices.AddToBin((int)ModuleIdConstants.ORDER, orderObj);
                     }
                 }
                 else if (refObj.ModuleId == (int)ModuleIdConstants.APPOINTMENT)
@@ -167,6 +170,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     if (appointmentObj != null)
                     {
                         await appointmentRepository.Delete(appointmentObj);
+                        await binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, appointmentObj);
                     }
                 }
             }

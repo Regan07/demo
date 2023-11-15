@@ -393,7 +393,6 @@ namespace Avalia.Urdal.API.Services
                                                 index++;
                                             });
                                         }
-                                        
                                     }
                                 }
                             }
