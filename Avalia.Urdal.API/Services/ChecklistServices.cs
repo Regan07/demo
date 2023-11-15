@@ -393,9 +393,7 @@ namespace Avalia.Urdal.API.Services
                                                 index++;
                                             });
                                         }
-                                        
                                     }
-                                    checkBoxField.Size = new SizeF(20, 20); // Adjust the size as needed
                                 }
                             }
                             else if (checklistField.Type == FieldTypes.RADIO)

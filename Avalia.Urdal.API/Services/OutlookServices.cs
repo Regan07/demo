@@ -36,6 +36,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<Lead> _leadRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly IAuthServices _authServices;
+        private readonly ILoggerManager _loggerManager;
         public OutlookServices(
                                 IAdminDBRepository<DAL.AdminModels.Tenant> tenantRepository,
                                 IDBRepository<DAL.Models.OutlookEventReference> outlookEventReferenceRepository,
@@ -49,7 +50,8 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<Customer> customerRepository,
                                 IDBRepository<Lead> leadRepository,
                                 IAuthServices authServices,
-                                ISharePointTokenServices sharePointTokenServices)
+                                ISharePointTokenServices sharePointTokenServices,
+                                ILoggerManager loggerManager)
         {
             _outlookEventReferenceRepository = outlookEventReferenceRepository;
             _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
@@ -64,6 +66,7 @@ namespace Avalia.Urdal.API.Services
             _sharePointTokenServices = sharePointTokenServices;
             _customerRepository = customerRepository;
             _leadRepository = leadRepository;
+            _loggerManager = loggerManager;
         }
 
 
@@ -72,14 +75,15 @@ namespace Avalia.Urdal.API.Services
             var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
             if (userTokenObj != null)
             {
-                var authProvider = new DelegateAuthenticationProvider((requestMessage) => {
+                var authProvider = new DelegateAuthenticationProvider((requestMessage) =>
+                {
                     requestMessage.Headers.Authorization = new AuthenticationHeaderValue("bearer", userTokenObj.AccessToken);
                     return Task.FromResult(0);
                 });
                 return new GraphServiceClient(authProvider);
             }
 
-            return null;
+            throw new Exception("Could not initialize Graph Api!");
         }
 
         public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
@@ -135,7 +139,7 @@ namespace Avalia.Urdal.API.Services
                                         var responsible = await _userRepository.GetById(order.Responsible_Id ?? 0);
                                         if (responsible != null)
                                         {
-                                            if (outlookEventRef.Organizer == responsible.UserName)
+                                            if (outlookEventRef.Organizer != null && responsible.UserName != null && outlookEventRef.Organizer.ToLower() == responsible.UserName.ToLower())
                                             {
                                                 // update the event
                                                 outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
@@ -183,16 +187,16 @@ namespace Avalia.Urdal.API.Services
                                     }
                                     else
                                     {
-                                        // delete the event
-                                        await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+                                        //// delete the event
+                                        //await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
 
-                                        var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                                        if (adminOutlookEventRef != null)
-                                        {
-                                            await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
-                                        }
+                                        //var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                        //if (adminOutlookEventRef != null)
+                                        //{
+                                        //    await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
+                                        //}
 
-                                        await _outlookEventReferenceRepository.Delete(outlookEventRef);
+                                        //await _outlookEventReferenceRepository.Delete(outlookEventRef);
                                     }
 
                                 }
@@ -238,7 +242,6 @@ namespace Avalia.Urdal.API.Services
 
                                         }
                                     }
-
                                 }
                             }
                         }
@@ -390,7 +393,7 @@ namespace Avalia.Urdal.API.Services
                                 var responsible = await _userRepository.GetById(appointment.AppointmentFor ?? 0);
                                 if (responsible != null)
                                 {
-                                    if (outlookEventRef.Organizer == responsible.UserName)
+                                    if (outlookEventRef.Organizer != null && responsible.UserName != null && outlookEventRef.Organizer.ToLower() == responsible.UserName.ToLower())
                                     {
                                         // update the event
                                         outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
@@ -436,16 +439,17 @@ namespace Avalia.Urdal.API.Services
                             }
                             else
                             {
+                                throw new Exception("No user is set to update appointment!");
                                 // delete the event
-                                await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
+                                //await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
 
-                                var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
-                                if (adminOutlookEventRef != null)
-                                {
-                                    await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
-                                }
+                                //var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
+                                //if (adminOutlookEventRef != null)
+                                //{
+                                //    await _adminOutlookEventReferenceRepository.Delete(adminOutlookEventRef);
+                                //}
 
-                                await _outlookEventReferenceRepository.Delete(outlookEventRef);
+                                //await _outlookEventReferenceRepository.Delete(outlookEventRef);
                             }
                         }
                         else
@@ -496,6 +500,10 @@ namespace Avalia.Urdal.API.Services
                                     }
 
                                 }
+                            }
+                            else
+                            {
+                                throw new Exception("No user is set to create appointment!");
                             }
 
                         }
@@ -679,7 +687,7 @@ namespace Avalia.Urdal.API.Services
                         {
                             var daysOfWeek = JsonConvert.DeserializeObject<List<int>>(appointment.RecurrentPeriod);
                             listOfDays = daysOfWeek.Select(MapToDayOfWeek).ToList();
-                            
+
                         }
                         switch (appointment.RecurrentType)
                         {
@@ -728,15 +736,8 @@ namespace Avalia.Urdal.API.Services
 
             if (_graphClient != null)
             {
-                try
-                {
-                    obj = _graphClient.Me.Calendar.Events.Request().AddAsync(obj).Result;
-                    return obj;
-                }
-                catch (Exception ex)
-                {
-
-                }
+                obj = _graphClient.Me.Calendar.Events.Request().AddAsync(obj).Result;
+                return obj;
             }
 
             return null;
@@ -762,15 +763,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_graphClient != null)
             {
-                try
-                {
-                    _graphClient.Me.Calendar.Events[eventId].Request().DeleteAsync().Wait();
-
-                }
-                catch
-                {
-
-                }
+                _graphClient.Me.Calendar.Events[eventId].Request().DeleteAsync().Wait();
             }
         }
 

@@ -40,15 +40,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IDBRepository<Order> _ordersRepository;
         private readonly IDBRepository<Customer> _customersRepository;
         private readonly IOutlookServices _outlookServices;
-        public AppointmentsController(IDBRepository<Appointment> commonManipulations, 
+        private readonly IBinServices _binServices;
+       public AppointmentsController(IDBRepository<Appointment> commonManipulations, 
                                       IDBRepository<Order> ordersRepository,
                                       IDBRepository<Customer> customersRepository,
-                                      IOutlookServices outlookServices)
+                                      IOutlookServices outlookServices,
+                                      IBinServices binServices)
         {
             _commonManipulations = commonManipulations;
             _customersRepository = customersRepository;
             _ordersRepository = ordersRepository;
             _outlookServices = outlookServices;
+            _binServices = binServices;
         }
 
         [HttpGet]
@@ -353,6 +356,7 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 
                     await _commonManipulations.Delete(obj);
+                    await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, obj);
 
                     // Delete appointment from outlook calendar!
                     await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
@@ -394,6 +398,7 @@ namespace Avalia.Urdal.API.Controllers
                             }
 
                             await _commonManipulations.Delete(obj);
+                            await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, obj);
 
                             // Delete appointment from outlook calendar!
                             await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
