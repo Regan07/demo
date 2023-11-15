@@ -242,7 +242,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //it is a new appointment created directly on outlook add it as a new appointment
-                            var newAppointmentId = await dBProcedureRepository.UpsertAppointment(outlookEventId, outlookEvent.ICalUId, DateTime.Now, 0, DateTime.Now, 0, false, false);
+                            var newAppointmentId = await dBProcedureRepository.UpsertAppointment(outlookEvent.ICalUId, DateTime.Now, 0, DateTime.Now, 0, false, false);
                             Appointment appointment = await appointmentRepository.GetById(newAppointmentId);
                             appointment.CreatedOn = DateTime.Now;
                             appointment.UpdatedOn = DateTime.Now;
