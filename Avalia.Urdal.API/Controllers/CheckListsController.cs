@@ -562,9 +562,13 @@ namespace Avalia.Urdal.API.Controllers
             using (var httpClient = new HttpClient())
             {
                 httpClient.DefaultRequestHeaders.Add("X-AccessToken", _checklistApiConfiguration.AuthToken);
-                byte[] bytes = await httpClient.GetByteArrayAsync(url);
-                await System.IO.File.WriteAllBytesAsync(filePath, bytes);
-                System.IO.Path.GetFileName(filePath);
+                HttpResponseMessage response = await httpClient.GetAsync(url);
+                if (response.IsSuccessStatusCode && response.StatusCode != System.Net.HttpStatusCode.NoContent)
+                {
+                    byte[] bytes = await response.Content.ReadAsByteArrayAsync();
+                    await System.IO.File.WriteAllBytesAsync(filePath, bytes);
+                    System.IO.Path.GetFileName(filePath);
+                }
             }
         }
 
