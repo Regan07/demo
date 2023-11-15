@@ -155,6 +155,7 @@ namespace Avalia.Urdal.API.Services
                                                     }
 
                                                     outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                                    outlookEventRef.ICalUId = outlookEvent.ICalUId;
                                                     outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
                                                 }
 
@@ -179,6 +180,7 @@ namespace Avalia.Urdal.API.Services
 
                                                     outlookEventRef.Organizer = responsible.UserName;
                                                     outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                                    outlookEventRef.ICalUId = outlookEvent.ICalUId;
                                                     outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
                                                 }
 
@@ -397,6 +399,7 @@ namespace Avalia.Urdal.API.Services
                                             }
 
                                             outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                            outlookEventRef.ICalUId = outlookEvent.ICalUId;
                                             outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
                                         }
                                     }
@@ -420,6 +423,7 @@ namespace Avalia.Urdal.API.Services
 
                                             outlookEventRef.Organizer = responsible.UserName;
                                             outlookEventRef.OutlookEventId = outlookEvent.Id;
+                                            outlookEventRef.ICalUId = outlookEvent.ICalUId;
                                             outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
                                         }
                                     }
@@ -457,7 +461,7 @@ namespace Avalia.Urdal.API.Services
                                         var appointmentObj = await _appointmentRepository.GetById(appointment.Id);
                                         if (appointmentObj != null)
                                         {
-                                            appointmentObj.ICalUId = outlookEventRef.ICalUId;
+                                            appointmentObj.ICalUId = outlookEvent.ICalUId;
                                             await _appointmentRepository.Update(appointmentObj);
                                         }
 
