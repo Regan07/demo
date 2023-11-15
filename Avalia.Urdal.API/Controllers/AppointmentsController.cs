@@ -578,13 +578,16 @@ namespace Avalia.Urdal.API.Controllers
                     await _commonManipulations.Update(obj);
                 } else if (type == Constants.THIS_EVENT_ONLY)
                 {
-                    //obj.IsRecurrent = false;
-                    //obj.RecurrentInterval = 0;
-                    //obj.RecurrentUntil = null;
-                    //obj.RecurrentPeriod = null;
-                    //obj.RecurrentType = null;
-                    //obj.SeriesId = id;
-                    //await _commonManipulations.Add(obj);
+                    List<string> stringList = new List<string>();
+                    if (obj.ExcludedDates != null)
+                    {
+                        stringList = JsonConvert.DeserializeObject<List<string>>(obj.ExcludedDates);
+                    }
+                    stringList.Add(currentdate);
+                    string[] updatedStringArray = stringList.ToArray();
+                    string updatedJsonString = JsonConvert.SerializeObject(updatedStringArray);
+                    obj.ExcludedDates = updatedJsonString;
+                    await _commonManipulations.Update(obj);
                 }
                 if (seriesEventObj != null)
                 {
