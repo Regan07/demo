@@ -57,7 +57,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<SharePointCredential> MakeSureUserTokens(string username)
         {
-            var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => x.Username == username);
+            var currentUserTokenObj = await _sharePointCredentialsRepository.GetSingle(x => !string.IsNullOrEmpty(x.Username) && x.Username.ToLower() == username.ToLower());
             if (currentUserTokenObj != null)
             {
                 bool fromPwa = false;
@@ -73,6 +73,10 @@ namespace Avalia.Urdal.API.Services
                 {
                     currentUserTokenObj.AccessToken = currentUserTokenObj.PWAAccessToken;
                 }
+            }
+            else
+            {
+                throw new Exception($"No sharepoint credentials found for this user '{username}' !");
             }
 
             return currentUserTokenObj;
