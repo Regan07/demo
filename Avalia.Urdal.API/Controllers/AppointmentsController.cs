@@ -250,6 +250,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] ISmtpMailboxServices smtpMailboxServices,
             [FromServices] IAdminDBRepository<Tenant> adminRepository,
             [FromServices] IBackgroundJobClient backgroundJobClient,
+            [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
             [FromServices] IConfiguration configuration)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
@@ -327,9 +328,76 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     currentSeriesObj = appointment;
                     currentSeriesObj.Id = actualId;
-                    await _commonManipulations.Update(currentSeriesObj);
-                }
+                    var updatedModelObj = await _commonManipulations.Update(currentSeriesObj);
 
+                    // Sync to outlook, have to clean up!
+                    HasAppointmentUpdate hasAppointmentUpdate = CheckDiscrepancy(currentSeriesObj, updatedModelObj);
+                    if (domain == "avalia")
+                    {
+                        domain = "avalia_no";
+                    }
+                    var tenantObj = await adminRepository.GetSingle(x => x.Domain == domain);
+                    bool haveOutlookEventSync = false;
+                    if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+                    if (hasAppointmentUpdate.HasDiscrepancy)
+                    {
+                        // Call Appointment updated Event!
+                        await calendarServices.GetNotificationOfAppointmentContentAndSend(updatedModelObj, Constants.APPOINTMENT_UPDATED, haveOutlookEventSync);
+                    }
+
+                    var updateDataModel = CommonHelper.Clone(updatedModelObj);
+                    updateDataModel.UpdatedOn = DateTime.Now;
+                    updateDataModel.UpdatedBy = authServices.GetUserId();
+
+                    // If reminder is removed from the model then delete the job!
+                    if (updateDataModel.ReminderInMins == null || updateDataModel.ReminderInMins == 0)
+                    {
+                        if (!string.IsNullOrEmpty(updateDataModel.HangfireJobId))
+                        {
+                            appointmentReminderServices.DeleteHangfireJobId(updateDataModel.HangfireJobId);
+                        }
+                    }
+
+                    // If the appointment's time has been modified then remove the existing Job and create new!
+                    if (hasAppointmentUpdate.IsTimeModified)
+                    {
+                        updateDataModel.IsReminderSent = false;
+
+                        // remove existing job and create new!
+                        if (!string.IsNullOrEmpty(updateDataModel.HangfireJobId))
+                        {
+                            appointmentReminderServices.DeleteHangfireJobId(updateDataModel.HangfireJobId);
+                        }
+
+                        if (updateDataModel.ReminderInMins != null && updateDataModel.ReminderInMins > 0)
+                        {
+                            if (domain != null)
+                            {
+                                if (tenantObj != null)
+                                {
+                                    var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+                                    IAppointmentBackgroundServices appointmentBackgroundServices = new AppointmentBackgroundServices(backgroundJobClient,
+                                        configuration, _smtpConfiguration);
+                                    var noticationView = await calendarServices.GetNotificationOfAppointmentContentAndSend(updateDataModel, Constants.APPOINTMENT_REMINDER, haveOutlookEventSync);
+                                    if (noticationView != null)
+                                    {
+                                        string jobId = appointmentBackgroundServices.EnqueueBackgroundJob(noticationView, authServices.GetDbName());
+                                        updateDataModel.HangfireJobId = jobId;
+                                    }
+                                }
+                                else
+                                {
+                                    throw new Exception($"No such tenant ({domain}) found!");
+                                }
+                            }
+                        }
+                    }
+                    updateDataModel = await _commonManipulations.Update(updateDataModel);
+
+                    // Update synced appointment to Outlook!
+                    await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(updateDataModel));
+                }
             } else
             {
                 var actualId = appointment.SeriesId ?? appointment.Id;
