@@ -454,7 +454,6 @@ namespace Avalia.Urdal.API.Services
                         }
                         else
                         {
-                            outlookEventRef = new OutlookEventReference();
 
                             // create event
                             if (appointment.AppointmentFor > 0 || appointment.CreatedBy != 0)
@@ -467,6 +466,7 @@ namespace Avalia.Urdal.API.Services
 
                                     if (outlookEvent != null)
                                     {
+                                        outlookEventRef = new OutlookEventReference();
                                         outlookEventRef.Organizer = responsible.UserName;
                                         outlookEventRef.OutlookEventId = outlookEvent.Id;
                                         outlookEventRef.ModuleId = (int)ModuleIdConstants.APPOINTMENT;
