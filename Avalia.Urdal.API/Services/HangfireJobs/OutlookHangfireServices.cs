@@ -250,6 +250,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             appointment = mapEventToAppointment(tenant, appointment, eventObj, systemConfig, userName, users);
                             appointment = await appointmentRepository.Update(appointment);
 
+                            // await  CreateOrUpdateRecurrentEvents(appointment);
+
                             //Update outlook references
                             DAL.AdminModels.OutlookEventReference adminOutlookRef = new DAL.AdminModels.OutlookEventReference();
                             adminOutlookRef.Id = adminOutlookEventReference.Id;
