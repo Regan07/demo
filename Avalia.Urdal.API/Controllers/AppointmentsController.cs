@@ -112,6 +112,50 @@ namespace Avalia.Urdal.API.Controllers
             }
         }
 
+        [HttpGet("get_appointment_view/{id}/{occurenceId}")]
+        public async Task<ActionResult<AppointmentViewModel>> GetAppointmentView(int id, int occurenceId, [FromServices] IMapper mapper,
+            [FromServices] IDBRepository<AppointmentOccurrence> appointmentOccuranceRepo)
+        {
+            var appointmentModel = new AppointmentViewModel();
+            var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+            if (obj != null)
+            {
+                appointmentModel = mapper.Map<AppointmentViewModel>(obj);
+                if (appointmentModel != null && obj.OrderId != null)
+                {
+                    var orderObj = await _ordersRepository.GetById((int)obj.OrderId);
+                    if (orderObj != null)
+                    {
+                        var customerObj = await _customersRepository.GetById(orderObj.CustomerId);
+                        appointmentModel.OrderNumber = orderObj.Number;
+                        appointmentModel.OrderName = orderObj.Name;
+                        if (customerObj != null)
+                        {
+                            appointmentModel.OrderCustomerName = customerObj.Name;
+                        }
+                    }
+                }
+                if (appointmentModel.IsRecurrent && occurenceId > 0)
+                {
+                    var occurenceObj = await appointmentOccuranceRepo.GetById(occurenceId);
+                    if (occurenceObj != null)
+                    {
+                        // occurance details
+                        appointmentModel.Name = occurenceObj.Name;
+                        appointmentModel.Description = occurenceObj.Description;
+                        appointmentModel.StartDate = occurenceObj.StartDate;
+                        appointmentModel.StartAt = occurenceObj.StartDate.Value.ToString("HH:mm");
+                        appointmentModel.EndAt = occurenceObj.EndDate.Value.ToString("HH:mm");
+                    }
+                }
+                return appointmentModel;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
         [HttpPost]
         [Route("query")]
         public async Task<ActionResult<dynamic>> Query([FromServices] ITenantProvider tenantProvider, [FromServices] IPDOData<Appointment> pDOData, PDOQuery query)//, Query query
@@ -343,54 +387,74 @@ namespace Avalia.Urdal.API.Controllers
             return appointmentPaginationResult;
         }
 
+        [HttpPut]
+        [Route("set_as_completed/{id}/{appointmentId}")]
+        public async Task<ActionResult<bool>> SetEventAsCompleted(int id, int appointmentId, bool setAllAsCompleted,
+            [FromServices] IDBRepository<AppointmentOccurrence> appointmentOccuranceRepo,
+            [FromServices] IDBRepository<CalendarMeetingState> stateRepository)
+        {
+            var occuranceList = await appointmentOccuranceRepo.GetMultiple(x => x.AppointmentId == appointmentId);
+            var closedStatus = await stateRepository.GetSingle(x => x.IsClosed == true);
+            var appointmentObj = await _commonManipulations.GetById(appointmentId);
+
+            var parameters = new Dictionary<string, object>();
+            parameters.Add("iscompleted", true);
+            if (setAllAsCompleted)
+            {
+                if (closedStatus != null)
+                {
+                    var statusParameters = new Dictionary<string, object>();
+                    statusParameters.Add("status", closedStatus.Id);
+                    await _commonManipulations.Update(appointmentObj, statusParameters);
+                }
+                await appointmentOccuranceRepo.UpdateMultiple(occuranceList.ToList(), parameters);
+            } else
+            {
+                if (id == appointmentId)
+                {
+                    if (closedStatus != null)
+                    {
+                        var statusParameters = new Dictionary<string, object>();
+                        statusParameters.Add("status", closedStatus.Id);
+                        await _commonManipulations.Update(appointmentObj, statusParameters);
+                    }
+                } else
+                {
+                    // just update this occurance alone!
+                    var currentOccurance = occuranceList.FirstOrDefault(x => x.Id == id);
+                    await appointmentOccuranceRepo.Update(currentOccurance, parameters);
+                }
+            }
+            return true;
+        }
+
         [HttpPost]
         [Route("update_recurrent/{id}")]
-        public async Task<ActionResult<Appointment>> UpdateRecurrent(Appointment appointment, int id, string type,
+        public async Task<ActionResult<Appointment>> UpdateRecurrent(OccuranceView occuranceView, int id, string type,
             string domain)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
+
+            Appointment appointment = occuranceView.Appointment;
+
             if (type == Constants.THIS_EVENT_ONLY)
             {
-                obj.StartDate = appointment.StartDate;
-                obj.StartAt = appointment.StartAt;
-                obj.EndAt = appointment.EndAt;
-                obj.IsRecurrent = false;
-                obj.RecurrentInterval = 0;
-                obj.RecurrentUntil = null;
-                obj.RecurrentPeriod = null;
-                obj.RecurrentType = null;
-                // obj.SeriesId = id;
-                obj.ICalUId = null;
-                if (obj != null)
-                {
-                    obj.CreatedOn = DateTime.Now;
-                    obj.CreatedBy = _authServices.GetUserId();
-                    obj.UpdatedOn = DateTime.Now;
-                    obj.UpdatedBy = _authServices.GetUserId();
-                }
-                
-                var newObj = await _commonManipulations.Add(obj);
-                newObj = await AddAppointmentSync(newObj, domain);
-
-                // get all the series data from the instances!
-                // _outlookServices.GetListOfSeriesInstances(newObj.SeriesId, obj.Status)
-
-                // await UpdateAppointmentSync(obj, obj, domain);
+                await _outlookServices.UpdateASpecificEvent(occuranceView);
             }
             else if (type == Constants.ALL_EVENTS_IN_SERIES)
             {
-                var actualId = appointment.SeriesId ?? appointment.Id;
-                var seriesEventObj = await _commonManipulations.GetMultiple(x => x.Id == obj.SeriesId || x.SeriesId == obj.Id);
-                if (seriesEventObj != null)
-                {
-                    foreach (var deleteObj in seriesEventObj)
-                    {
-                        if (deleteObj.SeriesId != 0 && deleteObj.SeriesId != null)
-                        {
-                            await _commonManipulations.Delete(deleteObj);
-                        }
-                    }
-                }
+                var actualId = appointment.Id;
+                //var seriesEventObj = await _commonManipulations.GetMultiple(x => x.Id == obj.SeriesId || x.SeriesId == obj.Id);
+                //if (seriesEventObj != null)
+                //{
+                //    foreach (var deleteObj in seriesEventObj)
+                //    {
+                //        if (deleteObj.SeriesId != 0 && deleteObj.SeriesId != null)
+                //        {
+                //            await _commonManipulations.Delete(deleteObj);
+                //        }
+                //    }
+                //}
                 var currentSeriesObj = await _commonManipulations.GetSingle(x => x.Id == actualId);
                 if (currentSeriesObj != null)
                 {

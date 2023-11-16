@@ -332,6 +332,7 @@ namespace Avalia.Urdal.API.Controllers
                                     appointmentOccuranceView.StartDate = occurance.StartDate;
                                     appointmentOccuranceView.StartAt = occurance.StartDate.Value.ToString("HH:mm");
                                     appointmentOccuranceView.EndAt = occurance.EndDate.Value.ToString("HH:mm");
+                                    appointmentOccuranceView.OccuranceOutlookEventId = occurance.OutlookEventId;
                                     appointmentOccuranceView.IsStatusClosed = occurance.IsCompleted;
                                     appointmentView.IsRecurrentOccurance = true;
                                     appointmentView.EmployeeColor = user.Color;

@@ -342,24 +342,77 @@ namespace Avalia.Urdal.API.Services
         }
 
         #region Appointment
+        public async Task UpdateASpecificEvent(OccuranceView occuranceModel)
+        {
+            var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
+            TimeZoneInfo _headerTimeZone = getTimeZone(systemConfig);
+            
+            var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == occuranceModel.Appointment.Id);
+
+            var occuranceObj = occuranceModel.AppointmentOccurrence;
+            var occuranceEvent = await GetEventOnOutlook(occuranceModel.AppointmentOccurrence.OutlookEventId, outlookEventRef.Organizer);
+            if (occuranceEvent!= null)
+            {
+                occuranceEvent.Subject = occuranceObj.Name;
+                occuranceEvent.Body = new ItemBody
+                {
+                    ContentType = BodyType.Html,
+                    Content = occuranceObj.Description ?? string.Empty
+                };
+
+                occuranceEvent.Start = new DateTimeTimeZone
+                {
+                    DateTime = occuranceObj.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    TimeZone = _headerTimeZone.StandardName
+                };
+
+                occuranceEvent.End = new DateTimeTimeZone
+                {
+                    DateTime = occuranceObj.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    TimeZone = _headerTimeZone.StandardName
+                };
+
+                // Update the occurance values!
+                var eventOccuranceObj = await _appointmentRecurrentRepository.GetSingle(x => x.OutlookEventId == occuranceModel.AppointmentOccurrence.OutlookEventId);
+                if (eventOccuranceObj != null)
+                {
+                    var parameters = new Dictionary<string, object>();
+                    parameters.Add("startdate", occuranceObj.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"));
+                    parameters.Add("enddate", occuranceObj.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"));
+                    parameters.Add("name", occuranceObj.Name);
+                    parameters.Add("description", occuranceObj.Description);
+                    await _appointmentRecurrentRepository.Update(eventOccuranceObj, parameters);
+                }
+
+                // sync this event to outlook!
+                await UpdateEventOnOutlook(occuranceEvent, occuranceObj.OutlookEventId, outlookEventRef.Organizer);
+
+            }
+        }
+
+        private TimeZoneInfo getTimeZone(SystemConfiguration systemConfig)
+        {
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+
+            if (systemConfig != null)
+            {
+                if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                {
+                    _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                }
+            }
+            return _headerTimeZone;
+        }
+
         public async Task SyncAppointmentAsOutlookEvent(Appointment appointment, bool isDelete = false)
         {
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
             bool haveOutlookEventSync = false;
             if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
-            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
             if (haveOutlookEventSync)
             {
                 var systemConfig = await _systemconfigRepositroy.GetSingle(x => x.Id != 0);
-
-                if (systemConfig != null)
-                {
-                    if (!string.IsNullOrEmpty(systemConfig.Timezone))
-                    {
-                        _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
-                    }
-                }
-
+                TimeZoneInfo _headerTimeZone = getTimeZone(systemConfig);
                 if (isDelete)
                 {
                     var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == appointment.Id);
@@ -991,6 +1044,19 @@ namespace Avalia.Urdal.API.Services
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
                 return result.ToList();
+            }
+
+            return null;
+        }
+
+        private async Task<Microsoft.Graph.Event> GetEventOnOutlook(string eventId, string username)
+        {
+            var _graphClient = await initialize(username);
+
+            if (_graphClient != null)
+            {
+                var obj = await _graphClient.Me.Calendar.Events[eventId].Request().GetAsync();
+                return obj;
             }
 
             return null;

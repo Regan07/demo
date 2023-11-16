@@ -28,6 +28,12 @@ namespace Avalia.Urdal.API.Models
         public List<AppointmentView> AppointmentsView { get; set; }
     }
 
+    public class OccuranceView
+    {
+        public Appointment Appointment { get; set; }
+        public AppointmentOccurrence AppointmentOccurrence { get; set; }
+    }
+
     public class AppointmentView : Appointment
     {
         public string CustomerName { get; set; }
@@ -40,6 +46,7 @@ namespace Avalia.Urdal.API.Models
         public string Duration { get; set; }
         public int SeriesMasterId { get; set; }
         public bool IsRecurrentOccurance { get; set; }
+        public string OccuranceOutlookEventId { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning
