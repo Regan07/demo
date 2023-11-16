@@ -72,7 +72,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     try
                     {
                         var userName = CommonHelper.Base64Decode(notification.clientState);
-
+                       
                         Tenant tenantObj = null;
 
                         bool isEventSyncedIntoDigitool = false;
@@ -92,7 +92,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                         if (!isEventSyncedIntoDigitool)
                         {
-                            _logger.LogInfo($"Outlook webhook processing started, id: {webhookId}");
+                            _logger.LogInfo($"Outlook webhook processing started, username: {userName}, id: {webhookId}");
 
 
                             if (outlookEventRefObj != null && outlookEventRefObj.TenantId != 0)
@@ -120,7 +120,6 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
 
                             if (tenantObj != null)
                             {
-
                                 if (notification.changeType == "deleted")
                                 {
                                     await deleteEvent(tenantObj, notification, outlookEventRefObj);
@@ -192,13 +191,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (sharePointCredential != null)
                 {
                     string outlookEventId = notification.resourceData.id;
-                    var eventObj = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, outlookEventId);
+                    var outlookEvent = await _secondarySharePointGraphServices.GetEvent(sharePointCredential.AccessToken, outlookEventId);
                     //  && eventObj.Organizer != null && eventObj.Organizer.EmailAddress != null && !string.IsNullOrEmpty(eventObj.Organizer.EmailAddress.Address) && eventObj.Organizer.EmailAddress.Address.ToLower() == userName.ToLower()
-                    if (eventObj != null)//if only the event's organizer is same as the owner of the webhook the sync it, this is to avoid duplications
+                    if (outlookEvent != null)//if only the event's organizer is same as the owner of the webhook the sync it, this is to avoid duplications
                     {
-                        _logger.LogError($"Outlook event Obj: {JsonConvert.SerializeObject(eventObj)}");
+                        _logger.LogError($"Outlook event Obj: {JsonConvert.SerializeObject(outlookEvent)}");
 
-                        IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
                         IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
 
                         IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
@@ -210,7 +208,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
 
                         IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
-                        var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(outlookEventId, eventObj.ICalUId, 0, 0);
+                        var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(outlookEventId, outlookEvent.ICalUId, 0, 0);
                         var refObj = await outlookObjReferecenRepository.GetById(refObjId);
                         bool isNew = false;
                         if (refObj.ModuleId == 0)
@@ -222,10 +220,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         {
                             if (refObj.ModuleId == (int)ModuleIdConstants.ORDER)
                             {
+                                IDBRepository<Order> orderRepository = new DBRepository<Order>(_configuration, dbName);
                                 var orderObj = await orderRepository.GetById(refObj.RecordId);
                                 if (orderObj != null)
                                 {
-                                    orderObj = mapOrderFromEvent(orderObj, eventObj, systemConfig, users);
+                                    orderObj = mapOrderFromEvent(orderObj, outlookEvent, systemConfig, users);
                                     await orderRepository.Update(orderObj);
                                 }
                             }
@@ -234,7 +233,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                 var appointmentObj = await appointmentRepository.GetById(refObj.RecordId);
                                 if (appointmentObj != null)
                                 {
-                                    appointmentObj = mapEventToAppointment(tenant, appointmentObj, eventObj, systemConfig, userName, users);
+                                    appointmentObj = mapEventToAppointment(tenant, appointmentObj, outlookEvent, systemConfig, userName, users);
                                     appointmentObj.UpdatedOn = DateTime.Now;
                                     await appointmentRepository.Update(appointmentObj);
                                 }
@@ -243,18 +242,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         else
                         {
                             //it is a new appointment created directly on outlook add it as a new appointment
-                            var newAppointmentId = await dBProcedureRepository.UpsertAppointment(outlookEventId, eventObj.ICalUId, DateTime.Now, 0, DateTime.Now, 0, false, false);
+                            var newAppointmentId = await dBProcedureRepository.UpsertAppointment(outlookEvent.ICalUId, DateTime.Now, 0, DateTime.Now, 0, false, false);
                             Appointment appointment = await appointmentRepository.GetById(newAppointmentId);
                             appointment.CreatedOn = DateTime.Now;
                             appointment.UpdatedOn = DateTime.Now;
-                            appointment = mapEventToAppointment(tenant, appointment, eventObj, systemConfig, userName, users);
+                            appointment = mapEventToAppointment(tenant, appointment, outlookEvent, systemConfig, userName, users);
                             appointment = await appointmentRepository.Update(appointment);
 
                             //Update outlook references
                             DAL.AdminModels.OutlookEventReference adminOutlookRef = new DAL.AdminModels.OutlookEventReference();
                             adminOutlookRef.Id = adminOutlookEventReference.Id;
                             adminOutlookRef.TenantId = tenant.Id;
-                            adminOutlookRef.OutlookEventId = notification.resourceData.id;
+                            adminOutlookRef.OutlookEventId = outlookEvent.Id;
                             await _adminOutlookEventReferenceRepository.Update(adminOutlookRef);
 
                             //update outlook reference in tenant
@@ -262,8 +261,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             outlookRef.Id = refObjId;
                             outlookRef.RecordId = appointment.Id;
                             outlookRef.ModuleId = (int)ModuleIdConstants.APPOINTMENT;
-                            outlookRef.OutlookEventId = notification.resourceData.id;
+                            outlookRef.OutlookEventId = outlookEvent.Id;
                             outlookRef.Organizer = userName;
+                            outlookRef.ICalUId = outlookEvent.ICalUId;
                             await outlookObjReferecenRepository.Update(outlookRef);
                         }
                     }
