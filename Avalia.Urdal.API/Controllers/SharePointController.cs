@@ -119,6 +119,13 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("get_groups")]
+        public async Task<List<SharePointGroup>> GetGroups()
+        {
+            return await _sharePointGraphServices.GetGroups();
+        }
+
+        [HttpGet]
         [Route("get_people")]
         public async Task<List<SharePointPeople>> GetPeople(string searchTerm)
         {

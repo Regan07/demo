@@ -154,6 +154,7 @@ namespace Avalia.Urdal.API.Services
                                                         await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
                                                     }
 
+                                                    outlookEventRef.Organizer = responsible.UserName;
                                                     outlookEventRef.OutlookEventId = outlookEvent.Id;
                                                     outlookEventRef.ICalUId = outlookEvent.ICalUId;
                                                     outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
@@ -398,6 +399,7 @@ namespace Avalia.Urdal.API.Services
                                                 await _adminOutlookEventReferenceRepository.Update(adminOutlookEventRef);
                                             }
 
+                                            outlookEventRef.Organizer = responsible.UserName;
                                             outlookEventRef.OutlookEventId = outlookEvent.Id;
                                             outlookEventRef.ICalUId = outlookEvent.ICalUId;
                                             outlookEventRef = await _outlookEventReferenceRepository.Update(outlookEventRef);
