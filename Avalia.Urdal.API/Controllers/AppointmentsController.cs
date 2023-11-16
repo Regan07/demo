@@ -566,6 +566,7 @@ namespace Avalia.Urdal.API.Controllers
                             appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
                         }
                         await _commonManipulations.Delete(deleteObj);
+                        await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, deleteObj);
                         // Delete appointment from outlook calendar!
                         await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
                     }
