@@ -66,7 +66,7 @@ namespace Avalia.Urdal.API.Controllers
             [FromServices] IDBRepository<Appointment> appointmentRepository,
             [FromServices] IDBRepository<Lead> leadRepository,
             [FromServices] IDBRepository<Permission> permissionRepository,
-            [FromServices] IDBRepository<AppointmentRecurrance> appointmentRecurrance,
+            [FromServices] IDBRepository<AppointmentOccurrence> appointmentRecurrance,
             [FromServices] IAuthServices _authServices,
             ResourcePlanningFilter filter, bool getOrders = true, bool getAppointments = true)
         {
@@ -327,7 +327,11 @@ namespace Avalia.Urdal.API.Controllers
                                     appointmentOccuranceView = _mapper.Map<AppointmentView>(appointment);
                                     appointmentOccuranceView.Id = occurance.Id;
                                     appointmentOccuranceView.SeriesMasterId = appointment.Id;
+                                    appointmentOccuranceView.Name = occurance.Name;
+                                    appointmentOccuranceView.Description = occurance.Description;
                                     appointmentOccuranceView.StartDate = occurance.StartDate;
+                                    appointmentOccuranceView.StartAt = occurance.StartDate.Value.ToString("HH:mm");
+                                    appointmentOccuranceView.EndAt = occurance.EndDate.Value.ToString("HH:mm");
                                     appointmentOccuranceView.IsStatusClosed = occurance.IsCompleted;
                                     appointmentView.IsRecurrentOccurance = true;
                                     appointmentView.EmployeeColor = user.Color;

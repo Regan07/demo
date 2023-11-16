@@ -3,6 +3,7 @@ using Avalia.Urdal.API.Models;
 using Avalia.Urdal.API.Services.Interfaces;
 using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
+using Microsoft.Extensions.Logging;
 using Microsoft.Graph;
 using Microsoft.IdentityModel.Protocols.WsTrust;
 using Newtonsoft.Json;
@@ -34,10 +35,11 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
-        private readonly IDBRepository<AppointmentRecurrance> _appointmentRecurrentRepository;
+        private readonly IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
+        private readonly IBinServices _binServices;
         public OutlookServices(
                                 IAdminDBRepository<DAL.AdminModels.Tenant> tenantRepository,
                                 IDBRepository<DAL.Models.OutlookEventReference> outlookEventReferenceRepository,
@@ -50,10 +52,11 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<SystemConfiguration> systemconfigRepositroy,
                                 IDBRepository<Customer> customerRepository,
                                 IDBRepository<Lead> leadRepository,
-                                IDBRepository<AppointmentRecurrance> appointmentRecurrentRepository,
+                                IDBRepository<AppointmentOccurrence> appointmentRecurrentRepository,
                                 IAuthServices authServices,
                                 ISharePointTokenServices sharePointTokenServices,
-                                ILoggerManager loggerManager)
+                                ILoggerManager loggerManager,
+                                IBinServices binServices)
         {
             _outlookEventReferenceRepository = outlookEventReferenceRepository;
             _adminOutlookEventReferenceRepository = adminOutlookEventReferenceRepository;
@@ -70,6 +73,7 @@ namespace Avalia.Urdal.API.Services
             _leadRepository = leadRepository;
             _loggerManager = loggerManager;
             _appointmentRecurrentRepository = appointmentRecurrentRepository;
+            _binServices = binServices;
         }
 
         private async Task<GraphServiceClient> initialize(string username)
@@ -364,6 +368,17 @@ namespace Avalia.Urdal.API.Services
                         // delete the event
                         await DeleteEventOnOutlook(outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
 
+                        //delete recurrence if any
+                        var recurrences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
+                        if(recurrences != null && recurrences.Count() > 0)
+                        {
+                            foreach (var item in recurrences)
+                            {
+                                await _appointmentRecurrentRepository.Delete(item);
+                                await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, item);
+                            }
+                        }
+
                         var adminOutlookEventRef = await _adminOutlookEventReferenceRepository.GetSingle(x => x.OutlookEventId == outlookEventRef.OutlookEventId);
                         if (adminOutlookEventRef != null)
                         {
@@ -391,6 +406,12 @@ namespace Avalia.Urdal.API.Services
                                         // update the event
                                         outlookEvent = await UpdateEventOnOutlook(outlookEvent, outlookEventRef.OutlookEventId, outlookEventRef.Organizer);
 
+                                        //check if the appointment is recurrence and add the occurences
+                                        if (appointment.IsRecurrent)
+                                        {
+                                            await CreateOrUpdateRecurrentEvents(appointment, outlookEvent, responsible.UserName, systemConfig);
+                                        }
+
                                         if (outlookEvent != null)
                                         {
                                             // update it on admin table
@@ -414,6 +435,12 @@ namespace Avalia.Urdal.API.Services
 
                                         // create a new event on new responsible
                                         outlookEvent = await CreateEventOnOutlook(outlookEvent, responsible.UserName);
+
+                                        //check if the appointment is recurrence and add the occurences
+                                        if (appointment.IsRecurrent)
+                                        {
+                                            await CreateOrUpdateRecurrentEvents(appointment, outlookEvent, responsible.UserName, systemConfig);
+                                        }
 
                                         if (outlookEvent != null)
                                         {
@@ -462,9 +489,16 @@ namespace Avalia.Urdal.API.Services
 
                                     if (outlookEvent != null)
                                     {
+                                        //check if the appointment is recurrence and add the occurences
+                                        if (appointment.IsRecurrent)
+                                        {
+                                            await CreateOrUpdateRecurrentEvents(appointment, outlookEvent, responsible.UserName, systemConfig);
+                                        }
+
                                         var appointmentObj = await _appointmentRepository.GetById(appointment.Id);
                                         if (appointmentObj != null)
                                         {
+                                            appointmentObj.OutlookEventId = outlookEvent.Id;
                                             appointmentObj.ICalUId = outlookEvent.ICalUId;
                                             await _appointmentRepository.Update(appointmentObj);
                                         }
@@ -501,6 +535,13 @@ namespace Avalia.Urdal.API.Services
 
         public async Task CreateOrUpdateRecurrentEvents(Appointment appointment)
         {
+            var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+            bool haveOutlookEventSync = false;
+            if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+            if (haveOutlookEventSync)
+            {
+                return;//if the outlook sync is enabled, then this is not needed as the occurrences will be synced from Outlook
+            }
             if (appointment.IsRecurrent)
             {
                 var eventOccuranceForAppointment = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
@@ -560,7 +601,7 @@ namespace Avalia.Urdal.API.Services
 
                 if (listOfDaysForEvents != null && listOfDaysForEvents.Count > 0)
                 {
-                    List<AppointmentRecurrance> listOfRecurrances = new List<AppointmentRecurrance>();
+                    List<AppointmentOccurrence> listOfRecurrances = new List<AppointmentOccurrence>();
                     // add events to recurrent table!
                     foreach (var recurrentEvent in listOfDaysForEvents)
                     {
@@ -579,7 +620,7 @@ namespace Avalia.Urdal.API.Services
                             }
                         }
 
-                        string recurrentUntil1= string.Empty;
+                        string recurrentUntil1 = string.Empty;
                         string inputString2 = recurrentEvent.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
                         if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime2))
@@ -593,7 +634,7 @@ namespace Avalia.Urdal.API.Services
 
                         if (!eventOccuranceForAppointment.Any(x => x.StartDate.Value.Date == eventStart.Value.Date))
                         {
-                            AppointmentRecurrance recurrance = new AppointmentRecurrance();
+                            AppointmentOccurrence recurrance = new AppointmentOccurrence();
                             recurrance.AppointmentId = appointment.Id;
                             recurrance.StartDate = eventStart;
                             recurrance.EndDate = eventEnd;
@@ -607,7 +648,7 @@ namespace Avalia.Urdal.API.Services
                     await _appointmentRecurrentRepository.AddMultiple(listOfRecurrances);
                 }
                 // Remove events when it is changed on UI!
-                
+
                 if (eventOccuranceForAppointment != null)
                 {
                     foreach (var occuranceItem in eventOccuranceForAppointment)
@@ -622,25 +663,113 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
-        public async Task<List<Microsoft.Graph.Event>> GetListOfSeriesInstances(string eventId, string startDate, string endDate, string username)
+        //whatever logic changes done here , need to be done in OutlookHangfireServices as well
+        public async Task CreateOrUpdateRecurrentEvents(Appointment appointment, Microsoft.Graph.Event mainEvent, string username, SystemConfiguration systemConfig)
         {
-            var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
-            if (userTokenObj != null)
+            if (mainEvent.Recurrence != null)
             {
-                var httpClient = new HttpClient();
-                var requestUri = new Uri($"https://graph.microsoft.com/v1.0/me/events/{eventId}" +
-                    $"/instances?startDateTime={startDate}&endDateTime={endDate}&$select=subject,bodyPreview,seriesMasterId,type,recurrence,start,end");
-                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{userTokenObj.AccessToken}");
+                var eventOccuranceForAppointments = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
 
-                var response = await httpClient.GetAsync(requestUri);
-                var result = await response.Content.ReadAsStringAsync();
+                if(eventOccuranceForAppointments == null)
+                {
+                    eventOccuranceForAppointments = new List<AppointmentOccurrence>();
+                }
 
-                var listItems = JsonConvert.DeserializeObject<List<Microsoft.Graph.Event>>(result);
-                return listItems;
+                //var seriesStartDate = mainEvent.Recurrence.Range.StartDate;
+                //var sereiesEndDate = mainEvent.Recurrence.Range.EndDate;
+
+                var outlookOccurences = await ReadAllOccurrences(mainEvent, username);
+
+                TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+                if (systemConfig != null)
+                {
+                    if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                    {
+                        _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                    }
+                }
+
+                List<int> allExistingIds = new List<int>();
+
+                foreach (var eventObj in outlookOccurences)
+                {
+                    DateTime? eventStartDateTime = null;
+                    if (eventObj.Start != null)
+                    {
+                        eventStartDateTime = CommonHelper.ParseStringToDate(eventObj.Start.DateTime);
+                        if (eventStartDateTime != null)
+                        {
+                            eventStartDateTime = TimeZoneInfo.ConvertTimeFromUtc(eventStartDateTime.Value, _headerTimeZone); 
+                        }
+                    }
+                    DateTime? eventEndDateTime = null;
+                    if (eventObj.End != null)
+                    {
+                        eventEndDateTime = CommonHelper.ParseStringToDate(eventObj.End.DateTime);
+                        if (eventEndDateTime != null)
+                        {
+                            eventEndDateTime = TimeZoneInfo.ConvertTimeFromUtc(eventEndDateTime.Value, _headerTimeZone);
+                        }
+                    }
+
+                    var existingObj = eventOccuranceForAppointments.FirstOrDefault(x => x.OutlookEventId == eventObj.Id);
+                    if(existingObj == null)
+                    {
+                        AppointmentOccurrence recurrance = new AppointmentOccurrence();
+                        recurrance.Name = eventObj.Subject;
+                        if (eventObj.Body != null)
+                        {
+                            recurrance.Description = eventObj.Body.Content ?? recurrance.Description;
+                        }
+                        recurrance.AppointmentId = appointment.Id;
+                        recurrance.OutlookEventId = eventObj.Id;
+                        recurrance.StartDate = eventStartDateTime.Value;
+                        recurrance.EndDate = eventEndDateTime.Value;
+                        recurrance.CreatedOn = DateTime.Now;
+                        recurrance.UpdatedOn = DateTime.Now;
+                        recurrance.CreatedBy = _authServices.GetUserId();
+                        recurrance.UpdatedBy = _authServices.GetUserId();
+                        recurrance = await _appointmentRecurrentRepository.Add(recurrance);
+
+                        allExistingIds.Add(recurrance.Id);
+                    }
+                    else
+                    {
+                        existingObj.Name = eventObj.Subject;
+                        if (eventObj.Body != null)
+                        {
+                            existingObj.Description = eventObj.Body.Content ?? existingObj.Description;
+                        }
+                        existingObj.StartDate = eventStartDateTime.Value;
+                        existingObj.EndDate = eventEndDateTime.Value;
+                        existingObj.CreatedOn = DateTime.Now;
+                        existingObj.UpdatedOn = DateTime.Now;
+                        existingObj.CreatedBy = _authServices.GetUserId();
+                        existingObj.UpdatedBy = _authServices.GetUserId();
+                        existingObj = await _appointmentRecurrentRepository.Update(existingObj);
+
+                        allExistingIds.Add(existingObj.Id);
+                    }
+                }
+
+                // Remove events when it is changed on UI!
+
+                if (eventOccuranceForAppointments != null)
+                {
+                    var deletableRecords = eventOccuranceForAppointments.Where(x => x.AppointmentId == appointment.Id && !allExistingIds.Contains(x.Id));
+                    if(deletableRecords != null && deletableRecords.Count() > 0)
+                    {
+                        foreach (var item in deletableRecords)
+                        {
+                            await _appointmentRecurrentRepository.Delete(item);
+                            await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, item);
+                        }
+                    }
+                }
             }
             else
             {
-                throw new Exception("Could not initialize Graph Api!");
+                throw new Exception("Outlook event object is missing recurrence value!");
             }
         }
 
@@ -838,12 +967,33 @@ namespace Avalia.Urdal.API.Services
 
             if (_graphClient != null)
             {
-                obj = _graphClient.Me.Calendar.Events.Request().AddAsync(obj).Result;
+                obj = await _graphClient.Me.Calendar.Events.Request().AddAsync(obj);
                 return obj;
             }
 
             return null;
 
+        }
+
+        public async Task<List<Microsoft.Graph.Event>> ReadAllOccurrences(Microsoft.Graph.Event eventObj, string username)
+        {
+            var _graphClient = await initialize(username);
+
+            if (_graphClient != null)
+            {
+                var startDate = eventObj.Recurrence.Range.StartDate;
+                var endDate = eventObj.Recurrence.Range.EndDate;
+                var queryOptions = new List<QueryOption>()
+                {
+                     new QueryOption("startDateTime", new DateTime(startDate.Year, startDate.Month, startDate.Day).ToString("yyyy-MM-ddTHH:mm:ssZ")),
+                     new QueryOption("endDateTime", new DateTime(endDate.Year, endDate.Month, endDate.Day).ToString("yyyy-MM-ddTHH:mm:ssZ"))
+                };
+
+                var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
+                return result.ToList();
+            }
+
+            return null;
         }
 
         private async Task<Microsoft.Graph.Event> UpdateEventOnOutlook(Microsoft.Graph.Event obj, string eventId, string username)
@@ -852,7 +1002,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_graphClient != null)
             {
-                obj = _graphClient.Me.Calendar.Events[eventId].Request().UpdateAsync(obj).Result;
+                obj = await _graphClient.Me.Calendar.Events[eventId].Request().UpdateAsync(obj);
                 return obj;
             }
 
@@ -865,7 +1015,7 @@ namespace Avalia.Urdal.API.Services
 
             if (_graphClient != null)
             {
-                _graphClient.Me.Calendar.Events[eventId].Request().DeleteAsync().Wait();
+                await _graphClient.Me.Calendar.Events[eventId].Request().DeleteAsync();
             }
         }
     }
