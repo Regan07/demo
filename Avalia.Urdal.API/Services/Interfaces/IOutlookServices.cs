@@ -12,6 +12,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task SyncAppointmentAsOutlookEvent(Appointment appointment, bool isDelete = false);
         Task CreateOrUpdateRecurrentEvents(Appointment appointment);
         Task UpdateASpecificEvent(OccuranceView occuranceModel);
-
+        Task DeleteOccurrenceEvent(AppointmentOccurrence appointmentOccurrence);
     }
 }

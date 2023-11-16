@@ -341,6 +341,31 @@ namespace Avalia.Urdal.API.Services
             return null;
         }
 
+        public async Task DeleteOccurrenceEvent(AppointmentOccurrence appointmentOccurrence)
+        {
+            var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
+            bool haveOutlookEventSync = false;
+            if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
+            TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+            if (haveOutlookEventSync)
+            {
+                var relatedAppointmentObj = await _appointmentRepository.GetById(appointmentOccurrence.AppointmentId);
+                if(relatedAppointmentObj != null)
+                {
+                    var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == relatedAppointmentObj.Id);
+                    if (outlookEventRef != null)
+                    {
+                        // delete the event
+                        await DeleteEventOnOutlook(appointmentOccurrence.OutlookEventId, outlookEventRef.Organizer);
+                    }
+                }
+                else
+                {
+                    throw new Exception("Related appointment is not found!");
+                }
+            }
+        }
+
         #region Appointment
         public async Task UpdateASpecificEvent(OccuranceView occuranceModel)
         {
@@ -423,7 +448,7 @@ namespace Avalia.Urdal.API.Services
 
                         //delete recurrence if any
                         var recurrences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
-                        if(recurrences != null && recurrences.Count() > 0)
+                        if (recurrences != null && recurrences.Count() > 0)
                         {
                             foreach (var item in recurrences)
                             {
@@ -723,7 +748,7 @@ namespace Avalia.Urdal.API.Services
             {
                 var eventOccuranceForAppointments = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
 
-                if(eventOccuranceForAppointments == null)
+                if (eventOccuranceForAppointments == null)
                 {
                     eventOccuranceForAppointments = new List<AppointmentOccurrence>();
                 }
@@ -752,7 +777,7 @@ namespace Avalia.Urdal.API.Services
                         eventStartDateTime = CommonHelper.ParseStringToDate(eventObj.Start.DateTime);
                         if (eventStartDateTime != null)
                         {
-                            eventStartDateTime = TimeZoneInfo.ConvertTimeFromUtc(eventStartDateTime.Value, _headerTimeZone); 
+                            eventStartDateTime = TimeZoneInfo.ConvertTimeFromUtc(eventStartDateTime.Value, _headerTimeZone);
                         }
                     }
                     DateTime? eventEndDateTime = null;
@@ -766,7 +791,7 @@ namespace Avalia.Urdal.API.Services
                     }
 
                     var existingObj = eventOccuranceForAppointments.FirstOrDefault(x => x.OutlookEventId == eventObj.Id);
-                    if(existingObj == null)
+                    if (existingObj == null)
                     {
                         AppointmentOccurrence recurrance = new AppointmentOccurrence();
                         recurrance.Name = eventObj.Subject;
@@ -810,7 +835,7 @@ namespace Avalia.Urdal.API.Services
                 if (eventOccuranceForAppointments != null)
                 {
                     var deletableRecords = eventOccuranceForAppointments.Where(x => x.AppointmentId == appointment.Id && !allExistingIds.Contains(x.Id));
-                    if(deletableRecords != null && deletableRecords.Count() > 0)
+                    if (deletableRecords != null && deletableRecords.Count() > 0)
                     {
                         foreach (var item in deletableRecords)
                         {

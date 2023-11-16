@@ -48,18 +48,18 @@ namespace Avalia.Urdal.API.Controllers
         private readonly IConfiguration _configuration;
         private readonly IAuthServices _authServices;
         private readonly IAppointmentBackgroundServices _appointmentReminderServices;
-       public AppointmentsController(IDBRepository<Appointment> commonManipulations, 
-                                      IDBRepository<Order> ordersRepository,
-                                      IDBRepository<Customer> customersRepository,
-                                      IOutlookServices outlookServices,
-                                      IBinServices binServices,
-                                      ICalendarServices calendarServices,
-                                      ISmtpMailboxServices smtpMailboxServices,
-                                      IAdminDBRepository<Tenant> adminRepository,
-                                      IBackgroundJobClient backgroundJobClient,
-                                      IConfiguration configuration,
-                                      IAuthServices authServices,
-                                      IAppointmentBackgroundServices appointmentReminderServices)
+        public AppointmentsController(IDBRepository<Appointment> commonManipulations,
+                                       IDBRepository<Order> ordersRepository,
+                                       IDBRepository<Customer> customersRepository,
+                                       IOutlookServices outlookServices,
+                                       IBinServices binServices,
+                                       ICalendarServices calendarServices,
+                                       ISmtpMailboxServices smtpMailboxServices,
+                                       IAdminDBRepository<Tenant> adminRepository,
+                                       IBackgroundJobClient backgroundJobClient,
+                                       IConfiguration configuration,
+                                       IAuthServices authServices,
+                                       IAppointmentBackgroundServices appointmentReminderServices)
         {
             _commonManipulations = commonManipulations;
             _customersRepository = customersRepository;
@@ -190,7 +190,7 @@ namespace Avalia.Urdal.API.Controllers
             var tenantObj = await _adminRepository.GetSingle(x => x.Domain == domain);
             bool haveOutlookEventSync = false;
             if (tenantObj != null && tenantObj.HaveOutlookEventSync == true) haveOutlookEventSync = true;
-            
+
             // Call Appointment created event!
             await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_CREATED, haveOutlookEventSync);
             // Sync appointment to Outlook!
@@ -292,7 +292,7 @@ namespace Avalia.Urdal.API.Controllers
             await _outlookServices.CreateOrUpdateRecurrentEvents(updateDataModel);
 
             //Update synced appointment to Outlook!
-             await _outlookServices.SyncAppointmentAsOutlookEvent(updateDataModel);
+            await _outlookServices.SyncAppointmentAsOutlookEvent(updateDataModel);
 
             return newObj;
         }
@@ -373,7 +373,7 @@ namespace Avalia.Urdal.API.Controllers
             if (length <= 0) length = Int32.MaxValue;
 
             int offset = (start * length) - length;
-            
+
             if (offset < 0) offset = 0;
 
             parameters.Add("@offset", offset);
@@ -464,7 +464,8 @@ namespace Avalia.Urdal.API.Controllers
 
                     await UpdateAppointmentSync(currentSeriesObj, updatedModelObj, domain);
                 }
-            } else
+            }
+            else
             {
                 var newAppointmentObj = CommonHelper.Clone(appointment);
                 newAppointmentObj.Id = 0;
@@ -521,14 +522,14 @@ namespace Avalia.Urdal.API.Controllers
                 if (obj.IsPrivate && obj.AppointmentFor != authServices.GetUserId())
                 {
                     // it is a private appointment!
-                } 
+                }
                 else
                 {
                     if (!string.IsNullOrEmpty(obj.HangfireJobId))
                     {
                         appointmentReminderServices.DeleteHangfireJobId(obj.HangfireJobId);
                     }
-                
+
                     await _commonManipulations.Delete(obj);
                     await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, obj);
 
@@ -536,6 +537,57 @@ namespace Avalia.Urdal.API.Controllers
                     await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(obj, true));
                 }
 
+                return true;
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpDelete("delete_occurrence/{id}")]
+        public async Task<ActionResult<bool>> DeleteOccurrence(
+            [FromServices] IDBRepository<AppointmentOccurrence> appointmentOccurenceRepository,
+            [FromServices] IAppointmentBackgroundServices appointmentReminderServices,
+            int id,//occurence id
+            string type
+            )
+        {
+            var obj = await appointmentOccurenceRepository.GetById(id);
+            if (obj != null)
+            {
+                if(string.IsNullOrEmpty(type))
+                {
+                    throw new Exception("No delete type was specified!");
+                }
+                if(type == Constants.ALL_EVENTS_IN_SERIES)
+                {
+                    var appointmentObj = await _commonManipulations.GetById(obj.AppointmentId);
+                    if(appointmentObj != null)
+                    {
+                        if (!string.IsNullOrEmpty(appointmentObj.HangfireJobId))
+                        {
+                            appointmentReminderServices.DeleteHangfireJobId(appointmentObj.HangfireJobId);
+                        }
+
+                        await _commonManipulations.Delete(appointmentObj);
+                        await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, appointmentObj);
+
+                        // Delete appointment from outlook calendar!
+                        await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(appointmentObj, true));
+                    }
+                    else
+                    {
+                        throw new Exception("The master appointment was not found!");
+                    }
+                }
+                else if(type == Constants.THIS_EVENT_ONLY)
+                {
+                    // Delete appointment from outlook calendar!
+                    await _outlookServices.DeleteOccurrenceEvent(obj);
+                    await appointmentOccurenceRepository.Delete(obj);
+                    await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, obj);
+                }
                 return true;
             }
             else
@@ -601,7 +653,8 @@ namespace Avalia.Urdal.API.Controllers
                 {
                     var actualId = obj.SeriesId ?? obj.Id;
                     seriesEventObj = (List<Appointment>)await _commonManipulations.GetMultiple(x => x.Id == obj.SeriesId || x.SeriesId == obj.Id || x.Id == obj.Id);
-                } else if (type == Constants.UPCOMING_EVENTS)
+                }
+                else if (type == Constants.UPCOMING_EVENTS)
                 {
                     var actualId = obj.SeriesId ?? obj.Id;
                     DateTime dateTime = DateTime.Parse(currentdate);
@@ -609,7 +662,8 @@ namespace Avalia.Urdal.API.Controllers
                     DateTime reducedDate = date.AddDays(-1);
                     obj.RecurrentUntil = reducedDate;
                     await _commonManipulations.Update(obj);
-                } else if (type == Constants.THIS_EVENT_ONLY)
+                }
+                else if (type == Constants.THIS_EVENT_ONLY)
                 {
                     List<string> stringList = new List<string>();
                     if (obj.ExcludedDates != null)

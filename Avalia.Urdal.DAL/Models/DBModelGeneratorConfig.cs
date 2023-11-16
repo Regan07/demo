@@ -1840,6 +1840,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
         public virtual bool? Is_Locked { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual decimal? KickBack { get; set; }
+
     }
 
     /// <summary>
