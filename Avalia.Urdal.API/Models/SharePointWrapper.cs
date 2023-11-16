@@ -180,6 +180,14 @@ namespace Avalia.Urdal.API.Models
         public string DisplayName { get; set; }
     }
 
+    public class SharePointGroup
+    {
+        public string Id { get; set; }
+        public string Name { get; set; }
+        public string Email { get; set; }
+        public string DisplayName { get; set; }
+    }
+
     public class SharePointPeople
     {
         public string Id { get; set; }
