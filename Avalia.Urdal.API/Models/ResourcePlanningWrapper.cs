@@ -36,9 +36,10 @@ namespace Avalia.Urdal.API.Models
         public int EmployeeId { get; set; }
         public bool IsStatusClosed { get; set; }
         public string RRule { get; set; }
-
         public List<string> Exdate { get; set; }
         public string Duration { get; set; }
+        public int SeriesMasterId { get; set; }
+        public bool IsRecurrentOccurance { get; set; }
     }
 
     public class ResourcePlanningViewModel : ResourcePlanning

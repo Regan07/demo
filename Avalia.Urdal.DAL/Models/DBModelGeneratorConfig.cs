@@ -5905,5 +5905,24 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Identifier { get; set; }
         public virtual string Content { get; set; }
     }
+
+    /// <summary>
+    /// A class which represents the AppointmentRecurrance table.
+    /// </summary>
+    [Table("AppointmentRecurrance", Schema = "dbo")]
+    public partial class AppointmentRecurrance
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int AppointmentId { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual bool IsCompleted { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+    }
 }
 

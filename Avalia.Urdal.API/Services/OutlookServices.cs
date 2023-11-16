@@ -34,6 +34,7 @@ namespace Avalia.Urdal.API.Services
         private readonly IDBRepository<OrderType> _orderTypeRepository;
         private readonly IDBRepository<Customer> _customerRepository;
         private readonly IDBRepository<Lead> _leadRepository;
+        private readonly IDBRepository<AppointmentRecurrance> _appointmentRecurrentRepository;
         private readonly ISharePointTokenServices _sharePointTokenServices;
         private readonly IAuthServices _authServices;
         private readonly ILoggerManager _loggerManager;
@@ -49,6 +50,7 @@ namespace Avalia.Urdal.API.Services
                                 IDBRepository<SystemConfiguration> systemconfigRepositroy,
                                 IDBRepository<Customer> customerRepository,
                                 IDBRepository<Lead> leadRepository,
+                                IDBRepository<AppointmentRecurrance> appointmentRecurrentRepository,
                                 IAuthServices authServices,
                                 ISharePointTokenServices sharePointTokenServices,
                                 ILoggerManager loggerManager)
@@ -67,8 +69,8 @@ namespace Avalia.Urdal.API.Services
             _customerRepository = customerRepository;
             _leadRepository = leadRepository;
             _loggerManager = loggerManager;
+            _appointmentRecurrentRepository = appointmentRecurrentRepository;
         }
-
 
         private async Task<GraphServiceClient> initialize(string username)
         {
@@ -497,6 +499,151 @@ namespace Avalia.Urdal.API.Services
             }
         }
 
+        public async Task CreateOrUpdateRecurrentEvents(Appointment appointment)
+        {
+            if (appointment.IsRecurrent)
+            {
+                var eventOccuranceForAppointment = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
+
+                var startDate = appointment.StartDate.Value.Date;
+                var endDate = appointment.RecurrentUntil.Value.Date;
+
+                var listOfDaysForEvents = new List<DateTime>();
+
+                switch (appointment.RecurrentType)
+                {
+                    case Models.Constants.APPOINTMENT_RECURRENT_TYPE_DAY:
+                        while (startDate <= endDate)
+                        {
+                            listOfDaysForEvents.Add(startDate);
+                            startDate = startDate.AddDays(appointment.RecurrentInterval.Value);
+                        }
+                        break;
+                    case Models.Constants.APPOINTMENT_RECURRENT_TYPE_WEEK:
+                        var daysOfWeekIndices = JsonConvert.DeserializeObject<List<int>>(appointment.RecurrentPeriod);
+                        int interval = appointment.RecurrentInterval ?? 0;
+
+                        while (startDate <= endDate)
+                        {
+                            for (int i = 0; i < 7; i++)
+                            {
+                                DateTime currentDay = startDate.AddDays(i);
+                                if (currentDay <= endDate)
+                                {
+                                    if (daysOfWeekIndices.Contains((int)currentDay.DayOfWeek))
+                                    {
+                                        listOfDaysForEvents.Add(currentDay);
+                                    }
+                                }
+                            }
+
+                            // Move to the next week
+                            startDate = startDate.AddDays(7 * interval);
+                        }
+                        break;
+                    case Models.Constants.APPOINTMENT_RECURRENT_TYPE_MONTH:
+                        while (startDate <= endDate)
+                        {
+                            listOfDaysForEvents.Add(startDate);
+                            startDate = startDate.AddMonths(appointment.RecurrentInterval.Value);
+
+                            // Check if the new start date is after the end date
+                            if (startDate > endDate)
+                            {
+                                break;
+                            }
+                        }
+                        break;
+                    default:
+                        break;
+                }
+
+                if (listOfDaysForEvents != null && listOfDaysForEvents.Count > 0)
+                {
+                    List<AppointmentRecurrance> listOfRecurrances = new List<AppointmentRecurrance>();
+                    // add events to recurrent table!
+                    foreach (var recurrentEvent in listOfDaysForEvents)
+                    {
+                        DateTime? eventStart = null;
+                        DateTime? eventEnd = null;
+
+                        string recurrentUntil = string.Empty;
+                        string inputString1 = recurrentEvent.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+                        if (DateTime.TryParseExact(appointment.StartAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime1))
+                        {
+                            recurrentUntil = inputString1 + parsedTime1.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                            if (DateTime.TryParseExact(recurrentUntil, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+                            {
+                                eventStart = parsedDateTime2;
+                            }
+                        }
+
+                        string recurrentUntil1= string.Empty;
+                        string inputString2 = recurrentEvent.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+                        if (DateTime.TryParseExact(appointment.EndAt, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedTime2))
+                        {
+                            recurrentUntil1 = inputString2 + parsedTime2.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+                            if (DateTime.TryParseExact(recurrentUntil1, "yyyy-MM-ddHH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime parsedDateTime2))
+                            {
+                                eventEnd = parsedDateTime2;
+                            }
+                        }
+
+                        if (!eventOccuranceForAppointment.Any(x => x.StartDate.Value.Date == eventStart.Value.Date))
+                        {
+                            AppointmentRecurrance recurrance = new AppointmentRecurrance();
+                            recurrance.AppointmentId = appointment.Id;
+                            recurrance.StartDate = eventStart;
+                            recurrance.EndDate = eventEnd;
+                            recurrance.CreatedOn = DateTime.Now;
+                            recurrance.UpdatedOn = DateTime.Now;
+                            recurrance.CreatedBy = _authServices.GetUserId();
+                            recurrance.UpdatedBy = _authServices.GetUserId();
+                            listOfRecurrances.Add(recurrance);
+                        }
+                    }
+                    await _appointmentRecurrentRepository.AddMultiple(listOfRecurrances);
+                }
+                // Remove events when it is changed on UI!
+                
+                if (eventOccuranceForAppointment != null)
+                {
+                    foreach (var occuranceItem in eventOccuranceForAppointment)
+                    {
+                        bool hasOccurance = listOfDaysForEvents.Exists(x => occuranceItem.StartDate.Value.Date == x.Date);
+                        if (!hasOccurance) // if no occurance then just remove it!
+                        {
+                            await _appointmentRecurrentRepository.Delete(occuranceItem);
+                        }
+                    }
+                }
+            }
+        }
+
+        public async Task<List<Microsoft.Graph.Event>> GetListOfSeriesInstances(string eventId, string startDate, string endDate, string username)
+        {
+            var userTokenObj = await _sharePointTokenServices.MakeSureUserTokens(username);
+            if (userTokenObj != null)
+            {
+                var httpClient = new HttpClient();
+                var requestUri = new Uri($"https://graph.microsoft.com/v1.0/me/events/{eventId}" +
+                    $"/instances?startDateTime={startDate}&endDateTime={endDate}&$select=subject,bodyPreview,seriesMasterId,type,recurrence,start,end");
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"{userTokenObj.AccessToken}");
+
+                var response = await httpClient.GetAsync(requestUri);
+                var result = await response.Content.ReadAsStringAsync();
+
+                var listItems = JsonConvert.DeserializeObject<List<Microsoft.Graph.Event>>(result);
+                return listItems;
+            }
+            else
+            {
+                throw new Exception("Could not initialize Graph Api!");
+            }
+        }
+
         private async Task<Microsoft.Graph.Event> constructEventFromAppointment(Appointment appointment, TimeZoneInfo _headerTimeZone)
         {
             if (appointment.StartDate != null)
@@ -721,6 +868,5 @@ namespace Avalia.Urdal.API.Services
                 _graphClient.Me.Calendar.Events[eventId].Request().DeleteAsync().Wait();
             }
         }
-
     }
 }
