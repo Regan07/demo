@@ -144,6 +144,7 @@ namespace Avalia.Urdal.API.Controllers
                         appointmentModel.Name = occurenceObj.Name;
                         appointmentModel.Description = occurenceObj.Description;
                         appointmentModel.StartDate = occurenceObj.StartDate;
+                        appointmentModel.OccuranceId = occurenceObj.Id;
                         appointmentModel.StartAt = occurenceObj.StartDate.Value.ToString("HH:mm");
                         appointmentModel.EndAt = occurenceObj.EndDate.Value.ToString("HH:mm");
                     }
