@@ -10,9 +10,11 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
 using OfficeOpenXml;
+using OfficeOpenXml.Style;
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -3171,6 +3173,70 @@ namespace Avalia.Urdal.API.Services
 
                 }
 
+
+                for (int i = 1; i <= columnIndex + 1; i++)
+                {
+                    worksheet.Column(i).AutoFit();
+                }
+
+
+                package.Save(); //Save the workbook.
+            }
+            return filePath;
+        }
+
+        public async Task<string> SaleExportAsXlsx(IEnumerable<OrderOverviewSaleReportResult> items)
+        {
+            string tempDir = CommonHelper.GetTempFolderPath();
+            string filePath = tempDir + "Orderoverview_Sale_Account_Report" + DateTime.Now.ToString("dd.MM.yyyy.h.mm.ss") + ".xlsx";
+            if (File.Exists(filePath))
+            {
+                File.Delete(filePath);
+            }
+
+            var lang = _authServices.GetSystemLang();
+            var translations = await _translationRepository.GetAll();
+
+            FileInfo file = new FileInfo(filePath);
+            using (ExcelPackage package = new ExcelPackage(file))
+            {
+                // add a new worksheet to the empty workbook
+                ExcelWorksheet worksheet = package.Workbook.Worksheets.Add("OrdersSaleReport");
+
+                int row = 0;
+
+                //Headers
+                row++;
+                var columnIndex = 0;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountName", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.order.salesAccountNumber", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                columnIndex += 1;
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = TranslationHelper.GetTextByTranslationKey("message.common.total", lang, translations);
+                worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Style.Font.Bold = true;
+
+                foreach (var item in items)
+                {
+                    row++;
+                    columnIndex = 0;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountName;
+                    columnIndex += 1;
+                    worksheet.Cells[$"{Constants.EXCEL_COLUMNS[columnIndex]}{row}"].Value = item.SaleAccountNumber;
+                    columnIndex += 1;
+                }
+
+                row++;
+                var sumCell = worksheet.Cells[$"A{row}:H{row}"];
+                Color colFromHexForSum = ColorTranslator.FromHtml("#ffbac0");//#40e0d0
+                sumCell.Style.Fill.PatternType = ExcelFillStyle.Solid;
+                sumCell.Style.Fill.BackgroundColor.SetColor(colFromHexForSum);
+                sumCell.Style.Font.Bold = true;
+                worksheet.Cells[$"A{row}"].Value = "Total";
+                worksheet.Cells[$"B{row}"].Value = items.Sum(x => x.TotalSum);
 
                 for (int i = 1; i <= columnIndex + 1; i++)
                 {
