@@ -150,7 +150,8 @@ namespace Avalia.Urdal.API.Controllers
             // Call Appointment created event!
             await _calendarServices.GetNotificationOfAppointmentContentAndSend(newObj, Constants.APPOINTMENT_CREATED, haveOutlookEventSync);
             // Sync appointment to Outlook!
-            // await _outlookServices.SyncAppointmentAsOutlookEvent(newObj);
+            await _outlookServices.SyncAppointmentAsOutlookEvent(newObj);
+
             if (newObj.ReminderInMins != null && newObj.ReminderInMins > 0)
             {
                 if (domain != null)
@@ -246,8 +247,8 @@ namespace Avalia.Urdal.API.Controllers
 
             await _outlookServices.CreateOrUpdateRecurrentEvents(updateDataModel);
 
-            // Update synced appointment to Outlook!
-            // await Task.Run(() => _outlookServices.SyncAppointmentAsOutlookEvent(updateDataModel));
+            //Update synced appointment to Outlook!
+             await _outlookServices.SyncAppointmentAsOutlookEvent(updateDataModel);
 
             return newObj;
         }

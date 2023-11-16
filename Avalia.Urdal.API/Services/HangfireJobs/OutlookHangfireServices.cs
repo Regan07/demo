@@ -170,6 +170,18 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     {
                         await appointmentRepository.Delete(appointmentObj);
                         await binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT, appointmentObj);
+
+                        IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, dbName);
+                        //delete recurrence if any
+                        var recurrences = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointmentObj.Id);
+                        if (recurrences != null && recurrences.Count() > 0)
+                        {
+                            foreach (var item in recurrences)
+                            {
+                                await _appointmentRecurrentRepository.Delete(item);
+                                await binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, item);
+                            }
+                        }
                     }
                 }
             }
@@ -198,6 +210,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         _logger.LogError($"Outlook event Obj: {JsonConvert.SerializeObject(outlookEvent)}");
 
                         IDBRepository<Appointment> appointmentRepository = new DBRepository<Appointment>(_configuration, dbName);
+                        IBinServices binServices = new BinServices(_configuration, dbName);
 
                         IDBRepository<SystemConfiguration> systemConfigurationRepository = new DBRepository<SystemConfiguration>(_configuration, dbName);
                         var systemConfig = await systemConfigurationRepository.GetSingle(x => x.Id != 0);
@@ -208,6 +221,9 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         IDBProcedureRepository dBProcedureRepository = new DBProcedureRepository(_configuration, dbName);
 
                         IDBRepository<DAL.Models.OutlookEventReference> outlookObjReferecenRepository = new DBRepository<DAL.Models.OutlookEventReference>(_configuration, dbName);
+
+                        IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository = new DBRepository<AppointmentOccurrence>(_configuration, dbName);
+
                         var refObjId = await dBProcedureRepository.UpsertOutlookEventReference(outlookEventId, outlookEvent.ICalUId, 0, 0);
                         var refObj = await outlookObjReferecenRepository.GetById(refObjId);
                         bool isNew = false;
@@ -236,6 +252,12 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                                     appointmentObj = mapEventToAppointment(tenant, appointmentObj, outlookEvent, systemConfig, userName, users);
                                     appointmentObj.UpdatedOn = DateTime.Now;
                                     await appointmentRepository.Update(appointmentObj);
+
+                                    //sync all the recurrences
+                                    if (appointmentObj.IsRecurrent)
+                                    {
+                                        await CreateOrUpdateRecurrentEvents(_appointmentRecurrentRepository, binServices, sharePointCredential.AccessToken, appointmentObj, outlookEvent, userName, systemConfig);
+                                    }
                                 }
                             }
                         }
@@ -249,7 +271,11 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                             appointment = mapEventToAppointment(tenant, appointment, outlookEvent, systemConfig, userName, users);
                             appointment = await appointmentRepository.Update(appointment);
 
-                            // await  CreateOrUpdateRecurrentEvents(appointment);
+                            //sync all the recurrences
+                            if(appointment.IsRecurrent)
+                            {
+                                await CreateOrUpdateRecurrentEvents(_appointmentRecurrentRepository, binServices, sharePointCredential.AccessToken, appointment, outlookEvent, userName, systemConfig);
+                            }
 
                             //Update outlook references
                             DAL.AdminModels.OutlookEventReference adminOutlookRef = new DAL.AdminModels.OutlookEventReference();
@@ -278,6 +304,123 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
             }
 
         }
+
+        //whatever logic changes done here , need to be done in OutlookServices as well
+        public async Task CreateOrUpdateRecurrentEvents(IDBRepository<AppointmentOccurrence> _appointmentRecurrentRepository, 
+            IBinServices _binServices,
+            string accessToken, Appointment appointment, Microsoft.Graph.Event mainEvent, string username, SystemConfiguration systemConfig)
+
+        {
+            if (mainEvent.Recurrence != null)
+            {
+                var eventOccuranceForAppointments = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
+
+                if (eventOccuranceForAppointments == null)
+                {
+                    eventOccuranceForAppointments = new List<AppointmentOccurrence>();
+                }
+
+                //var seriesStartDate = mainEvent.Recurrence.Range.StartDate;
+                //var sereiesEndDate = mainEvent.Recurrence.Range.EndDate;
+
+                var outlookOccurences = await _secondarySharePointGraphServices.ReadAllOccurrences(accessToken, mainEvent, username);
+
+                TimeZoneInfo _headerTimeZone = TZConvert.GetTimeZoneInfo("Europe/Oslo");
+                if (systemConfig != null)
+                {
+                    if (!string.IsNullOrEmpty(systemConfig.Timezone))
+                    {
+                        _headerTimeZone = TZConvert.GetTimeZoneInfo(systemConfig.Timezone);
+                    }
+                }
+
+                List<int> allExistingIds = new List<int>();
+
+                _logger.LogInfo("Main event id: " + mainEvent.Id);
+                foreach (var eventObj in outlookOccurences)
+                {
+                    _logger.LogInfo("Occurence event : " + JsonConvert.SerializeObject(eventObj));
+
+                    DateTime? eventStartDateTime = null;
+                    if (eventObj.Start != null)
+                    {
+                        eventStartDateTime = CommonHelper.ParseStringToDate(eventObj.Start.DateTime);
+                        if (eventStartDateTime != null)
+                        {
+                            eventStartDateTime = TimeZoneInfo.ConvertTimeFromUtc(eventStartDateTime.Value, _headerTimeZone);
+                        }
+                    }
+                    DateTime? eventEndDateTime = null;
+                    if (eventObj.End != null)
+                    {
+                        eventEndDateTime = CommonHelper.ParseStringToDate(eventObj.End.DateTime);
+                        if (eventEndDateTime != null)
+                        {
+                            eventEndDateTime = TimeZoneInfo.ConvertTimeFromUtc(eventEndDateTime.Value, _headerTimeZone);
+                        }
+                    }
+
+                    var existingObj = eventOccuranceForAppointments.FirstOrDefault(x => x.OutlookEventId == eventObj.Id);
+                    if (existingObj == null)
+                    {
+                        AppointmentOccurrence recurrance = new AppointmentOccurrence();
+                        recurrance.Name = eventObj.Subject; 
+                        if (eventObj.Body != null)
+                        {
+                            recurrance.Description = eventObj.Body.Content ?? recurrance.Description;
+                        }
+                        recurrance.AppointmentId = appointment.Id;
+                        recurrance.OutlookEventId = eventObj.Id;
+                        recurrance.StartDate = eventStartDateTime.Value;
+                        recurrance.EndDate = eventEndDateTime.Value;
+                        recurrance.CreatedOn = DateTime.Now;
+                        recurrance.UpdatedOn = DateTime.Now;
+                        recurrance.CreatedBy = -1;
+                        recurrance.UpdatedBy = -1;
+                        recurrance = await _appointmentRecurrentRepository.Add(recurrance);
+
+                        allExistingIds.Add(recurrance.Id);
+                    }
+                    else
+                    {
+                        existingObj.Name = eventObj.Subject;
+                        if (eventObj.Body != null)
+                        {
+                            existingObj.Description = eventObj.Body.Content ?? existingObj.Description;
+                        }
+                        existingObj.StartDate = eventStartDateTime.Value;
+                        existingObj.EndDate = eventEndDateTime.Value;
+                        existingObj.CreatedOn = DateTime.Now;
+                        existingObj.UpdatedOn = DateTime.Now;
+                        existingObj.CreatedBy = -1;
+                        existingObj.UpdatedBy = -1;
+                        existingObj = await _appointmentRecurrentRepository.Update(existingObj);
+
+                        allExistingIds.Add(existingObj.Id);
+                    }
+                }
+
+                // Remove events when it is changed on UI!
+
+                if (eventOccuranceForAppointments != null)
+                {
+                    var deletableRecords = eventOccuranceForAppointments.Where(x => x.AppointmentId == appointment.Id && !allExistingIds.Contains(x.Id));
+                    if (deletableRecords != null && deletableRecords.Count() > 0)
+                    {
+                        foreach (var item in deletableRecords)
+                        {
+                            await _appointmentRecurrentRepository.Delete(item);
+                            await _binServices.AddToBin((int)ModuleIdConstants.APPOINTMENT_RECCURRENCE, item);
+                        }
+                    }
+                }
+            }
+            else
+            {
+                throw new Exception("Outlook event object is missing recurrence value!");
+            }
+        }
+
 
         private Order mapOrderFromEvent(Order order, Microsoft.Graph.Event eventObj, SystemConfiguration systemConfig, IEnumerable<DTO_UserSimplifiedModelWithUserName> users)
         {

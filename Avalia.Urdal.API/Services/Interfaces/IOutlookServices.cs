@@ -10,7 +10,7 @@ namespace Avalia.Urdal.API.Services.Interfaces
     {
         Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false);
         Task SyncAppointmentAsOutlookEvent(Appointment appointment, bool isDelete = false);
-        Task<List<Microsoft.Graph.Event>> GetListOfSeriesInstances(string eventId, string startDate, string endDate, string username);
         Task CreateOrUpdateRecurrentEvents(Appointment appointment);
+
     }
 }
