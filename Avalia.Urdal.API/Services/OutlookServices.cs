@@ -461,6 +461,7 @@ namespace Avalia.Urdal.API.Services
                                         var appointmentObj = await _appointmentRepository.GetById(appointment.Id);
                                         if (appointmentObj != null)
                                         {
+                                            appointmentObj.OutlookEventId = outlookEvent.Id;
                                             appointmentObj.ICalUId = outlookEvent.ICalUId;
                                             await _appointmentRepository.Update(appointmentObj);
                                         }
