@@ -779,7 +779,7 @@ namespace Avalia.Urdal.DAL
             }
         }
 
-        public async Task<int> UpsertAppointment(string outlookEventId, string iCalUid, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee)
+        public async Task<int> UpsertAppointment(string iCalUid, DateTime createdOn, int createdBy, DateTime updatedOn, int updatedBy, bool isReminderSent, bool addAsAttendee)
         {
             using (var _con = new SqlConnection(_connString))
             {
@@ -788,8 +788,8 @@ namespace Avalia.Urdal.DAL
                 string _query = string.Empty;
                 _query = @"BEGIN IF NOT EXISTS (SELECT * FROM Appointment WHERE ICalUId = @iCalUid) 
                                 BEGIN 
-                                    INSERT INTO Appointment (CreatedOn, CreatedBy, UpdatedOn, UpdatedBy, IsReminderSent, AddAsAttendee, OutlookEventId, ICalUId) 
-                                    OUTPUT Inserted.Id VALUES (@createdOn, @createdBy, @updatedOn, @updatedBy, @isReminderSent, @addAsAttendee, @outlookEventId, @iCalUid) 
+                                    INSERT INTO Appointment (CreatedOn, CreatedBy, UpdatedOn, UpdatedBy, IsReminderSent, AddAsAttendee, ICalUId) 
+                                    OUTPUT Inserted.Id VALUES (@createdOn, @createdBy, @updatedOn, @updatedBy, @isReminderSent, @addAsAttendee, @iCalUid) 
                                 END ELSE 
                                     SELECT Appointment.Id FROM Appointment WHERE ICalUId = @iCalUid
                                 END";
@@ -801,7 +801,6 @@ namespace Avalia.Urdal.DAL
                 parameters.Add("@updatedBy", updatedBy);
                 parameters.Add("@isReminderSent", isReminderSent);
                 parameters.Add("@addAsAttendee", addAsAttendee);
-                parameters.Add("@outlookEventId", outlookEventId);
                 parameters.Add("@iCalUid", iCalUid);
                 var result = await _con.QueryAsync<int>(_query, parameters, commandType: CommandType.Text);
                 return result.FirstOrDefault();

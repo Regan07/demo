@@ -35,7 +35,8 @@ namespace Avalia.Urdal.API.Controllers
             _leadRepo = leadRepo;
             _customerRepository = customerRepository;
         }
-      [HttpPost]
+
+        [HttpPost]
         [Route("share")]
         public async Task<ActionResult<int>> Share([FromServices] ISmtpMailboxServices smtpMailboxServices,
                                                     [FromServices] IDBRepository<MailSentHistory> _mailSentHistoryRepo,
@@ -169,6 +170,25 @@ namespace Avalia.Urdal.API.Controllers
                                         await leadService.AddHistoryAsync(updateDataModel, obj);
                                         await _leadRepo.Update(updateDataModel);
                                     }
+                                }
+                            }
+
+                            if (share.ModuleId == (int)ModuleIdConstants.CUSTOMER && share.RecordId > 0)
+                            {
+                                var obj = await _customerRepository.GetSingle(x => x.Id == share.RecordId);
+                                if (obj != null)
+                                {
+                                    obj.LastMailSentAt = DateTime.Now;
+                                    await _customerRepository.Update(obj);
+                                }
+                            }
+                            else if (share.ModuleId == (int)ModuleIdConstants.LEAD && share.RecordId > 0)
+                            {
+                                var obj = await _leadRepo.GetSingle(x => x.Id == share.RecordId);
+                                if (obj != null)
+                                {
+                                    obj.LastMailSentAt = DateTime.Now;
+                                    await _leadRepo.Update(obj);
                                 }
                             }
                         }
