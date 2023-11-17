@@ -93,6 +93,14 @@ namespace Avalia.Urdal.API.Services
             throw new Exception("Could not initialize Graph Api!");
         }
 
+        private string formatDate(DateTime date, string format = "yyyy-MM-ddTHH:mm:ss")
+        {
+            CultureInfo provider = CultureInfo.InvariantCulture;
+            var dateFormatted = date.ToString(format, provider);
+
+            return dateFormatted;
+        }
+
         public async Task SyncOrderAsOutlookEvent(Order order, bool isDelete = false)
         {
             var tenantObj = await _tenantRepository.GetSingle(x => x.Domain == _authServices.GetDomain());
@@ -286,13 +294,13 @@ namespace Avalia.Urdal.API.Services
                 CultureInfo provider = CultureInfo.InvariantCulture;
                 outlookEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = order.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss", provider),
+                    DateTime = formatDate(order.StartDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 outlookEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = order.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss", provider),
+                    DateTime = formatDate(order.EndDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -388,13 +396,13 @@ namespace Avalia.Urdal.API.Services
 
                 occuranceEvent.Start = new DateTimeTimeZone
                 {
-                    DateTime = occuranceObj.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = formatDate(occuranceObj.StartDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
                 occuranceEvent.End = new DateTimeTimeZone
                 {
-                    DateTime = occuranceObj.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"),
+                    DateTime = formatDate(occuranceObj.EndDate.Value),
                     TimeZone = _headerTimeZone.StandardName
                 };
 
@@ -403,9 +411,9 @@ namespace Avalia.Urdal.API.Services
                 if (eventOccuranceObj != null)
                 {
                     var parameters = new Dictionary<string, object>();
-                    parameters.Add("startdate", occuranceObj.StartDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"));
-                    parameters.Add("enddate", occuranceObj.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"));
-                    parameters.Add("name", occuranceObj.Name);
+                    parameters.Add("startdate", formatDate(occuranceObj.StartDate.Value));
+                    parameters.Add("enddate", formatDate(occuranceObj.EndDate.Value));
+                    parameters.Add("name", occuranceObj.Name); 
                     parameters.Add("description", occuranceObj.Description);
                     await _appointmentRecurrentRepository.Update(eventOccuranceObj, parameters);
                 }
