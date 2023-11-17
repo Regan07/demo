@@ -2121,3 +2121,14 @@ BEGIN
     N'Any Email sent to customer'
 )
 END;
+
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'order' AND [Key] = 'orderLineCreatedDate')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'order', N'orderLineCreatedDate',
+    N'Orderline created date',
+    N'Orderline created date',
+    N'Orderline created date',
+    N'Orderline created date'
+)
+END;
