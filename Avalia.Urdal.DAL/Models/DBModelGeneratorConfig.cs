@@ -5921,13 +5921,13 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string OutlookEventId { get; set; }
         public virtual DateTime? StartDate { get; set; }
         public virtual DateTime? EndDate { get; set; }
-        public virtual bool IsCompleted { get; set; }
         public virtual DateTime CreatedOn { get; set; }
         public virtual int CreatedBy { get; set; }
         public virtual DateTime UpdatedOn { get; set; }
         public virtual int UpdatedBy { get; set; }
         public virtual string Name { get; set; }
         public virtual string Description { get; set; }
+        public virtual int? Status { get; set; }
     }
 }
 

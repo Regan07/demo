@@ -142,6 +142,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         // occurance details
                         appointmentModel.Name = occurenceObj.Name;
+                        appointmentModel.Status = occurenceObj.Status ?? 0;
                         appointmentModel.Description = occurenceObj.Description;
                         appointmentModel.StartDate = occurenceObj.StartDate;
                         appointmentModel.OccuranceId = occurenceObj.Id;
@@ -397,65 +398,71 @@ namespace Avalia.Urdal.API.Controllers
             var occuranceList = await appointmentOccuranceRepo.GetMultiple(x => x.AppointmentId == appointmentId);
             var closedStatus = await stateRepository.GetSingle(x => x.IsClosed == true);
             var appointmentObj = await _commonManipulations.GetById(appointmentId);
-
-            var parameters = new Dictionary<string, object>();
-            parameters.Add("iscompleted", true);
-            if (setAllAsCompleted)
+            if (appointmentObj != null)
             {
+                var parameters = new Dictionary<string, object>();
                 if (closedStatus != null)
                 {
-                    var statusParameters = new Dictionary<string, object>();
-                    statusParameters.Add("status", closedStatus.Id);
-                    await _commonManipulations.Update(appointmentObj, statusParameters);
+                    parameters.Add("status", closedStatus.Id);
                 }
-                await appointmentOccuranceRepo.UpdateMultiple(occuranceList.ToList(), parameters);
-            } else
-            {
-                if (id == appointmentId)
+
+                if (setAllAsCompleted)
                 {
-                    if (closedStatus != null)
-                    {
-                        var statusParameters = new Dictionary<string, object>();
-                        statusParameters.Add("status", closedStatus.Id);
-                        await _commonManipulations.Update(appointmentObj, statusParameters);
-                    }
+                    await _commonManipulations.Update(appointmentObj, parameters);
+                    await appointmentOccuranceRepo.UpdateMultiple(occuranceList.ToList(), parameters);
                 } else
                 {
-                    // just update this occurance alone!
-                    var currentOccurance = occuranceList.FirstOrDefault(x => x.Id == id);
-                    await appointmentOccuranceRepo.Update(currentOccurance, parameters);
+                    if (id == appointmentId)
+                    {
+                        await _commonManipulations.Update(appointmentObj, parameters);
+                    }
+                    else
+                    {
+                        // just update this occurance alone!
+                        var currentOccurance = occuranceList.FirstOrDefault(x => x.Id == id);
+                        if (currentOccurance != null)
+                        {
+                            await appointmentOccuranceRepo.Update(currentOccurance, parameters);
+                        }
+                    }
                 }
             }
+
             return true;
         }
 
         [HttpPost]
         [Route("update_recurrent/{id}")]
         public async Task<ActionResult<Appointment>> UpdateRecurrent(OccuranceView occuranceView, int id, string type,
-            string domain)
+            string domain,
+            [FromServices] IDBRepository<AppointmentOccurrence> appointmentOccuranceRepo)
         {
             var obj = await _commonManipulations.GetSingle(x => x.Id == id);
 
+            var occuranceList = await appointmentOccuranceRepo.GetMultiple(x => x.AppointmentId == id);
+
             Appointment appointment = occuranceView.Appointment;
+            AppointmentOccurrence appointmentOccurrence = occuranceView.AppointmentOccurrence;
 
             if (type == Constants.THIS_EVENT_ONLY)
             {
                 await _outlookServices.UpdateASpecificEvent(occuranceView);
+
+                if (occuranceList != null && appointmentOccurrence != null)
+                {
+                    var getCurrentOccurence = occuranceList.FirstOrDefault(x => x.OutlookEventId == appointmentOccurrence.OutlookEventId);
+                    if (getCurrentOccurence != null)
+                    {
+                        // Update this occurance status value here!
+                        var statusParameters = new Dictionary<string, object>();
+                        statusParameters.Add("status", appointment.Status);
+                        await appointmentOccuranceRepo.Update(getCurrentOccurence, statusParameters);
+                    }
+                }
             }
             else if (type == Constants.ALL_EVENTS_IN_SERIES)
             {
                 var actualId = appointment.Id;
-                //var seriesEventObj = await _commonManipulations.GetMultiple(x => x.Id == obj.SeriesId || x.SeriesId == obj.Id);
-                //if (seriesEventObj != null)
-                //{
-                //    foreach (var deleteObj in seriesEventObj)
-                //    {
-                //        if (deleteObj.SeriesId != 0 && deleteObj.SeriesId != null)
-                //        {
-                //            await _commonManipulations.Delete(deleteObj);
-                //        }
-                //    }
-                //}
                 var currentSeriesObj = await _commonManipulations.GetSingle(x => x.Id == actualId);
                 if (currentSeriesObj != null)
                 {
@@ -464,6 +471,14 @@ namespace Avalia.Urdal.API.Controllers
                     var updatedModelObj = await _commonManipulations.Update(currentSeriesObj);
 
                     await UpdateAppointmentSync(currentSeriesObj, updatedModelObj, domain);
+                }
+
+                if (occuranceList != null)
+                {
+                    // Update all the occurance status value here!
+                    var statusParameters = new Dictionary<string, object>();
+                    statusParameters.Add("status", appointment.Status);
+                    await appointmentOccuranceRepo.UpdateMultiple(occuranceList.ToList(), statusParameters);
                 }
             }
             else
