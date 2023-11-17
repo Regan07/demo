@@ -170,7 +170,9 @@ namespace Avalia.Urdal.API.Models
 
         public static List<string> DEFAULT_STATUS_TRANSLATION_KEYS = new List<string>() { "toBeAssigned", "onGoing", "completed", "controlled", "invoiced", "onService", "paused" };
 
-        public static string TENANT_LOGOS_PATH = "system_logos";
+        public const string TENANT_LOGOS_PATH = "system_logos";
+
+        public const string DEFAULT_PHONE_DIAL_CODE = "+47";
 
 
         public static List<string> SuperAdmins = new List<string>() {
@@ -186,7 +188,7 @@ namespace Avalia.Urdal.API.Models
                                                             "aevin.rabago@gmail.com"
                                                 };
 
-        public static int INVALID_TOKEN_STATUS_CODE = 410;
+        public const int INVALID_TOKEN_STATUS_CODE = 410;
 
 
         public const string ATTACHMENT_SUPPLIER = "SUPPLIER";

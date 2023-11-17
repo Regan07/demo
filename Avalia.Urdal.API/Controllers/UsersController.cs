@@ -522,7 +522,7 @@ namespace Avalia.Urdal.API.Controllers
                     {
                         if (!string.IsNullOrEmpty(user.Mobile))
                         {
-                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? "+47" : user.Phone_Dialcode;
+                            var dialCode = string.IsNullOrEmpty(user.Phone_Dialcode) ? Constants.DEFAULT_PHONE_DIAL_CODE : user.Phone_Dialcode;
                             var smsModel = new SmsSendModel();
                             smsModel.To = $"{dialCode}{user.Mobile}";
                             smsModel.SmsContent = model.Body;
