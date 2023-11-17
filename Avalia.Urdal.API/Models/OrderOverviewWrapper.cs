@@ -18,5 +18,8 @@ namespace Avalia.Urdal.API.Models
         public DateTime? HourFilledDate_Till { get; set; }
         public List<int> ProductGroups { get; set; }
         public List<string> EnabledColumns { get; set; }
+
+        public DateTime? CreatedDate_From { get; set; }
+        public DateTime? CreatedDate_Till { get; set; }
     }
 }
