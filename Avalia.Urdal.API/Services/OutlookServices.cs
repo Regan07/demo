@@ -5,6 +5,7 @@ using Avalia.Urdal.DAL.Interfaces;
 using Avalia.Urdal.DAL.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Graph;
+using Microsoft.Graph.ExternalConnectors;
 using Microsoft.IdentityModel.Protocols.WsTrust;
 using Newtonsoft.Json;
 using System;
@@ -746,8 +747,8 @@ namespace Avalia.Urdal.API.Services
         {
             if (mainEvent.Recurrence != null)
             {
-                var eventOccuranceForAppointments = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
-
+                var eventOccuranceForAppointmentsEnum = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
+                var eventOccuranceForAppointments = eventOccuranceForAppointmentsEnum.ToList();
                 if (eventOccuranceForAppointments == null)
                 {
                     eventOccuranceForAppointments = new List<AppointmentOccurrence>();
@@ -808,8 +809,9 @@ namespace Avalia.Urdal.API.Services
                         recurrance.CreatedBy = _authServices.GetUserId();
                         recurrance.UpdatedBy = _authServices.GetUserId();
                         recurrance = await _appointmentRecurrentRepository.Add(recurrance);
-
+                        eventOccuranceForAppointments.Add(recurrance);
                         allExistingIds.Add(recurrance.Id);
+
                     }
                     else
                     {
@@ -1055,6 +1057,7 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<List<Microsoft.Graph.Event>> ReadAllOccurrences(Microsoft.Graph.Event eventObj, string username)
         {
+            List<Microsoft.Graph.Event> eventsList = new List<Microsoft.Graph.Event>();
             var _graphClient = await initialize(username);
 
             if (_graphClient != null)
@@ -1063,15 +1066,49 @@ namespace Avalia.Urdal.API.Services
                 var endDate = eventObj.Recurrence.Range.EndDate;
                 var queryOptions = new List<QueryOption>()
                 {
-                     new QueryOption("startDateTime", new DateTime(startDate.Year, startDate.Month, startDate.Day).ToString("yyyy-MM-ddTHH:mm:ssZ")),
-                     new QueryOption("endDateTime", new DateTime(endDate.Year, endDate.Month, endDate.Day).ToString("yyyy-MM-ddTHH:mm:ssZ"))
+                     new QueryOption("startDateTime", new DateTime(startDate.Year, startDate.Month, startDate.Day).ToString("yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", new DateTime(endDate.Year, endDate.Month, endDate.Day).ToString("yyyy-MM-ddT23:59:59Z"))
                 };
 
                 var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
-                return result.ToList();
+                if(result.Count > 0)
+                {
+                    eventsList.AddRange(result.ToList());
+                }
+                if (result.NextPageRequest != null)
+                {
+                    bool isNextPageAvailable = true;
+                    queryOptions = new List<QueryOption>();
+                    foreach (var query in result.NextPageRequest.QueryOptions)
+                    {
+                        queryOptions.Add(new QueryOption(query.Name, query.Value));
+                    }
+                    while (isNextPageAvailable)
+                    {
+                       var nextPageItems = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
+
+                        if(nextPageItems.Count > 0)
+                        {
+                            eventsList.AddRange(nextPageItems.ToList());
+                        }
+
+                        if (nextPageItems == null || nextPageItems.NextPageRequest == null)
+                        {
+                            isNextPageAvailable = false;
+                        }
+                        else
+                        {
+                            queryOptions = new List<QueryOption>();
+                            foreach (var query in nextPageItems.NextPageRequest.QueryOptions)
+                            {
+                                queryOptions.Add(new QueryOption(query.Name, query.Value));
+                            }
+                        }
+                    }
+                }
             }
 
-            return null;
+            return eventsList;
         }
 
         private async Task<Microsoft.Graph.Event> GetEventOnOutlook(string eventId, string username)

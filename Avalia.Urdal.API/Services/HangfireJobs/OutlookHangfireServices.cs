@@ -313,8 +313,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             if (mainEvent.Recurrence != null)
             {
-                var eventOccuranceForAppointments = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
-
+                var eventOccuranceForAppointmentsEnum = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
+                var eventOccuranceForAppointments = eventOccuranceForAppointmentsEnum.ToList();
                 if (eventOccuranceForAppointments == null)
                 {
                     eventOccuranceForAppointments = new List<AppointmentOccurrence>();
@@ -378,6 +378,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         recurrance.CreatedBy = -1;
                         recurrance.UpdatedBy = -1;
                         recurrance = await _appointmentRecurrentRepository.Add(recurrance);
+                        eventOccuranceForAppointments.Add(recurrance);
 
                         allExistingIds.Add(recurrance.Id);
                     }

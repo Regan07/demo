@@ -1,11 +1,5 @@
-﻿USE [Urdal]
-GO
-/****** Object:  StoredProcedure [dbo].[P_GetCallHistoryReport]    Script Date: 16-11-2023 2.08.57 PM ******/
-SET ANSI_NULLS ON
-GO
-SET QUOTED_IDENTIFIER ON
-GO
-ALTER PROCEDURE [dbo].[P_GetOrderOverviewSaleReport]
+﻿
+CREATE PROCEDURE [dbo].[P_GetOrderOverviewSaleReport]
 
 @saleAccountIds varchar(max),
 @dateFrom datetime,
