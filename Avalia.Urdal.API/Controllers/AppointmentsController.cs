@@ -464,10 +464,13 @@ namespace Avalia.Urdal.API.Controllers
             {
                 var actualId = appointment.Id;
                 var currentSeriesObj = await _commonManipulations.GetSingle(x => x.Id == actualId);
+                var currentSeriesCloneObj = CommonHelper.Clone(currentSeriesObj);
                 if (currentSeriesObj != null)
                 {
                     currentSeriesObj = appointment;
                     currentSeriesObj.Id = actualId;
+                    // this all day, so take the start from the actual appointment!
+                    currentSeriesObj.StartDate = currentSeriesCloneObj.StartDate;
                     var updatedModelObj = await _commonManipulations.Update(currentSeriesObj);
 
                     await UpdateAppointmentSync(currentSeriesObj, updatedModelObj, domain);
