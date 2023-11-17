@@ -323,6 +323,62 @@ namespace Avalia.Urdal.API.Services
             return eventObj;
         }
 
+        public async Task<List<Microsoft.Graph.Event>> ReadAllOccurrences(string accessToken, Microsoft.Graph.Event eventObj, string username)
+        {
+            List<Microsoft.Graph.Event> eventsList = new List<Microsoft.Graph.Event>();
+            var _graphClient = getClient(accessToken);
+
+            if (_graphClient != null)
+            {
+                var startDate = eventObj.Recurrence.Range.StartDate;
+                var endDate = eventObj.Recurrence.Range.EndDate;
+                var queryOptions = new List<QueryOption>()
+                {
+                     new QueryOption("startDateTime", new DateTime(startDate.Year, startDate.Month, startDate.Day).ToString("yyyy-MM-ddT00:00:00Z")),
+                     new QueryOption("endDateTime", new DateTime(endDate.Year, endDate.Month, endDate.Day).ToString("yyyy-MM-ddT23:59:59Z"))
+                };
+
+                var result = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
+                if (result.Count > 0)
+                {
+                    eventsList.AddRange(result.ToList());
+                }
+                if (result.NextPageRequest != null)
+                {
+                    bool isNextPageAvailable = true;
+                    queryOptions = new List<QueryOption>();
+                    foreach (var query in result.NextPageRequest.QueryOptions)
+                    {
+                        queryOptions.Add(new QueryOption(query.Name, query.Value));
+                    }
+                    while (isNextPageAvailable)
+                    {
+                        var nextPageItems = await _graphClient.Me.Events[eventObj.Id].Instances.Request(queryOptions).GetAsync();
+
+                        if (nextPageItems != null && nextPageItems.Count > 0)
+                        {
+                            eventsList.AddRange(nextPageItems.ToList());
+                        }
+
+                        if (nextPageItems == null || nextPageItems.NextPageRequest == null)
+                        {
+                            isNextPageAvailable = false;
+                        }
+                        else
+                        {
+                            queryOptions = new List<QueryOption>();
+                            foreach (var query in nextPageItems.NextPageRequest.QueryOptions)
+                            {
+                                queryOptions.Add(new QueryOption(query.Name, query.Value));
+                            }
+                        }
+                    }
+                }
+            }
+
+            return eventsList;
+        }
+
         public async Task<List<SharePointField>> GetAllFields(string accessToken, string _siteId, string _listId, string _userListId)//incomplete
         {
             var _graphClient = getClient(accessToken);

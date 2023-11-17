@@ -268,28 +268,27 @@ namespace Avalia.Urdal.API.Services
             IEnumerable<LeadContact> allLeadContacts,
             bool importOnlyNew)
         {
-            List<string> skippedDuplicates = new List<string>();
+            var skippedDuplicates = new List<string>();
             foreach (var item in leads)
             {
                 try
                 {
-                    string nameOfTheLead = item.Name.TrimStart();
-                    nameOfTheLead = nameOfTheLead.TrimEnd();
-                    var isCustomerExists = allCustomers.FirstOrDefault(x => x.Name == nameOfTheLead);
+                    string leadName = item.Name.Trim();
+                    var isCustomerExists = allCustomers.FirstOrDefault(x => x.Name == leadName);
                     if (isCustomerExists != null)
                     {
-                        skippedDuplicates.Add(nameOfTheLead);
+                        skippedDuplicates.Add(leadName);
                         continue;
                     }
 
                     // Check for existing by the ID and as well as by the Name!
-                    var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id || x.Name == nameOfTheLead);
+                    var existingObj = existingLeads.FirstOrDefault(x => x.Id == item.Id || x.Name == leadName);
 
                     if (importOnlyNew && existingObj != null) continue; // Skip this existing lead when importing only new!
 
-                    if (existingObj == null) existingObj = new Lead();
+                    existingObj ??= new Lead();
 
-                    existingObj.Name = nameOfTheLead;
+                    existingObj.Name = leadName;
                     existingObj.OrganizationNumber = item.OrganizationNumber;
                     existingObj.Description = item.Description;
                     if (string.IsNullOrEmpty(existingObj.Phone_Dialcode))
@@ -319,31 +318,33 @@ namespace Avalia.Urdal.API.Services
 
                     if (!string.IsNullOrEmpty(item.ContactFirstName))
                     {
-                         var _contact= await _leadContactRepository.GetSingle(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.ContactEmail && x.LeadId == existingObj.Id);
+                         var leadContact= await _leadContactRepository.GetSingle(x => x.FirstName == item.ContactFirstName && x.LastName == item.ContactLastName && x.Email == item.ContactEmail && x.LeadId == existingObj.Id);
 
-                         if (_contact ==null) _contact = new LeadContact();
-                         _contact.FirstName = item.ContactFirstName;
-                         _contact.LastName = item.ContactLastName;
-                         _contact.Email = item.ContactEmail;
-                         _contact.MobilePhone = item.ContactPhone;
-                         _contact.LeadId = existingObj.Id;
-                         _contact.IsMain = true;
+                         leadContact ??= new LeadContact();
+                         leadContact.FirstName = item.ContactFirstName;
+                         leadContact.LastName = item.ContactLastName;
+                         leadContact.Email = item.ContactEmail;
+                         leadContact.MobilePhone = item.ContactPhone;
+                         leadContact.LeadId = existingObj.Id;
+                         leadContact.IsMain = true;
 
-                         if (_contact.Id == 0)
+                         if (leadContact.Id == 0)
                          {
-                            _contact = await _leadContactRepository.Add(_contact);
+                            leadContact = await _leadContactRepository.Add(leadContact);
                          } else
                          {
-                            _contact = await _leadContactRepository.Update(_contact);
+                            leadContact = await _leadContactRepository.Update(leadContact);
                          }
 
                         var leadContacts = allLeadContacts.Where(x => x.LeadId == existingObj.Id && x.IsMain);
                         foreach (var contact in leadContacts)
                         {
-                            if (contact.Id != _contact.Id)
+                            if (contact.Id != leadContact.Id)
                             {
-                                var param = new Dictionary<string, object>();
-                                param.Add(nameof(contact.IsMain).ToLower(), false);
+                                var param = new Dictionary<string, object>
+                                {
+                                    { nameof(contact.IsMain).ToLower(), false }
+                                };
                                 await _leadContactRepository.Update(contact, param);
                             }
                         }

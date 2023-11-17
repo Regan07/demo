@@ -260,8 +260,6 @@ namespace Avalia.Urdal.API.Services
             var init = await initialize();
             List<SharePointUser> sharePointUsers = new List<SharePointUser>();
 
-            //var userItems = await init._graphClient.Sites[init._siteId].Lists["User Information List"].Items.Request(queryOptions).Select("id,name").GetAsync();
-
             var users = await init._graphClient.Users.Request().GetAsync();
 
             foreach (var item in users)
@@ -270,6 +268,27 @@ namespace Avalia.Urdal.API.Services
                 sharePointUser.Id = item.Id;
                 sharePointUser.Email = item.UserPrincipalName;
                 sharePointUser.Name = item.DisplayName;
+                sharePointUsers.Add(sharePointUser);
+            }
+
+            return sharePointUsers;
+        }
+
+        public async Task<List<SharePointGroup>> GetGroups()
+        {
+            var init = await initialize();
+            List<SharePointGroup> sharePointUsers = new List<SharePointGroup>();
+
+            var users = await init._graphClient.Groups.Request().GetAsync();
+
+            foreach (var item in users)
+            {
+                var sharePointUser = new SharePointGroup
+                {
+                    Id = item.Id,
+                    Email = item.Mail,
+                    Name = item.DisplayName
+                };
                 sharePointUsers.Add(sharePointUser);
             }
 

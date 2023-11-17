@@ -1333,3 +1333,8 @@ IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'renta
 BEGIN
     INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'rental', N'addSameRental', N'This equipment is already added to this order. Do you want to continue?', N'Utstyr er allerede relatert til ordre. Vil du legge det til igjen?', N'This equipment is already added to this order. Do you want to continue?', N'This equipment is already added to this order. Do you want to continue?')
 END;
+
+IF NOT EXISTS (select [Key] from [dbo].[Translation] where [SectionKey] = 'common' AND [Key] = 'setAllAsCompleted')
+BEGIN
+    INSERT [dbo].[Translation] ([SectionKey], [Key], [En_Value], [No_Value], [Po_Value], [Sw_Value]) VALUES (N'common', N'setAllAsCompleted', N'Set all series as completed', N'Set all series as completed', N'Set all series as completed', N'Set all series as completed')
+END;

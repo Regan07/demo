@@ -43,4 +43,13 @@ namespace Avalia.Urdal.DAL.ViewModels
         public DateTime? LastMailSentAt { get; set; }
 
     }
+
+    public class OrderOverviewSaleReportResult
+    {
+        public int SaleAccountId { get; set; }
+        public decimal? TotalSum { get; set; }
+        public string SaleAccountName { get; set; }
+        public string SaleAccountNumber { get; set; }
+
+    }
 }

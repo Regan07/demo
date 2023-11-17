@@ -132,6 +132,8 @@ namespace Avalia.Urdal.DAL.Interfaces
         Task<IEnumerable<LeadPaginationModel>> PaginateLeads(DynamicParameters parameters);
         Task<IEnumerable<LeadNotePaginationModel>> PaginateNotes(DynamicParameters parameters);
 
+        Task<IEnumerable<OrderOverviewSaleReportResult>> GetOrderOverviewSaleReport(DynamicParameters parameters);
+
         #region Production
         Task<List<string>> SearchForWINNumber(DynamicParameters parameters);
         Task<List<PackageProductWinNumberModel>> GetPackageProductWinNumbers(DynamicParameters parameters);
