@@ -20,5 +20,6 @@ namespace Avalia.Urdal.API.Services.Interfaces
         Task<List<SharePointField>> GetSelectedFields(string accessToken, SharePointSetting sharePointSetting);
         Task<List<SharePointSearchResult>> Search(string accessToken, SharePointSetting sharePointSetting, string term, string id, bool onlyDocument);
         Task<Microsoft.Graph.Event> GetEvent(string accessToken, string id);
+        Task<List<Microsoft.Graph.Event>> ReadAllOccurrences(string accessToken, Microsoft.Graph.Event eventObj, string username);
     }
 }

@@ -1840,6 +1840,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int? RelatedInvoice_OrderOverviewId { get; set; }
         public virtual bool? Is_Locked { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual decimal? KickBack { get; set; }
+
     }
 
     /// <summary>
@@ -4599,6 +4601,7 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Action { get; set; }
         public virtual string Model { get; set; }
         public virtual string Title { get; set; }
+        public virtual string ErrorMessage { get; set; }
     }
 
     /// <summary>
@@ -5903,6 +5906,28 @@ namespace Avalia.Urdal.DAL.Models
         public virtual int UserId { get; set; }
         public virtual string Identifier { get; set; }
         public virtual string Content { get; set; }
+    }
+
+    /// <summary>
+    /// A class which represents the AppointmentOccurrence table.
+    /// </summary>
+    [Table("AppointmentOccurrence", Schema = "dbo")]
+    public partial class AppointmentOccurrence
+    {
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public virtual int Id { get; set; }
+        public virtual int AppointmentId { get; set; }
+        public virtual string OutlookEventId { get; set; }
+        public virtual DateTime? StartDate { get; set; }
+        public virtual DateTime? EndDate { get; set; }
+        public virtual DateTime CreatedOn { get; set; }
+        public virtual int CreatedBy { get; set; }
+        public virtual DateTime UpdatedOn { get; set; }
+        public virtual int UpdatedBy { get; set; }
+        public virtual string Name { get; set; }
+        public virtual string Description { get; set; }
+        public virtual int? Status { get; set; }
     }
 }
 

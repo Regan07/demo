@@ -19,6 +19,7 @@ using System.Net.Http.Headers;
 using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Avalia.Urdal.DTO.Projections;
+using Microsoft.Extensions.Configuration;
 
 namespace Avalia.Urdal.API.Controllers
 {
@@ -102,7 +103,10 @@ namespace Avalia.Urdal.API.Controllers
 
             parameters.Add("@hourfilleddate_applied", (filter.HourFilledDate_From != null || filter.HourFilledDate_Till != null) ? 1 : 0);
             parameters.Add("@hourfilleddate_from", filter.HourFilledDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.HourFilledDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
-            parameters.Add("@hourfilleddate_till", filter.HourFilledDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.HourFilledDate_Till).AddDays(1)) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+            parameters.Add("@hourfilleddate_till", filter.HourFilledDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.HourFilledDate_Till.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59))) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
+            
+            parameters.Add("@createddate_from", filter.CreatedDate_From != null ? CommonHelper.GetSQLDateTime((DateTime)filter.CreatedDate_From) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MinValue));
+            parameters.Add("@createddate_till", filter.CreatedDate_Till != null ? CommonHelper.GetSQLDateTime(((DateTime)filter.CreatedDate_Till.Value.Date.AddHours(23).AddMinutes(59).AddSeconds(59))) : CommonHelper.GetSQLDateTime((DateTime)System.Data.SqlTypes.SqlDateTime.MaxValue));
 
             var productGroupIds = string.Empty;
             if (filter.ProductGroups != null && filter.ProductGroups.Count > 0)
@@ -772,6 +776,95 @@ namespace Avalia.Urdal.API.Controllers
                     }
                 }
             }
+        }
+        [HttpPost]
+        [Route("generate_sale_report")]
+        public async Task<IEnumerable<OrderOverviewSaleReportResult>> GetReports(OrderOverviewSaleReportShareModel request,
+           [FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var parameters = FilterSaleReport(request);
+
+            var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
+
+            return list;
+        }
+
+        [HttpPost]
+        [Route("generate_sale_excel_report")]
+        public async Task<ActionResult<string>> GenerateSaleXlsxReport(OrderOverviewSaleReportShareModel request,
+            [FromServices] IDBProcedureRepository dBProcedureRepository)
+        {
+            var parameters = FilterSaleReport(request);
+            var list = await dBProcedureRepository.GetOrderOverviewSaleReport(parameters);
+            var resultFileName = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx((IEnumerable<OrderOverviewSaleReportResult>)list));
+            return resultFileName;
+        }
+
+        [HttpPost]
+        [Route("share_sale_report")]
+        public async Task<ActionResult<bool>> ShareReport(
+            [FromServices] ISmtpMailboxServices smtpMailboxServices,
+            OrderOverviewSaleReportShareModel shareReportModel,
+            [FromServices] IConfiguration _configuration)
+        {
+            List<AttachmentModel> attachments = new List<AttachmentModel>();
+
+            var fileName = "Rapport_Sale_" + DateTime.Now.ToString("dd.MM.yyyy.h.mm") + ".pdf";
+            if (shareReportModel.FileSendType == 1)//pdf only
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 2)//only xlsx
+            {
+                var results = FilterSaleReport(shareReportModel);
+                string xlsxFile = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx((IEnumerable<OrderOverviewSaleReportResult>)results));
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment.PhysicalPath = xlsxFile;
+                attachments.Add(attachment);
+            }
+            else if (shareReportModel.FileSendType == 3)//both
+            {
+                string pdfFile = CommonHelper.GeneratePdf(_configuration, shareReportModel.Content, shareReportModel.IsLandscape, fileName);
+                AttachmentModel attachment = new AttachmentModel();
+                attachment.OriginalFileName = Path.GetFileName(pdfFile);
+                attachment.PhysicalPath = pdfFile;
+                attachments.Add(attachment);
+                var results = FilterSaleReport(shareReportModel);
+                string xlsxFile = Path.GetFileName(await _orderOverviewServices.SaleExportAsXlsx((IEnumerable<OrderOverviewSaleReportResult>)results));
+                AttachmentModel attachment2 = new AttachmentModel();
+                attachment2.OriginalFileName = Path.GetFileName(xlsxFile);
+                attachment2.PhysicalPath = xlsxFile;
+                attachments.Add(attachment2);
+            }
+            var _smtpConfiguration = await smtpMailboxServices.GetSmtpConfiguration();
+
+            string body = string.Empty;
+            string subject = $"{_configuration["SystemName"]} Order sale account rapport";
+            MailSender.SendMailAsync(_smtpConfiguration, _smtpConfiguration.From, shareReportModel.To, null, null, subject, body, attachments);
+            return true;
+        }
+
+
+        private DynamicParameters FilterSaleReport(OrderOverviewSaleReportShareModel request)
+        {
+            DynamicParameters parameters = new DynamicParameters();
+
+            parameters.Add("@dateFrom", request.DateFrom);
+            parameters.Add("@dateTill", request.DateTill);
+
+            var saleAccountIds = string.Empty;
+            if (request.SaleAccountIds != null && request.SaleAccountIds.Count > 0)
+            {
+                saleAccountIds = JsonConvert.SerializeObject(request.SaleAccountIds);
+            }
+            parameters.Add("@saleAccountIds", saleAccountIds);
+
+            return parameters;
         }
     }
 }
