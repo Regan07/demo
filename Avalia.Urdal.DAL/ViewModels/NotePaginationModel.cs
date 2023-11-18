@@ -17,5 +17,6 @@ namespace Avalia.Urdal.DAL.ViewModels
         public string LeadName { get; set; }
         public string OrderName { get; set; }
         public string EmployeeName { get; set; }
+        public string AppointmentName { get; set; }
     }
 }

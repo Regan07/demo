@@ -90,42 +90,43 @@ namespace Avalia.Urdal.API.Controllers
             }
 
             DynamicParameters parameters = new DynamicParameters();
-            int leadId = 0;
-            if (paginationRequest.LeadId > 0)
+            var customerIds = string.Empty;
+            if (paginationRequest.CustomerIds != null && paginationRequest.CustomerIds.Count > 0)
             {
-                leadId = paginationRequest.LeadId;
+                customerIds = JsonConvert.SerializeObject(paginationRequest.CustomerIds);
             }
-            parameters.Add("@leadId", leadId);
-            int customerId = 0;
-            if (paginationRequest.CustomerId > 0)
-            {
-                customerId = paginationRequest.CustomerId;
-            }
-            parameters.Add("@customerid", customerId);
+            parameters.Add("@customerIds", customerIds);
 
-            int employeeId = 0;
-            if (paginationRequest.EmployeeId > 0)
+            var orderIds = string.Empty;
+            if (paginationRequest.OrderIds != null && paginationRequest.OrderIds.Count > 0)
             {
-                employeeId = paginationRequest.EmployeeId;
+                orderIds = JsonConvert.SerializeObject(paginationRequest.OrderIds);
             }
-            parameters.Add("@employeeId", employeeId);
+            parameters.Add("@orderIds", orderIds);
 
-            int appointmentId = 0;
-            if (paginationRequest.AppointmentId > 0)
+            var leadIds = string.Empty;
+            if (paginationRequest.LeadIds != null && paginationRequest.LeadIds.Count > 0)
             {
-                appointmentId = paginationRequest.AppointmentId;
+                leadIds = JsonConvert.SerializeObject(paginationRequest.LeadIds);
             }
-            parameters.Add("@appointmentId", appointmentId);
+            parameters.Add("@leadIds", leadIds);
+
+            var appointmentIds = string.Empty;
+            if (paginationRequest.AppointmentIds != null && paginationRequest.AppointmentIds.Count > 0)
+            {
+                appointmentIds = JsonConvert.SerializeObject(paginationRequest.AppointmentIds);
+            }
+            parameters.Add("@appointmentIds", appointmentIds);
 
             parameters.Add("@search", searchTerm);
 
-            int orderId = 0;
-            if (paginationRequest.OrderId > 0)
+            var employeeIds = string.Empty;
+            if (paginationRequest.EmployeeIds != null && paginationRequest.EmployeeIds.Count > 0)
             {
-                orderId = paginationRequest.OrderId;
+                employeeIds = JsonConvert.SerializeObject(paginationRequest.EmployeeIds);
             }
+            parameters.Add("@employeeIds", employeeIds);
 
-            parameters.Add("@orderid", orderId);
             parameters.Add("@search", searchTerm);
 
             // Created by filter

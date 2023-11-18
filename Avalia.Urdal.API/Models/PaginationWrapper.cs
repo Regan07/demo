@@ -321,10 +321,10 @@ namespace Avalia.Urdal.API.Models
     }
     public class LeadNotePaginationRequest : NotePaginationRequest
     {
-        public int LeadId { get; set; }
-        public int CustomerId { get; set; }
-        public int OrderId { get; set; }
-        public int EmployeeId { get; set; }
-        public int AppointmentId { get; set; }
+        public List<int> OrderIds { get; set; }
+        public List<int> CustomerIds { get; set; }
+        public List<int> LeadIds { get; set; }
+        public List<int> EmployeeIds { get; set; }
+        public List<int> AppointmentIds { get; set; }
     }
 }
