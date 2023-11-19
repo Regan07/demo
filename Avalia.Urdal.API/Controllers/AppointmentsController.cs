@@ -489,6 +489,7 @@ namespace Avalia.Urdal.API.Controllers
                 var newAppointmentObj = CommonHelper.Clone(appointment);
                 newAppointmentObj.Id = 0;
                 newAppointmentObj.ICalUId = null;
+                newAppointmentObj.OutlookEventId = null;
                 if (newAppointmentObj != null)
                 {
                     newAppointmentObj.CreatedOn = DateTime.Now;

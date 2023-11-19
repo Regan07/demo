@@ -293,7 +293,7 @@ namespace Avalia.Urdal.API.Services
                     existingObj.Description = item.Description;
                     if (string.IsNullOrEmpty(existingObj.Phone_Dialcode))
                     {
-                        existingObj.Phone_Dialcode = "+47";
+                        existingObj.Phone_Dialcode = Constants.DEFAULT_PHONE_DIAL_CODE;
                     }
                     existingObj.Phone = item.Phone;
                     existingObj.Email = item.Email;
