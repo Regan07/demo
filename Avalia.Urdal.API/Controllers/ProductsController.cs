@@ -731,6 +731,21 @@ namespace Avalia.Urdal.API.Controllers
         }
 
         [HttpGet]
+        [Route("sync_to_shopbox_product/{id}")] // id is productId
+        public async Task<ActionResult<Product>> SyncToShopboxProduct(int id)
+        {
+            var obj = await _dBRepository.GetSingle(x => x.Id == id);
+            if (obj != null && obj.SyncToShopbox == true && obj.Shopbox_Id == null && obj.IsActive == true)
+            {
+                return await _syncForIntegrations.On_ProductUpdate(obj);
+            }
+            else
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpGet]
         [Route("sync_from_opencart_product/{id}")] // id is productId
         public async Task<ActionResult<Product>> SyncFromOpencartProduct(int id,
             [FromServices] IOpencartServices opencartServices)
