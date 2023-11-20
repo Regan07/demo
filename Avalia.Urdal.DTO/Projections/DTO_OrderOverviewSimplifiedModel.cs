@@ -51,6 +51,8 @@ namespace Avalia.Urdal.DTO.Projections
         public virtual int? Invoice_Id { get; set; }
         public virtual int? Parent_Row { get; set; }
         public virtual int? Invoice_Item_Id { get; set; }
+        public virtual decimal? KickBack { get; set; }
+
     }
 
 

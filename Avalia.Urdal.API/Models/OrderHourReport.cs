@@ -98,6 +98,7 @@ namespace Avalia.Urdal.API.Models
         public decimal Total_Db { get; set; }
         //public List<ProductView> Products { get; set; }
 
+        public decimal KickBack {  get; set; }
         public int? CreatedBy { get; set; }
         public string CreatedByName { get; set; }
         public string CreatedByInitial { get; set; }

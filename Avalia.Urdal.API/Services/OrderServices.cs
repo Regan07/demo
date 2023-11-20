@@ -672,7 +672,7 @@ namespace Avalia.Urdal.API.Services
 
             reportItem.Total_Db = reportItem.Invoiced_Excl_Vat - reportItem.Total_Cost;
             reportItem.UnInvoiced_Excl_Vat = unInvoicedExcludingVat;
-
+            reportItem.KickBack = orderOverviewItems.Sum(x=> x.KickBack ?? 0);
             return reportItem;
         }
 
@@ -732,6 +732,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "totalcostonlysupplierinvoiceandhours":
                                 title = "Faktisk kost (bare lev. faktura og timer)";
+                                break;
+                            case "kickback":
+                                title = "Total kickback";
                                 break;
                             case "total_db":
                                 title = "Total DB";
@@ -866,6 +869,17 @@ namespace Avalia.Urdal.API.Services
 
                                     }
                                     break;
+                                case "kickback":
+                                    {
+                                        var totalKickback = Math.Round(item.KickBack, 2, MidpointRounding.AwayFromZero);
+                                        if (totalKickback != 0)
+                                        {
+                                            value = totalKickback;
+                                            worksheet.Cells[$"{_excelColumns[excelColumnIndex]}{row}"].Style.Numberformat.Format = "# ###.00";
+                                        }
+
+                                    }
+                                    break;
                                 case "total_db":
                                     {
                                         var total_db = Math.Round(item.Total_Db, 2, MidpointRounding.AwayFromZero);
@@ -933,6 +947,9 @@ namespace Avalia.Urdal.API.Services
                                 break;
                             case "uninvoiced_excl_vat":
                                 value = recordsList.Sum(x => Math.Round(x.UnInvoiced_Excl_Vat, 2, MidpointRounding.AwayFromZero));
+                                break;
+                            case "kickback":
+                                value = recordsList.Sum(x => Math.Round(x.KickBack, 2, MidpointRounding.AwayFromZero));
                                 break;
                             case "total_db":
                                 value = recordsList.Sum(x => Math.Round(x.Total_Db, 2, MidpointRounding.AwayFromZero));
