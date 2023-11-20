@@ -58,7 +58,28 @@ BEGIN
 			select *, ROW_NUMBER() OVER (ORDER BY '+ QUOTENAME(@sortcolumn) + N' ' + @sortOrder + N') AS RowNum
 				from (
 					(SELECT  DISTINCT 
-						[Lead].*,
+						[Lead].Id,
+						[Lead].Name,
+						[Lead].OrganizationNumber,
+						[Lead].Responsible,
+						[Lead].Email,
+						[Lead].Status,
+						[Lead].Phone_Dialcode,
+						[Lead].Phone,
+						[Lead].Address,
+						[Lead].PostCode,
+						[Lead].City,
+						[Lead].NoOfEmployees,
+						[Lead].CompanyFrom,
+						[Lead].IndustryCode,
+						[Lead].IndustryText,
+						[Lead].Description,
+						[Lead].CreatedOn,
+						[Lead].CreatedBy,
+						[Lead].UpdatedOn,
+						[Lead].UpdatedBy,
+						[Lead].IntervalVisit,
+						[Lead].HadAnyMailSent,
 						us.Name as ResponsibleName,
 						ls.Name as LeadStatus,
 						ls.Color as StatusColor,
@@ -80,11 +101,7 @@ BEGIN
 						LeadContact.Phone_Dialcode AS MainContactPhone_Dialcode,
 						LeadContact.Email AS MainContactEmail,
 						LeadLastNote.CreatedOn As LastNoteAddedAt,
-						CustomerLastNote.CreatedOn As LastNoteAddedAt,
-						CASE
-							WHEN [Lead].LastMailSentAt IS NOT NULL OR [Lead].HadAnyMailSent = 1 THEN 1
-							ELSE 0
-						END AS HadEmailSentToLead,
+						IIF([Lead].LastMailSentAt is not null, LastMailSentAt, IIF([Lead].HadAnyMailSent = 1, GETDATE(), Null)) AS LastMailSentAt,
 						count(*) over() as Total 
 						FROM [Lead]
 						OUTER APPLY
