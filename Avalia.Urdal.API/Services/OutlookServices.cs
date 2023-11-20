@@ -813,6 +813,7 @@ namespace Avalia.Urdal.API.Services
                         recurrance.StartDate = eventStartDateTime.Value;
                         recurrance.EndDate = eventEndDateTime.Value;
                         recurrance.CreatedOn = DateTime.Now;
+                        recurrance.Status = appointment.Status;
                         recurrance.UpdatedOn = DateTime.Now;
                         recurrance.CreatedBy = _authServices.GetUserId();
                         recurrance.UpdatedBy = _authServices.GetUserId();

@@ -146,6 +146,7 @@ namespace Avalia.Urdal.API.Controllers
                         appointmentModel.Description = occurenceObj.Description;
                         appointmentModel.StartDate = occurenceObj.StartDate;
                         appointmentModel.OccuranceId = occurenceObj.Id;
+                        appointmentModel.MeetingLocation = occurenceObj.MeetingLocation;
                         appointmentModel.StartAt = occurenceObj.StartDate.Value.ToString("HH:mm");
                         appointmentModel.EndAt = occurenceObj.EndDate.Value.ToString("HH:mm");
                     }
@@ -454,8 +455,11 @@ namespace Avalia.Urdal.API.Controllers
                     if (getCurrentOccurence != null)
                     {
                         // Update this occurance status value here!
-                        var statusParameters = new Dictionary<string, object>();
-                        statusParameters.Add("status", appointment.Status);
+                        var statusParameters = new Dictionary<string, object>
+                        {
+                            { "status", appointment.Status },
+                            { "meetinglocation", appointment.MeetingLocation }
+                        };
                         await appointmentOccuranceRepo.Update(getCurrentOccurence, statusParameters);
                     }
                 }
@@ -479,8 +483,11 @@ namespace Avalia.Urdal.API.Controllers
                 if (occuranceList != null)
                 {
                     // Update all the occurance status value here!
-                    var statusParameters = new Dictionary<string, object>();
-                    statusParameters.Add("status", appointment.Status);
+                    var statusParameters = new Dictionary<string, object>
+                    {
+                        { "status", appointment.Status },
+                        { "meetinglocation", appointment.MeetingLocation }
+                    };
                     await appointmentOccuranceRepo.UpdateMultiple(occuranceList.ToList(), statusParameters);
                 }
             }
