@@ -1,0 +1,11 @@
+﻿IF NOT EXISTS (
+    SELECT 1
+    FROM INFORMATION_SCHEMA.COLUMNS
+    WHERE TABLE_NAME = 'Lead'
+    AND COLUMN_NAME = 'HadAnyMailSent'
+)
+BEGIN
+    ALTER TABLE Lead
+	add [HadAnyMailSent] bit
+END
+Go
