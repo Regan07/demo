@@ -23,7 +23,7 @@ namespace Avalia.Urdal.DAL.ViewModels
         public int AppointmentOrderId { get; set; }
         public string AppointmentOrderName { get; set; }
         public int AppointmentLeadId { get; set; }
-        public int AppointmentLeadName { get; set; }
+        public string AppointmentLeadName { get; set; }
         public int AppointmentEmployeeId { get; set; }
         public string AppointmentEmployeeName { get; set; }
 
