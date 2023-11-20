@@ -367,6 +367,11 @@ namespace Avalia.Urdal.API.Services
                 if (serviceCall.Response != null)
                 {
                     var newObj = serviceCall.Response;
+
+                    // if it is removed then, mark the reference null!
+                    product.Shopbox_Id = null;
+                    await _productsRepository.Update(product);
+
                     return newObj;
                 }
             }
