@@ -500,6 +500,8 @@ namespace Avalia.Urdal.API.Controllers
                             checklist.IsBlikraComponent = checklistTemplate.IsBlikraComponent;
                             checklist.UpdateOrderOverview = checklistTemplate.UpdateOrderOverview != null ? (bool)checklistTemplate.UpdateOrderOverview : false;
                             checklist.IsManualSave = checklistTemplate.IsManualSave ?? false;
+                            checklist.AllowCustomizedChecklistDownloadName = checklistTemplate.AllowCustomizedChecklistDownloadName;
+                            checklist.CustomizedChecklistDownloadName = checklistTemplate.CustomizedChecklistDownloadName;
                         }
 
                         checklists.Add(checklist);
