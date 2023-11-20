@@ -343,11 +343,11 @@ namespace Avalia.Urdal.API.Controllers
                                         }
                                     }
                                     appointmentOccuranceView.Status = occurance.Status ?? 0;
-                                    appointmentView.IsRecurrentOccurance = true;
-                                    appointmentView.EmployeeColor = user.Color;
-                                    appointmentView.EmployeeId = user.Id;
-                                    appointmentView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
-                                    appointmentView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
+                                    appointmentOccuranceView.IsRecurrentOccurance = true;
+                                    appointmentOccuranceView.EmployeeColor = user.Color;
+                                    appointmentOccuranceView.EmployeeId = user.Id;
+                                    appointmentOccuranceView.LeadName = leadObj != null ? leadObj.Name : string.Empty;
+                                    appointmentOccuranceView.CustomerName = customerObj != null ? customerObj.Name : string.Empty;
                                     appointmentViewModels.Add(appointmentOccuranceView);
                                 }
 
