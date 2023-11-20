@@ -131,7 +131,10 @@ namespace Avalia.Urdal.API.Controllers
 			                                Customer.Address
 		                                FROM [dbo].Customer
 		                                WHERE 
-		                                (@id = 0 AND Customer.Name LIKE '%'+@term+'%')
+		                                (@id = 0 AND (
+                                            Customer.Name LIKE '%'+@term+'%'
+                                            OR Customer.Custom_Number LIKE '%'+@term+'%'
+                                        ))
 		                                OR (@id != 0 AND @id = Customer.Id)
 		                                ORDER BY Customer.Name
                                     ) As Customers
