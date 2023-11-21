@@ -1198,6 +1198,16 @@ namespace Avalia.Urdal.DAL
             }
         }
 
+        public async Task<int> GetPaginateLeadsCount(DynamicParameters parameters)
+        {
+            using (var _con = new SqlConnection(_connString))
+            {
+                _con.Open();
+                var orderCountResult = await _con.QueryAsync<int>("P_GetLeadPaginationTotalCount", parameters, commandType: CommandType.StoredProcedure);
+                return orderCountResult.FirstOrDefault();
+            }
+        }
+
         public async Task<IEnumerable<LeadPaginationModel>> PaginateLeads(DynamicParameters parameters)
         {
             using (var _con = new SqlConnection(_connString))
