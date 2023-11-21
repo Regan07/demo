@@ -376,6 +376,7 @@ namespace Avalia.Urdal.API.Services
             var outlookEventRef = await _outlookEventReferenceRepository.GetSingle(x => x.ModuleId == (int)ModuleIdConstants.APPOINTMENT && x.RecordId == occuranceModel.Appointment.Id);
 
             var occuranceObj = occuranceModel.AppointmentOccurrence;
+            var appointmentObj = occuranceModel.Appointment;
             var occuranceEvent = await GetEventOnOutlook(occuranceModel.AppointmentOccurrence.OutlookEventId, outlookEventRef.Organizer);
             if (occuranceEvent!= null)
             {
@@ -407,6 +408,9 @@ namespace Avalia.Urdal.API.Services
                     parameters.Add("enddate", occuranceObj.EndDate.Value.ToString("yyyy-MM-ddTHH:mm:ss"));
                     parameters.Add("name", occuranceObj.Name);
                     parameters.Add("description", occuranceObj.Description);
+                    parameters.Add("status", appointmentObj.Status);
+                    parameters.Add("meetinglocation", appointmentObj.MeetingLocation);
+
                     await _appointmentRecurrentRepository.Update(eventOccuranceObj, parameters);
                 }
 
@@ -806,6 +810,7 @@ namespace Avalia.Urdal.API.Services
                         recurrance.EndDate = eventEndDateTime.Value;
                         recurrance.CreatedOn = DateTime.Now;
                         recurrance.Status = appointment.Status;
+                        recurrance.MeetingLocation = appointment.MeetingLocation;
                         recurrance.UpdatedOn = DateTime.Now;
                         recurrance.CreatedBy = _authServices.GetUserId();
                         recurrance.UpdatedBy = _authServices.GetUserId();
@@ -823,6 +828,14 @@ namespace Avalia.Urdal.API.Services
                         }
                         existingObj.StartDate = eventStartDateTime.Value;
                         existingObj.EndDate = eventEndDateTime.Value;
+                        if (eventObj.Locations != null)
+                        {
+                            var locationObj = eventObj.Locations.FirstOrDefault();
+                            if (locationObj != null)
+                            {
+                                existingObj.MeetingLocation = locationObj.DisplayName;
+                            }
+                        }
                         existingObj.CreatedOn = DateTime.Now;
                         existingObj.UpdatedOn = DateTime.Now;
                         existingObj.CreatedBy = _authServices.GetUserId();
