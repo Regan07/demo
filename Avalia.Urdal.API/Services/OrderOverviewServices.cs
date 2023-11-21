@@ -316,7 +316,7 @@ namespace Avalia.Urdal.API.Services
                     orderOverview.Net_Price = orderProduct.Cost != null ? orderProduct.Cost : 0;
                     orderOverview.Base_Price = orderProduct.Price != null ? orderProduct.Price : 0;
 
-                    if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
+                    if(orderProduct.ProductId != 0 && (orderObj.HasFixedPrice == null || orderObj.HasFixedPrice == true))// if(orderProduct.ProductId != 0 && (orderObj.IsHourlyBased == null || orderObj.IsHourlyBased == false))
                     {
                         var orderHourPricing = fixedSalePriceItems.FirstOrDefault(x => x.ProductId == orderProduct.ProductId);
                         if (orderHourPricing != null)
