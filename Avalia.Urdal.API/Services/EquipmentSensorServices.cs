@@ -36,19 +36,19 @@ namespace Avalia.Urdal.API.Services
 
         public async Task<bool> RegisterSensorData(SensorCallbackPostModel postModel)
         {
-            if (string.IsNullOrEmpty(postModel.sensor_id) || postModel.data == null)
+            if (postModel.sensor != null && string.IsNullOrEmpty(postModel.sensor.id) || postModel.data == null)
             {
                 return true;
             }
-            var equipmentObj = await _equipmentsRepository.GetSingle(x => x.SensorId != null && x.SensorId == postModel.sensor_id);
+            var equipmentObj = await _equipmentsRepository.GetSingle(x => x.SensorId != null && x.SensorId == postModel.sensor.id);
             if (equipmentObj == null)
             {
                 equipmentObj = new Equipment();
-                equipmentObj.Machine = postModel.sensor_name;
-                equipmentObj.SensorId = postModel.sensor_id;
+                equipmentObj.Machine = postModel.sensor.name;
+                equipmentObj.SensorId = postModel.sensor.id;
                 equipmentObj.CreateDeviationForTemperature = true;
                 equipmentObj.CreateDeviationForBattery = true;
-                equipmentObj.Number = postModel.sensor_name;
+                equipmentObj.Number = postModel.sensor.name;
 
                 var defaultFabricateObj = await _equipmentFabricateRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
                 if (defaultFabricateObj != null)
@@ -86,10 +86,10 @@ namespace Avalia.Urdal.API.Services
 
             //create deviation
             var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorData.Data);
-            if (sensorReadingData != null && equipmentObj.CreateDeviationForTemperature != null && (bool)equipmentObj.CreateDeviationForTemperature)
+            if (sensorReadingData != null && sensorReadingData.temperature != null && equipmentObj.CreateDeviationForTemperature != null && (bool)equipmentObj.CreateDeviationForTemperature)
             {
-                if ((equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= sensorReadingData.temperature)
-                    || (equipmentObj.MinTemperature != null && equipmentObj.MinTemperature >= sensorReadingData.temperature))
+                if ((equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= sensorReadingData.temperature.value)
+                    || (equipmentObj.MinTemperature != null && equipmentObj.MinTemperature >= sensorReadingData.temperature.value))
                 {
                     var deviationTypeObj = await _eventTypesRepository.GetSingle(x => x.IsDeviation == true);
                     if (deviationTypeObj == null)
@@ -112,5 +112,84 @@ namespace Avalia.Urdal.API.Services
 
             return true;
         }
+
+        //public async Task<bool> RegisterSensorData(SensorCallbackPostModel postModel)
+        //{
+        //    if (string.IsNullOrEmpty(postModel.sensor_id) || postModel.data == null)
+        //    {
+        //        return true;
+        //    }
+        //    var equipmentObj = await _equipmentsRepository.GetSingle(x => x.SensorId != null && x.SensorId == postModel.sensor_id);
+        //    if (equipmentObj == null)
+        //    {
+        //        equipmentObj = new Equipment();
+        //        equipmentObj.Machine = postModel.sensor_name;
+        //        equipmentObj.SensorId = postModel.sensor_id;
+        //        equipmentObj.CreateDeviationForTemperature = true;
+        //        equipmentObj.CreateDeviationForBattery = true;
+        //        equipmentObj.Number = postModel.sensor_name;
+
+        //        var defaultFabricateObj = await _equipmentFabricateRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+        //        if (defaultFabricateObj != null)
+        //        {
+        //            equipmentObj.Fabricate_Id = defaultFabricateObj.Id;
+        //        }
+
+        //        var defaultCategoryObj = await _equipmentCategoriesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+        //        if (defaultCategoryObj != null)
+        //        {
+        //            equipmentObj.CategoryId = defaultCategoryObj.Id;
+        //        }
+
+        //        var defaultTypeObj = await _equipmentTypesRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+        //        if (defaultTypeObj != null)
+        //        {
+        //            equipmentObj.Type_Id = defaultTypeObj.Id;
+        //        }
+
+        //        var defaultModelObj = await _equipmentModelsRepository.GetSingle(x => x.IsDefault != null && (bool)x.IsDefault);
+        //        if (defaultModelObj != null)
+        //        {
+        //            equipmentObj.Model_Id = defaultModelObj.Id;
+        //        }
+
+        //        equipmentObj = await _equipmentsRepository.Add(equipmentObj);
+        //    }
+
+        //    SensorData sensorData = new SensorData();
+        //    sensorData.EquipmentId = equipmentObj.Id;
+        //    sensorData.DateOn = postModel.timestamp;
+        //    sensorData.Data = JsonConvert.SerializeObject(postModel.data);
+        //    await _sensorsDataRepository.Add(sensorData);
+
+
+        //    //create deviation
+        //    var sensorReadingData = JsonConvert.DeserializeObject<SensorReadingData>(sensorData.Data);
+        //    if (sensorReadingData != null && equipmentObj.CreateDeviationForTemperature != null && (bool)equipmentObj.CreateDeviationForTemperature)
+        //    {
+        //        if ((equipmentObj.MaxTemperature != null && equipmentObj.MaxTemperature <= sensorReadingData.temperature)
+        //            || (equipmentObj.MinTemperature != null && equipmentObj.MinTemperature >= sensorReadingData.temperature))
+        //        {
+        //            var deviationTypeObj = await _eventTypesRepository.GetSingle(x => x.IsDeviation == true);
+        //            if (deviationTypeObj == null)
+        //            {
+        //                deviationTypeObj = await _eventTypesRepository.GetSingle(x => x.Id > 0);
+        //            }
+
+        //            Event deviation = new Event();
+        //            deviation.EquipmentId = equipmentObj.Id;
+        //            deviation.Type = deviationTypeObj != null ? deviationTypeObj.Id : 0;
+        //            deviation.Title = equipmentObj.Machine;
+        //            deviation.Date = sensorData.DateOn;
+        //            deviation.ModifiedAt = DateTime.Now;
+        //            deviation.Description = $"Temperature reached {sensorReadingData.temperature}";
+        //            //set auto-incre number
+        //            deviation.AutoNumber = await _deviationServices.GetNextEventNumber((int)deviation.Type);
+        //            await _deviationRepository.Add(deviation);
+        //        }
+        //    }
+
+        //    return true;
+        //}
     }
 }
