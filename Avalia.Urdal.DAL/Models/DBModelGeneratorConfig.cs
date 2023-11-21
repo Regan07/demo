@@ -4805,6 +4805,8 @@ namespace Avalia.Urdal.DAL.Models
         public virtual string Boligmappa_PropertyName { get; set; }
         public virtual string AdminComments { get; set; }
         public virtual string VismaBusiness_Id { get; set; }
+        public virtual bool? HasFixedPrice { get; set; }
+
     }
 
     /// <summary>
