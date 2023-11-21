@@ -70,7 +70,7 @@ namespace Avalia.Urdal.API.Controllers
                 }
             }
 
-            return StatusCode(202); // HTTP 200 OK status code with an empty response body
+            return StatusCode(200); // HTTP 200 OK status code with an empty response body
         }
     }
 }

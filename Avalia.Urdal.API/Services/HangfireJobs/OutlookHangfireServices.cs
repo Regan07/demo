@@ -313,7 +313,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
         {
             if (mainEvent.Recurrence != null)
             {
-                var eventOccuranceForAppointmentsEnum = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id && x.StartDate != null);
+                var eventOccuranceForAppointmentsEnum = await _appointmentRecurrentRepository.GetMultiple(x => x.AppointmentId == appointment.Id);
                 var eventOccuranceForAppointments = eventOccuranceForAppointmentsEnum.ToList();
                 if (eventOccuranceForAppointments == null)
                 {
@@ -363,7 +363,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                     var existingObj = eventOccuranceForAppointments.FirstOrDefault(x => x.OutlookEventId == eventObj.Id);
                     if (existingObj == null)
                     {
-                        AppointmentOccurrence recurrance = new AppointmentOccurrence();
+                        var recurrance = new AppointmentOccurrence();
                         recurrance.Name = eventObj.Subject; 
                         if (eventObj.Body != null)
                         {
@@ -377,10 +377,26 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         recurrance.UpdatedOn = DateTime.Now;
                         recurrance.CreatedBy = -1;
                         recurrance.UpdatedBy = -1;
-                        recurrance = await _appointmentRecurrentRepository.Add(recurrance);
-                        eventOccuranceForAppointments.Add(recurrance);
 
-                        allExistingIds.Add(recurrance.Id);
+                        // if issue thrown for unique constraint, continue with following records
+                        try
+                        {
+                            recurrance = await _appointmentRecurrentRepository.Add(recurrance);
+                            eventOccuranceForAppointments.Add(recurrance);
+                            allExistingIds.Add(recurrance.Id);
+                        }
+                        catch (Exception ex)
+                        {
+                            if (ex.ToString().ToLower().Contains("unique index 'idx_outlookeventid_notnull'"))
+                            {
+                                //
+                            }
+                            else
+                            {
+                                throw;
+                            }
+                        }
+                        
                     }
                     else
                     {
@@ -395,8 +411,8 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                         existingObj.UpdatedOn = DateTime.Now;
                         existingObj.CreatedBy = -1;
                         existingObj.UpdatedBy = -1;
-                        existingObj = await _appointmentRecurrentRepository.Update(existingObj);
 
+                        existingObj = await _appointmentRecurrentRepository.Update(existingObj);
                         allExistingIds.Add(existingObj.Id);
                     }
                 }
@@ -406,7 +422,7 @@ namespace Avalia.Urdal.API.Services.HangfireJobs
                 if (eventOccuranceForAppointments != null)
                 {
                     var deletableRecords = eventOccuranceForAppointments.Where(x => x.AppointmentId == appointment.Id && !allExistingIds.Contains(x.Id));
-                    if (deletableRecords != null && deletableRecords.Count() > 0)
+                    if (deletableRecords != null && deletableRecords.Any())
                     {
                         foreach (var item in deletableRecords)
                         {

@@ -37,9 +37,9 @@ namespace Avalia.Urdal.API.Controllers
 
         [HttpGet]
         [Route("get_by_order/{order_id}")]
-        public async Task<IEnumerable<OrderHourPricingWrapper>> GetByProduct(int order_id, string type)
+        public async Task<IEnumerable<OrderHourPricingWrapper>> GetByProduct(int order_id)
         {
-            var orderPricing = await _commonManipulations.GetMultiple(x => x.OrderId == order_id && x.Type == type);
+            var orderPricing = await _commonManipulations.GetMultiple(x => x.OrderId == order_id);
             List<OrderHourPricingWrapper> orderHourPricings = new List<OrderHourPricingWrapper>();
 
             if (orderPricing != null)
